@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "bug-resolution",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Fix a bug with a test that failed before the fix, and prevent its return",
   "entry": [
     "a reproducible bug report, or a failing signal"

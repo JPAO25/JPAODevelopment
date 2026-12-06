@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "close-out",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Close out a merged decision: check the definition of done, write the check by hand, and record what is Implemented and what is Verified",
   "triggers": [
     "an ADR's build step merged",

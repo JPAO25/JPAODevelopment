@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "architecture-modernization",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Change how a system is built without breaking what it does: decide, plan in releasable steps, and prove each",
   "entry": [
     "a part of the architecture blocks change, costs too much, or carries risk"

@@ -4,6 +4,29 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v2.4.0
+
+Released when the owner runs Release after this version merges.
+
+The playbook proves itself beyond one stack and one AI platform. There are now three project types, each passing its own checks on every profile; a Codex adapter and a cold-start trial for any agent; the continuous-improvement loop with a promotion gate; and a check named for every item of the Definition of Success.
+- **Two new stack adapters:**
+  - **`python-service`**: an HTTP JSON service on the Python 3.11+ standard library (a WSGI app with validation, stable error codes, a per-caller limit, paging and JSON logs). The playbook's guards are written in `unittest`: the record and exceptions, docs, workflows, engineering, the SBOM (`scripts/sbom.py`). `bash scripts/check.sh` is the one check. CI pins `actions/setup-python` to a commit.
+  - **`agent-bot`**: a scheduled bot on Node with no dependencies. It has a fetch guard (https only, the allowlist checked on every redirect hop), budgets of fetches and bytes, a kill switch that stops a run before anything is fetched, items cleaned to known fields, and an empty run that fails. It comes with Check and Run workflows, a kill-switch runbook, and ADR-0001 for its safety baseline.
+
+  Both reuse the shared engine (`scaffold.mjs`, `playbook-drift.mjs`), and `scripts/validate.py` fails if a copy differs between adapters. `--adopt` and every profile work on both.
+- **The self-test scaffolds every stack on every profile**, and adopts a repository on every stack:
+  - cloudflare-supabase: 69, 75 and 75 tests;
+  - python-service: 26 on every profile;
+  - agent-bot: 47 on every profile.
+- **AI adapter `codex`:** Codex reads `AGENTS.md` natively, so a scaffolded project is ready as it is. The adapter covers putting the playbook beside the project, approvals at T2 and T3, and keeping `AGENTS.md` short. New `docs/agent-trial.md` is the cold-start trial for any platform: one prompt, no help, eight scored checks, and results recorded. It hasn't been run yet; it needs the owner's machine with the agent installed.
+- **Continuous improvement:** new standard `core/process/continuous-improvement.md` sets out the eight questions after every initiative, the project and playbook levels, and the promotion gate. A lesson enters the playbook only after holding on two or more projects, with a guard that failed on the old behaviour and the owner's approval. The lessons template gains a **Reusable?** column.
+- **Definition of Success:** new `docs/definition-of-success.md` maps each item to the check that proves it, where it runs, and its status. Items 3, 8 and 9 still need evidence from use.
+- **The self-test's path check** now also covers `scripts/`, `workflows/` and `skills/` paths in the docs, and resolves adapter-relative paths.
+
+**After upgrading:**
+- Run `node scripts/playbook-drift.mjs --playbook <checkout>/adapters/stack/cloudflare-supabase --apply` once. Only `AGENTS.md` and the lessons template change for existing projects.
+- To try Codex on a project, put a checkout of the playbook beside it and say where in `AGENTS.md` `## This project`, then run the trial in the playbook's `docs/agent-trial.md`.
+
 ## v2.3.0
 
 Released when the owner runs Release after this version merges.

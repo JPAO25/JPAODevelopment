@@ -284,7 +284,7 @@ The playbook is opinionated, and you can change any opinion.
    - your palette and fonts (`core/design/design-system-standard.md`, and the starter theme in `adapters/stack/cloudflare-supabase/templates/src/themes/default.css`);
    - your review roles;
    - your go-ahead words.
-3. **Swap part of the stack.** Copy `adapters/stack/cloudflare-supabase/` to a new folder under `adapters/stack/`, set its `adapter.json` defaults, and change the files tied to each provider (paths inside the adapter):
+3. **Pick or add a stack.** Three stack adapters ship today: `cloudflare-supabase` (a static site, the default), `python-service` (an HTTP service on the Python standard library) and `agent-bot` (a scheduled bot). For another stack, copy the nearest one to a new folder under `adapters/stack/`, keep its `scaffold.mjs` and drift script identical (the validator checks),  set its `adapter.json` defaults, and change the files tied to each provider (paths inside the adapter):
 
    | To replace | Change |
    |---|---|

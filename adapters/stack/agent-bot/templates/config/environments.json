@@ -1,0 +1,4 @@
+{
+  "production": { "enabled": true, "budget": { "maxFetches": 20, "maxBytes": 5000000 }, "dataBranch": "data" },
+  "staging": { "enabled": true, "budget": { "maxFetches": 5, "maxBytes": 1000000 }, "dataBranch": "data-staging" }
+}

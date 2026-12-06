@@ -1,0 +1,319 @@
+{
+ "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own. profiles: when present, only those adoption profiles get the file; absent means every profile. adopt: a seed file that scaffold.mjs --adopt writes into an existing repository when it's missing, because the guards need it.",
+ "files": [
+  {
+   "src": "AGENTS.md",
+   "dest": "AGENTS.md",
+   "mode": "sync"
+  },
+  {
+   "src": "CHANGELOG.md",
+   "dest": "CHANGELOG.md",
+   "mode": "seed"
+  },
+  {
+   "src": "CLAUDE.md",
+   "dest": "CLAUDE.md",
+   "mode": "sync"
+  },
+  {
+   "src": "README.md",
+   "dest": "README.md",
+   "mode": "seed"
+  },
+  {
+   "src": "config/environments.json",
+   "dest": "config/environments.json",
+   "mode": "seed"
+  },
+  {
+   "src": "config/sources.json",
+   "dest": "config/sources.json",
+   "mode": "seed"
+  },
+  {
+   "src": "data/items.json",
+   "dest": "data/items.json",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/README.md",
+   "dest": "docs/README.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/adr/delivery-record.md",
+   "dest": "docs/adr/delivery-record.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/adr/verify-by-hand.md",
+   "dest": "docs/adr/verify-by-hand.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/architecture/ci-cd.md",
+   "dest": "docs/architecture/ci-cd.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/architecture/overview.md",
+   "dest": "docs/architecture/overview.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/decisions.md",
+   "dest": "docs/decisions.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/development.md",
+   "dest": "docs/development.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/runbooks/incident-response.md",
+   "dest": "docs/runbooks/incident-response.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/runbooks/kill-switch.md",
+   "dest": "docs/runbooks/kill-switch.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/security/risk-register.md",
+   "dest": "docs/security/risk-register.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/team/raci.md",
+   "dest": "docs/team/raci.md",
+   "mode": "seed",
+   "profiles": [
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/tech-debt.md",
+   "dest": "docs/tech-debt.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/templates/adr-template.md",
+   "dest": "docs/templates/adr-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/charter.md",
+   "dest": "docs/templates/charter.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/decision-log.md",
+   "dest": "docs/templates/decision-log.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/delivery-record.md",
+   "dest": "docs/templates/delivery-record.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/feature-brief.md",
+   "dest": "docs/templates/feature-brief.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/handoff.md",
+   "dest": "docs/templates/handoff.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/lessons.md",
+   "dest": "docs/templates/lessons.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/model-register.md",
+   "dest": "docs/templates/model-register.md",
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/templates/postmortem.md",
+   "dest": "docs/templates/postmortem.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/raci.md",
+   "dest": "docs/templates/raci.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/requirement.md",
+   "dest": "docs/templates/requirement.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/review-template.md",
+   "dest": "docs/templates/review-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/risk-register.md",
+   "dest": "docs/templates/risk-register.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/runbook-template.md",
+   "dest": "docs/templates/runbook-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/status-note.md",
+   "dest": "docs/templates/status-note.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/test-plan.md",
+   "dest": "docs/templates/test-plan.md",
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/templates/test-report.md",
+   "dest": "docs/templates/test-report.md",
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/templates/verify-checklist.md",
+   "dest": "docs/templates/verify-checklist.md",
+   "mode": "sync"
+  },
+  {
+   "src": "github/CODEOWNERS",
+   "dest": ".github/CODEOWNERS",
+   "mode": "seed",
+   "profiles": [
+    "advanced"
+   ]
+  },
+  {
+   "src": "github/dependabot.yml",
+   "dest": ".github/dependabot.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "github/pull_request_template.md",
+   "dest": ".github/pull_request_template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/ci.yml",
+   "dest": ".github/workflows/ci.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/run.yml",
+   "dest": ".github/workflows/run.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "gitignore.txt",
+   "dest": ".gitignore",
+   "mode": "seed"
+  },
+  {
+   "src": "package.json",
+   "dest": "package.json",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/changelog.mjs",
+   "dest": "scripts/changelog.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/check-scope.sh",
+   "dest": "scripts/check-scope.sh",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/playbook-drift.mjs",
+   "dest": "scripts/playbook-drift.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/sbom.mjs",
+   "dest": "scripts/sbom.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "src/bot.mjs",
+   "dest": "src/bot.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "src/guard.mjs",
+   "dest": "src/guard.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "tests/bot.test.mjs",
+   "dest": "tests/bot.test.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "tests/changelog.test.mjs",
+   "dest": "tests/changelog.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/docs.test.mjs",
+   "dest": "tests/docs.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/engineering.test.mjs",
+   "dest": "tests/engineering.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/playbook.config.mjs",
+   "dest": "tests/playbook.config.mjs",
+   "mode": "seed",
+   "adopt": true
+  },
+  {
+   "src": "tests/playbook.test.mjs",
+   "dest": "tests/playbook.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/sbom.test.mjs",
+   "dest": "tests/sbom.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/workflows.test.mjs",
+   "dest": "tests/workflows.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/adr/0001-bot-safety-baseline.md",
+   "dest": "docs/adr/0001-bot-safety-baseline.md",
+   "mode": "seed"
+  }
+ ]
+}

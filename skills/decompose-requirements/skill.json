@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "decompose-requirements",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Turn a goal or request into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request",
   "triggers": [
     "work described as an outcome rather than a task",

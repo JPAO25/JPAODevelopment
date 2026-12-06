@@ -35,7 +35,7 @@ The files are JSON. Here is one of them in JSON and in YAML; open either.
 ```json
 {
   "id": "bug-resolution",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Fix a bug with a test that failed before the fix, and prevent its return",
   "entry": [
     "a reproducible bug report, or a failing signal"
@@ -119,7 +119,7 @@ The files are JSON. Here is one of them in JSON and in YAML; open either.
 
 ```yaml
 id: bug-resolution
-version: 2.3.0
+version: 2.4.0
 purpose: "Fix a bug with a test that failed before the fix, and prevent its return"
 entry:
   - "a reproducible bug report, or a failing signal"

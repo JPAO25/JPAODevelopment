@@ -158,6 +158,13 @@ for sid, c in contracts.items():
     l2 = lines(f"skills/{sid}/SKILL.md") + lines(f"skills/{sid}/skill.json")
     if l2 > LEVEL2: errors.append(f"skills/{sid}: Level 2 is {l2} lines (SKILL.md + skill.json), over the budget of {LEVEL2}")
 
+# 2e. The shared engine: every stack adapter scaffolds and upgrades with the same code, so a fix reaches all of them.
+for name in ("scaffold.mjs", "templates/scripts/playbook-drift.mjs"):
+    copies = {a: open(os.path.join(a, name), "rb").read() for a in sorted(glob.glob("adapters/stack/*/")) if os.path.exists(os.path.join(a, name))}
+    if len(set(copies.values())) > 1: errors.append(f"{name} differs between stack adapters ({', '.join(copies)}): change them together")
+sboms = {a: open(a, "rb").read() for a in glob.glob("adapters/stack/*/templates/scripts/sbom.mjs")}
+if len(set(sboms.values())) > 1: errors.append("templates/scripts/sbom.mjs differs between the Node stack adapters: change them together")
+
 # 3. Workflows: each matches its schema, names only real skills, depends only on earlier steps, and is in the index.
 listed_workflows = {e.get("id") for e in (idx or {}).get("workflows", []) if isinstance(e, dict)} if isinstance(idx, dict) else set()
 for p in sorted(glob.glob("workflows/*.json")):

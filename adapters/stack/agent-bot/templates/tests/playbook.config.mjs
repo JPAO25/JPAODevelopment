@@ -1,0 +1,27 @@
+// One place to fit the playbook's guard tests to a project. Edit the values below. Every guard test reads its settings from here.
+
+export default {
+  // ── Docs (docs.test.mjs) ──────────────────────────────────────────────────────────────────────────────
+  currentDocs: ["README.md", "AGENTS.md", "docs/README.md", "docs/development.md", "docs/architecture", "docs/runbooks"],
+  pathPrefixes: ["docs", "scripts", "src", "tests", "data", "config", ".github"],
+  builtPaths: [],
+  indexedDocFolders: ["", "architecture", "runbooks", "adr", "security", "research"],
+  ciPage: "docs/architecture/ci-cd.md",   // names every file in .github/workflows/
+  functionsDir: null, functionsPage: null, migrationsDir: null, databasePage: null,
+  minDiagrams: 1,
+
+  // ── Engineering (engineering.test.mjs) ───────────────────────────────────────────────────────────────
+  engineering: {
+    nameFolders: ["src", "scripts", "tests", "docs", "config"],
+    nameAllow: ["README.md"],
+    migrationsDir: "db/migrations",
+    clientCode: ["src"],                     // the bot logs through stdout as JSON lines, never console.*
+    environments: "config/environments.json",
+    techDebt: "docs/tech-debt.md",
+    firstPage: "index.html", pageBudgetKB: 150,   // no page: the check is skipped
+  },
+
+  // ── Workflows (workflows.test.mjs) ────────────────────────────────────────────────────────────────────
+  botActor: "{{BOT}}",
+  heavyWorkflows: [],
+};

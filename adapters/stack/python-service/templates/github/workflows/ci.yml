@@ -1,0 +1,47 @@
+name: Check
+
+# Every pull request that's ready for review, and every push to main: scripts/check.sh, the service's tests and the
+# playbook's guards. Drafts are skipped until marked ready; a newer commit cancels the older run; the bot's own pushes
+# aren't checked again. A docs-only change runs only the docs and playbook guards (scripts/check-scope.sh). The job
+# always runs, so the required "check" status always reports: never put a paths filter on this workflow.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    if: >-
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+      && (github.event_name != 'push' || github.actor != '{{BOT_LOGIN}}[bot]')
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Which checks this change needs
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then s=full; else s="$(bash scripts/check-scope.sh HEAD^1 HEAD)"; fi
+          echo "scope=$s" >> "$GITHUB_OUTPUT"
+      - name: Docs-only change, docs and playbook guards
+        if: steps.scope.outputs.scope == 'docs'
+        run: python3 -m unittest tests.test_docs tests.test_playbook
+      - name: scripts/check.sh
+        if: steps.scope.outputs.scope != 'docs'
+        run: bash scripts/check.sh

@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "new-project",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release",
   "triggers": [
     "starting a new project or repository"
@@ -64,6 +64,8 @@
     ]
   },
   "adapters": [
-    "adapters/stack/cloudflare-supabase"
+    "adapters/stack/cloudflare-supabase",
+    "adapters/stack/agent-bot",
+    "adapters/stack/python-service"
   ]
 }

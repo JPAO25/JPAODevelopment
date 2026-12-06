@@ -1,0 +1,7 @@
+# Review by path (Advanced profile). Every pull request still needs the owner's merge; these add required reviewers.
+# Replace the handles with the people or teams who hold each role in docs/team/raci.md.
+*                       @{{OWNER}}
+/pyproject.toml         @{{OWNER}}
+/.github/               @{{OWNER}}
+/tests/                 @{{OWNER}}
+/src/service/logic.py   @{{OWNER}}

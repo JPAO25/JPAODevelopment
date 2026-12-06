@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "feature-development",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Build a feature from a request to production, proved criterion by criterion",
   "entry": [
     "a request or charter goal the owner wants built"

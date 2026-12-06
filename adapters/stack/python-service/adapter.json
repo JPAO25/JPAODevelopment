@@ -1,0 +1,12 @@
+{
+  "id": "stack/python-service",
+  "about": "Read by scaffold.mjs and playbook-drift.mjs: what a project scaffolded or upgraded from this folder records in .playbook.json when it has no value of its own.",
+  "defaults": {
+    "profile": "standard",
+    "adapters": {
+      "stack": "python-service",
+      "ci": "github-actions",
+      "ai": "claude"
+    }
+  }
+}
