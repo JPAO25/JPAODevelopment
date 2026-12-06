@@ -2,7 +2,7 @@
 
 This guide is for a developer who wants to build and ship software the way this playbook does, with Claude doing most of the work and you making the decisions. It covers what you need, the one-time setup, the daily loop with the exact things to say, how the pieces fit, and how to make the playbook your own.
 
-**Contents:** [The idea](#the-idea) · [Who does what](#who-does-what) · [The path to production](#the-path-to-production) · [What you need](#what-you-need) · [One-time setup](#one-time-setup) · [Start a project](#start-a-project) · [The daily loop](#the-daily-loop) · [How the pieces fit](#how-the-pieces-fit) · [What's checked for you](#whats-checked-for-you) · [Keeping projects current](#keeping-projects-current) · [Make it yours](#make-it-yours) · [Working well with Claude](#working-well-with-claude) · [When something goes wrong](#when-something-goes-wrong)
+**Contents:** [The idea](#the-idea) · [Who does what](#who-does-what) · [The path to production](#the-path-to-production) · [What you need](#what-you-need) · [One-time setup](#one-time-setup) · [Start a project](#start-a-project) · [The daily loop](#the-daily-loop) · [How the pieces fit](#how-the-pieces-fit) · [What's checked for you](#whats-checked-for-you) · [Keeping projects current](#keeping-projects-current) · [Make it yours](#make-it-yours) · [Working well with Claude](#working-well-with-claude) · [Planning the work](#planning-the-work) · [Running a team of agents](#running-a-team-of-agents) · [When something goes wrong](#when-something-goes-wrong)
 
 ## The idea
 
@@ -128,7 +128,7 @@ Claude ends every piece of work the same way: the result, the evidence, and a **
 Four layers, from always-on to on-demand:
 
 1. **The repo's `AGENTS.md`**, loaded in every Claude session in that repo. It's the short version of the rules: the security baseline, migrations, the live-site check, CI cost. Your project's own rules go in its `## This project` section.
-2. **The project-playbook skill**, loaded for any change in a repo that follows the playbook. It holds the standards: how a change flows, who decides, security, design system, docs, versioning, communication, tech stack.
+2. **The project-playbook skill**, loaded for any change in a repo that follows the playbook. It holds the standards: the principles, how a change flows, who decides, requirements and traceability, security, failing loud, design system, docs, versioning, scaling and measurement, agent teams, communication, tech stack.
 3. **The procedure skills**, each loaded only when its moment comes: new-project, apply-migration, release, production-incident, consistency-sweep, independent-review, close-out.
 4. **The checks**, in every repo, which enforce whatever can be enforced. Change the code in a way that breaks a rule, and `npm run check` says so in words that tell you the fix.
 
@@ -199,6 +199,20 @@ These habits make the difference:
 - **Say "I'm releasing"** before you press Release, so production migrations go first.
 - **Check production first** when anything looks wrong. Claude does this after every live change, because staging often shares production's account.
 - **Keep the Project attached.** Its notes let a new session pick up where the last one stopped.
+
+## Planning the work
+
+Before the first feature, write a one-page **charter** with Claude: the problem, who it's for, success in numbers, what's out of scope, and the constraints. Then each feature becomes a **requirement** with numbered acceptance criteria, and each criterion names its proof: a test, a check by hand, or a review. A requirement is Done only when every criterion has passing evidence on `main`, so status can't drift. The templates are in every project's `docs/templates/`, and the rules are in [`requirements-and-traceability.md`](../skills/project-playbook/process/requirements-and-traceability.md).
+
+Start with a tiny feature that goes all the way to production. It proves the whole path before real work depends on it.
+
+## Running a team of agents
+
+One Claude session doing the work is the default. When several agents work as a team (a planner, analysts, builders and reviewers, each a separate run), every rule here still holds, and [`agent-teams.md`](../skills/project-playbook/process/agent-teams.md) adds the rest:
+- roles as agents, with guardrails in code rather than in their prompts;
+- one shared brief per feature, and handoffs that point to it and are bound to a commit;
+- context kept small, because cost follows what each agent re-reads;
+- one headline number: cost per accepted task.
 
 ## When something goes wrong
 

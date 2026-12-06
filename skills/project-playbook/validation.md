@@ -37,6 +37,27 @@
 }
 ```
 
+## Tests that tell the truth
+
+A check is only worth its result if the result is honest. These rules keep it that way.
+
+| Rule | Minimum |
+|---|---|
+| **Three tiers.** While working, run the fast tier (the smoke tests, seconds) and the tests for what changed. Before every push, run the full check. CI runs the full check once per ready PR | A smoke marker or file; `npm run check` is the full tier |
+| **One command runs the checks exactly as CI does.** Same flags, same environment variables | `npm run check` (or the project's one command, `tech-stack.md`) |
+| **Write the test first and see it fail for the right reason.** A guard test is mutated once (below) | Part of the Definition of Done |
+| **Confirm a red before you act on it**: run it three times. If it fails every time, it's not flaky | Never re-run CI to see if it goes away; read the log (`process/sop-ci-and-cost.md`) |
+| **Quarantine a truly flaky test with an owner and an expiry** (default: at most 5 tests, 5 working days), then fix or delete it | A dated quarantine list in the test config |
+| **A red `main` comes first.** One owner fixes it; other merges wait; only failures new to a PR are that PR's problem | The health of `main` is checked before any PR is marked ready |
+| **"Did not run" is not passed.** A skipped or unreported check counts as not passed | Required checks always report (no `paths` filter, `process/sop-ci-and-cost.md`) |
+| **A fake passes what the real thing fails.** Every safety control has at least one test through the real path, and stand-ins never stand in for proof of a control | The check by hand (the **close-out** skill) covers outside systems |
+| **Tests can't reach paid or live systems by accident.** A test that could start a paid service or write production is refused by the test setup, not by luck | A guard in the test helpers |
+| **Each test has a time limit and fails by name**, so one hang can't stall the suite | `node --test --test-timeout`, `pytest-timeout` |
+| **Pin the environment**: runner image, tool versions, actions by SHA, a committed lock file where there are dependencies | `workflows.test.mjs`; `.node-version` |
+| **Test on a clean machine.** CI starts from a fresh checkout; local state hides missing setup | The Check workflow |
+| **Measure the suite before speeding it up.** A few slow tests usually cost most of the time | A durations report; on a past project 3% of tests took 53% of the time |
+| **Look at the screen with real data** before calling UI work done | The owner's look at staging; the visual check above |
+
 ## Adopting the guard tests
 
 1. A project made with the **new-project** skill has them already. For an existing repo, copy `templates/tests/*.mjs` and `templates/scripts/*.mjs` from the new-project skill.

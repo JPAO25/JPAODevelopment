@@ -13,10 +13,12 @@ The living list of security risks: what was found, what closed it, what's left, 
 - **When you close a risk,** set the status, link the PR or migration, add the date and any residual, and add a test if one can catch it coming back.
 - **Accepted risks** are reviewed at every review date. If the reason no longer holds, reopen it.
 - **Severity:** Critical, High, Medium, Low, Info. OWASP Top 10 (2021), or the API Top 10 (2023) where noted.
+- **Due** (security baseline rule 23): Critical and High within 1 day, Medium within 7 days, Low by the next Release. An open Critical or High blocks Release.
+- **Expires** (rule 24): an accepted risk is the owner's decision and lapses after 30 days (High), 90 (Medium) or 180 (Low). Critical is never accepted. At expiry, fix it or accept it again with a fresh reason.
 
 ## Register
 
-| ID | Risk | OWASP | Sev. | Status | Closed by | Date | Residual / notes |
-|---|---|---|---|---|---|---|---|
-| R-01 | {{e.g. anyone with the public key can flood the counting function and fill the disk}} | A04 · API4 | High | **Fixed** | Migration NNN, PR #… | YYYY-MM-DD | Per-address limit …/min, daily cap …, shared cap …. Drops are counted in `event_drops`. |
-| R-02 | {{e.g. Release has no required reviewer on this plan}} | A01 | Low | **Accepted** | — | YYYY-MM-DD | Compensating controls: owner-only actor check, main only, typed confirm word, bot-only push to production. |
+| ID | Risk | OWASP | Sev. | Status | Due | Closed by | Date | Expires | Residual / notes |
+|---|---|---|---|---|---|---|---|---|---|
+| R-01 | {{e.g. anyone with the public key can flood the counting function and fill the disk}} | A04 · API4 | High | **Fixed** | YYYY-MM-DD | Migration NNN, PR #… | YYYY-MM-DD | — | Per-address limit …/min, daily cap …, shared cap …. Drops are counted in `event_drops`. |
+| R-02 | {{e.g. Release has no required reviewer on this plan}} | A01 | Low | **Accepted** | — | — | YYYY-MM-DD | YYYY-MM-DD | Compensating controls: owner-only actor check, main only, typed confirm word, bot-only push to production. |

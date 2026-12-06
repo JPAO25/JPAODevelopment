@@ -19,7 +19,7 @@ Lead with the outcome. Then give only what the reader needs to act.
 1. **The result**: a PR link and whether it's green, what's live, the number that answers the question.
 2. **What changed or what was found**, grouped by area, in plain words. Use a table when comparing (Where | Was | Now).
 3. **Evidence**: how it was checked ("computed styles of 45,168 elements across 8 states × 3 widths × 2 modes were identical", "md5 of each function matches the repo").
-4. **Needs you**: decisions only the owner can make, each with options and a recommendation.
+4. **Needs you**: decisions only the owner can make, each with its impact, at least two options, a recommendation and a decide-by date (`process/requirements-and-traceability.md`, "Escalations").
 5. One natural next step, if there is one.
 
 Don't recap the steps you took. Don't narrate tool use.
@@ -60,7 +60,7 @@ When a new session should build something, write a handoff:
 
 - Sentence case, plain, and they say what changed for the reader: "Fix Release: the staging smoke test gets the Access token", "Migration 034: a round reports at most 10 cards", "Docs sweep: diagrams and pages match how the system works now".
 - Use a prefix only when it names the area: "Fix Release:", "Smoke test:", "Changelog:", "ADR-0007:".
-- Branch names are `kind/topic`: `feat/date-search`, `fix/release-smoke-token`, `docs/consistency-sweep`, `db/deck-round-cap`, `ci/actions-minutes`.
+- Branch names are `kind/topic`, with the requirement or ADR ID in front when there is one (`feat/REQ-012-date-search`): `feat/date-search`, `fix/release-smoke-token`, `docs/consistency-sweep`, `db/deck-round-cap`, `ci/actions-minutes`.
 - PR bodies follow the template: **What and why**, the **Security checklist**, **Docs and design**, then **Testing** (what you ran, including the `npm run check` count).
 
 ## Words visitors read

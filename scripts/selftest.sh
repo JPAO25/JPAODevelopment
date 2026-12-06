@@ -48,7 +48,7 @@ PY
 echo "✓ links, paths, files.json"
 
 # 4. Project-independent: no names, handles or secrets.
-if grep -rniE "sleigh ?list|jpao25" skills; then echo "a project name or handle is in the skills"; exit 1; fi
+if grep -rniE "sleigh ?list|jpao25|agent-program" skills; then echo "a project name or handle is in the skills"; exit 1; fi
 echo "✓ project-independent"
 
 # 5. A fresh scaffold passes its own checks, and drift reports it current.

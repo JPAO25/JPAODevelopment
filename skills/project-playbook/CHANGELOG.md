@@ -4,9 +4,31 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
-## v1.2.0
+## v1.3.0
 
 Released when the owner runs Release after this version merges.
+
+The playbook takes in the practices of a large AI-agent program: accountability and traceability, fail-loud operations, a deeper security baseline, scaling and measurement, and running a team of agents. Nothing about the path to production changes.
+- **New standards in project-playbook:**
+  - `principles.md`: twelve principles under every rule, each naming what enforces it.
+  - `process/requirements-and-traceability.md`: the charter, requirements with checkable acceptance criteria and computed status, the Definition of Ready, decision rights, one escalation format, the RAID log, RACI for teams.
+  - `process/fail-loud-and-observability.md`: fail closed, fail loud, fail safe; logs, health and signals; severity levels.
+  - `process/scaling-and-measurement.md`: task size, records that don't collide, flow, delivery metrics, cost guardrails, lessons with guards, anti-patterns.
+  - `process/agent-teams.md`: roles as agents, the flow, handoff contracts, context and cost.
+- **Security baseline** rules 21–33: a named standard (OWASP ASVS Level 2), a threat model in every ADR with security stakes, finding deadlines by severity, expiring risk acceptance, input normalisation, hostile-input tests, where approvals live, dependencies as decisions, and data protection (classification, retention, encryption, no production data outside production, restore drills).
+- **Validation:** tests that tell the truth: tiers, confirm a red before acting, quarantine with an expiry, "did not run" is not passed, real paths for controls, per-test time limits.
+- **Delivery path:** a Ready stage before work starts, and the Definition of Done asks for the requirement and the proof of each criterion. Branch names carry the requirement or ADR ID when there is one. "Needs you" items carry impact, options, a recommendation and a decide-by date.
+- **Templates:** new `docs/templates/charter.md`, `requirement.md` and `lessons.md`. The ADR template gains a **Serves** line and a threat-model table. The risk register gains **Due** and **Expires** columns. `AGENTS.md` gains "Requirements and failing safely". The PR template asks for the requirement.
+- **new-project:** day 0 now writes the charter and a first tiny requirement that goes all the way to the first Release.
+
+**After upgrading:**
+- `--apply` updates `AGENTS.md`, the PR template and the ADR and risk-register templates, and adds the three new templates. If you edited `AGENTS.md` outside `## This project`, merge the new "Requirements and failing safely" section by hand.
+- Your own `docs/security/risk-register.md` is a seed file, so it keeps its columns. Add **Due** and **Expires** at the next security review, and give every Accepted risk an expiry date.
+- Nothing else is required. Write `docs/charter.md` from its template when you next plan a release, and list it in `docs/README.md` (the docs guard requires it). Requirements and lessons start when you first need them.
+
+## v1.2.0
+
+Released Dec 6, 2026.
 
 Closing out decisions, and reviewing pull requests blind:
 - **Implemented is not Verified.** ADR statuses gain Implemented (merged and tested) and Verified (its check by hand against the real outside system passed). Tests use stand-ins; the smoke and health checks cover the site; the new check by hand covers what neither reaches.
