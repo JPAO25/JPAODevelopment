@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "project-playbook",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "purpose": "Apply the owner's standards to any change in a repository that follows the playbook, and answer how work is done",
   "triggers": [
     "any change in a repo that follows the playbook",

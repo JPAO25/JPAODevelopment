@@ -17,6 +17,14 @@ Each criterion is a checkable statement with its proof. The requirement is Done 
 | AC-1 | {{e.g. a search for "Mar 12" shows only events on that date}} | {{`tests/core.test.mjs`: "search by date"}} | {{PR #…, passing on `main` at `…`}} |
 | AC-2 | … | {{the check by hand in `docs/adr/verify-by-hand.md`, or a review}} | — |
 
+## Security acceptance criteria
+
+Fill this in if the requirement touches access, data, input, secrets, outside services or a workflow; otherwise write "None: touches none of these". The questions are in the playbook's `core/security/security-testing.md`.
+
+| ID | Who may and may not | Input accepted and refused | Limits per caller | Data stored, how long, who reads it | Sent outside, to whom | When it fails | Proof |
+|---|---|---|---|---|---|---|---|
+| SEC-1 | | | | | | | |
+
 ## Ready to start (Definition of Ready)
 
 - [ ] Every criterion has its proof named
@@ -24,6 +32,7 @@ Each criterion is a checkable statement with its proof. The requirement is Done 
 - [ ] Small enough: about 6 files and 2 criteria per task, or split into tasks below
 - [ ] Dependencies named, none blocked
 - [ ] A design note or ADR if it touches an interface, data or security
+- [ ] Security acceptance criteria filled in, or "None" with the reason
 
 ## Trace
 

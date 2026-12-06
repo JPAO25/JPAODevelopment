@@ -14,7 +14,7 @@ Run from this adapter's folder (in a packaged skill: `adapters/stack/cloudflare-
   [--timezone America/Chicago] [--playwright 1.65.2]
 ```
 
-It scaffolds, builds the page, runs `npm run check` (every check passes on a fresh scaffold), and lists the placeholders left to fill: database refs and publishable keys in `config/environments.json`, and the description if you didn't pass one. Ask the owner for the name, domain, GitHub owner and bot name before running it. Don't guess them.
+It scaffolds, builds the page, writes the SBOM (`sbom.cdx.json`), runs `npm run check` (every check passes on a fresh scaffold), and lists the placeholders left to fill: database refs and publishable keys in `config/environments.json`, and the description if you didn't pass one. Ask the owner for the name, domain, GitHub owner and bot name before running it. Don't guess them.
 
 What each profile changes on this stack:
 - **Lightweight** leaves out the Health workflow and `scripts/health.mjs`, and the test-plan, test-report and model-register templates. It keeps staging, the smoke test and the owner-only Release, because the Release workflow depends on them.

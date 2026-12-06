@@ -45,6 +45,17 @@ export default {
   // Folders whose code must never read x-forwarded-for.
   edgeCodeFolders: ["supabase/functions", "worker"],
 
+  // ── Engineering (engineering.test.mjs) ───────────────────────────────────────────────────────────────
+  engineering: {
+    nameFolders: ["src", "scripts", "tests", "docs", "config"],  // file names: lowercase words joined by hyphens
+    nameAllow: ["README.md"],                                   // names allowed anyway (say why beside each)
+    migrationsDir: "db/migrations",                             // NNN_words_with_underscores.sql
+    clientCode: ["src"],                                        // shipped code: no browser console calls
+    environments: "config/environments.json",                  // every environment has the same keys
+    techDebt: "docs/tech-debt.md",                              // every row has an owner and a review date
+    firstPage: "index.html", pageBudgetKB: 150,                 // the first page's size budget
+  },
+
   // ── Workflows (workflows.test.mjs) ────────────────────────────────────────────────────────────────────
   // The bot's login, whose pushes Check skips. Leave "" to skip that rule.
   botActor: "{{BOT}}",

@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "production-incident",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "purpose": "Restore production with the smallest undo, confirm recovery, and write a blameless postmortem the same day",
   "triggers": [
     "production is down, wrong or quietly failing",

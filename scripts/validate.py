@@ -172,6 +172,11 @@ for f in sorted(glob.glob("core/**/*.md", recursive=True) + glob.glob("skills/*/
         m = VENDORS.search(line)
         if m: errors.append(f"{f}:{n}: names {m.group(0)!r}; move tool-specific text to an adapter")
 
+# 5. Every engineering and security standard (other than the baseline, which has a column for it) says what enforces it.
+for f in sorted(glob.glob("core/engineering/*.md") + glob.glob("core/security/*.md")):
+    if f.endswith("security-baseline.md"): continue
+    if "\n## Enforced by\n" not in open(f).read(): errors.append(f"{f}: no '## Enforced by' section naming its guard test, or why it can't have one")
+
 # Optional: a project's record.
 if PROJECT:
     validate(os.path.join(PROJECT, ".playbook.json"), "project")

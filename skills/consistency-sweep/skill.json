@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "consistency-sweep",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, in one pull request",
   "triggers": [
     "docs or diagrams drift",

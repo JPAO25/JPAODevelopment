@@ -1,9 +1,9 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v2.1): principles, the delivery path, go-aheads and risk tiers, adoption profiles and exceptions, context loading, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: The owner's standards for building and shipping software (v2.2): principles, the delivery path, go-aheads and risk tiers, adoption profiles and exceptions, context loading, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
 ---
 
-# Project playbook v2.1.0
+# Project playbook v2.2.0
 
 The owner's standard way to build, check and ship software, with agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
 
@@ -68,6 +68,10 @@ They rest on thirteen principles, each with what enforces it: `core/principles.m
 | A team of AI agents: roles, handoffs, context and cost | `core/process/agent-teams.md` |
 | Writing a migration (applying one: **apply-migration**) | `core/security/security-baseline.md` (rules 1–7) |
 | Styles, a new page or component | `core/design/design-system-standard.md`, `core/design/ux-and-accessibility.md` |
+| Writing code: modules, names, an API, logs, configuration | `core/engineering/` (`coding-and-naming.md`, `api-design.md`, `logging.md`, `configuration.md`) |
+| A shortcut taken, or a speed budget | `core/engineering/technical-debt.md`, `core/engineering/performance.md` |
+| A dependency, the SBOM, a vulnerability | `core/security/supply-chain.md` |
+| Security acceptance criteria; which security tests run when | `core/security/security-testing.md` |
 | A CI workflow | `core/process/ci-standard.md`, `core/security/security-baseline.md` (rules 13–16), then the CI adapter |
 | The changelog line, which bump | `core/process/sop-versioning-and-changelog.md` |
 | What's checked, by what, when; the one-command check | `core/validation.md` |

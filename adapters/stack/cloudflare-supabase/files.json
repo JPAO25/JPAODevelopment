@@ -401,6 +401,26 @@
    "profiles": [
     "advanced"
    ]
+  },
+  {
+   "src": "scripts/sbom.mjs",
+   "dest": "scripts/sbom.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/sbom.test.mjs",
+   "dest": "tests/sbom.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/engineering.test.mjs",
+   "dest": "tests/engineering.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/tech-debt.md",
+   "dest": "docs/tech-debt.md",
+   "mode": "seed"
   }
  ]
 }

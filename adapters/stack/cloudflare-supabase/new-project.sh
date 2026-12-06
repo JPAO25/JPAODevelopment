@@ -10,6 +10,7 @@ T="$1"; NAME="$2"; DOMAIN="$3"; OWNER="$4"; BOT="$5"; shift 5
 node "$HERE/scaffold.mjs" "$T" --name "$NAME" --domain "$DOMAIN" --owner "$OWNER" --bot "$BOT" "$@"
 cd "$T"
 node scripts/build.mjs
+node scripts/sbom.mjs
 git init -q -b main 2>/dev/null || git init -q
 npm run check
 echo
