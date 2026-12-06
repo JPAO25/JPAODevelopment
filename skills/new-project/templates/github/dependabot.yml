@@ -1,0 +1,12 @@
+# Keeps the workflows' pinned actions current (security baseline rule 15). The workflows pin each
+# action to a full commit SHA with the version in a comment; Dependabot opens a pull request that moves
+# both when a new release comes out. The site itself has no package dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

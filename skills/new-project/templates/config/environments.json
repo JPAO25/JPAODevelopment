@@ -1,0 +1,4 @@
+{
+  "production": { "site": "https://{{DOMAIN}}", "database": "https://{{PROD_REF}}.supabase.co", "publicKey": "{{PROD_PUBLISHABLE_KEY}}", "index": true },
+  "staging": { "site": "https://staging.{{DOMAIN}}", "database": "https://{{STAGING_REF}}.supabase.co", "publicKey": "{{STAGING_PUBLISHABLE_KEY}}", "index": false }
+}

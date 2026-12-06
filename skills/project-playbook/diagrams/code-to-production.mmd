@@ -1,0 +1,78 @@
+flowchart LR
+  subgraph LOCAL["1 · Your machine / agent session"]
+    direction TB
+    idea["Idea, issue or feedback"]
+    adr{"Hard to undo?"}
+    reviews["ADR + independent reviews<br/>SRE · dev · DB · security · UI<br/>go, with conditions"]
+    branch["Branch<br/>kind/topic from newest main"]
+    edit["Change sources + tests + docs<br/>diagram · changelog · risk register"]
+    build["Rebuild built files"]
+    check["npm run check<br/>data · tests · guards · build fresh"]
+  end
+
+  subgraph GITHUB["2 · GitHub"]
+    direction TB
+    pr["Draft PR → ready<br/>security checklist"]
+    ci["Check workflow<br/>runs once, ubuntu-slim"]
+    merge["Merge to main<br/>Protect main ruleset"]
+    bot["Bot rebuilds stale built files"]
+  end
+
+  subgraph STAGING["3 · Staging (Cloudflare Access)"]
+    direction TB
+    cfs["Workers Builds<br/>SL_ENV=staging npm run site"]
+    stg["staging.domain<br/>own database"]
+    manual["Manual steps, merge = go-ahead<br/>apply migration · prove md5 ·<br/>grants · rolled-back anon test"]
+    look["Owner looks at staging"]
+  end
+
+  subgraph RELEASE["4 · Release (owner only)"]
+    direction TB
+    say["Owner: I'm releasing"]
+    prodprep["Agent: production migrations<br/>+ function deploys, proved"]
+    rel["Release workflow<br/>owner · main · typed 'release'"]
+    smoke["Staging smoke test<br/>this exact commit"]
+    dbm["Databases match<br/>schema fingerprint"]
+    push["Bot pushes production<br/>tree = commit"]
+    tag["Tag vX.Y.Z · Release page ·<br/>changelog stamped"]
+  end
+
+  subgraph PROD["5 · Production"]
+    direction TB
+    cfp["Workers Builds<br/>npm run site"]
+    site["domain · www"]
+    psmoke["Smoke test, production"]
+    live["Live-site check<br/>production first, always"]
+    health["Health, hourly<br/>one issue per problem"]
+  end
+
+  idea --> adr
+  adr -- yes --> reviews --> branch
+  adr -- no --> branch
+  branch --> edit --> build --> check
+  check -- fails --> edit
+  check --> pr --> ci --> merge
+  ci -- fails: read the log --> edit
+  merge --> bot
+  merge --> cfs --> stg --> manual --> look
+  look --> say --> prodprep --> rel
+  rel --> smoke --> dbm
+  rel -- "already passed" --> dbm
+  dbm --> push --> cfp --> site
+  push --> tag
+  site --> psmoke --> live
+  site -.-> health
+
+  classDef you fill:#EEEDFE,stroke:#534AB7,color:#26215C
+  classDef owner fill:#FAEEDA,stroke:#854F0B,color:#412402
+  classDef dest fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+  classDef auto fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+  class idea,branch,edit,build,check,pr,manual,prodprep you
+  class adr,reviews,look,say,rel owner
+  class cfs,stg,cfp,site dest
+  class ci,merge,bot,smoke,dbm,push,tag,psmoke,live,health auto
+  style LOCAL fill:none,stroke:#5F5E5A,stroke-dasharray:6 4
+  style GITHUB fill:none,stroke:#5F5E5A,stroke-dasharray:6 4
+  style STAGING fill:none,stroke:#5F5E5A,stroke-dasharray:6 4
+  style RELEASE fill:none,stroke:#5F5E5A,stroke-dasharray:6 4
+  style PROD fill:none,stroke:#5F5E5A,stroke-dasharray:6 4

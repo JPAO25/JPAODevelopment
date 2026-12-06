@@ -1,0 +1,39 @@
+# {{PROJECT}} documentation
+
+Start with [the architecture overview](architecture/overview.md), then [development workflows](development.md). The project's [`README.md`](../README.md) describes what it does; [`AGENTS.md`](../AGENTS.md) holds the rules every change follows.
+
+## Architecture
+
+| Page | What it covers |
+|---|---|
+| [Overview](architecture/overview.md) | The stack, the parts and the outside services |
+| [CI and deploys](architecture/ci-cd.md) | Workflows, the bot, how a change reaches the site |
+| [Database](architecture/database.md) | Who can reach what, tables, scheduled jobs |
+
+## Guides
+
+| Page | What it covers |
+|---|---|
+| [Development workflows](development.md) | How to make each kind of change |
+| [Design system](design-system.md) | Palette, page identities, shared components |
+
+## Runbooks
+
+| Runbook | When |
+|---|---|
+| [Applying a migration](runbooks/migrations.md) | After a database PR merges (staging) and at Release (production) |
+| [Releasing](runbooks/release.md) | Releasing, versions and rolling back |
+| [The live-site check](runbooks/live-site-check.md) | After any change to a live system |
+| [Incident response](runbooks/incident-response.md) | Something is broken in production |
+
+## Decisions (ADRs)
+
+| ADR | Decision |
+|---|---|
+| [0001](adr/0001-security-baseline.md) | Security baseline (accepted) |
+
+## Security
+
+| Page | What it covers |
+|---|---|
+| [Risk register](security/risk-register.md) | Known risks and their status |

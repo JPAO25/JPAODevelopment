@@ -1,0 +1,53 @@
+// One place to fit the playbook's guard tests to a project. Copy this file and the *.test.mjs files beside it
+// into the project's tests/ folder, then edit the values below. Every guard test reads its settings from here.
+
+export default {
+  // ── Docs (docs.test.mjs) ──────────────────────────────────────────────────────────────────────────────
+  // Docs that describe the system as it is now. Backticked repo paths in them must exist.
+  // ADRs, research and dated reviews are historical and are not checked for paths.
+  currentDocs: ["README.md", "AGENTS.md", "docs/README.md", "docs/development.md", "docs/design-system.md",
+    "docs/architecture", "docs/runbooks"],
+  // Top-level folders whose `paths/like/this` in backticks are checked.
+  pathPrefixes: ["docs", "scripts", "src", "db", "tests", "data", "supabase", "worker", "config", "assets", ".github"],
+  // Paths that exist only in the built site (dist/), not in the repo.
+  builtPaths: [],
+  // docs/README.md must link every .md page in these docs/ subfolders ("" = docs/ itself).
+  indexedDocFolders: ["", "architecture", "runbooks", "adr", "security", "research"],
+  // Architecture pages that must name every part of a kind. Set a value to null to skip that check.
+  ciPage: "docs/architecture/ci-cd.md",                  // names every file in .github/workflows/
+  functionsDir: "supabase/functions",                    // every folder here ...
+  functionsPage: "docs/architecture/edge-functions.md",  // ... is named here in backticks
+  migrationsDir: "db/migrations",
+  databasePage: "docs/architecture/database.md",         // names every pg_cron job the migrations schedule
+  minDiagrams: 1,                                        // fail if fewer Mermaid diagrams are found
+
+  // ── Design system (design.test.mjs) ───────────────────────────────────────────────────────────────────
+  themeFiles: ["src/themes/default.css"],  // each defines the palette once in :root
+  baseCss: "src/styles/base.css",          // layout and components, no brand hex at all
+  // Brand colours: token name → hex. Defined once in each theme's :root, used only through var(--name).
+  palette: { "brand": "#C2283F", "brand-deep": "#A61E33", "gold": "#F2C14E", "pine": "#1E5A3F", "ivory": "#FFF8EC" },
+  // Page-shell tokens and their one value.
+  shell: { "btn-h": "44px", "btn-r": "12px", "card-r": "16px" },
+  // Page identities (html[data-view]) and the variables each must set in light, system dark and button dark.
+  identities: [],    // e.g. ["map", "about"]
+  identityVars: ["s-1", "s-2", "ink", "accent"],
+  // Folders scanned for merge-conflict markers.
+  sourceFolders: ["src", "scripts", "tests", "docs", "db", "supabase"],
+
+  // ── Security baseline (baseline.test.mjs) ─────────────────────────────────────────────────────────────
+  // Functions the public key (anon) may call. Adding one is a security decision: say why in the PR.
+  publicFunctions: [],
+  // Functions a signed-in user may call beyond those. Each acts only on the caller's data or checks for an admin.
+  signedInFunctions: [],
+  // A public function must call one of these first (a per-address limit). Functions in readGuardExempt may skip it.
+  readGuards: ["read_guard(", "client_bucket("],
+  readGuardExempt: ["health"],
+  // Folders whose code must never read x-forwarded-for.
+  edgeCodeFolders: ["supabase/functions", "worker"],
+
+  // ── Workflows (workflows.test.mjs) ────────────────────────────────────────────────────────────────────
+  // The bot's login, whose pushes Check skips. Leave "" to skip that rule.
+  botActor: "{{BOT}}",
+  // Workflows allowed to run on ubuntu-latest besides browser jobs. Every other job uses ubuntu-slim + timeout.
+  heavyWorkflows: [],   // jobs that install Playwright are allowed ubuntu-latest anyway
+};

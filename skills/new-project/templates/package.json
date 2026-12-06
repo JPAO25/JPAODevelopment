@@ -1,0 +1,13 @@
+{
+  "name": "{{PACKAGE}}",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "validate": "node scripts/validate-data.mjs",
+    "check": "node scripts/validate-data.mjs && node --test && node scripts/build.mjs --check",
+    "site": "node scripts/build.mjs --site"
+  }
+}

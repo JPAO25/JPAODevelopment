@@ -1,0 +1,73 @@
+# ADR-NNNN: {{Title, as a plain statement of the decision}}
+
+**Status:** Proposed | Accepted (approved by the owner YYYY-MM-DD) | Accepted in part | Complete (closed YYYY-MM-DD) | Superseded by ADR-NNNN
+**Date:** YYYY-MM-DD
+**Deciders:** {{OWNER}} (owner). Written with Claude.
+**Builds on:** ADR-…, the review of …, `docs/…`
+**Amended by:** (none yet)
+
+## 1. Context
+
+What's true now, with evidence (numbers, incidents, file references). The problem in plain words. **What has to stay true** (constraints: security baseline, privacy promise, cost, free-plan limits).
+
+## 2. Decision
+
+Numbered rules or steps. For each one, say **how it's enforced**: a test, a checklist item, a runbook step, a setting.
+
+1. **…** *Enforced by* `tests/…`.
+2. **…**
+
+## 3. Options considered
+
+| Option | Verdict |
+|---|---|
+| **A: …** | Rejected: … |
+| **B: … (chosen)** | … |
+
+## 4. Security (against the baseline)
+
+Who can call what, new hosts, secrets, what's stored, per-caller limits. New risks go in the register as R-nn.
+
+## 5. Privacy
+
+What's collected, how coarse, how long it's kept, and what visitors are told (any wording change needs the owner's approval).
+
+## 6. Reliability
+
+Time and iteration budgets, render-path timing, layout shift, failure modes, the **kill switch** (needs no deploy, survives redeploys), monitoring, rollback.
+
+## 7. Accessibility
+
+Contrast, focus, motion, labels, keyboard alternatives.
+
+## 8. Measures
+
+The question each new event answers, and what counts as success.
+
+## 9. Consequences
+
+What it costs, which false positives to expect, what it changes for other work.
+
+## 10. Plan
+
+| Phase | What | Exit condition | Who |
+|---|---|---|---|
+| 0 | … | … | … |
+
+## 11. Reviews
+
+| Reviewer | Verdict | Condition | Resolution |
+|---|---|---|---|
+| SRE | go, with conditions | A1: … | Done in #…: … |
+| Developer | | | |
+| Database | | | |
+| Security | | | |
+| UI/UX | | | |
+
+## 12. Decisions for the owner
+
+1. **…?** Options: (a) … (b) …. Recommended: (a), because …
+
+## 13. References
+
+- …

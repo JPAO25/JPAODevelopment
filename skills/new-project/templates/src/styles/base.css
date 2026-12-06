@@ -1,0 +1,9 @@
+/* Layout and components, theme-neutral: colours and fonts only through var(--…), set by the theme. */
+*{box-sizing:border-box}
+body{margin:0;background:var(--s-0);color:var(--ink);font:16px/1.5 var(--body)}
+h1{font-family:var(--display)}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px}
+.btn{height:var(--btn-h);min-width:var(--btn-h);border-radius:var(--btn-r);border:1px solid var(--ink-2);background:var(--s-1);color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--ivory)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header,main{padding:16px 24px}

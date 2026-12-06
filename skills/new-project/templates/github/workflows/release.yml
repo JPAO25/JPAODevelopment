@@ -1,0 +1,182 @@
+name: Release
+
+# The Release button: promotes a commit that staging has already run to the production branch, which the hosting
+# platform deploys. Actions → Release → Run workflow, from main, typing "release".
+#
+# It refuses unless:
+#   * the repository owner started it, from main, and typed "release" (with no required reviewers on the plan,
+#     these checks are the approval: record that as an accepted risk);
+#   * the commit is on main and its staging smoke test passed. If it hasn't been tested, Release tests it first in
+#     its own job (staging runs only main's newest commit, so an untested older commit can't be released);
+#   * staging's and production's databases have the same schema fingerprint (scripts/release-check.mjs).
+# Then it makes production's tree exactly the commit's tree in a merge commit, pushed by the bot (the only identity
+# the "Protect production" ruleset lets push), and tags the version.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "release" to publish to production'
+        required: true
+      commit:
+        description: "Commit on main to release (default: the newest commit on main)"
+        required: false
+      bump:
+        description: "Version bump: patch (fixes), minor (something new), major (people must adapt)"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Picks the commit and finds out whether staging already passed it. No secrets here.
+  pick:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+      smoked: ${{ steps.smoked.outputs.smoked }}
+    steps:
+      - name: Only the owner, from main, with the word typed
+        env:
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+          REF: ${{ github.ref }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$ACTOR" = "$OWNER" ] || { echo "Only $OWNER may release (started by $ACTOR)."; exit 1; }
+          [ "$REF" = "refs/heads/main" ] || { echo "Run Release from main (this run is on $REF)."; exit 1; }
+          [ "$CONFIRM" = "release" ] || { echo 'Type "release" in the confirm box to publish.'; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Which commit
+        id: pick
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          git fetch --quiet origin main production
+          if [ -n "$COMMIT" ]; then
+            [[ "$COMMIT" =~ ^[0-9a-f]{7,40}$ ]] || { echo "commit must be a commit id"; exit 1; }
+            sha=$(git rev-parse --verify "$COMMIT^{commit}")
+          else sha=$(git rev-parse origin/main); fi
+          git merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on main."; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Has staging already passed it
+        id: smoked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/smoke.yml/runs?head_sha=$SHA&status=success&per_page=5" --jq '.total_count')
+          if [ "${n:-0}" -gt 0 ]; then echo "smoked=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$SHA" = "$GITHUB_SHA" ] || { echo "$SHA hasn't passed the staging smoke test, and staging no longer runs it. Release main's newest commit."; exit 1; }
+          echo "smoked=false" >> "$GITHUB_OUTPUT"
+
+  # Its own job in the staging environment: a called workflow would get no secrets unless passed.
+  smoke:
+    name: staging smoke test
+    needs: pick
+    if: needs.pick.outputs.smoked != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: staging
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.pick.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install the browser
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright@{{PLAYWRIGHT_VERSION}}
+          npx --no-install playwright install --with-deps chromium
+      - name: Smoke test staging
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/smoke.mjs --env staging
+
+  release:
+    needs: [pick, smoke]
+    if: >-
+      !cancelled() && needs.pick.result == 'success'
+      && (needs.smoke.result == 'success' || needs.smoke.result == 'skipped')
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    environment:
+      name: publish
+      deployment: false
+    steps:
+      - name: Only the owner (again, before the bot key)
+        env:
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: '[ "$ACTOR" = "$OWNER" ] || { echo "Only $OWNER may release."; exit 1; }'
+      - id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.bot.outputs.token }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: The databases match
+        env:
+          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+          STAGING_HEALTH_TOKEN: ${{ secrets.STAGING_HEALTH_TOKEN }}
+        run: node scripts/release-check.mjs
+      - name: Publish to production
+        id: publish
+        env:
+          SHA: ${{ needs.pick.outputs.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          git config user.name "{{BOT_LOGIN}}"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch --quiet origin production
+          merge=$(git commit-tree "$SHA^{tree}" -p origin/production -p "$SHA" -m "Release ${SHA:0:7} to production" -m "Started by $ACTOR. Staging smoke test passed; databases matched.")
+          git diff --quiet "$SHA" "$merge" || { echo "The release tree differs from $SHA"; exit 1; }
+          git push origin "$merge:refs/heads/production"
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
+      # Production is already out by now: a problem tagging is reported, not a failed release.
+      - name: Tag the version
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          SHA: ${{ needs.pick.outputs.sha }}
+          MERGE: ${{ steps.publish.outputs.merge }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -eu
+          git fetch --quiet --tags origin
+          day=$(TZ={{TIMEZONE}} date +%F)
+          tag=$(node scripts/changelog.mjs tag "$BUMP" $(git tag -l 'v*') $(grep -oE '^## v[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | cut -c4-))
+          git show "$SHA:CHANGELOG.md" > "$RUNNER_TEMP/released.md" 2>/dev/null || : > "$RUNNER_TEMP/released.md"
+          notes=$(node scripts/changelog.mjs notes "$RUNNER_TEMP/released.md")
+          printf '%s\n\nMain `%s`, production `%s`.\n' "${notes:-No listed changes.}" "${SHA:0:7}" "${MERGE:0:7}" > "$RUNNER_TEMP/notes.md"
+          git tag -a "$tag" "$MERGE" -m "{{PROJECT}} $tag"
+          git push --quiet origin "refs/tags/$tag"
+          gh release create "$tag" --verify-tag --title "{{PROJECT}} $tag" --notes-file "$RUNNER_TEMP/notes.md"
+          git checkout --quiet -B changelog origin/main
+          node scripts/changelog.mjs stamp "$tag" "$day" "$SHA" "$RUNNER_TEMP/released.md"
+          git add CHANGELOG.md
+          git diff --cached --quiet || { git commit --quiet -m "Changelog: $tag"; git push --quiet origin HEAD:main; }

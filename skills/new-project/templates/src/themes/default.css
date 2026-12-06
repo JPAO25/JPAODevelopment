@@ -1,0 +1,11 @@
+/* @fonts https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Instrument+Sans:wght@400;600&display=swap */
+/* @theme-color light #FFFFFF dark #0B2219 */
+/* 1. Tokens */
+:root{--brand:#C2283F;--brand-deep:#A61E33;--gold:#F2C14E;--pine:#1E5A3F;--ivory:#FFF8EC;
+  --btn-h:44px;--btn-r:12px;--card-r:16px;
+  --display:"Fraunces",Georgia,serif;--body:"Instrument Sans",system-ui,sans-serif;
+  --s-0:#FFFFFF;--s-1:#FAF7F2;--s-2:#F1ECE3;--ink:#1B2A22;--ink-2:#45524B;--accent:var(--brand)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s-0:#0B2219;--s-1:#11291F;--s-2:#1C3B2D;--ink:#F4EFE6;--ink-2:#C9C2B6;--accent:var(--gold)}}
+:root[data-theme="dark"]{--s-0:#0B2219;--s-1:#11291F;--s-2:#1C3B2D;--ink:#F4EFE6;--ink-2:#C9C2B6;--accent:var(--gold)}
+/* 2. Decorations  3. Page shell  4. Shared components  5. Page identities  6. Reduced motion (last) */
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

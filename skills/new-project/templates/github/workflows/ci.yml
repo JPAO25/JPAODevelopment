@@ -1,0 +1,75 @@
+name: Check
+
+# Every pull request that is ready for review, and every push to main: validate the data, run every test
+# (unit tests plus the playbook's guards), and make sure the built files are what the sources build. On main,
+# a stale built file is rebuilt and committed by the bot.
+#
+# To save Actions minutes (private repository):
+#   * a branch's pushes are checked once, through its pull request, not again as pushes;
+#   * draft pull requests are skipped until they are marked ready for review;
+#   * a newer commit on a pull request cancels the older one's run;
+#   * the bot's own pushes to main are not checked again.
+# Run `npm run check` on your machine before pushing; this is the backstop, not the first look.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+# Read-only. Only the "publish" job, on pushes to main after the checks pass, can push, as the bot.
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    if: >-
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+      && (github.event_name != 'push' || github.actor != '{{BOT_LOGIN}}[bot]')
+    runs-on: ubuntu-slim
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: npm run check
+        run: npm run check
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    # Only for the publish environment's secrets (the bot key). The hosting platform deploys, not GitHub.
+    environment:
+      name: publish
+      deployment: false
+    steps:
+      - id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.bot.outputs.token }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Rebuild
+        run: node scripts/build.mjs
+      - name: Commit the rebuilt files
+        run: |
+          git config user.name "{{BOT_LOGIN}}"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet && exit 0
+          git commit -m "Rebuild index.html"
+          git pull --rebase origin main
+          git push

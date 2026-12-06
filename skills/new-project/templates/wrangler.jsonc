@@ -1,0 +1,24 @@
+// Cloudflare Workers static assets: serves dist/ (built by `npm run site`). Deployed by Workers Builds: production
+// on every push to the production branch, staging (env.staging) on every push to main.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "{{PACKAGE}}",
+  "compatibility_date": "{{TODAY}}",
+  "assets": { "directory": "./dist/", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  // No second public copy of the site: no workers.dev address and no preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "{{DOMAIN}}", "custom_domain": true },
+    { "pattern": "www.{{DOMAIN}}", "custom_domain": true }
+  ],
+  "env": {
+    "staging": {
+      "name": "{{PACKAGE}}-staging",
+      "assets": { "directory": "./dist/", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "staging.{{DOMAIN}}", "custom_domain": true }]
+    }
+  }
+}
