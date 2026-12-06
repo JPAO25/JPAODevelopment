@@ -1,6 +1,6 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, eighteen skills with machine-readable contracts, eleven workflows that chain them, and adapters for each stack, CI system and AI platform, all versioned together (**v2.3.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
+How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, eighteen skills with machine-readable contracts, eleven workflows that chain them, and adapters for each stack, CI system and AI platform, all versioned together (**v2.4.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say for each kind of work, and how to make the playbook your own.
 
@@ -82,8 +82,11 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | Adapter | What it carries |
 |---|---|
 | [`stack/cloudflare-supabase`](adapters/stack/cloudflare-supabase/) | A static site on Cloudflare Workers with Supabase, Node 20+ and no npm dependencies: the scaffold, templates, per-skill steps and runbooks. The default stack |
+| [`stack/python-service`](adapters/stack/python-service/) | An HTTP JSON service on the Python standard library, with the playbook's guards written in `unittest` |
+| [`stack/agent-bot`](adapters/stack/agent-bot/) | A scheduled agent or bot on Node: an allowlisted fetch guard, budgets, a kill switch, and an empty run that fails |
 | [`ci/github-actions`](adapters/ci/github-actions/) | GitHub Actions workflows and their cost rules, GitHub Issues as the tracker, rulesets and the bot |
 | [`ai/claude`](adapters/ai/claude/) | Skills packaging, `CLAUDE.md`, commit identity, status notes in a Claude Project |
+| [`ai/codex`](adapters/ai/codex/) | OpenAI Codex, which reads `AGENTS.md` natively; the playbook checked out beside the project |
 | [`ai/generic`](adapters/ai/generic/) | Any agent without a skills system: read `AGENTS.md` and `index.json`, load by level |
 
 ## In this repository
@@ -91,6 +94,8 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | Path | What it is |
 |---|---|
 | [`docs/how-it-works.md`](docs/how-it-works.md) | The guide for developers adopting the playbook |
+| [`docs/definition-of-success.md`](docs/definition-of-success.md) | Each success criterion of the playbook, and the check that proves it |
+| [`docs/agent-trial.md`](docs/agent-trial.md) | The cold-start trial that proves the playbook on another AI platform, and its results |
 | [`core/`](core/) | The universal standards |
 | [`skills/`](skills/) | The eighteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
 | [`adapters/`](adapters/) | Stack, CI and AI-platform adapters |
@@ -121,7 +126,8 @@ These projects shaped the practices here. The skills and the core stay project-i
 ## Changing the playbook
 
 Fork it to make it yours, or suggest changes here (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
-- **Making a version:** bump every `VERSION` file (project-playbook, new-project and each stack adapter), and add a `CHANGELOG.md` section saying what projects must do after upgrading.
+- **Each change:** a pull request against `main` that adds its lines under `## Unreleased` in the changelog, including what projects must do after upgrading. It doesn't change `VERSION`.
+- **Making a version:** once related work has merged, one release pull request bumps every `VERSION` file and turns `## Unreleased` into the version's section (`AGENTS.md`, "Releasing a playbook version").
 - **Checking it:** run `./scripts/selftest.sh`.
 - **Publishing it:** after the merge, the owner runs **Actions → Release**.
 

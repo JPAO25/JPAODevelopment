@@ -1,0 +1,25 @@
+# {{PROJECT}}: overview
+
+An HTTP JSON service on the Python standard library. Requests pass the per-caller limit, then the endpoint's validation, then the rule in `src/service/logic.py`.
+
+```mermaid
+flowchart LR
+  caller["Caller"] --> app["WSGI app<br/>src/service/app.py"]
+  app --> limit["Per-caller limit"]
+  limit --> rules["Validation and rules<br/>src/service/logic.py"]
+  rules --> store["Items<br/>in memory, to be replaced by a store"]
+  app -.-> logs["JSON logs<br/>request ID, no bodies"]
+
+  classDef code fill:#EEEDFE,stroke:#534AB7,color:#26215C
+  class app,limit,rules,store code
+```
+
+## The contract
+
+| Endpoint | Input | Output | Errors |
+|---|---|---|---|
+| `GET /health` | none | `{"ok": true}` | none |
+| `GET /api/items?limit=N` | `limit`: 1 to 50, default 20 | `{"items": [{"id", "title"}]}`, newest first | `bad_limit`, `too_many_requests` |
+| `POST /api/items` | `{"title"}`: 1 to 200 characters, no control characters; body at most 4 KB | `201` with the item | `bad_json`, `bad_title`, `too_large`, `too_many_requests` |
+
+Every error is `{"error": {"code", "message"}}`. Codes don't change meaning; a new error gets a new code.

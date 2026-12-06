@@ -1,0 +1,9 @@
+[project]
+name = "{{PACKAGE}}"
+version = "0.1.0"
+description = "{{ONE_LINE_DESCRIPTION}}"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.playbook]
+check = "scripts/check.sh"

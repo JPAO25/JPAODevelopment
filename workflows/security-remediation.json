@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "security-remediation",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Fix security findings within their deadlines, each with a test that proves the fix",
   "entry": [
     "open findings in the risk register, or a new security assessment"

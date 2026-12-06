@@ -1,0 +1,5 @@
+{
+  "about": "Every host the bot may fetch from. Adding one is a supplier decision (security baseline rule 34): a short assessment and the owner's approval first.",
+  "allowlist": ["api.example.org"],
+  "sources": [{ "id": "example", "url": "https://api.example.org/events.json" }]
+}

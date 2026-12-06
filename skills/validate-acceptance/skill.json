@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "validate-acceptance",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Decide whether a requirement is Done from passing evidence on main, criterion by criterion, and compute its status",
   "triggers": [
     "before closing a requirement or its issue",

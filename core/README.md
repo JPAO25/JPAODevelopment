@@ -27,6 +27,7 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`process/playbook-versions.md`](process/playbook-versions.md) | `.playbook.json`, sync and seed files, upgrading a project, changing the playbook |
 | [`process/adoption-profiles.md`](process/adoption-profiles.md) | Lightweight, Standard and Advanced; choosing and changing a profile; exceptions that expire |
 | [`process/context-loading.md`](process/context-loading.md) | Context Levels 0–4, their size budgets, and when to load more |
+| [`process/continuous-improvement.md`](process/continuous-improvement.md) | The eight questions after each initiative, and the gate a lesson passes to enter the playbook |
 | [`design/design-system-standard.md`](design/design-system-standard.md) | Tokens, page identities, shared components, words |
 | [`design/ux-and-accessibility.md`](design/ux-and-accessibility.md) | UX rules, accessibility, mockups and the UI review |
 | [`security/security-baseline.md`](security/security-baseline.md) | The baseline rules, findings and data protection, and how each is enforced |

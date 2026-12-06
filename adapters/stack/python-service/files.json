@@ -1,0 +1,315 @@
+{
+ "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own. profiles: when present, only those adoption profiles get the file; absent means every profile. adopt: a seed file that scaffold.mjs --adopt writes into an existing repository when it's missing, because the guards need it.",
+ "files": [
+  {
+   "src": "AGENTS.md",
+   "dest": "AGENTS.md",
+   "mode": "sync"
+  },
+  {
+   "src": "CHANGELOG.md",
+   "dest": "CHANGELOG.md",
+   "mode": "seed"
+  },
+  {
+   "src": "CLAUDE.md",
+   "dest": "CLAUDE.md",
+   "mode": "sync"
+  },
+  {
+   "src": "README.md",
+   "dest": "README.md",
+   "mode": "seed"
+  },
+  {
+   "src": "config/environments.json",
+   "dest": "config/environments.json",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/README.md",
+   "dest": "docs/README.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/adr/0001-service-baseline.md",
+   "dest": "docs/adr/0001-service-baseline.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/adr/delivery-record.md",
+   "dest": "docs/adr/delivery-record.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/adr/verify-by-hand.md",
+   "dest": "docs/adr/verify-by-hand.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/architecture/ci-cd.md",
+   "dest": "docs/architecture/ci-cd.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/architecture/overview.md",
+   "dest": "docs/architecture/overview.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/decisions.md",
+   "dest": "docs/decisions.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/development.md",
+   "dest": "docs/development.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/runbooks/incident-response.md",
+   "dest": "docs/runbooks/incident-response.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/runbooks/release.md",
+   "dest": "docs/runbooks/release.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/security/risk-register.md",
+   "dest": "docs/security/risk-register.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/team/raci.md",
+   "dest": "docs/team/raci.md",
+   "mode": "seed",
+   "profiles": [
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/tech-debt.md",
+   "dest": "docs/tech-debt.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/templates/adr-template.md",
+   "dest": "docs/templates/adr-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/charter.md",
+   "dest": "docs/templates/charter.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/decision-log.md",
+   "dest": "docs/templates/decision-log.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/delivery-record.md",
+   "dest": "docs/templates/delivery-record.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/feature-brief.md",
+   "dest": "docs/templates/feature-brief.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/handoff.md",
+   "dest": "docs/templates/handoff.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/lessons.md",
+   "dest": "docs/templates/lessons.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/model-register.md",
+   "dest": "docs/templates/model-register.md",
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/templates/postmortem.md",
+   "dest": "docs/templates/postmortem.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/raci.md",
+   "dest": "docs/templates/raci.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/requirement.md",
+   "dest": "docs/templates/requirement.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/review-template.md",
+   "dest": "docs/templates/review-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/risk-register.md",
+   "dest": "docs/templates/risk-register.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/runbook-template.md",
+   "dest": "docs/templates/runbook-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/status-note.md",
+   "dest": "docs/templates/status-note.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/test-plan.md",
+   "dest": "docs/templates/test-plan.md",
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/templates/test-report.md",
+   "dest": "docs/templates/test-report.md",
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
+  },
+  {
+   "src": "docs/templates/verify-checklist.md",
+   "dest": "docs/templates/verify-checklist.md",
+   "mode": "sync"
+  },
+  {
+   "src": "github/CODEOWNERS",
+   "dest": ".github/CODEOWNERS",
+   "mode": "seed",
+   "profiles": [
+    "advanced"
+   ]
+  },
+  {
+   "src": "github/dependabot.yml",
+   "dest": ".github/dependabot.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "github/pull_request_template.md",
+   "dest": ".github/pull_request_template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/ci.yml",
+   "dest": ".github/workflows/ci.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "gitignore.txt",
+   "dest": ".gitignore",
+   "mode": "seed"
+  },
+  {
+   "src": "pyproject.toml",
+   "dest": "pyproject.toml",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/check-scope.sh",
+   "dest": "scripts/check-scope.sh",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/check.sh",
+   "dest": "scripts/check.sh",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/playbook-drift.mjs",
+   "dest": "scripts/playbook-drift.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/sbom.py",
+   "dest": "scripts/sbom.py",
+   "mode": "sync"
+  },
+  {
+   "src": "src/service/__init__.py",
+   "dest": "src/service/__init__.py",
+   "mode": "seed"
+  },
+  {
+   "src": "src/service/__main__.py",
+   "dest": "src/service/__main__.py",
+   "mode": "seed"
+  },
+  {
+   "src": "src/service/app.py",
+   "dest": "src/service/app.py",
+   "mode": "seed"
+  },
+  {
+   "src": "src/service/logic.py",
+   "dest": "src/service/logic.py",
+   "mode": "seed"
+  },
+  {
+   "src": "tests/__init__.py",
+   "dest": "tests/__init__.py",
+   "mode": "seed",
+   "adopt": true
+  },
+  {
+   "src": "tests/playbook_config.py",
+   "dest": "tests/playbook_config.py",
+   "mode": "seed",
+   "adopt": true
+  },
+  {
+   "src": "tests/test_docs.py",
+   "dest": "tests/test_docs.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_engineering.py",
+   "dest": "tests/test_engineering.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_playbook.py",
+   "dest": "tests/test_playbook.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_sbom.py",
+   "dest": "tests/test_sbom.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_service.py",
+   "dest": "tests/test_service.py",
+   "mode": "seed"
+  },
+  {
+   "src": "tests/test_workflows.py",
+   "dest": "tests/test_workflows.py",
+   "mode": "sync"
+  }
+ ]
+}

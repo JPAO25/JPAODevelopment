@@ -1,0 +1,21 @@
+# Python service: the stack
+
+| Part | Choice | Why |
+|---|---|---|
+| Runtime | Python 3.11+, standard library only | Nothing to install or patch beyond Python; `tomllib` reads `pyproject.toml` |
+| HTTP | A WSGI app (`src/service/app.py`) | Runs under any WSGI server in production and `wsgiref` locally |
+| Rules | `src/service/logic.py`, pure functions | Validation, paging and limits tested without a server |
+| Tests and guards | `unittest`, run by `scripts/check.sh` | No test framework to pin; the playbook's guards live beside the service's tests |
+| Dependencies | Pinned with `==` in `pyproject.toml`, none at first | Every dependency is a decision; the SBOM lists each |
+| Logs | The logging module, JSON per line, with the request ID | Searchable, no request bodies or secrets |
+
+## The one check
+
+`bash scripts/check.sh` runs `python3 -m unittest discover` over `tests/`: the service's tests and the playbook's guards (the record, docs, workflows, engineering, SBOM). CI runs exactly that.
+
+## Declined, and why
+
+| Option | Why not |
+|---|---|
+| A web framework from the start | A dependency to pin and patch before there's a need; adopt one by ADR when an endpoint needs it |
+| A separate test runner | `unittest` does what the guards need, with nothing to install |

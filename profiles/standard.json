@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/profile.schema.json",
   "id": "standard",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "The full delivery lifecycle: staging before release, the security baseline and its guards, reviews, traceability and close-out",
   "suits": [
     "products with users",

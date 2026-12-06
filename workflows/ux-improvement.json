@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "ux-improvement",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Make a task easier for users, accessible to WCAG 2.2 AA, and consistent with the design system",
   "entry": [
     "users report confusion, or a page fails accessibility"

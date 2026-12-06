@@ -12,7 +12,7 @@ Thanks for taking a look. This repository is a development playbook: universal s
    - a changed skill updates its `skill.json`, and `index.json` if its purpose changed;
    - a new or removed template goes in its stack adapter's `files.json`.
 3. **Run `./scripts/selftest.sh`.** It needs Node 20+, Python 3 and git, and it must pass. For a docs-only change, `./scripts/selftest.sh --quick` checks versions, skills, links and contracts in seconds. CI picks the right one for your pull request.
-4. **Open a pull request** using the template. If your change should ship as a new playbook version, say whether it's a patch, minor or major change. The maintainer bumps `VERSION` and writes the `CHANGELOG.md` section when releasing.
+4. **Open a pull request against `main`** using the template. Add your lines under `## Unreleased` in `skills/project-playbook/CHANGELOG.md`, including what projects must do after upgrading, and say whether you think it's a patch, minor or major change. **Don't change `VERSION`**: the maintainer releases related changes together, in one release pull request (`AGENTS.md`, "Releasing a playbook version").
 
 ## Reporting a problem with a skill
 

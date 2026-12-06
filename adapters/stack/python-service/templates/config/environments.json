@@ -1,0 +1,4 @@
+{
+  "production": { "baseUrl": "https://api.{{DOMAIN}}", "perMinute": 60, "logLevel": "INFO" },
+  "staging": { "baseUrl": "https://staging-api.{{DOMAIN}}", "perMinute": 30, "logLevel": "DEBUG" }
+}

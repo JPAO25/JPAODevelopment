@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "assess-codebase",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "purpose": "Give an evidence-backed picture of an existing codebase, how far it is from the playbook, a recommended profile and a first backlog",
   "triggers": [
     "onboarding an existing repository",

@@ -1,0 +1,37 @@
+name: Run
+
+# One run of the bot, started by hand or by a dependable outside clock through the API (core/process/ci-standard.md:
+# CI schedulers can drift by hours). Read-only: it fetches through the guard, validates, and reports. Publishing the
+# data is the project's data gate (core/runbooks/untrusted-data-pipeline.md): add it as its own job, in the protected
+# "publish" environment, when the project has one. The kill switch (config, or the KILL_SWITCH variable) stops it.
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "staging or production"
+        required: true
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: run-${{ github.event.inputs.env }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Run the bot
+        env:
+          RUN_ENV: ${{ github.event.inputs.env }}
+          KILL_SWITCH: ${{ vars.KILL_SWITCH }}
+        run: node src/bot.mjs --env "$RUN_ENV"

@@ -1,7 +1,7 @@
 {
   "$schema": "schemas/index.schema.json",
   "playbook": "JPAODevelopment",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "contextLevels": [
     {"level": 0, "name": "Discovery", "loads": "index.json"},
     {"level": 1, "name": "Governance", "loads": "core/principles.md and the core standards the skill's context names"},
@@ -67,6 +67,7 @@
     {"id": "playbook-versions", "path": "core/process/playbook-versions.md", "purpose": "Versions, .playbook.json, sync and seed files, upgrades"},
     {"id": "adoption-profiles", "path": "core/process/adoption-profiles.md", "purpose": "Lightweight, Standard and Advanced; choosing and changing a profile; exceptions that expire"},
     {"id": "context-loading", "path": "core/process/context-loading.md", "purpose": "Load context in Levels 0-4, each with a size budget the validator enforces"},
+    {"id": "continuous-improvement", "path": "core/process/continuous-improvement.md", "purpose": "The eight questions after each initiative, and the gate a lesson passes to enter the playbook"},
     {"id": "design-system", "path": "core/design/design-system-standard.md", "purpose": "Tokens, page identities, shared components, words"},
     {"id": "ux-and-accessibility", "path": "core/design/ux-and-accessibility.md", "purpose": "UX rules, accessibility, mockups and the UI review"},
     {"id": "coding-and-naming", "path": "core/engineering/coding-and-naming.md", "purpose": "Module boundaries, small functions, no dead code, and naming conventions"},
@@ -83,8 +84,11 @@
   ],
   "adapters": [
     {"id": "stack/cloudflare-supabase", "kind": "stack", "path": "adapters/stack/cloudflare-supabase/", "purpose": "Static site on Cloudflare Workers with Supabase: scaffold, templates, per-skill steps, runbooks"},
+    {"id": "stack/python-service", "kind": "stack", "path": "adapters/stack/python-service/", "purpose": "HTTP JSON service on the Python standard library, guards in unittest"},
+    {"id": "stack/agent-bot", "kind": "stack", "path": "adapters/stack/agent-bot/", "purpose": "Scheduled agent or bot on Node: allowlisted fetch guard, budgets, kill switch, empty run fails"},
     {"id": "ci/github-actions", "kind": "ci", "path": "adapters/ci/github-actions/", "purpose": "GitHub Actions workflows, GitHub Issues as the tracker, rulesets and the bot"},
     {"id": "ai/claude", "kind": "ai", "path": "adapters/ai/claude/", "purpose": "Claude skills packaging, CLAUDE.md, commit identity, Project status notes"},
+    {"id": "ai/codex", "kind": "ai", "path": "adapters/ai/codex/", "purpose": "OpenAI Codex: AGENTS.md as the entry point, the playbook beside the project, approvals at T2 and T3"},
     {"id": "ai/generic", "kind": "ai", "path": "adapters/ai/generic/", "purpose": "Any agent without a skills system: read AGENTS.md and index.json, load by level"}
   ]
 }

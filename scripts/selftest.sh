@@ -14,6 +14,11 @@ for v in skills/new-project/VERSION adapters/stack/*/VERSION; do
   [ "$(cat "$v")" = "$a" ] || { echo "VERSION differs: project-playbook $a, $v $(cat "$v")"; exit 1; }
 done
 grep -q "^## v$a\$" skills/project-playbook/CHANGELOG.md || { echo "CHANGELOG.md has no section for v$a"; exit 1; }
+# Work goes under "## Unreleased"; only a release turns it into a version. So the changelog's first two sections are
+# always "## Unreleased" (empty or not) and then the current version: a bump without its section, or a section for a
+# version that VERSION doesn't name, fails here.
+heads="$(grep -E '^## ' skills/project-playbook/CHANGELOG.md | head -2 | tr '\n' '|')"
+[ "$heads" = "## Unreleased|## v$a|" ] || { echo "CHANGELOG.md must start with '## Unreleased' then '## v$a' (found: $heads)"; exit 1; }
 grep -q "playbook v$a\|v$a" skills/project-playbook/SKILL.md || { echo "project-playbook SKILL.md doesn't name v$a"; exit 1; }
 echo "✓ version $a"
 
@@ -41,10 +46,13 @@ for f in md:
 for f in glob.glob('core/**/*.md', recursive=True):
     for p in re.findall(r'`((?:process|design|security|runbooks|engineering)/[\w./-]+\.\w+)`', open(f).read()):
         if not os.path.exists(os.path.join('core', p)): bad.append(f'{f}: path {p}')
-for f in glob.glob('skills/*/SKILL.md') + glob.glob('adapters/**/*.md', recursive=True) + ['docs/how-it-works.md', 'README.md', 'AGENTS.md']:
+for f in glob.glob('skills/*/SKILL.md') + glob.glob('adapters/**/*.md', recursive=True) + ['docs/how-it-works.md', 'docs/definition-of-success.md', 'docs/agent-trial.md', 'README.md', 'AGENTS.md']:
     if '/templates/' in f: continue
-    for p in re.findall(r'`((?:core|adapters|schemas)/[\w./-]+)`', open(f).read()):
-        if '<' not in p and not os.path.exists(p.rstrip('/')): bad.append(f'{f}: path {p}')
+    for p in re.findall(r'`((?:core|adapters|schemas|scripts|workflows|skills)/[\w./*-]+)`', open(f).read()):
+        if '*' in p: p = p.split('*')[0]
+        if '<' in p: continue
+        roots = ['', os.path.dirname(f)] + (['/'.join(f.split('/')[:3]), '/'.join(f.split('/')[:3]) + '/templates'] if f.startswith('adapters/') else []) + glob.glob('adapters/stack/*') + glob.glob('adapters/stack/*/templates')
+        if not any(os.path.exists(os.path.join(r, p.rstrip('/'))) for r in roots): bad.append(f'{f}: path {p}')
 for a in glob.glob('adapters/stack/*/'):
     fj = json.load(open(os.path.join(a, 'files.json')))['files']
     t = os.path.join(a, 'templates')
@@ -71,7 +79,7 @@ for A in adapters/stack/*/; do
   for P in lightweight standard advanced; do
     T="$(mktemp -d)/acme"
     "$A/new-project.sh" "$T" "Acme" acme.example me acme-bot --profile "$P" --description "Self-test." > "$T.log" 2>&1 || { tail -40 "$T.log"; exit 1; }
-    grep -E "^# (pass|fail)" "$T.log" | tr '\n' ' '
+    grep -E "^# (pass|fail)|^Ran [0-9]+ tests|^OK$" "$T.log" | tr '\n' ' ' || true
     python3 scripts/validate.py --project "$T" > /dev/null || python3 scripts/validate.py --project "$T"
     (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
     echo "✓ scaffold ($(basename "$A"), $P)"
