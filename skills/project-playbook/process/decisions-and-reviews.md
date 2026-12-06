@@ -9,10 +9,10 @@ Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Ne
 ### What an ADR holds
 
 1. **The header:** the status (Proposed, Accepted, Accepted in part, Implemented, Verified, Complete with closing date, Superseded; see below), the date, deciders ("<owner> (owner). Written with Claude."), what it builds on, and what amends it.
-2. **Context:** what's true now, the problem, with evidence, and what must stay true.
+2. **Context:** what's true now, the problem, with evidence, what must stay true, and the charter goal and requirements it serves.
 3. **Decision:** a **"How the parts interact"** Mermaid diagram first (the parts, how a request flows, where it touches earlier ADRs), then numbered rules or steps, each with *how it's enforced* (a test, a checklist item, a runbook).
 4. **Options considered:** a table of option and verdict, with the reason each was rejected.
-5. **Security** (against the baseline), **privacy**, **reliability**, **accessibility**, **measures**: whichever apply.
+5. **Security** (against the baseline, with a threat model: assets, entry points, trust boundaries, mitigations), **privacy**, **reliability**, **accessibility**, **measures**: whichever apply.
 6. **Consequences:** what it costs, which false positives to expect, what it changes for other work.
 7. **Plan:** phases with exit conditions, and who builds what. A large decision is built in numbered steps, each its own pull request from the newest `main`. The last phase is the check by hand, when the decision depends on an outside system.
 8. **Reviews:** each reviewer's verdict and every condition, with its resolution.

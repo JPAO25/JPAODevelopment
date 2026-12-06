@@ -28,13 +28,14 @@ What it creates:
 - `tests/`: the guard tests (docs, design, baseline, workflows, safety, changelog, playbook) plus `playbook.config.mjs`
 - `db/migrations/001_foundation.sql`: settings, a salted per-address `read_guard()`, RLS on and no policies
 - `.github/`: the Check, Release, Smoke and Health workflows (SHA-pinned), Dependabot, and the PR template
-- `docs/`: the index, development guide, design system, architecture (overview, CI, database), runbooks, ADR-0001 (security baseline), the delivery record and the hand-check list (`docs/adr/`), the risk register, and `docs/templates/`
+- `docs/`: the index, development guide, design system, architecture (overview, CI, database), runbooks, ADR-0001 (security baseline), the delivery record and the hand-check list (`docs/adr/`), the risk register, and `docs/templates/` (including the charter, requirement and lessons templates)
 - `wrangler.jsonc` (production plus `env.staging`, no workers.dev, no previews), `config/environments.json`, `CHANGELOG.md`
 
 Then:
 1. Fill in the placeholders.
 2. Set the palette in `src/themes/default.css` **and** in `tests/playbook.config.mjs` (`palette`).
-3. Run `npm run check`, then commit.
+3. Write the one-page charter with the owner: copy `docs/templates/charter.md` to `docs/charter.md` and list it in `docs/README.md` (the docs guard requires it). The first requirement, `docs/requirements/REQ-001-<slug>.md` from `docs/templates/requirement.md`, is a tiny feature that goes all the way to the first Release, so the whole path is proved before real work starts.
+4. Run `npm run check`, then commit.
 
 Edit **seed** files freely: they're the project's. Change **sync** files (guards, workflows, runbooks, `AGENTS.md`) only when the project truly differs. Put project-only rules in `AGENTS.md`'s `## This project` section, so upgrades merge cleanly.
 

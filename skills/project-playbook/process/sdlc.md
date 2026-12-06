@@ -32,6 +32,7 @@ flowchart LR
 
 | # | Stage | Who | Done when | Guarded by |
 |---|---|---|---|---|
+| R | **Ready**: the work has acceptance criteria and their proof, one owner, a size within the caps, its dependencies named and a charter goal | Agent drafts, owner agrees | The Definition of Ready is met | `process/requirements-and-traceability.md` |
 | 0 | **Decide** (only for big or hard-to-undo work) | Agent drafts, owner accepts | An ADR is accepted and every review condition has a resolution | `process/decisions-and-reviews.md` |
 | 1 | **Branch** from the newest `main` | Agent or person | `kind/topic` exists | The "Protect main" ruleset: nobody pushes `main` directly |
 | 2 | **Change** the sources, tests and docs together | Agent or person | Logic has tests, diagrams and the docs index are updated, a changelog line is added if anyone would notice, and the risk register is updated if the change is security-relevant | The PR template checklist, `docs.test`, `design.test`, `baseline.test` |
@@ -62,6 +63,7 @@ flowchart LR
 ## Definition of done
 
 - [ ] `npm run check` passes locally, and the PR's Check passes
+- [ ] The PR links the requirement or ADR it serves, and each acceptance criterion it meets has its proof
 - [ ] Tests cover the new logic. Any new guard test was mutated once and seen to fail
 - [ ] Docs, diagrams, the docs index, the changelog line and the risk register are updated if they apply
 - [ ] The PR's security checklist is answered

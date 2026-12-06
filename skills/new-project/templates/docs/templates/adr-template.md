@@ -4,6 +4,7 @@
 **Date:** YYYY-MM-DD
 **Deciders:** {{OWNER}} (owner). Written with Claude.
 **Builds on:** ADR-…, the review of …, `docs/…`
+**Serves:** {{the charter goal}}; REQ-…
 **Amended by:** (none yet)
 
 ## 1. Context
@@ -34,6 +35,12 @@ Numbered rules or steps. For each one, say **how it's enforced**: a test, a chec
 ## 4. Security (against the baseline)
 
 Who can call what, new hosts, secrets, what's stored, per-caller limits. New risks go in the register as R-nn.
+
+**Threat model** (for anything with security stakes):
+
+| Asset | Entry point | Trust boundary crossed | Threat | Mitigation (and its test) |
+|---|---|---|---|---|
+| … | … | … | … | … |
 
 ## 5. Privacy
 

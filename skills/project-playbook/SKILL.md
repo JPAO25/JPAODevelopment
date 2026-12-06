@@ -1,9 +1,9 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v1.2): the delivery path, go-aheads, security baseline, design system, validation, docs, CI cost and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: The owner's standards for building and shipping software (v1.3): principles, the delivery path, go-aheads, requirements and traceability, security baseline, fail-loud operations, design system, validation, docs, CI cost, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
 ---
 
-# Project playbook v1.2.0
+# Project playbook v1.3.0
 
 The owner's standard way to build, check and ship software: a static site on Cloudflare with Supabase behind it, GitHub as the control plane, and agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
 
@@ -24,6 +24,8 @@ A repository made with new-project carries the essentials in its own `AGENTS.md`
 
 ## The ten rules that matter most
 
+They rest on twelve principles, each with what enforces it: `principles.md`.
+
 1. **The owner decides; you prepare.** Anything that changes behaviour, security, cost, an ADR's status or a live system needs the owner's go-ahead in the session. A merge is a go-ahead for staging only. "I'm releasing" is the go-ahead for production. See `process/roles-and-go-aheads.md`.
 2. **Every change takes the same path:** a branch, `npm run check` passing locally, a **draft** PR marked ready when done, a merge (staging deploys), any manual step outside GitHub, then the owner's Release to production. See `process/sdlc.md`.
 3. **Rules are enforced by tests, not memory.** If a rule can be checked, a test in `npm run check` checks it. Before you trust a new guard test, break the rule once and see the test fail. See `validation.md`.
@@ -39,7 +41,12 @@ A repository made with new-project carries the essentials in its own `AGENTS.md`
 
 | Task | Read |
 |---|---|
+| The principles behind every rule, and what enforces each | `principles.md` |
 | Any code change | `process/sdlc.md`, `process/sop-pull-request.md` |
+| A charter, a requirement, acceptance criteria, an escalation, the RAID log | `process/requirements-and-traceability.md` |
+| Errors, retries, alerts, logs, health checks, severity levels | `process/fail-loud-and-observability.md` |
+| Task size, parallel work, WIP, metrics, cost budgets, lessons | `process/scaling-and-measurement.md` |
+| A team of AI agents: roles, handoffs, context and cost | `process/agent-teams.md` |
 | Writing a migration (applying one: **apply-migration**) | `security/security-baseline.md` (rules 1–7) |
 | Styles, a new page or component | `design/design-system-standard.md`, `design/ux-and-accessibility.md` |
 | A CI workflow | `process/sop-ci-and-cost.md`, `security/security-baseline.md` (rules 13–16) |

@@ -30,6 +30,13 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 - **Before marking a pull request ready**, if it changes behaviour, security, data, a migration or a workflow, a reviewer that sees only the diff checks it (the independent-review skill, diff-only mode). Every finding is fixed with a test, or left with a reason in the PR body.
 - **Merged is Implemented, not Verified.** A decision that depends on an outside system the tests stand in for is Verified only when its checklist passes by hand. After the merge, the close-out skill writes that checklist, updates the delivery record in the ADR folder, and reports what is and isn't proven.
 
+## Requirements and failing safely
+
+- **Every change serves something written down**: a requirement (`REQ-NNN`, one file each, from `docs/templates/requirement.md`: acceptance criteria with their proof), an ADR, or a risk. The PR names it. A requirement's status comes from its evidence, never from a hand-set field.
+- **Fail closed**: unreadable is not empty, missing config is not default-allow, a timeout is a failure.
+- **Fail loud**: no empty `catch`, no swallowed errors; an error you can't classify stops and alerts instead of retrying; every pause says what it waits on and what clears it. A check that didn't run is not a pass.
+- **Fail safe**: users see a plain message; stack traces, internals, secrets and personal data stay out of anything they see and out of the logs.
+
 ## Versions and the changelog
 
 Every Release is a version (`major.minor.patch`), tagged by the Release workflow. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.

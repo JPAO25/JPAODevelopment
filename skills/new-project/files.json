@@ -237,6 +237,21 @@
    "mode": "sync"
   },
   {
+   "src": "docs/templates/charter.md",
+   "dest": "docs/templates/charter.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/lessons.md",
+   "dest": "docs/templates/lessons.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/requirement.md",
+   "dest": "docs/templates/requirement.md",
+   "mode": "sync"
+  },
+  {
    "src": "docs/templates/status-note.md",
    "dest": "docs/templates/status-note.md",
    "mode": "sync"

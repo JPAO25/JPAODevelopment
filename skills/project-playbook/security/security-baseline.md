@@ -53,10 +53,33 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 | 19 | **Review before each busy season**, and after any change to who can call the database, the functions, the workflows or the hosting |
 | 20 | AI assistants follow these rules (`AGENTS.md`) |
 
+### Standard, threat models and findings
+
+| # | Rule | Enforced by |
+|---|---|---|
+| 21 | **The baseline names its standard**: OWASP ASVS Level 2 and the OWASP Top 10 by default (NIST SP 800-53 or another where a customer or law requires it). The rules above are how this stack meets it | ADR-0001 |
+| 22 | **Every ADR with security stakes has a threat model** in its Security section: the assets, entry points, trust boundaries and the mitigation for each threat | The ADR template, the security reviewer |
+| 23 | **Findings have deadlines by severity**: Critical and High within 1 day, Medium within 7 days, Low by the next Release. An open Critical or High blocks Release | The risk register's Due column |
+| 24 | **Accepting a risk is the owner's decision, and it expires**: High after 30 days, Medium after 90, Low after 180. Critical is never accepted. At expiry it is fixed or accepted again with a fresh reason | The risk register's Expires column |
+| 25 | **Normalise input before judging it**: Unicode form, case, path segments (`..`, `%2e`), and digits outside ASCII. Prefer allowlists to denylists | Unit tests with hostile cases |
+| 26 | **Attack your controls after they pass review.** Keep a list of hostile inputs for each control and rerun it whenever the control changes | A hostile-input test file per control; the diff-only review attacks security changes (the **independent-review** skill) |
+| 27 | **Approvals live where untrusted writers can't reach**: GitHub reviews, protected environments, or files only the owner can change. Never a file an agent or a pull request can write | Rulesets, environment protection |
+| 28 | **Every dependency is a decision**: an ADR or a tech-stack entry with its licence, pinned, and upgraded in its own PR. Scan dependencies and secrets on every change where the stack has dependencies | Dependabot, the tech-stack page |
+
+### Data protection
+
+| # | Rule | Enforced by |
+|---|---|---|
+| 29 | **Classify data before storing it**: public, internal, confidential or personal. A table or column holding personal or confidential data says so in its migration comment | review, `docs/architecture/database.md` |
+| 30 | **Keep data only as long as needed**: each class has a retention period and a scheduled deletion (counting data: 13 months) | A scheduled job per table, named in the database page |
+| 31 | **Encrypt in transit and at rest**: TLS only, the platform's encryption at rest, and field-level protection (hash or encrypt) for personal data where it's practical | review |
+| 32 | **Production data never goes to staging or development.** Use generated or anonymised data | The staging runbook |
+| 33 | **A backup is real only once restored**: automated backups plus a restore drill, at least every quarter, with the result recorded | A dated line in the risk register or runbook |
+
 ## The risk register (`docs/security/risk-register.md`)
 
 - **Statuses:** *Open*, *Fixed* (in code, with evidence), *Mitigated* (the residual is stated), *Accepted* (with the reason and a compensating control), *Verify*, *Fixed (verified)* (a dashboard setting confirmed).
-- **Columns:** ID (R-nn, never reused) | Risk | OWASP | Severity | Status | Closed by | Date | Residual and notes.
+- **Columns:** ID (R-nn, never reused) | Risk | OWASP | Severity | Status | Due (rule 23) | Closed by | Date | Expires (accepted risks, rule 24) | Residual and notes.
 - **Severity:** Critical, High, Medium, Low, Info. OWASP Top 10 (2021) or the API Top 10 (2023).
 - **When you close a risk,** link the PR or migration, give the date and the residual, and add a test that would catch it coming back.
 - Dated review reports in `docs/security/` are snapshots. The register is the one kept up to date.

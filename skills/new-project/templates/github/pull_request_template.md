@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- What this changes, and why. Link the issue, ADR or risk register entry (R-nn) if there is one. -->
+<!-- What this changes, and why. Link the requirement (REQ-NNN, and the acceptance criteria it meets), the issue, ADR or risk register entry (R-nn) it serves. -->
 
 ## Security checklist (baseline)
 
