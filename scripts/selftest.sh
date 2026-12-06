@@ -39,7 +39,7 @@ for f in md:
         if re.match(r'(https?|mailto|#)', u): continue
         if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(f), u.split('#')[0]))): bad.append(f'{f}: link {u}')
 for f in glob.glob('core/**/*.md', recursive=True):
-    for p in re.findall(r'`((?:process|design|security|runbooks)/[\w./-]+\.\w+)`', open(f).read()):
+    for p in re.findall(r'`((?:process|design|security|runbooks|engineering)/[\w./-]+\.\w+)`', open(f).read()):
         if not os.path.exists(os.path.join('core', p)): bad.append(f'{f}: path {p}')
 for f in glob.glob('skills/*/SKILL.md') + glob.glob('adapters/**/*.md', recursive=True) + ['docs/how-it-works.md', 'README.md', 'AGENTS.md']:
     if '/templates/' in f: continue

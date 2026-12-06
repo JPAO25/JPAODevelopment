@@ -1,13 +1,13 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, eight skills with machine-readable contracts, and adapters for each stack, CI system and AI platform, all versioned together (**v2.1.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
+How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, eight skills with machine-readable contracts, and adapters for each stack, CI system and AI platform, all versioned together (**v2.2.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say for each kind of work, and how to make the playbook your own.
 
 ## In one minute
 
 - **You decide; the agent does the work.** It branches, codes, tests, documents and opens pull requests. You merge, look at staging, and press Release.
-- **Rules are tests.** Security, design system, docs and CI rules are checked by the project's one check command on every change.
+- **Rules are tests.** Security, supply chain (a checked SBOM), engineering, design system, docs and CI rules are checked by the project's one check command on every change.
 - **Staging before users.** Every merge deploys a private staging copy. Release refuses unless staging passed its browser test and the databases match.
 - **Merged isn't proven.** A decision that depends on an outside system is Verified only when its check by hand passes, and each project's delivery record shows which decisions are proven.
 - **Every change has a reason on file.** A one-page charter, requirements with checkable acceptance criteria, and status computed from evidence, never set by hand.

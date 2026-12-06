@@ -8,6 +8,7 @@
     "test": "node --test",
     "validate": "node scripts/validate-data.mjs",
     "check": "node scripts/validate-data.mjs && node --test && node scripts/build.mjs --check",
-    "site": "node scripts/build.mjs --site"
+    "site": "node scripts/build.mjs --site",
+    "sbom": "node scripts/sbom.mjs"
   }
 }

@@ -1,0 +1,31 @@
+// SBOM guard (playbook: core/security/supply-chain.md, rule 3). The committed sbom.cdx.json must be exactly what
+// scripts/sbom.mjs gives for this repository, so the bill of materials is never out of date. After adding a
+// package, a CI step or a CDN file: node scripts/sbom.mjs, and commit the result.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { SBOM, cdnFiles, ciSteps, generate, packages, render } from "../scripts/sbom.mjs";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+test("sbom.cdx.json is current: what scripts/sbom.mjs gives for this repository", () => {
+  const p = join(ROOT, SBOM);
+  assert.ok(existsSync(p), `${SBOM} is missing: run node scripts/sbom.mjs and commit it`);
+  assert.equal(readFileSync(p, "utf8"), render(generate()), `${SBOM} is out of date: run node scripts/sbom.mjs and commit it`);
+});
+
+test("the SBOM lists every pinned CI step", () => {
+  const refs = generate().components.map((c) => c["bom-ref"]);
+  assert.ok(refs.some((r) => r.startsWith("pkg:github/actions/checkout@")), "the checkout step is listed");
+});
+
+test("the SBOM finders read what they should", () => {
+  assert.deepEqual(packages({ dependencies: { "left-pad": "^1.3.0" } }).map((c) => c.purl), ["pkg:npm/left-pad@1.3.0"]);
+  const steps = ciSteps("- uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v4\n  run: npm install --no-save tool@2.1.0");
+  assert.deepEqual(steps.map((c) => [c.purl, c.version]), [["pkg:github/actions/checkout@0123456789abcdef0123456789abcdef01234567", "v4"], ["pkg:npm/tool@2.1.0", "2.1.0"]]);
+  assert.equal(ciSteps("uses: actions/checkout@v4").length, 0, "an unpinned step isn't listed as pinned (the workflow guard fails it)");
+  const cdn = cdnFiles('<script src="https://cdn.example/x.js" integrity="sha384-AAAA"></script>');
+  assert.equal(cdn[0].hashes[0].alg, "SHA-384");
+});

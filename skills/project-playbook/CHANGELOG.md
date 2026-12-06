@@ -4,6 +4,38 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v2.2.0
+
+Released when the owner runs Release after this version merges.
+
+The standards the prompt found missing arrive, each with a guard test or a stated reason it can't have one, and every project gets a software bill of materials checked on every change.
+- **New engineering standards** in `core/engineering/`: coding and naming, API design, logging, configuration, technical debt, and performance.
+- **New security standards:**
+  - `core/security/supply-chain.md`: dependencies as decisions, pinning, a checked SBOM, scanning on every change and on a clock, vulnerability deadlines by severity, provenance;
+  - `core/security/security-testing.md`: security acceptance criteria per requirement, and each kind of security test and when it runs.
+- **Every engineering and security standard ends with "Enforced by"**, and `scripts/validate.py` fails one that doesn't.
+- **SBOM:** new `scripts/sbom.mjs` writes `sbom.cdx.json` (CycloneDX 1.5) from the repository: packages, pinned CI steps, packages CI installs, and CDN files with their integrity hashes. Two runs on the same repository give the same file. New `tests/sbom.test.mjs` fails when the committed SBOM is out of date, so CI checks it on every pull request. The scaffold writes it, and `package.json` gains `npm run sbom`.
+- **Engineering guard:** new `tests/engineering.test.mjs` checks:
+  - file names (lowercase words joined by hyphens) and migration names;
+  - no browser-console calls in shipped client code;
+  - the same keys in every environment of `config/environments.json`;
+  - every row of `docs/tech-debt.md` has an owner and a review date that hasn't passed;
+  - the first page stays within a size budget (150 KB by default).
+
+  Its settings live in `tests/playbook.config.mjs` (`engineering`), with defaults for projects that don't set them.
+- **Templates:**
+  - the requirement template gains a **Security acceptance criteria** table and a Definition of Ready item for it;
+  - new projects get `docs/tech-debt.md`, listed in `docs/README.md`;
+  - the Definition of Ready in `core/process/requirements-and-traceability.md` gains the same item.
+- **The GitHub Actions adapter** says how the clocked scan and secret scanning are turned on.
+
+**After upgrading:**
+- Run `node scripts/playbook-drift.mjs --playbook <checkout>/adapters/stack/cloudflare-supabase --apply` once. The drift script didn't change in this version.
+- Run `node scripts/sbom.mjs`, check the components it lists, and commit `sbom.cdx.json`. Until then, `tests/sbom.test.mjs` fails and names the command. Add `"sbom": "node scripts/sbom.mjs"` to `package.json`'s scripts if you like.
+- Run the check. If `tests/engineering.test.mjs` fails on names, a page budget or configuration keys, fix it, or set `engineering` in `tests/playbook.config.mjs` with a reason beside each value (the scaffold's copy shows every key).
+- To start a debt register, copy the template's `docs/tech-debt.md` from the stack adapter and list it in `docs/README.md`.
+- In Settings → Code security, turn on Dependabot alerts, security updates and secret scanning with push protection (the GitHub Actions adapter's README).
+
 ## v2.1.0
 
 Released when the owner runs Release after this version merges.

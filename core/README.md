@@ -30,6 +30,14 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`design/design-system-standard.md`](design/design-system-standard.md) | Tokens, page identities, shared components, words |
 | [`design/ux-and-accessibility.md`](design/ux-and-accessibility.md) | UX rules, accessibility, mockups and the UI review |
 | [`security/security-baseline.md`](security/security-baseline.md) | The baseline rules, findings and data protection, and how each is enforced |
+| [`security/supply-chain.md`](security/supply-chain.md) | Dependencies as decisions, pinning, a checked SBOM, scans, vulnerability deadlines |
+| [`security/security-testing.md`](security/security-testing.md) | Security acceptance criteria per requirement, and the kinds of security test |
+| [`engineering/coding-and-naming.md`](engineering/coding-and-naming.md) | Module boundaries, small functions, no dead code, naming conventions |
+| [`engineering/api-design.md`](engineering/api-design.md) | Contract first, private by default, validated input, stable errors, versioning |
+| [`engineering/logging.md`](engineering/logging.md) | Structured logs, correlation IDs, levels, no secrets or personal data |
+| [`engineering/configuration.md`](engineering/configuration.md) | Per-environment config with the same keys, secrets in stores, safe defaults |
+| [`engineering/technical-debt.md`](engineering/technical-debt.md) | The debt register: recorded when taken on, owned, reviewed by a date |
+| [`engineering/performance.md`](engineering/performance.md) | Budgets the check enforces; measure before and after |
 | [`runbooks/untrusted-data-pipeline.md`](runbooks/untrusted-data-pipeline.md) | Scheduled AI or scraping jobs: guard, gate, kill switches |
 | [`runbooks/test-datasets.md`](runbooks/test-datasets.md) | Test data: one job per store, the registry, checksums, the mirror, verify before use |
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "independent-review",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed",
   "triggers": [
     "before building anything big or hard to undo",

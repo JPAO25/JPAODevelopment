@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "release",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready",
   "triggers": [
     "the owner says he's releasing",

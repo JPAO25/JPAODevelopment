@@ -32,6 +32,7 @@ Work starts only when it has:
 - [ ] a size within the task caps (`process/scaling-and-measurement.md`), or a split;
 - [ ] its dependencies named, and none of them blocked;
 - [ ] a design note or ADR if it touches an interface, data or security;
+- [ ] security acceptance criteria if it touches access, data, input, secrets, outside services or a workflow (`security/security-testing.md`), or "None" with the reason;
 - [ ] the charter goal it serves.
 
 Most rework comes from starting work that wasn't understood. On a past project, five of eleven rework corrections traced back to the wording of the request itself; tasks that said who does what, and who must not, cut corrections from 3.4 to 0.5 per ten runs.
