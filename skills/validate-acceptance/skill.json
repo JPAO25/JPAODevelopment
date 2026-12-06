@@ -1,0 +1,61 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "validate-acceptance",
+  "version": "2.3.0",
+  "purpose": "Decide whether a requirement is Done from passing evidence on main, criterion by criterion, and compute its status",
+  "triggers": [
+    "before closing a requirement or its issue",
+    "before a release that claims a feature",
+    "is this finished"
+  ],
+  "inputs": {
+    "required": [
+      "the requirement"
+    ],
+    "optional": [
+      "the release it's meant for"
+    ]
+  },
+  "prerequisites": [
+    "the requirement's work has merged"
+  ],
+  "context": [
+    "core/process/requirements-and-traceability.md",
+    "core/process/work-tracking.md",
+    "core/process/decisions-and-reviews.md",
+    "project:docs/requirements/"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "the requirement's Evidence column and computed status",
+    "the issue closed only if Done, with what closed it"
+  ],
+  "validation": [
+    "every criterion is Met, Unproven or Failed with the evidence read",
+    "the status follows from the criteria, never set by hand"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "mark a criterion Met from reading code or a branch's result",
+      "reinterpret a criterion that can't be proved",
+      "close an issue that isn't Done"
+    ]
+  },
+  "escalation": [
+    "a criterion can't be proved as written",
+    "a check by hand is missing"
+  ],
+  "composition": {
+    "after": [
+      "test-generation",
+      "close-out"
+    ],
+    "before": [
+      "status-report",
+      "release"
+    ],
+    "with": []
+  },
+  "adapters": []
+}

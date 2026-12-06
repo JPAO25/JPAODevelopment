@@ -1,0 +1,62 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "performance-review",
+  "version": "2.3.0",
+  "purpose": "Make something measurably faster: budgets, a measured bottleneck, the smallest change that moves it, and the same measurement after",
+  "triggers": [
+    "a page or job is slow",
+    "before raising a performance budget",
+    "before a launch expected to bring more load"
+  ],
+  "inputs": {
+    "required": [
+      "what's slow, and for whom"
+    ],
+    "optional": [
+      "the current budgets"
+    ]
+  },
+  "prerequisites": [
+    "a reproducible way to measure"
+  ],
+  "context": [
+    "core/engineering/performance.md",
+    "core/engineering/api-design.md",
+    "core/validation.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "a pull request per change with before and after numbers",
+    "a tightened budget or a work-counting test"
+  ],
+  "validation": [
+    "the same measurement before and after, at least three runs",
+    "the change kept only if the number moved past noise",
+    "a guard stops it creeping back"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "load-test production without the owner's go-ahead",
+      "trade correctness or security for speed",
+      "raise a budget without the owner"
+    ]
+  },
+  "escalation": [
+    "the bottleneck is in an outside service",
+    "the fix needs an ADR"
+  ],
+  "composition": {
+    "after": [
+      "assess-codebase"
+    ],
+    "before": [
+      "independent-review",
+      "release"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": []
+}

@@ -4,6 +4,36 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v2.3.0
+
+Released when the owner runs Release after this version merges.
+
+The skills library grows from eight to eighteen. The workflows chain the skills end to end, and an existing repository can be brought onto the playbook without overwriting anything.
+- **Ten new skills,** each a tool-free `SKILL.md` and a `skill.json` contract within the context budgets:
+  - **assess-codebase**: an evidence-backed map, the gap to the playbook, a recommended profile and a backlog;
+  - **decompose-requirements**: requirements with checkable criteria and their proof, cut into one-PR tasks;
+  - **plan-implementation**: the design-to-build table, the order of PRs, rollback and risks;
+  - **test-generation**: tests that fail before and pass after, for the right reason;
+  - **validate-acceptance**: a requirement's status computed from evidence on `main`;
+  - **security-assessment**: threat model, baseline table, attack log, findings with deadlines;
+  - **ux-review**: tasks walked at three widths, WCAG 2.2 AA, the design system and the words;
+  - **performance-review**: measure, the bottleneck, the smallest change, measure again, guard it;
+  - **tech-debt-review**: debt found from evidence, priced by its cost of keeping it;
+  - **status-report**: shipped, in progress, blocked, risks and numbers, ending with What's left.
+- **Eleven workflows** in `workflows/`, validated against `schemas/workflow.schema.json`: new-project initialization, existing-project onboarding, feature development, bug resolution, architecture modernization, security remediation, UX improvement, tech-debt reduction, software release, project health assessment, and lessons-learned integration. Each has entry criteria, steps by skill ID with their dependencies, decision points, approval gates with risk tiers, outputs and completion criteria. `workflows/README.md` explains them and shows one in JSON and in YAML.
+- **`validate.py` checks the workflows:** every skill exists, every step depends only on earlier steps, every gate sits before a real step, and every workflow is in the index and in `workflows/README.md`.
+- **Onboarding:** the stack adapter's scaffold takes `--adopt` for an existing repository. It never overwrites a file:
+  - missing playbook files are written (sync files, and seed files marked `adopt` in `files.json`, such as `tests/playbook.config.mjs`);
+  - files that already exist are recorded as the project's own;
+  - optional seed files are left for `--apply` to offer.
+
+  The self-test adopts a small repository on every run and checks that nothing is overwritten or left pending. `core/process/playbook-versions.md` describes it in place of the old copy-from-a-scratch-project step.
+- **Profiles list the new skills.** Lightweight takes the six it needs; Standard and Advanced take all ten.
+
+**After upgrading:**
+- Run `node scripts/playbook-drift.mjs --playbook <checkout>/adapters/stack/cloudflare-supabase --apply` once. No template a project already has changed.
+- In Claude, add the ten new `.skill` files from this release, and re-add the eight existing ones (their contracts' versions changed).
+
 ## v2.2.0
 
 Released when the owner runs Release after this version merges.

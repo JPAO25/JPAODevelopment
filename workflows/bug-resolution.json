@@ -1,0 +1,78 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "bug-resolution",
+  "version": "2.3.0",
+  "purpose": "Fix a bug with a test that failed before the fix, and prevent its return",
+  "entry": [
+    "a reproducible bug report, or a failing signal"
+  ],
+  "steps": [
+    {
+      "skill": "production-incident",
+      "decision": "is production affected now? yes: the incident path first; no: go on"
+    },
+    {
+      "skill": "test-generation",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        1
+      ]
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        2
+      ]
+    },
+    {
+      "skill": "apply-migration",
+      "dependsOn": [
+        3
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "status-report",
+      "dependsOn": [
+        5
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 0,
+      "tier": "T3",
+      "who": "owner: approves any undo on production"
+    },
+    {
+      "before": 4,
+      "tier": "T2",
+      "who": "owner: merges the fix"
+    },
+    {
+      "before": 5,
+      "tier": "T3",
+      "who": "owner: presses Release"
+    }
+  ],
+  "outputs": [
+    "a failing-then-passing test",
+    "the fix, reviewed",
+    "a lesson or guard if the bug could recur"
+  ],
+  "completion": [
+    "the test failed before and passes after on main",
+    "the fix is live and the signal has cleared",
+    "a guard or a lesson row exists if it could recur"
+  ]
+}

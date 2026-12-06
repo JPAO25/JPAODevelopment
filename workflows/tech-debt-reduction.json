@@ -1,0 +1,70 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "tech-debt-reduction",
+  "version": "2.3.0",
+  "purpose": "Pay back the debt that costs most to keep, in small reviewed pieces",
+  "entry": [
+    "the debt register has items past review, or an area keeps slowing changes"
+  ],
+  "steps": [
+    {
+      "skill": "tech-debt-review"
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "test-generation",
+      "dependsOn": [
+        1
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        2
+      ]
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        3
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "tech-debt-review",
+      "dependsOn": [
+        5
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 1,
+      "tier": "T1",
+      "who": "owner: chooses which items to pay back"
+    },
+    {
+      "before": 5,
+      "tier": "T3",
+      "who": "owner: presses Release"
+    }
+  ],
+  "outputs": [
+    "paid-back items removed from the register with their pull requests",
+    "tests that protect the paid-back areas"
+  ],
+  "completion": [
+    "the chosen items are fixed and live",
+    "the register has no row past its review date"
+  ]
+}

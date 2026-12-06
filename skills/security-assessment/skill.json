@@ -1,0 +1,68 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "security-assessment",
+  "version": "2.3.0",
+  "purpose": "Assess a project's security against the baseline and its threat model, with every finding evidenced, rated and given a deadline, and the risk register brought up to date",
+  "triggers": [
+    "before each busy season",
+    "after a change to who can reach what",
+    "before handling payments or sensitive data",
+    "how secure is this"
+  ],
+  "inputs": {
+    "required": [
+      "the project and the scope"
+    ],
+    "optional": [
+      "the standard a customer or law requires"
+    ]
+  },
+  "prerequisites": [
+    "read-only access to production; a staging environment for attacks"
+  ],
+  "context": [
+    "core/security/security-baseline.md",
+    "core/security/supply-chain.md",
+    "core/security/security-testing.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "docs/security/<date>-security-assessment.md",
+    "the risk register updated",
+    "Critical and High findings reported at once"
+  ],
+  "validation": [
+    "every baseline rule is rated Holds, Fails or Unverified with evidence",
+    "every attack attempt is recorded with its result",
+    "every finding has a severity, a deadline and the test that will prove its fix"
+  ],
+  "guardrails": {
+    "tier": "T0",
+    "never": [
+      "change or load production",
+      "copy real customer data",
+      "paste a found secret anywhere",
+      "accept a risk on the owner's behalf"
+    ]
+  },
+  "escalation": [
+    "a Critical or High finding",
+    "a secret is found",
+    "a control can only be tested against production"
+  ],
+  "composition": {
+    "after": [
+      "assess-codebase"
+    ],
+    "before": [
+      "test-generation",
+      "release"
+    ],
+    "with": [
+      "independent-review"
+    ]
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase/runbooks/secrets-rotation.md"
+  ]
+}

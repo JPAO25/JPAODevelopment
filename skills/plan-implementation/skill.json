@@ -1,0 +1,64 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "plan-implementation",
+  "version": "2.3.0",
+  "purpose": "Plan how to build accepted requirements: the parts that change, the order of pull requests, the proof for each, the rollback and the risks",
+  "triggers": [
+    "requirements are Ready and the work is bigger than one small pull request"
+  ],
+  "inputs": {
+    "required": [
+      "the accepted requirements"
+    ],
+    "optional": [
+      "an accepted ADR",
+      "the codebase assessment"
+    ]
+  },
+  "prerequisites": [
+    "the requirements pass the Definition of Ready"
+  ],
+  "context": [
+    "core/process/sdlc.md",
+    "core/process/decisions-and-reviews.md",
+    "core/process/roles-and-go-aheads.md",
+    "project:docs/architecture/overview.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "docs/plans/<date>-<topic>.md with the design-to-build table",
+    "the order of pull requests, with parallel groups",
+    "the rollback for each live step"
+  ],
+  "validation": [
+    "every file and function the plan names exists, or is marked new",
+    "every task names the test that proves it",
+    "steps that need an ADR are marked, and none is planned before its ADR is accepted"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "build beyond a throwaway spike",
+      "plan a pull request stacked on an unmerged one",
+      "decide security, cost or visible behaviour beyond the requirements"
+    ]
+  },
+  "escalation": [
+    "a step needs an ADR that isn't accepted",
+    "an unknown blocks the order"
+  ],
+  "composition": {
+    "after": [
+      "decompose-requirements",
+      "assess-codebase"
+    ],
+    "before": [
+      "test-generation",
+      "independent-review"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": []
+}

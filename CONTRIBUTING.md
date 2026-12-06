@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking a look. This repository is a development playbook: universal standards in `core/`, eight skills with contracts in `skills/`, and adapters in `adapters/`, versioned together. Ideas, fixes and questions are welcome.
+Thanks for taking a look. This repository is a development playbook: universal standards in `core/`, eighteen skills with contracts in `skills/`, workflows in `workflows/`, and adapters in `adapters/`, versioned together. Ideas, fixes and questions are welcome.
 
 ## Suggesting a change
 

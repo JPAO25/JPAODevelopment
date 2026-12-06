@@ -16,6 +16,14 @@ Run from this adapter's folder (in a packaged skill: `adapters/stack/cloudflare-
 
 It scaffolds, builds the page, writes the SBOM (`sbom.cdx.json`), runs `npm run check` (every check passes on a fresh scaffold), and lists the placeholders left to fill: database refs and publishable keys in `config/environments.json`, and the description if you didn't pass one. Ask the owner for the name, domain, GitHub owner and bot name before running it. Don't guess them.
 
+**An existing repository** (the existing-project-onboarding workflow) is brought in with `--adopt`, without building, initialising git or running the check, and without overwriting anything:
+
+```sh
+node scaffold.mjs <existing-repo> --adopt --profile <profile> --name "<Project Name>" --domain <domain> --owner <github-owner> --bot <bot-login>
+```
+
+It writes the playbook's missing sync files and `tests/playbook.config.mjs`, records the files that already exist as the project's own, and lists the optional seed files that `playbook-drift.mjs --apply` will offer. Then run `node --test` and `node scripts/sbom.mjs`; each failure is the onboarding backlog.
+
 What each profile changes on this stack:
 - **Lightweight** leaves out the Health workflow and `scripts/health.mjs`, and the test-plan, test-report and model-register templates. It keeps staging, the smoke test and the owner-only Release, because the Release workflow depends on them.
 - **Standard** (the default) gets everything below.

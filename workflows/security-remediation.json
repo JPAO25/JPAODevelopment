@@ -1,0 +1,89 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "security-remediation",
+  "version": "2.3.0",
+  "purpose": "Fix security findings within their deadlines, each with a test that proves the fix",
+  "entry": [
+    "open findings in the risk register, or a new security assessment"
+  ],
+  "steps": [
+    {
+      "skill": "security-assessment"
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        0
+      ],
+      "decision": "Critical or High: fix today; otherwise by its deadline"
+    },
+    {
+      "skill": "test-generation",
+      "dependsOn": [
+        1
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        2
+      ]
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        3
+      ]
+    },
+    {
+      "skill": "apply-migration",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        5
+      ]
+    },
+    {
+      "skill": "validate-acceptance",
+      "dependsOn": [
+        6
+      ]
+    },
+    {
+      "skill": "status-report",
+      "dependsOn": [
+        7
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 3,
+      "tier": "T3",
+      "who": "owner: approves any change to security posture"
+    },
+    {
+      "before": 5,
+      "tier": "T2",
+      "who": "owner: merges each fix"
+    },
+    {
+      "before": 6,
+      "tier": "T3",
+      "who": "owner: presses Release"
+    }
+  ],
+  "outputs": [
+    "each finding fixed with its test, or accepted by the owner with an expiry",
+    "the risk register updated"
+  ],
+  "completion": [
+    "no Critical or High finding is open",
+    "every fix has a test that failed before and passes after",
+    "the risk register's statuses match the evidence"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "software-release",
+  "version": "2.3.0",
+  "purpose": "Release a staged, smoke-tested commit to production with its migrations applied and a rollback ready",
+  "entry": [
+    "the owner says he's releasing"
+  ],
+  "steps": [
+    {
+      "skill": "validate-acceptance"
+    },
+    {
+      "skill": "security-assessment",
+      "dependsOn": [
+        0
+      ],
+      "decision": "only if security changed since the last release; otherwise skip"
+    },
+    {
+      "skill": "apply-migration",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        1,
+        2
+      ]
+    },
+    {
+      "skill": "status-report",
+      "dependsOn": [
+        3
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 2,
+      "tier": "T3",
+      "who": "owner: \"I'm releasing\" is the go-ahead for production migrations"
+    },
+    {
+      "before": 3,
+      "tier": "T3",
+      "who": "owner: presses Release"
+    }
+  ],
+  "outputs": [
+    "production on the released commit",
+    "tag, release page and stamped changelog",
+    "a status report"
+  ],
+  "completion": [
+    "the production smoke test passed",
+    "the live-site check passes",
+    "no open Critical or High finding"
+  ]
+}

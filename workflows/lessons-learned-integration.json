@@ -1,0 +1,60 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "lessons-learned-integration",
+  "version": "2.3.0",
+  "purpose": "Turn what a piece of work taught into a guard, a template or a standard, and promote only what holds across projects",
+  "entry": [
+    "a decision closed out, an incident's postmortem written, or a release shipped"
+  ],
+  "steps": [
+    {
+      "skill": "close-out",
+      "decision": "did something work, fail or cause friction worth keeping?"
+    },
+    {
+      "skill": "status-report",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "consistency-sweep",
+      "dependsOn": [
+        1
+      ],
+      "decision": "project-specific: a guard or rule in this project; reusable: propose it to the playbook"
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        2
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        3
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 2,
+      "tier": "T1",
+      "who": "owner: agrees the lesson is worth a guard"
+    },
+    {
+      "before": 4,
+      "tier": "T1",
+      "who": "owner: accepts a change to the universal playbook, only after it held on two or more projects"
+    }
+  ],
+  "outputs": [
+    "a lessons row with its guard and a review date",
+    "for a reusable lesson, a playbook pull request with a changelog section"
+  ],
+  "completion": [
+    "each lesson has an executable guard that failed on the old behaviour",
+    "a promoted lesson held on two or more projects before entering core/"
+  ]
+}

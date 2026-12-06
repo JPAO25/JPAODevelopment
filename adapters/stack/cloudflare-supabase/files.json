@@ -1,5 +1,5 @@
 {
- "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own. profiles: when present, only those adoption profiles get the file; absent means every profile.",
+ "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own. profiles: when present, only those adoption profiles get the file; absent means every profile. adopt: a seed file that scaffold.mjs --adopt writes into an existing repository when it's missing, because the guards need it.",
  "files": [
   {
    "src": "gitignore.txt",
@@ -148,7 +148,8 @@
   {
    "src": "tests/playbook.config.mjs",
    "dest": "tests/playbook.config.mjs",
-   "mode": "seed"
+   "mode": "seed",
+   "adopt": true
   },
   {
    "src": "wrangler.jsonc",

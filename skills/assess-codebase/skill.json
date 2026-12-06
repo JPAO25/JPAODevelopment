@@ -1,0 +1,66 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "assess-codebase",
+  "version": "2.3.0",
+  "purpose": "Give an evidence-backed picture of an existing codebase, how far it is from the playbook, a recommended profile and a first backlog",
+  "triggers": [
+    "onboarding an existing repository",
+    "before a large change to code not yet read"
+  ],
+  "inputs": {
+    "required": [
+      "the repository"
+    ],
+    "optional": [
+      "the areas of most concern"
+    ]
+  },
+  "prerequisites": [
+    "a scratch copy of the repository to build and test in"
+  ],
+  "context": [
+    "core/process/adoption-profiles.md",
+    "core/process/context-loading.md",
+    "core/validation.md",
+    "project:README.md",
+    "project:AGENTS.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "docs/research/<date>-codebase-assessment.md",
+    "a recommended profile",
+    "an ordered backlog, with proposed exceptions"
+  ],
+  "validation": [
+    "every finding cites a file, a command's output or a measurement read in this session",
+    "the repository's own build and tests were run, and their result recorded",
+    "each playbook area is rated Met, Partly or Missing with evidence"
+  ],
+  "guardrails": {
+    "tier": "T0",
+    "never": [
+      "change the assessed repository",
+      "run anything against live systems",
+      "repeat a found secret in the report"
+    ]
+  },
+  "escalation": [
+    "a secret is found in the history",
+    "the build or tests can't be run",
+    "a Critical or High security finding"
+  ],
+  "composition": {
+    "after": [],
+    "before": [
+      "plan-implementation",
+      "security-assessment",
+      "tech-debt-review"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase/skills/new-project.md"
+  ]
+}

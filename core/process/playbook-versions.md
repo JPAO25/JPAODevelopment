@@ -38,7 +38,7 @@ The repo moves to the new version once nothing is left pending. Until then, `.pl
 
 **From v1 to v2.** In v2 the `--playbook` folder is the stack adapter (`adapters/stack/<stack>` in a checkout of the playbook), not the new-project skill. Run `--apply` **twice**: the first run, with the project's v1 drift script, takes the new files, including the v2 drift script; the second run, with that new script, records the project's profile and adapters in `.playbook.json`. Until the second run, the playbook test fails and names the command.
 
-A repo made before v1.0.0, or by hand, has no `.playbook.json`. Bring it in by scaffolding a scratch project with the same values and copying across its `.playbook.json` and `.playbook/`. Every file that differs then shows as "edited", which is the honest starting point.
+A repo made before v1.0.0, by hand, or elsewhere has no `.playbook.json`. Bring it in with the existing-project-onboarding workflow: assess it first (the **assess-codebase** skill), then run the stack adapter's scaffold with `--adopt` on the repository. It never overwrites a file: missing playbook files are written, existing ones are recorded as the project's own (drift shows them as "edited", the honest starting point), and optional seed files are left for `--apply` to offer. Each check that then fails is fixed, or recorded as an exception with an owner and an expiry.
 
 ## Changing the playbook (for whoever maintains it)
 

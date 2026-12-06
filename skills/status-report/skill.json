@@ -1,0 +1,59 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "status-report",
+  "version": "2.3.0",
+  "purpose": "Report a project's status from the tracker, the repository and CI: shipped, in progress, blocked, risks, numbers, and the decisions waiting on the owner",
+  "triggers": [
+    "a weekly or on-request status",
+    "before a planning session",
+    "where do things stand"
+  ],
+  "inputs": {
+    "required": [
+      "the period"
+    ],
+    "optional": [
+      "the numbers the project tracks"
+    ]
+  },
+  "prerequisites": [
+    "read access to the tracker, the repository and CI results"
+  ],
+  "context": [
+    "core/communication.md",
+    "core/process/work-tracking.md",
+    "core/process/scaling-and-measurement.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "a status report ending with the What's left block",
+    "a status note for the next session"
+  ],
+  "validation": [
+    "every figure links to where it came from",
+    "anything stuck five working days or past a deadline is flagged",
+    "requirement statuses come from validate-acceptance"
+  ],
+  "guardrails": {
+    "tier": "T0",
+    "never": [
+      "close, reopen or relabel issues without the owner's go-ahead",
+      "report a number without a source"
+    ]
+  },
+  "escalation": [
+    "a deadline has passed on a Critical or High finding",
+    "the check on main is failing"
+  ],
+  "composition": {
+    "after": [
+      "validate-acceptance",
+      "release"
+    ],
+    "before": [],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": []
+}

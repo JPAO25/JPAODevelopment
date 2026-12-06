@@ -1,7 +1,7 @@
 {
   "$schema": "schemas/index.schema.json",
   "playbook": "JPAODevelopment",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "contextLevels": [
     {"level": 0, "name": "Discovery", "loads": "index.json"},
     {"level": 1, "name": "Governance", "loads": "core/principles.md and the core standards the skill's context names"},
@@ -11,20 +11,42 @@
   ],
   "skills": [
     {"id": "apply-migration", "path": "skills/apply-migration/", "purpose": "Apply a database migration to staging or production and prove the database matches the repo"},
+    {"id": "assess-codebase", "path": "skills/assess-codebase/", "purpose": "Give an evidence-backed picture of an existing codebase, how far it is from the playbook, a recommended profile and a first backlog"},
     {"id": "close-out", "path": "skills/close-out/", "purpose": "Close out a merged decision: check the definition of done, write the check by hand, and record what is Implemented and what is Verified"},
     {"id": "consistency-sweep", "path": "skills/consistency-sweep/", "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, in one pull request"},
+    {"id": "decompose-requirements", "path": "skills/decompose-requirements/", "purpose": "Turn a goal or request into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request"},
     {"id": "independent-review", "path": "skills/independent-review/", "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed"},
     {"id": "new-project", "path": "skills/new-project/", "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release"},
+    {"id": "performance-review", "path": "skills/performance-review/", "purpose": "Make something measurably faster: budgets, a measured bottleneck, the smallest change that moves it, and the same measurement after"},
+    {"id": "plan-implementation", "path": "skills/plan-implementation/", "purpose": "Plan how to build accepted requirements: the parts that change, the order of pull requests, the proof for each, the rollback and the risks"},
     {"id": "production-incident", "path": "skills/production-incident/", "purpose": "Restore production with the smallest undo, confirm recovery, and write a blameless postmortem the same day"},
     {"id": "project-playbook", "path": "skills/project-playbook/", "purpose": "Apply the owner's standards to any change in a repository that follows the playbook, and answer how work is done"},
-    {"id": "release", "path": "skills/release/", "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready"}
+    {"id": "release", "path": "skills/release/", "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready"},
+    {"id": "security-assessment", "path": "skills/security-assessment/", "purpose": "Assess a project's security against the baseline and its threat model, with every finding evidenced, rated and given a deadline, and the risk register brought up to date"},
+    {"id": "status-report", "path": "skills/status-report/", "purpose": "Report a project's status from the tracker, the repository and CI: shipped, in progress, blocked, risks, numbers, and the decisions waiting on the owner"},
+    {"id": "tech-debt-review", "path": "skills/tech-debt-review/", "purpose": "Find, rank and plan technical debt by the cost of keeping it, and bring the debt register up to date"},
+    {"id": "test-generation", "path": "skills/test-generation/", "purpose": "Write the tests that prove a requirement or a fix, and prove each test fails before the change and passes after for the right reason"},
+    {"id": "ux-review", "path": "skills/ux-review/", "purpose": "Evaluate a page, flow or design for usability and WCAG 2.2 AA accessibility, with each finding evidenced, rated and given a fix"},
+    {"id": "validate-acceptance", "path": "skills/validate-acceptance/", "purpose": "Decide whether a requirement is Done from passing evidence on main, criterion by criterion, and compute its status"}
   ],
   "profiles": [
     {"id": "lightweight", "path": "profiles/lightweight.json", "purpose": "Essential principles, the one-command check, pull requests, ADRs and an owner-only release, with the least ceremony"},
     {"id": "standard", "path": "profiles/standard.json", "purpose": "The full delivery lifecycle: staging before release, the security baseline and its guards, reviews, traceability and close-out"},
     {"id": "advanced", "path": "profiles/advanced.json", "purpose": "Everything in Standard, plus agent-team roles, independent verification of every merge, evidence for stated figures and cost per accepted task"}
   ],
-  "workflows": [],
+  "workflows": [
+    {"id": "architecture-modernization", "path": "workflows/architecture-modernization.json", "purpose": "Change how a system is built without breaking what it does: decide, plan in releasable steps, and prove each"},
+    {"id": "bug-resolution", "path": "workflows/bug-resolution.json", "purpose": "Fix a bug with a test that failed before the fix, and prevent its return"},
+    {"id": "existing-project-onboarding", "path": "workflows/existing-project-onboarding.json", "purpose": "Bring an existing repository onto the playbook: assess it, adopt the playbook's files for a chosen profile, and work through what fails"},
+    {"id": "feature-development", "path": "workflows/feature-development.json", "purpose": "Build a feature from a request to production, proved criterion by criterion"},
+    {"id": "lessons-learned-integration", "path": "workflows/lessons-learned-integration.json", "purpose": "Turn what a piece of work taught into a guard, a template or a standard, and promote only what holds across projects"},
+    {"id": "new-project-initialization", "path": "workflows/new-project-initialization.json", "purpose": "Take a new idea to a scaffolded repository, a first thin requirement, and its first Release"},
+    {"id": "project-health-assessment", "path": "workflows/project-health-assessment.json", "purpose": "Check how healthy a project is across code, security, performance, UX, debt and delivery, and agree what to do next"},
+    {"id": "security-remediation", "path": "workflows/security-remediation.json", "purpose": "Fix security findings within their deadlines, each with a test that proves the fix"},
+    {"id": "software-release", "path": "workflows/software-release.json", "purpose": "Release a staged, smoke-tested commit to production with its migrations applied and a rollback ready"},
+    {"id": "tech-debt-reduction", "path": "workflows/tech-debt-reduction.json", "purpose": "Pay back the debt that costs most to keep, in small reviewed pieces"},
+    {"id": "ux-improvement", "path": "workflows/ux-improvement.json", "purpose": "Make a task easier for users, accessible to WCAG 2.2 AA, and consistent with the design system"}
+  ],
   "standards": [
     {"id": "principles", "path": "core/principles.md", "purpose": "The thirteen principles under every rule, and what enforces each"},
     {"id": "communication", "path": "core/communication.md", "purpose": "How work is reported to the owner; status notes; naming"},
