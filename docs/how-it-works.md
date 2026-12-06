@@ -88,7 +88,7 @@ The **new-project** skill loads. Claude asks for anything missing, then runs:
 skills/new-project/new-project.sh ~/dev/acme "Acme" acme.app my-name acme-bot --description "A site that lists local events."
 ```
 
-Within a few minutes you have a repository that already passes 60 checks. It holds:
+Within a few minutes you have a repository that already passes all its checks. It holds:
 - `AGENTS.md` (the rules);
 - the guard tests;
 - the Check, Release, Smoke and Health workflows;

@@ -1,6 +1,6 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers can work the same way. It's a **project playbook**: seven Claude skills, versioned together (**v1.0.0**), plus a scaffold that gives every new project the same rules, checks and path to production from day one.
+How I take an idea to a tested, production-ready product, written down so other developers can work the same way. It's a **project playbook**: seven Claude skills, versioned together (**v1.1.0**), plus a scaffold that gives every new project the same rules, checks and path to production from day one.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say to Claude for each kind of work, and how to make the playbook your own.
 
@@ -28,7 +28,7 @@ flowchart LR
    git clone https://github.com/JPAO25/JPAODevelopment
    JPAODevelopment/skills/new-project/new-project.sh ~/dev/acme "Acme" acme.app <github-owner> acme-bot
    ```
-   The new repo passes its 60 checks straight away. Then follow the new-project skill's day 1 and day 2 steps for GitHub, Supabase and Cloudflare.
+   The new repo passes all its checks straight away. Then follow the new-project skill's day 1 and day 2 steps for GitHub, Supabase and Cloudflare.
 3. **Work:** describe what you want built. Claude opens draft PRs, you merge, and say *"I'm releasing"* when it's time to ship.
 
 ## The skills

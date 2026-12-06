@@ -4,6 +4,20 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v1.1.0
+
+Released Dec 6, 2026.
+
+Check spends less on documentation:
+- **Docs-only changes** (Markdown anywhere, `docs/`, `LICENSE`, issue and pull request templates) now run only the docs and playbook guards (`tests/docs.test.mjs`, `tests/playbook.test.mjs`) instead of all of `npm run check`. The new `scripts/check-scope.sh` decides. Every other change, and a Check started by hand, still runs everything. The job always runs, so the required `check` status always reports.
+- **New guard** in `tests/workflows.test.mjs`: Check must never use a `paths` filter, because a required status that never reports leaves docs-only pull requests waiting forever.
+- The template workflows use `actions/setup-node` v7.2.0.
+
+**After upgrading:**
+- Nothing to do by hand if you never edited `.github/workflows/ci.yml`.
+- If you did edit it, `--apply` merges three ways. A conflict needs a hand merge: keep your change, and add the scope step plus the two conditional steps.
+- Your ruleset needs no change: the job keeps its name, so it still reports `check`.
+
 ## v1.0.0
 
 Released Dec 5, 2026.

@@ -1,4 +1,4 @@
-# Project playbook v1.0.0
+# Project playbook v1.1.0
 
 A reusable, project-independent way of designing, building, checking and shipping software, as a family of skills. This skill holds the standards. The procedures are separate skills, so each loads only when its moment comes. `SKILL.md` is Claude's entry point; this page is for people.
 

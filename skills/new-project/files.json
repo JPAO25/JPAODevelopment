@@ -232,6 +232,11 @@
    "mode": "sync"
   },
   {
+   "src": "scripts/check-scope.sh",
+   "dest": "scripts/check-scope.sh",
+   "mode": "sync"
+  },
+  {
    "src": "scripts/fn-fingerprint.mjs",
    "dest": "scripts/fn-fingerprint.mjs",
    "mode": "sync"

@@ -8,7 +8,10 @@ name: Check
 #   * a branch's pushes are checked once, through its pull request, not again as pushes;
 #   * draft pull requests are skipped until they are marked ready for review;
 #   * a newer commit on a pull request cancels the older one's run;
-#   * the bot's own pushes to main are not checked again.
+#   * the bot's own pushes to main are not checked again;
+#   * a change that's only documentation (Markdown, docs/, LICENSE, issue and PR templates) runs only the docs and
+#     playbook guards, not the whole suite (scripts/check-scope.sh). The job still runs, so the required "check"
+#     status always reports: never put a paths filter on this workflow.
 # Run `npm run check` on your machine before pushing; this is the backstop, not the first look.
 on:
   push:
@@ -34,10 +37,24 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          fetch-depth: 2   # the change and its parent, to see what changed
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+      - name: Which checks this change needs
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then s=full; else s="$(bash scripts/check-scope.sh HEAD^1 HEAD)"; fi
+          echo "scope=$s" >> "$GITHUB_OUTPUT"
+          echo "Checks: $s"
+      - name: Docs-only change, docs and playbook guards
+        if: steps.scope.outputs.scope == 'docs'
+        run: node --test tests/docs.test.mjs tests/playbook.test.mjs
       - name: npm run check
+        if: steps.scope.outputs.scope != 'docs'
         run: npm run check
 
   publish:
@@ -59,7 +76,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.bot.outputs.token }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
       - name: Rebuild

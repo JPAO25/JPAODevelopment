@@ -1,9 +1,9 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v1.0): the delivery path, go-aheads, security baseline, design system, validation, docs, CI cost and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: The owner's standards for building and shipping software (v1.1): the delivery path, go-aheads, security baseline, design system, validation, docs, CI cost and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
 ---
 
-# Project playbook v1.0.0
+# Project playbook v1.1.0
 
 The owner's standard way to build, check and ship software: a static site on Cloudflare with Supabase behind it, GitHub as the control plane, and agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
 
