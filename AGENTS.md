@@ -15,7 +15,7 @@ This repository is the playbook itself: seven Claude skills in `skills/`, versio
 4. **Project-independent.** No project names, owner handles, incident dates or secrets in any skill. Lessons are written as "on a past project".
 5. **Each skill stands alone.** A skill refers to another one by its name (for example "the **apply-migration** skill"), never by a path into its folder. The one exception is the sweep pointing at the new-project folder for `--playbook`.
 6. **Prove it before merging:** `scripts/selftest.sh` must pass:
-   - it scaffolds a fresh project and runs its 60 checks;
+   - it scaffolds a fresh project and runs all its checks;
    - it checks links and paths across the skills;
    - it checks that the versions match.
 

@@ -27,6 +27,7 @@
 Measured on a real project, the minutes went on checking PRs (about 65%) and smoke-testing every merge (about 22%), not on the scheduled data pipeline (about 6%). These rules cut usage by about two-thirds:
 
 - **Run `npm run check` yourself before every push.** CI is the backstop.
+- **Docs-only changes run only the docs guards.** `scripts/check-scope.sh` sends Markdown, `docs/`, `LICENSE` and template-only changes to `tests/docs.test.mjs` and `tests/playbook.test.mjs`. Everything else runs `npm run check`. Narrow the steps inside the job, **never** with a `paths` filter on the workflow: a required check that never reports blocks the pull request (`tests/workflows.test.mjs` enforces this).
 - **Open PRs as drafts.** Check skips drafts, and `concurrency` with `cancel-in-progress` on PRs drops the older run.
 - **Check once per change:** run it on PRs and on pushes to `main`, but not on branch pushes, and not on the bot's own pushes (they build on a commit that already passed).
 - **Smoke-test staging at Release, not after every merge.**
