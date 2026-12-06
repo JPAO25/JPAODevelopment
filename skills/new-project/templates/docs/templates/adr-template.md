@@ -57,12 +57,12 @@ What it costs, which false positives to expect, what it changes for other work.
 
 ## 10. Plan
 
-A large decision is built in numbered steps, each its own pull request from the newest `main`. The last phase is always the check by hand.
+A large decision is built in numbered steps, each its own pull request from the newest `main`. When the decision depends on an outside system the tests stand in for (a model, GitHub, a payment provider, a cloud account), the last phase is the check by hand.
 
 | Phase | What | Exit condition | Who |
 |---|---|---|---|
 | 1 | … | … | … |
-| Last | Check by hand against the real thing | Every step of its checklist in `docs/adr/verify-by-hand.md` passed | Owner |
+| Last (if it depends on an outside system) | Check by hand against the real thing | Every step of its checklist in `docs/adr/verify-by-hand.md` passed | Owner |
 
 ## 11. Reviews
 
