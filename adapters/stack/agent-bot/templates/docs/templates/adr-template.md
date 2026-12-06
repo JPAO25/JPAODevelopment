@@ -5,7 +5,7 @@
 **Deciders:** {{OWNER}} (owner). Written with Claude.
 **Builds on:** ADR-…, the review of …, `docs/…`
 **Serves:** {{the charter goal}}; REQ-…
-**Amended by:** (none yet; dated rows in §14)
+**Amended by:** (none yet; dated rows in §15)
 **Tracked in:** #nn
 
 ## 1. Context
@@ -72,7 +72,17 @@ A large decision is built in numbered steps, each its own pull request from the 
 | 1 | … | … | … |
 | Last (if it depends on an outside system) | Check by hand against the real thing | Every step of its checklist in `docs/adr/verify-by-hand.md` passed | Owner |
 
-## 11. Reviews
+## 11. Requirements
+
+Every numbered rule in §2 is carried by acceptance criteria, or says why not. Drafted while this ADR is Proposed (the **decompose-requirements** skill), and approved with it. Each requirement's Trace names this ADR and its rules. The docs guard checks this table once the ADR is Accepted, and that every requirement is Done or Cancelled before it's Implemented.
+
+| Rule (§2) | Requirement | Acceptance criteria | Notes |
+|---|---|---|---|
+| 1 | REQ-… | AC-1, AC-2 | |
+| 2, 3 | REQ-… | AC-1 | |
+| 4 | No requirement: … (for example, already enforced by `tests/…`) | — | |
+
+## 12. Reviews
 
 | Reviewer | Verdict | Condition (ID) | Resolution |
 |---|---|---|---|
@@ -82,7 +92,7 @@ A large decision is built in numbered steps, each its own pull request from the 
 | Security | | | |
 | UI/UX | | | |
 
-## 12. Decisions for the owner
+## 13. Decisions for the owner
 
 Every open question, with a recommendation. The owner answers them all before building starts; record the answers here with the date ("All four accepted as recommended on YYYY-MM-DD", or which differed).
 
@@ -90,11 +100,11 @@ Every open question, with a recommendation. The owner answers them all before bu
 |---|---|---|---|---|
 | D1 | …? | (a) … (b) … | (a), because … | |
 
-## 13. References
+## 14. References
 
 - …
 
-## 14. Amendments
+## 15. Amendments
 
 Later owner decisions that narrow, extend or re-scope this decision without reversing it. One dated row each; the text above isn't rewritten. Build progress goes in the implementation notes below and runs go on the tracker issue, so this table doesn't become a work log. A reversal needs a new ADR.
 
@@ -102,7 +112,7 @@ Later owner decisions that narrow, extend or re-scope this decision without reve
 |---|---|---|
 | | | |
 
-## 15. Implementation notes
+## 16. Implementation notes
 
 One dated section per build step or follow-up, added when its pull request merges. Never rewrite the decision above; say here what turned out different and why.
 

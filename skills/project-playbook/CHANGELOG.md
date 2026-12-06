@@ -4,6 +4,31 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **New skill `adr-review`:** an ADR is challenged before the owner approves it.
+  - Reviewers work blind, each in its own session.
+  - A resolver settles every finding (accepted, rejected with evidence, or an owner decision) and revises the draft. The reviewers then check the revision.
+  - The loop stops at sign-off or after three rounds. Anything still disputed goes to the owner with both sides.
+  - The resolver always runs on the strongest model. Reviewers run on a lighter model unless the ADR is high-impact, which `core/process/decisions-and-reviews.md` defines.
+  - The Claude and Codex adapters name the models and say how to start the separate sessions (`adapters/ai/*/skills/adr-review.md`).
+  - `feature-development` and `architecture-modernization` now use it for their design review.
+- **From an ADR to requirements:**
+  - **decompose-requirements** now takes an ADR: every numbered rule of its Decision maps to a requirement's acceptance criteria, or to `No requirement: <reason>`.
+  - The ADR template gains **§11 Requirements**. The sections after it move up by one: Reviews is §12, Amendments §15, Implementation notes §16.
+  - The requirement template's Trace names the ADR's rules.
+  - **close-out** checks that every requirement is Done or Cancelled before an ADR becomes Implemented.
+- **New guard, in the docs test (Node and Python):** for every ADR from `adrTraceFrom` (`ADR_TRACE_FROM` in Python) on, and any ADR that has a Requirements table, the check fails when:
+  - an Accepted ADR leaves a rule without a row;
+  - a requirement it names is missing, doesn't name the ADR back, or lacks a listed criterion;
+  - a requirement names the ADR but isn't in its table;
+  - an Implemented, Verified or Complete ADR has a requirement that isn't Done or Cancelled.
+
+  The guard tests itself.
+
+**After upgrading** (`playbook-drift.mjs --apply`):
+1. Nothing is required: without `adrTraceFrom` in your `tests/playbook.config.mjs` (or `ADR_TRACE_FROM` in `tests/playbook_config.py`), only ADRs that already have a Requirements table are checked.
+2. To hold new ADRs to the trace, set it to your next ADR number, for example `adrTraceFrom: 12,`.
+3. Add the **adr-review** skill from the release, and re-add **decompose-requirements**, **close-out** and **project-playbook**.
+
 ## v2.4.0
 
 Released when the owner runs Release after this version merges.

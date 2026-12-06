@@ -2,19 +2,21 @@
   "$schema": "../../schemas/skill.schema.json",
   "id": "decompose-requirements",
   "version": "2.4.0",
-  "purpose": "Turn a goal or request into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request",
+  "purpose": "Turn a goal, a request or an ADR's rules into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request",
   "triggers": [
     "work described as an outcome rather than a task",
     "a new charter goal",
-    "before planning a feature"
+    "before planning a feature",
+    "an ADR is drafted or accepted"
   ],
   "inputs": {
     "required": [
-      "the goal or request"
+      "the goal, the request or the ADR"
     ],
     "optional": [
       "the charter",
-      "related requirements"
+      "related requirements",
+      "the ADR, when the goal came from one"
     ]
   },
   "prerequisites": [
@@ -30,13 +32,15 @@
   "procedure": "SKILL.md",
   "outputs": [
     "docs/requirements/REQ-NNN-<slug>.md per requirement",
+    "for an ADR, its Requirements table mapping every numbered rule to criteria or a reason",
     "one tracker issue per task, in order",
     "open questions under Needs you"
   ],
   "validation": [
     "every criterion is checkable and names its proof",
     "each requirement passes the Definition of Ready or says what's missing",
-    "each task fits one pull request"
+    "each task fits one pull request",
+    "for an ADR, every numbered rule maps to acceptance criteria or a reason, and the docs guard passes"
   ],
   "guardrails": {
     "tier": "T1",
@@ -51,7 +55,9 @@
     "a criterion can't be made checkable"
   ],
   "composition": {
-    "after": [],
+    "after": [
+      "adr-review"
+    ],
     "before": [
       "plan-implementation",
       "test-generation"

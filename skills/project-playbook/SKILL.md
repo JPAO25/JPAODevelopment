@@ -19,6 +19,7 @@ The playbook has three layers. The **universal core** (`core/`) names no tool, v
 | **release** | Releasing, versions, rolling back, a Release that fails |
 | **production-incident** | Production down or wrong, a health or smoke alert, a security worry |
 | **consistency-sweep** | Docs, diagrams and tests drift, and **upgrading a repo to a newer playbook** |
+| **adr-review** | An ADR is drafted: blind reviews, resolution rounds and its requirements, ready for the owner to approve |
 | **independent-review** | Before building anything big or hard to undo, and the diff-only review of a pull request before it's marked ready |
 | **close-out** | After a decision's pull request merges: definition of done, the check by hand, the delivery record |
 | **assess-codebase** | Onboarding an existing repository, or before a large change to code you haven't read |
@@ -88,7 +89,7 @@ They rest on thirteen principles, each with what enforces it: `core/principles.m
 | A CI workflow | `core/process/ci-standard.md`, `core/security/security-baseline.md` (rules 13–16), then the CI adapter |
 | The changelog line, which bump | `core/process/sop-versioning-and-changelog.md` |
 | What's checked, by what, when; the one-command check | `core/validation.md` |
-| A big feature or a hard-to-undo choice | `core/process/decisions-and-reviews.md`, then **independent-review** |
+| A big feature or a hard-to-undo choice | `core/process/decisions-and-reviews.md`, then **adr-review** |
 | A decision's PR merged; what's left to prove | `core/process/decisions-and-reviews.md` (Implemented is not Verified), then **close-out** |
 | Data from the web, or a scheduled AI job | `core/runbooks/untrusted-data-pipeline.md` |
 | Reporting to the owner, or a status note | `core/communication.md` |

@@ -1,6 +1,6 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, eighteen skills with machine-readable contracts, eleven workflows that chain them, and adapters for each stack, CI system and AI platform, all versioned together (**v2.4.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
+How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, nineteen skills with machine-readable contracts, eleven workflows that chain them, and adapters for each stack, CI system and AI platform, all versioned together (**v2.4.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say for each kind of work, and how to make the playbook your own.
 
@@ -60,10 +60,11 @@ A project can narrow or extend the layers above it, but never edits their files.
 | [`release`](skills/release/) | Releasing, versions, rolling back | The owner-only Release, semantic versions, the changelog, rollback |
 | [`production-incident`](skills/production-incident/) | Production is down or wrong | Live-site check first, smallest undo, recovery, postmortem |
 | [`consistency-sweep`](skills/consistency-sweep/) | Docs drift, or a new playbook version | Docs, diagrams and tests against reality, plus the playbook upgrade, in one PR |
+| [`adr-review`](skills/adr-review/) | An ADR is drafted, before the owner accepts it | Blind reviews in separate sessions, a resolver on the strongest model, up to three rounds, requirements drafted from its rules, one ADR ready to approve |
 | [`independent-review`](skills/independent-review/) | Before building anything big, and before a PR is marked ready | SRE, developer, database, security and UI/UX reviews of a design; a diff-only review of a pull request |
 | [`close-out`](skills/close-out/) | After a decision's PR merges | Definition of done, the check by hand against real outside systems, the delivery record: Implemented vs Verified |
 | [`assess-codebase`](skills/assess-codebase/) | Onboarding an existing repo, or before a big change | An evidence-backed map, the gap to the playbook, a recommended profile and a backlog |
-| [`decompose-requirements`](skills/decompose-requirements/) | Work described as an outcome | Requirements with checkable acceptance criteria, cut into one-PR tasks |
+| [`decompose-requirements`](skills/decompose-requirements/) | Work described as an outcome, or an ADR's rules | Requirements with checkable acceptance criteria, cut into one-PR tasks |
 | [`plan-implementation`](skills/plan-implementation/) | Ready requirements, more than one small PR | The design-to-build table, the order of PRs, rollback, risks |
 | [`test-generation`](skills/test-generation/) | A criterion needs a test, or before a bug fix | Tests that fail before and pass after, for the right reason |
 | [`validate-acceptance`](skills/validate-acceptance/) | Before calling a requirement Done | Each criterion Met, Unproven or Failed from evidence on `main` |
@@ -97,7 +98,7 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | [`docs/definition-of-success.md`](docs/definition-of-success.md) | Each success criterion of the playbook, and the check that proves it |
 | [`docs/agent-trial.md`](docs/agent-trial.md) | The cold-start trial that proves the playbook on another AI platform, and its results |
 | [`core/`](core/) | The universal standards |
-| [`skills/`](skills/) | The eighteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
+| [`skills/`](skills/) | The nineteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
 | [`adapters/`](adapters/) | Stack, CI and AI-platform adapters |
 | [`index.json`](index.json) | Level 0: every skill, standard and adapter in one line each |
 | [`workflows/`](workflows/) | Eleven end-to-end workflows that chain the skills, with their gates |

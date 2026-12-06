@@ -10,11 +10,12 @@
     {"level": 4, "name": "Implementation", "loads": "the files the change touches and their direct dependents"}
   ],
   "skills": [
+    {"id": "adr-review", "path": "skills/adr-review/", "purpose": "Take a drafted ADR through blind reviews in separate sessions and resolution rounds to one revised ADR, with its requirements drafted, that the owner can approve"},
     {"id": "apply-migration", "path": "skills/apply-migration/", "purpose": "Apply a database migration to staging or production and prove the database matches the repo"},
     {"id": "assess-codebase", "path": "skills/assess-codebase/", "purpose": "Give an evidence-backed picture of an existing codebase, how far it is from the playbook, a recommended profile and a first backlog"},
     {"id": "close-out", "path": "skills/close-out/", "purpose": "Close out a merged decision: check the definition of done, write the check by hand, and record what is Implemented and what is Verified"},
     {"id": "consistency-sweep", "path": "skills/consistency-sweep/", "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, in one pull request"},
-    {"id": "decompose-requirements", "path": "skills/decompose-requirements/", "purpose": "Turn a goal or request into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request"},
+    {"id": "decompose-requirements", "path": "skills/decompose-requirements/", "purpose": "Turn a goal, a request or an ADR's rules into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request"},
     {"id": "independent-review", "path": "skills/independent-review/", "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed"},
     {"id": "new-project", "path": "skills/new-project/", "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release"},
     {"id": "performance-review", "path": "skills/performance-review/", "purpose": "Make something measurably faster: budgets, a measured bottleneck, the smallest change that moves it, and the same measurement after"},

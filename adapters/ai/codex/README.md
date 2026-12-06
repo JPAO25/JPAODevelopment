@@ -11,6 +11,7 @@ How OpenAI Codex uses the playbook. Codex reads `AGENTS.md` before it starts wor
 | Commit author | Codex's own identity, or the one the owner names in `## This project` |
 | Status notes | `docs/status/<topic>.md`, or wherever `## This project` says |
 | Approval gates | Run Codex with approvals on for anything at tier T2 or T3 (`core/process/roles-and-go-aheads.md`); the gate is the owner's answer, never Codex's own |
+| ADR reviews | The **adr-review** skill's reviewers and resolver run as separate `codex exec` runs; models per `skills/adr-review.md` |
 | A long `AGENTS.md` | Codex caps how much instruction text it reads. Keep `AGENTS.md` short and point to the playbook's files, or split rules into a closer `AGENTS.md` in the folder they apply to |
 
 ## Proving it

@@ -9,6 +9,9 @@ export default {
   ciPage: "docs/architecture/ci-cd.md",   // names every file in .github/workflows/
   functionsDir: null, functionsPage: null, migrationsDir: null, databasePage: null,
   minDiagrams: 1,
+  // ADRs numbered from here on must map every rule of their Decision to a requirement's acceptance criteria once
+  // accepted (ADR-0001, the baseline, is enforced by guards). Leave it out to check only ADRs that have the table.
+  adrTraceFrom: 2,
 
   // ── Engineering (engineering.test.mjs) ───────────────────────────────────────────────────────────────
   engineering: {

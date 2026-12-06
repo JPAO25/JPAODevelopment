@@ -1,0 +1,72 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "adr-review",
+  "version": "2.4.0",
+  "purpose": "Take a drafted ADR through blind reviews in separate sessions and resolution rounds to one revised ADR, with its requirements drafted, that the owner can approve",
+  "triggers": [
+    "an ADR is drafted and before the owner accepts it",
+    "the owner asks for an ADR to be challenged",
+    "a review round left findings open"
+  ],
+  "inputs": {
+    "required": [
+      "the drafted ADR (status Proposed)"
+    ],
+    "optional": [
+      "reviewer roles to add",
+      "the impact verdict, if the owner has set it"
+    ]
+  },
+  "prerequisites": [
+    "separate agent sessions can be started, or the report says the review isn't independent",
+    "the strongest model is available for the resolver"
+  ],
+  "context": [
+    "core/process/decisions-and-reviews.md",
+    "core/process/requirements-and-traceability.md",
+    "core/process/agent-teams.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "the revised ADR, status Proposed and ready for the owner, with its Reviews, Requirements and Decisions tables filled",
+    "docs/research/<date>-adr-NNNN-review/ with every round's reports, resolutions, drafts and the model used per session",
+    "drafted docs/requirements/REQ-NNN-<slug>.md files",
+    "owner decisions and the requirements to approve, under Needs you"
+  ],
+  "validation": [
+    "every finding has an outcome: accepted, rejected with evidence, or an owner decision",
+    "every blocking finding is closed by its reviewer or decided by the owner",
+    "every numbered rule maps to acceptance criteria or a reason, and the docs guard passes",
+    "no more than three rounds ran"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "mark an ADR Accepted",
+      "show a reviewer the author's reasoning or another reviewer's report before it has written its own",
+      "let the resolver review its own revision",
+      "run the resolver on a lighter model"
+    ]
+  },
+  "escalation": [
+    "a no-go survives round 3",
+    "a finding needs an owner decision",
+    "separate sessions or the strongest model aren't available"
+  ],
+  "composition": {
+    "after": [
+      "plan-implementation"
+    ],
+    "before": [
+      "decompose-requirements",
+      "project-playbook"
+    ],
+    "with": [
+      "independent-review"
+    ]
+  },
+  "adapters": [
+    "adapters/ai/claude/skills/adr-review.md",
+    "adapters/ai/codex/skills/adr-review.md"
+  ]
+}

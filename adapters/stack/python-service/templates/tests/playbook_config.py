@@ -6,6 +6,9 @@ PATH_PREFIXES = ["docs", "scripts", "src", "tests", "config", ".github"]
 INDEXED_DOC_FOLDERS = ["", "architecture", "runbooks", "adr", "security", "research"]
 CI_PAGE = "docs/architecture/ci-cd.md"   # names every file in .github/workflows/
 MIN_DIAGRAMS = 1
+# ADRs numbered from here on must map every rule of their Decision to a requirement's acceptance criteria once
+# accepted (ADR-0001, the baseline, is enforced by guards). None: check only ADRs that have the table.
+ADR_TRACE_FROM = 2
 
 # Engineering (test_engineering.py)
 NAME_FOLDERS = ["src", "scripts", "tests", "docs", "config"]

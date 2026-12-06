@@ -71,7 +71,7 @@ Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude 
 
 ## One-time setup
 
-1. **Add the skills to Claude** (with another agent, see `adapters/ai/generic/README.md`). Download the eighteen `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
+1. **Add the skills to Claude** (with another agent, see `adapters/ai/generic/README.md`). Download the nineteen `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
 2. **Keep a checkout of this repo**, or of your fork (see [Make it yours](#make-it-yours)). The scaffold and the drift check run from its stack adapter folder, `adapters/stack/cloudflare-supabase`.
 3. **Create a Claude Project** for each product you build, and attach its repo. Claude reads and writes its status notes there (`claude/<topic>-status.md`).
 4. **Decide your defaults** once: your GitHub owner name, your bot's name (`<project>-bot`), your time zone. The scaffold asks for them.

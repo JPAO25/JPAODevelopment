@@ -18,7 +18,7 @@
       "decision": "hard to undo? yes: an ADR and independent design reviews first; no: build"
     },
     {
-      "skill": "independent-review",
+      "skill": "adr-review",
       "dependsOn": [
         1
       ]

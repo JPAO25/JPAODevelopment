@@ -143,3 +143,84 @@ test("the database page shows every scheduled job", { skip: !C.databasePage || !
   }
   assert.deepEqual([...jobs].filter((j) => !page.includes(j)), [], `add these jobs to ${C.databasePage}`);
 });
+
+// ── Decision → requirements trace (playbook: process/decisions-and-reviews.md, "From decision to requirements") ──
+// Every numbered rule of an accepted ADR is carried by acceptance criteria in a requirement, or says why not;
+// each requirement names the ADR back; an Implemented ADR's requirements are all Done or Cancelled.
+const LATER = /^(Accepted|Implemented|Verified|Complete)/, BUILT = /^(Implemented|Verified|Complete)/;
+const section = (md, name) => {
+  const m = md.match(new RegExp(`^##\\s+(?:\\d+\\.\\s+)?${name}\\b.*$`, "m"));
+  if (!m) return null;
+  const rest = md.slice(m.index + m[0].length), end = rest.search(/^## /m);
+  return end < 0 ? rest : rest.slice(0, end);
+};
+const adrNumbers = (text) => new Set([...text.matchAll(/ADR-(\d+)/g)].map((m) => Number(m[1])));
+
+// adrs: [{file, text}], reqs: [{file, text}]; from: the first ADR number that must trace (undefined: only ADRs with a table).
+export function traceProblems(adrs, reqs, from) {
+  const problems = [], byId = new Map();
+  for (const r of reqs) {
+    const id = (r.file.match(/REQ-\d+/) || [])[0];
+    if (id) byId.set(id, { ...r, status: ((r.text.match(/\*\*Status:\*\*\s*(\w+)/) || [])[1] || ""), adrs: adrNumbers(r.text) });
+  }
+  const listed = new Map();
+  for (const a of adrs) {
+    const num = Number((a.text.match(/^# ADR-(\d+)/) || [])[1]);
+    if (!num) continue;
+    const status = ((a.text.match(/\*\*Status:\*\*\s*([^·\n]*)/) || [])[1] || "").trim();
+    const table = section(a.text, "Requirements");
+    if (/^Superseded/.test(status) || (!table && !(from !== undefined && num >= from))) continue;
+    const later = LATER.test(status), where = `${a.file} (ADR-${num})`;
+    if (!table) { if (later) problems.push(`${where}: no Requirements section mapping its rules to acceptance criteria`); continue; }
+    const rows = table.split("\n").filter((l) => /^\|/.test(l) && !/^\|\s*:?-/.test(l)).slice(1).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
+    const covered = new Set(), reqsHere = new Set();
+    for (const [ruleCell = "", reqCell = "", acCell = ""] of rows) {
+      const ids = reqCell.match(/REQ-\d+/g) || [];
+      const reason = /^No requirement:\s*\S/.test(reqCell);
+      if (!ids.length && !reason) { if (later && !/…/.test(reqCell)) problems.push(`${where}: rule(s) "${ruleCell}" name no requirement and no reason`); continue; }
+      for (const n of ruleCell.match(/\d+/g) || []) covered.add(Number(n));
+      for (const id of ids) {
+        reqsHere.add(id);
+        const r = byId.get(id);
+        if (!r) { problems.push(`${where}: ${id} has no file in docs/requirements/`); continue; }
+        if (!r.adrs.has(num)) problems.push(`${r.file}: doesn't name ADR-${num} back in its Trace`);
+        if (BUILT.test(status) && !/^(Done|Cancelled)$/.test(r.status)) problems.push(`${where} is ${status.split(/\s/)[0]} but ${id} is ${r.status || "unset"}`);
+      }
+      for (const ac of acCell.match(/\b(?:AC|SEC)-\d+\b/g) || []) {
+        if (ids.length && !ids.some((id) => byId.get(id) && new RegExp(`\\|\\s*${ac}\\s*\\|`).test(byId.get(id).text))) problems.push(`${where}: ${ac} isn't a criterion of ${ids.join(", ")}`);
+      }
+    }
+    if (later) {
+      const decision = withoutCode(section(a.text, "Decision") || "");
+      for (const m of decision.matchAll(/^(\d+)\.\s/gm)) if (!covered.has(Number(m[1]))) problems.push(`${where}: rule ${m[1]} of the Decision has no row in the Requirements table`);
+      listed.set(num, reqsHere);
+    }
+  }
+  for (const [id, r] of byId) {
+    const decisionRow = (r.text.match(/^\|\s*Decision\s*\|.*$/m) || [""])[0];
+    for (const n of adrNumbers(decisionRow)) if (listed.has(n) && !listed.get(n).has(id)) problems.push(`${r.file}: traces to ADR-${n}, whose Requirements table doesn't list ${id}`);
+  }
+  return problems;
+}
+
+test("the trace checker catches a rule with no requirement and a one-way link", () => {
+  const adr = (status, rows) => ({ file: "docs/adr/0002-x.md", text: `# ADR-0002: x\n\n**Status:** ${status}\n\n## 2. Decision\n\n1. **A.** x\n2. **B.** y\n\n## 11. Requirements\n\n| Rule (§2) | Requirement | Acceptance criteria | Notes |\n|---|---|---|---|\n${rows}\n\n## 12. Reviews\n` });
+  const req = (status, adrRef = "ADR-0002") => ({ file: "docs/requirements/REQ-001-x.md", text: `# REQ-001: x\n\n**Status:** ${status}\n\n| ID | Criterion | Proof | Evidence |\n|---|---|---|---|\n| AC-1 | x | t | — |\n\n| Kind | Link |\n|---|---|\n| Decision | ${adrRef}, rule 1 |\n` });
+  const ok = "| 1 | REQ-001 | AC-1 | |\n| 2 | No requirement: enforced by `tests/x.test.mjs` | — | |";
+  assert.deepEqual(traceProblems([adr("Accepted (2027-01-01)", ok)], [req("Open")], 2), []);
+  assert.equal(traceProblems([adr("Accepted (2027-01-01)", "| 1 | REQ-001 | AC-1 | |")], [req("Open")], 2).length, 1, "rule 2 uncovered");
+  assert.equal(traceProblems([adr("Accepted (2027-01-01)", ok)], [req("Open", "ADR-0009")], 2).length, 1, "no link back");
+  assert.equal(traceProblems([adr("Accepted (2027-01-01)", "| 1 | REQ-001 | AC-7 | |\n| 2 | No requirement: x | — | |")], [req("Open")], 2).length, 1, "unknown criterion");
+  assert.equal(traceProblems([adr("Implemented (merged 2027-02-01)", ok)], [req("Partial")], 2).length, 1, "built before Done");
+  assert.equal(traceProblems([{ file: "docs/adr/0003-y.md", text: "# ADR-0003: y\n\n**Status:** Accepted\n\n## 2. Decision\n\n1. x\n" }], [], 2).length, 1, "no table");
+  assert.deepEqual(traceProblems([{ file: "docs/adr/0001-b.md", text: "# ADR-0001: b\n\n**Status:** Accepted\n\n## Decision\n\n1. x\n" }], [], 2), [], "before the starting number");
+  assert.deepEqual(traceProblems([adr("Proposed", "| 1 | REQ-… | AC-1 | |")], [], 2), [], "a draft isn't held to coverage");
+  const extra = { file: "docs/requirements/REQ-002-y.md", text: "# REQ-002: y\n\n**Status:** Open\n\n| Kind | Link |\n|---|---|\n| Decision | ADR-0002, rule 2 |\n" };
+  assert.equal(traceProblems([adr("Accepted (2027-01-01)", ok)], [req("Open"), extra], 2).length, 1, "a requirement the ADR doesn't list");
+});
+
+test("every accepted ADR's rules trace to acceptance criteria, and back", () => {
+  const load = (dir, keep) => existsSync(join(ROOT, dir)) ? readdirSync(join(ROOT, dir)).filter(keep).map((f) => ({ file: `${dir}/${f}`, text: read(`${dir}/${f}`) })) : [];
+  const adrs = load("docs/adr", (f) => f.endsWith(".md")), reqs = load("docs/requirements", (f) => /^REQ-\d+.*\.md$/.test(f));
+  assert.deepEqual(traceProblems(adrs, reqs, C.adrTraceFrom), [], "map each rule to a requirement's criteria, or say why not");
+});
