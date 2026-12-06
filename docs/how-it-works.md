@@ -1,0 +1,212 @@
+# How it works: developing the playbook way
+
+This guide is for a developer who wants to build and ship software the way this playbook does, with Claude doing most of the work and you making the decisions. It covers what you need, the one-time setup, the daily loop with the exact things to say, how the pieces fit, and how to make the playbook your own.
+
+**Contents:** [The idea](#the-idea) · [Who does what](#who-does-what) · [The path to production](#the-path-to-production) · [What you need](#what-you-need) · [One-time setup](#one-time-setup) · [Start a project](#start-a-project) · [The daily loop](#the-daily-loop) · [How the pieces fit](#how-the-pieces-fit) · [What's checked for you](#whats-checked-for-you) · [Keeping projects current](#keeping-projects-current) · [Make it yours](#make-it-yours) · [Working well with Claude](#working-well-with-claude) · [When something goes wrong](#when-something-goes-wrong)
+
+## The idea
+
+Three ideas run through everything:
+
+1. **You decide; Claude prepares.** Claude branches, builds, tests, writes the docs and opens draft pull requests. You merge, you press Release, and you say "go" before anything touches production.
+2. **Rules are enforced by tests, not memory.** Every rule that can be checked is a test in `npm run check`: the security baseline, the design system, the docs, the workflows. A rule written only in a doc gets skipped; a failing test doesn't.
+3. **Nothing reaches users without passing staging first.** Every merge deploys a private staging copy. Visitors see a change only when you press Release, and Release refuses unless staging passed its browser test and the two databases match.
+
+## Who does what
+
+| Who | Does | Never does |
+|---|---|---|
+| **You (the owner)** | Decide what gets built, merge pull requests, look at staging, press Release, approve anything that changes security, cost or the words users read about privacy | Nothing is off-limits to you. You're the only one who can run Release |
+| **Claude** | Plans, writes code, tests and docs, opens draft PRs, applies migrations to **staging** after a merge, checks the live site, writes status notes, reports with evidence | Push `main` or `production`, touch production without your go-ahead, delete files without asking, change security posture on its own |
+| **The bot** (a GitHub App you create) | Pushes the rebuilt page to `main`, and `production` when you release | Anything else. Its key lives only in a GitHub environment limited to `main` |
+| **CI** (GitHub Actions) | Runs the same checks on every pull request, smoke-tests staging and production, checks health hourly | Deploy (Cloudflare deploys from git) or hold secrets on pull requests |
+
+**What counts as a go-ahead:**
+
+| You say or do | Claude may then |
+|---|---|
+| Merge a PR | Apply its migration to **staging**, and redeploy its functions to staging |
+| "I'm releasing" | Apply pending migrations and function deploys to **production**, before you press Release |
+| "Go", "yes", "apply it" to a specific question | Do exactly that one thing |
+| Nothing | Prepare, then ask in a separate paragraph: "Apply migration 012 to production?" |
+
+## The path to production
+
+```mermaid
+flowchart LR
+  idea["Idea or feedback"] --> big{"Hard to undo?"}
+  big -- yes --> adr["ADR + independent<br/>reviews"] --> branch
+  big -- no --> branch["Claude: branch,<br/>code + tests + docs"]
+  branch --> check["npm run check<br/>locally"]
+  check -- fails --> branch
+  check --> pr["Draft PR → ready<br/>CI runs once"]
+  pr --> merge["You merge<br/>staging deploys"]
+  merge --> stg["Claude: staging steps<br/>migration, proved"]
+  stg --> look["You look at staging"]
+  look --> rel["You: Release<br/>smoke test + DB match"]
+  rel --> prod["Production<br/>smoke + live check"]
+
+  classDef you fill:#FAEEDA,stroke:#854F0B,color:#412402
+  classDef claude fill:#EEEDFE,stroke:#534AB7,color:#26215C
+  classDef auto fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+  class big,adr,merge,look,rel you
+  class branch,check,pr,stg claude
+  class prod auto
+```
+
+Amber steps are yours, purple steps are Claude's, and teal steps are automatic. The full picture, with every check and the nightly data line, is in [`code-to-production.html`](../skills/project-playbook/diagrams/code-to-production.html). Download it and open it in a browser.
+
+## What you need
+
+| Thing | Why | Cost |
+|---|---|---|
+| **Claude**, with skills and Claude Code sessions | Runs the skills and does the work | Your Claude plan |
+| A **Claude Project** for the work | Keeps status notes between sessions: decisions, declined options, what's left | Included |
+| **GitHub** account | Code, pull requests, Actions, rulesets | Free for public repos. Private repos pay for Actions minutes past the allowance, and the playbook's CI rules keep that low |
+| **Cloudflare** account and a domain | Hosts the site (Workers static assets), staging behind Access, bot checks | Free plan; you pay for the domain |
+| **Supabase** account | Postgres database, edge functions, Vault for secrets. One project for production, one for staging | Free plan |
+| **Node 20+**, **git**, **Python 3** | The build, tests and scripts. No npm dependencies to install | Free |
+
+Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude lets it read your live setup and apply migrations through the connector. The workflow still works without them, but you'll do more by hand.
+
+## One-time setup
+
+1. **Add the skills to Claude.** Download the seven `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
+2. **Keep a checkout of this repo**, or of your fork (see [Make it yours](#make-it-yours)). The new-project scaffold and the drift check run from its `skills/new-project` folder.
+3. **Create a Claude Project** for each product you build, and attach its repo. Claude reads and writes its status notes there (`claude/<topic>-status.md`).
+4. **Decide your defaults** once: your GitHub owner name, your bot's name (`<project>-bot`), your time zone. The scaffold asks for them.
+
+## Start a project
+
+Say something like this:
+
+> Start a new project called "Acme" at acme.app. My GitHub owner is my-name, the bot will be acme-bot. It's a site that lists local events.
+
+The **new-project** skill loads. Claude asks for anything missing, then runs:
+
+```sh
+skills/new-project/new-project.sh ~/dev/acme "Acme" acme.app my-name acme-bot --description "A site that lists local events."
+```
+
+Within a few minutes you have a repository that already passes 60 checks. It holds:
+- `AGENTS.md` (the rules);
+- the guard tests;
+- the Check, Release, Smoke and Health workflows;
+- the runbooks;
+- a starter page;
+- a first database migration;
+- `.playbook.json`, which records the playbook version.
+
+Then Claude takes you through the parts only you can do. The new-project skill lists them, field by field:
+
+| When | You do (in dashboards) | Claude does |
+|---|---|---|
+| Day 1, GitHub | Create the repo, the bot app, the "Protect main" ruleset, and environments for secrets | Push the scaffold on a branch, open the first PR |
+| Day 1, Supabase | Create the production and staging projects | Apply and prove the first migration on both, put a salt and a health token in Vault |
+| Day 1, Cloudflare | Add the domain, connect Workers Builds for production and staging, put staging behind Access | Check the live site after every step |
+| Day 2 | Switch production to build from the `production` branch, then press Release for v1.0.0 | Set up the release check and smoke test, and confirm the live site |
+
+## The daily loop
+
+What you say, which skill takes it, and what happens next:
+
+| Situation | Say | Skill | Claude does | You do |
+|---|---|---|---|---|
+| A feature or fix | "Add a search box that filters by date." | project-playbook | Branch, code, tests, docs, a changelog line, `npm run check`, then a draft PR marked ready when done | Review and merge |
+| A database change | "Count how often people use the date filter." | project-playbook, then apply-migration | Writes the migration with grants and limits, and tests it locally. After your merge, applies it to staging and proves it | Merge |
+| Something big or hard to undo | "Let's add user accounts. Write it up first." | project-playbook, independent-review | An ADR, then separate SRE, developer, database, security and UI reviews, each "go, with conditions" | Accept the ADR and answer "Needs you" |
+| Ready to ship | "I'm releasing." | release, apply-migration | Applies pending migrations to production and proves them, then tells you it's ready | Actions → Release → `release`, pick patch, minor or major |
+| Something's broken | "The site's down" (or a health issue opens) | production-incident | Checks production first, then the smallest undo, recovery, and a same-day postmortem | Approve the undo |
+| Docs feel stale, or a new playbook version is out | "Run a consistency sweep." | consistency-sweep | Fixes docs, diagrams and tests, upgrades the playbook files, and opens one PR with what needs you | Merge and decide |
+| Picking work back up | "Where are we on search?" | (the Project) | Reads the status note and the repo, then answers with the state and what's next | Carry on |
+
+Claude ends every piece of work the same way: the result, the evidence, and a **Needs you** list of decisions only you can make. It doesn't recap its steps.
+
+## How the pieces fit
+
+Four layers, from always-on to on-demand:
+
+1. **The repo's `AGENTS.md`**, loaded in every Claude session in that repo. It's the short version of the rules: the security baseline, migrations, the live-site check, CI cost. Your project's own rules go in its `## This project` section.
+2. **The project-playbook skill**, loaded for any change in a repo that follows the playbook. It holds the standards: how a change flows, who decides, security, design system, docs, versioning, communication, tech stack.
+3. **The procedure skills**, each loaded only when its moment comes: new-project, apply-migration, release, production-incident, consistency-sweep, independent-review.
+4. **The checks**, in every repo, which enforce whatever can be enforced. Change the code in a way that breaks a rule, and `npm run check` says so in words that tell you the fix.
+
+The skills are reference and procedure. The tests are the guardrails. The Project's notes are the memory.
+
+## What's checked for you
+
+| On every `npm run check` and pull request | After a change goes live |
+|---|---|
+| **Security:** no function public by default; public ones limit each caller; no secrets in the repo; no trusting `x-forwarded-for` | **Migrations:** `md5` of each live function equals the repo's; grants; a rolled-back test |
+| **Workflows:** read-only by default, actions pinned to SHAs, no secrets on PRs | **Release:** staging smoke test for that exact commit; staging and production schemas match |
+| **Design:** brand colours only through tokens; light and dark complete; one copy of each component | **Production:** smoke test on every deploy; live addresses checked hourly |
+| **Docs:** diagrams valid, links resolve, every workflow, function and job documented | |
+| **Built files** match their sources; the changelog's shape; the playbook version recorded | |
+
+The details are in [`validation.md`](../skills/project-playbook/validation.md).
+
+## Keeping projects current
+
+When the playbook gets better, your projects can catch up without starting over. Each project's `.playbook.json` records which version it follows and which files came from the playbook. A consistency sweep, or you directly, runs:
+
+```sh
+node scripts/playbook-drift.mjs --playbook <your checkout>/skills/new-project           # what changed
+node scripts/playbook-drift.mjs --playbook <your checkout>/skills/new-project --apply   # take the safe upgrades
+```
+
+What happens to each file:
+- Files you never touched are upgraded.
+- Files where you and the playbook changed different lines are merged.
+- Only real conflicts are left for you, marked up for a hand merge.
+- Files that are yours (`src/`, config, the docs index) are never touched.
+
+The rules are in [`playbook-versions.md`](../skills/project-playbook/process/playbook-versions.md).
+
+## Make it yours
+
+The playbook is opinionated, and you can change any opinion.
+
+1. **Fork this repo.** Your fork becomes your playbook. Its Check workflow keeps it honest, and its Release workflow publishes your versions.
+2. **Change the standards** in `skills/project-playbook/`. Some examples:
+   - your palette and fonts (`design/design-system-standard.md`, and the starter theme in `skills/new-project/templates/src/themes/default.css`);
+   - your review roles;
+   - your go-ahead words.
+3. **Swap part of the stack.** These are the files tied to each provider:
+
+   | To replace | Change |
+   |---|---|
+   | Cloudflare hosting | `templates/wrangler.jsonc`, the build commands in the new-project skill, the staging runbook, the smoke and health scripts' addresses |
+   | Supabase | `templates/db/migrations/001_foundation.sql`, `templates/scripts/release-check.mjs`, the baseline test's patterns, the apply-migration skill |
+   | GitHub Actions | `templates/github/workflows/`, `templates/tests/workflows.test.mjs`, the CI standard |
+
+4. **Add a rule the right way.** A rule for one project goes in that project's `AGENTS.md` `## This project` section. A rule for every project goes in the playbook, with a test if it can be checked, and then a new version.
+5. **Release your version:**
+   - bump `VERSION` in both `project-playbook` and `new-project`;
+   - add a `CHANGELOG.md` section that says what projects must do after upgrading;
+   - merge, then run **Actions → Release**.
+
+   [`AGENTS.md`](../AGENTS.md) has the full rules.
+
+## Working well with Claude
+
+These habits make the difference:
+
+- **Say what you want and why, in a sentence.** Claude asks if something important is missing, and otherwise starts.
+- **Let it work in drafts.** Claude runs the checks locally before pushing, opens the PR as a draft, and marks it ready when done. CI runs once, which keeps Actions minutes down.
+- **Answer the "Needs you" list.** Those are the only decisions waiting on you. Everything else is done or on its way.
+- **Turn options down out loud.** "No, don't move the checks to Cloudflare." Claude records declined options in the docs and the Project's notes, and doesn't propose them again.
+- **Say "I'm releasing"** before you press Release, so production migrations go first.
+- **Check production first** when anything looks wrong. Claude does this after every live change, because staging often shares production's account.
+- **Keep the Project attached.** Its notes let a new session pick up where the last one stopped.
+
+## When something goes wrong
+
+| Problem | What to do |
+|---|---|
+| A skill didn't load | Name it: "Use the release skill." Make sure it's added in Claude's skills settings |
+| Claude can't create a tag, a release or a repo setting | Some Claude sessions can't write those through GitHub's API. Use the Release workflow for versions, and your browser (Claude can drive it) for settings |
+| GitHub asks for your 2FA code | Only you can type it. Bring up the browser pane, enter it, and Claude carries on |
+| `npm run check` fails | Read the message: each guard says what's wrong and how to fix it. Don't skip the test; fix the code, or the test's allowlist with a reason |
+| Release refuses | It lists why: staging untested, databases differ, or older data. The release skill has a table of every message and its fix |
+| An upgrade conflicts | `--merge <file>`, resolve the markers keeping both intents, then `--accept <file>` |
+| The site is down | Say so. The production-incident skill starts with the live-site check and the smallest undo |

@@ -20,11 +20,11 @@ for d in skills/*/; do
 done
 echo "✓ skills"
 
-# 3. Links and backticked paths in the skills' docs resolve; files.json lists only templates that exist.
+# 3. Links in the skills, docs/ and the top-level pages resolve, and backticked paths in project-playbook exist; files.json lists only templates that exist.
 python3 - <<'PY'
 import re, os, glob, json, sys
 bad = []
-for f in glob.glob('skills/**/*.md', recursive=True):
+for f in glob.glob('skills/**/*.md', recursive=True) + glob.glob('docs/**/*.md', recursive=True) + glob.glob('*.md'):
     if '/templates/' in f: continue
     s = re.sub(r'```.*?```', '', open(f).read(), flags=re.S)
     for u in re.findall(r'\]\(([^)\s]+)\)', s):
