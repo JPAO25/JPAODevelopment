@@ -1,0 +1,53 @@
+# Runbook: incident response
+
+## 1. Triage (first 5 minutes)
+
+| Severity | Means | Act |
+|---|---|---|
+| **Full outage** | Visitors can't use the site | Fix now, tell the owner now |
+| **Partial** | One feature broken or wrong (bad data, a dead link-out) | Kill switch or roll back within the hour |
+| **Silent** | Something quietly not happening (events dropped, a job failing, a missed nightly publish) | Find the scope, then fix in a PR |
+| **Security** | A possible steered run, exposure, or unexpected push | the scheduled pipeline's runbook, then rotate secrets (project playbook: untrusted data pipeline, secrets rotation) |
+
+**Check production first** ([live-site check](live-site-check.md)). Read the page title: it often tells you the layer at once (an Access page, a platform error, or your app).
+
+## 2. Stop the harm, by the smallest undo
+
+In order of preference:
+1. **Undo the last live change** (delete the misapplied setting, flip a kill switch).
+2. **Platform rollback** to the previous deployment.
+3. **Release an older commit.**
+4. **Pause the scheduled job** that writes bad data, and push the last good data through the gate.
+
+Don't revert code that isn't the cause. That can break other environments.
+
+## 3. Confirm recovery
+
+Check from outside and in a browser: the live addresses, the data file, and the key flows (the smoke test). Look at telemetry for when events resumed.
+
+## 4. Look for anything else
+
+Check workflow runs since the last good state, unexpected pushes by the bot or the scheduled identity, the run records, and the transcript of any scheduled AI run.
+
+## 5. Write the postmortem (same day)
+
+Use `docs/templates/postmortem.md`, saved as `docs/security/YYYY-MM-DD-<slug>.md`. It's **blameless and specific**:
+- **Summary:** what visitors saw, for how long (with times and zone), what wasn't involved, and what ended it;
+- **Severity / Detected by / Written by;**
+- **Impact:** visitors (with telemetry evidence), data, other environments;
+- **Timeline:** a table, including the agent's own missteps ("Claude checks only staging");
+- **Cause:** what's certain, and what can't be recovered and why;
+- **Contributing factors**, numbered: instructions that didn't match the UI, missing checks, monitoring too slow, a risk the ADR didn't name;
+- **What went well;**
+- **Actions:** a table with each action's status (done in this PR / open, owner's choice).
+
+Then update the risk register, `AGENTS.md` if a rule changes, the runbook that misled, and monitoring (frequency, coverage).
+
+## Lessons already learned (don't relearn them)
+
+- Check production after every live change, whatever it was meant for.
+- Write runbook UI steps **field by field**, matching the form. Read the address back before saving.
+- Monitoring must check every public address, hourly, and name what's in the way.
+- Nothing applies migrations. Prove each one against the repo.
+- Reusable workflows don't get secrets unless they're passed. A job that needs secrets gets its own job in its environment.
+- Tests that time the runner fail on slow runners. Measure work, not milliseconds.

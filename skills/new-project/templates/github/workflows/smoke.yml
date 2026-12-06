@@ -1,0 +1,68 @@
+name: Smoke test
+
+# Opens a deployed site in a browser and checks what visitors depend on, for one exact commit (scripts/smoke.mjs).
+# Production: every push to the production branch (a Release, or the nightly data). Staging: by hand from main
+# (Release runs the same test as its own job). Opens, updates or closes one issue labelled with the environment.
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Which site"
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}-${{ inputs.env || 'production' }}
+  cancel-in-progress: true
+
+jobs:
+  production:
+    if: github.event_name == 'push' || inputs.env == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install the browser
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright@{{PLAYWRIGHT_VERSION}}
+          npx --no-install playwright install --with-deps chromium
+      - name: Smoke test production
+        run: node scripts/smoke.mjs --env production
+
+  staging:
+    if: github.event_name == 'workflow_dispatch' && inputs.env == 'staging' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: staging
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install the browser
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright@{{PLAYWRIGHT_VERSION}}
+          npx --no-install playwright install --with-deps chromium
+      - name: Smoke test staging
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/smoke.mjs --env staging

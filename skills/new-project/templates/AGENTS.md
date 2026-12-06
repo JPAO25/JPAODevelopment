@@ -1,0 +1,47 @@
+# Working in this repository (for AI agents and new contributors)
+
+This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.json` records the version and which files came from it). {{PROJECT}} is a static site on Cloudflare Workers (`wrangler.jsonc`) with Supabase as its only backend. The page carries Supabase's **publishable key**, so treat everything it can reach as public. `README.md` explains the project, and `docs/README.md` indexes the internal docs: start with `docs/architecture/overview.md` and `docs/development.md`.
+
+## The security baseline (ADR-0001): follow it in every change
+
+1. **Database functions are private unless meant to be public.** In the migration that creates a `SECURITY DEFINER` function, revoke it from `anon` and `authenticated`, or grant it on purpose and add it to `publicFunctions` in `tests/playbook.config.mjs` (a security decision: say why in the PR).
+2. **Every public function limits each caller**: a per-address limit first, then a shared cap, plus a daily cap for anything that writes. Answer HTTP 429 over a limit.
+3. **A visitor's address comes from `cf-connecting-ip`** (or `x-real-ip`), never `x-forwarded-for`. Store only a salted hash, briefly.
+4. **Tables keep row-level security with no policies.** Access goes through functions that act only on the caller's own data, or check for an admin themselves.
+5. **Secrets go in Supabase Vault or a GitHub environment, never in the repository.** The publishable key and project URL are public; nothing else is.
+6. **Escape everything placed in HTML** with `esc()`, and use `safeUrl()` for any link from data. Don't loosen the CSP in `scripts/build.mjs`. Pin any CDN file with an SRI hash.
+7. **Outbound fetches** from edge functions go only to allowlisted https hosts, checked again after redirects.
+8. **Workflows are read-only by default**, with writes only on the job that needs them. Pin actions to commit SHAs.
+9. **`main` is protected.** Work on a branch and open a pull request. `npm run check` must pass. Only `{{BOT}}` pushes `main` directly.
+10. **Data from the web is untrusted.** It's written only to its data branch and validated by the gate before it reaches `main`.
+
+## Changing the live systems
+
+- **Migrations** in `db/migrations/` are numbered and safe to run more than once. **Applying them is your job; nothing does it automatically.** Apply each one to **staging** as soon as its PR merges (the merge is the go-ahead). Apply it to **production** when the owner says he's releasing, before the Release runs. Follow `docs/runbooks/migrations.md` (the apply-migration skill): apply every missing migration in order, prove `md5(prosrc)` with `node scripts/fn-fingerprint.mjs`, check the grants, test as `anon` in a rolled-back transaction, and record it in the PR.
+- **Edge functions** are redeployed from `main` after merge, with `verify_jwt: false` (they check callers themselves).
+- **After any change to a live system, check the live site**, whichever environment the change was meant for: `{{DOMAIN}}`, `www.{{DOMAIN}}` and the main data file `{{DOMAIN}}{{DATA_PATH}}` must answer with {{PROJECT}}, not an error or an Access sign-in page. Check production first when something looks wrong.
+- **After a security-relevant change**, update `docs/security/risk-register.md`.
+- **When a change adds or moves a part** (a service, workflow, table, scheduled job or function), update its diagram in `docs/architecture/` in the same PR. `tests/docs.test.mjs` fails otherwise.
+
+## Versions and the changelog
+
+Every Release is a version (`major.minor.patch`), tagged by the Release workflow. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.
+
+## Styles
+
+The look follows `docs/design-system.md`: brand colours only through palette tokens, a page's colours in its three identity blocks (light, system dark, button dark, with the two dark ones identical), and one shared version of each component. Add a rule to the section it belongs to. `tests/design.test.mjs` enforces this.
+
+## Checks and Actions minutes
+
+- `npm run check` validates data, runs every test (including the security, workflow, design and docs guards) and checks that built files match their sources. Run `node scripts/build.mjs` after changing `src/` or the CSP.
+- **Run `npm run check` before every push.** Open PRs **as drafts** and mark them ready when done. Use one PR per piece of work, and push commits together. Don't re-run a failed workflow to see if it passes: read the log. Short jobs use `ubuntu-slim` with a `timeout-minutes`.
+
+## Working style
+
+Plain words, the outcome first, evidence for every claim, and decisions for the owner under **Needs you**. Commits by an agent use the author `Claude <noreply@anthropic.com>`.
+
+Skills for the procedures: **apply-migration** (a migration to staging or production), **release** (releasing, versions, rolling back), **production-incident** (production is broken), **consistency-sweep** (docs, diagrams, tests and playbook drift), **independent-review** (before building anything big). The standards behind all of this are in the **project-playbook** skill.
+
+## This project
+
+<!-- Rules that only this project has. Keep them here, below everything above, so a playbook upgrade is an easy hand merge. -->

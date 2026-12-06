@@ -1,0 +1,38 @@
+# SOP: CI workflows, and keeping their cost down
+
+## Workflow rules (security, enforced by `tests/workflows.test.mjs`)
+
+1. **Read-only by default:** `permissions: contents: read` at the top. Grant writes **per job**, only where needed, and never to `pull_request` runs.
+2. **Pin every action to a full commit SHA**, with the version in a comment: `uses: actions/checkout@<40-hex> # v7.0.1`. Dependabot (`.github/dependabot.yml`) proposes updates weekly, grouped.
+3. **Pushing goes through the bot.** A GitHub App token (`actions/create-github-app-token`) in a job that uses the `publish` environment, which only `main` may use.
+4. **Never give a PR job, or a workflow run by a push to another branch, a token that can push or a secret.** A push runs the *pushed commit's* workflow files. Data branches get a signal-only workflow (no permissions, no checkout), and the real gate runs through `workflow_run`, which always uses `main`'s copy.
+5. **Environments hold secrets, not deployments.** Every job that uses one sets `environment: { name: X, deployment: false }`. The hosting platform does the deploying.
+6. **A job that needs secrets is a job of its own workflow, in its environment.** It's never a called (`workflow_call`) workflow, because reusable workflows get no secrets unless they're passed. (A Release once failed exactly this way.)
+7. **No repository-level secrets for tokens.** Put each in an environment limited to `main`.
+8. **User input never goes straight into `run:`.** Pass it through `env:`, then quote it.
+9. **Guards print a reason.** `[ "$ACTOR" = "$OWNER" ] || { echo "Only $OWNER may release (started by $ACTOR)."; exit 1; }`
+
+## The standard workflows
+
+| Workflow | Trigger | Job outline | Template |
+|---|---|---|---|
+| **Check** | PR (opened, synchronize, reopened, ready_for_review), push to `main` (not the bot's), manual | `check`: validate data, `node --test`, `build --check`. `publish` (main only, bot): rebuild the built file and commit it if stale | `.github/workflows/ci.yml` |
+| **Release** | Manual only, with inputs `confirm`, `commit`, `bump`, `allow_older_data` | `pick` (no secrets): guards, pick the commit, find an earlier smoke pass. `smoke` (staging env): test it if not yet passed. `release` (publish env): DB fingerprint match, data not older, push `production`, tag, changelog | `.github/workflows/release.yml` |
+| **Smoke test** | Push to `production`; manual for staging | Wait until the site serves *this commit's* build revision, then Playwright: main pages, data, a detail page, 404, robots, a save/remove round trip | `.github/workflows/smoke.yml` |
+| **Health** | Hourly, started by the database clock or by GitHub; manual | `health()` with a token, plus the live addresses answering with the real page. Opens, updates and closes one `health` issue | `.github/workflows/health.yml` |
+| **Data gate** | `workflow_run` after the data-branch signal | Validate, assign ids, rebuild, test, publish data to `main` and `production` | (project-specific) |
+
+## Saving Actions minutes (private repo)
+
+Measured on a real project, the minutes went on checking PRs (about 65%) and smoke-testing every merge (about 22%), not on the scheduled data pipeline (about 6%). These rules cut usage by about two-thirds:
+
+- **Run `npm run check` yourself before every push.** CI is the backstop.
+- **Open PRs as drafts.** Check skips drafts, and `concurrency` with `cancel-in-progress` on PRs drops the older run.
+- **Check once per change:** run it on PRs and on pushes to `main`, but not on branch pushes, and not on the bot's own pushes (they build on a commit that already passed).
+- **Smoke-test staging at Release, not after every merge.**
+- **Choose the runner on purpose.** Short jobs (no browser, under 15 minutes) use `runs-on: ubuntu-slim` plus `timeout-minutes`. Only Playwright and heavy jobs use `ubuntu-latest`.
+- **Don't add schedules to GitHub.** Its cron drifts by hours or skips runs. Have the database's `pg_cron` dispatch workflows (the "workflow clock") instead.
+- **Don't re-run a failed workflow to see if it passes.** Read the log.
+- **Tests must not depend on the runner's speed.** Measure work done (draws, iterations), not wall-clock time, or loosen the clock budget on slim runners.
+
+`tests/workflows.test.mjs` keeps these from drifting back: Check skips drafts and the bot, staging smoke runs only at Release, and short jobs are on slim with a timeout.

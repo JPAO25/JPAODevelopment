@@ -1,0 +1,36 @@
+name: Check
+
+# The playbook's self-test on every pull request and push to main (scripts/selftest.sh): the skills' versions match,
+# links and paths resolve, files.json lists every template, nothing project-specific crept in, and a freshly
+# scaffolded project passes its own checks.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  selftest:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Self-test
+        run: |
+          git config --global user.email "ci@example.invalid"
+          git config --global user.name "ci"
+          ./scripts/selftest.sh

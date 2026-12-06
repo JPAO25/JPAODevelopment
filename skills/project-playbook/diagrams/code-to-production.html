@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code to production</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE: a newspaper graphics desk explaining a process — the finding first, one big annotated picture, then the detail.
+   IDEA: a transit line map. Code rides one line from branch to production; checks are signals; the owner holds the last gate.
+   PICTURE: a wide route map with stations, gates, a failure loop and a second (nightly data) line that merges in.
+   COLOUR and TYPE: pale pink ground, ink, teal for automatic, claret for the owner; Libre Franklin 800 and 400.
+   LAYOUT: headline and key figures, the map full width, then the stage table, failure ladders and the data line. */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff1ec,#26201c);--ink:light-dark(#1a1817,#f3ebe6);--ink2:light-dark(#5a4f4a,#bfb2aa);--line:light-dark(#e8c3b8,#43372f);--teal:light-dark(#0d7680,#3fb5bf);--claret:light-dark(#990f3d,#ff7aa2);--grey:light-dark(#8a7f79,#9b8f88)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+p{max-width:70ch}.muted{color:var(--ink2)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}
+.lede{font-size:17px;margin:14px 0 22px}
+.kf{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0;padding:0;list-style:none}
+.kf li{display:flex;flex-direction:column}.kf b{font-size:clamp(28px,3.2vw,40px);font-weight:800;line-height:1}
+.kf span{font-size:14px;color:var(--ink2);max-width:22ch}
+</style>
+<header class="band top"><div class="wrap">
+  <h1>Every change rides one line to production, and only the owner opens the last gate</h1>
+  <p class="lede">How code goes from a branch to the live site in a project run the playbook's way. Machines check everything they can. People make the decisions. Nothing applies itself.</p>
+  <ul class="kf">
+    <li><b>5</b><span>automatic gates: local check, CI Check, staging smoke, database match, production smoke</span></li>
+    <li><b>2</b><span>go-aheads: the merge (staging) and "I'm releasing" (production)</span></li>
+    <li><b>0</b><span>migrations applied by themselves; each is proved against the repo</span></li>
+    <li><b>1</b><span>identity that can push <code>main</code> or <code>production</code>: the bot</span></li>
+  </ul>
+</div></header>
+
+<style>
+.mapband{padding-top:0}
+.fig{position:relative;background:var(--card);border-radius:14px;padding:12px}
+.mapscroll{overflow-x:auto}
+.mapscroll svg{display:block;width:100%;min-width:980px;height:auto}
+.mapscroll svg text:not([fill]){fill:var(--ink)}
+figcaption{font-size:14px;color:var(--ink2);margin-top:10px;max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;margin:12px 0 0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:8px}.sw{width:22px;height:6px;border-radius:3px;display:inline-block}
+.hint{display:none;font-size:13px;color:var(--ink2);margin:0 0 6px}
+@media(max-width:1000px){.hint{display:block}}
+</style>
+<section class="band mapband" aria-labelledby="maph"><div class="wrap">
+  <h2 id="maph">The line</h2>
+  <figure class="fig" style="margin:0">
+    <p class="hint">Scroll sideways to follow the line →</p>
+    <div class="mapscroll" tabindex="0" aria-label="Route map, scrolls sideways">
+    <svg viewBox="0 0 1200 540" role="img" aria-label="Route map: an idea becomes a branch, passes npm run check and the CI Check, merges to main which deploys staging; manual database steps are proved; the owner releases through the staging smoke test and the database match; the bot pushes production, which deploys the live site, is smoke-tested and checked hourly. A nightly data line joins main and production through its own gate." font-family="Libre Franklin, system-ui, sans-serif">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        <marker id="aht" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--teal)"/></marker>
+        <marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--claret)"/></marker>
+        <g id="stn"><circle r="11" fill="var(--card)" stroke="currentColor" stroke-width="4"/></g>
+        <g id="gate"><rect x="-12" y="-12" width="24" height="24" rx="3" transform="rotate(45)" fill="var(--teal)"/><path d="M-5 0l3.5 3.5L6-4" stroke="var(--card)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g id="own"><rect x="-13" y="-13" width="26" height="26" rx="13" fill="var(--claret)"/><path d="M-4-1v-3a4 4 0 0 1 8 0v3M-6-1h12v8h-12z" stroke="var(--card)" stroke-width="2" fill="none"/></g>
+      </defs>
+      <g style="color:var(--ink)">
+        <!-- zones -->
+        <g font-size="12" font-weight="700" fill="var(--ink2)" letter-spacing=".02em">
+          <text x="40" y="34">YOUR MACHINE</text><text x="368" y="34">GITHUB</text><text x="600" y="34">STAGING</text><text x="842" y="34">RELEASE</text><text x="1052" y="34">PRODUCTION</text>
+        </g>
+        <g stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 6">
+          <line x1="352" y1="20" x2="352" y2="510"/><line x1="586" y1="20" x2="586" y2="510"/><line x1="828" y1="20" x2="828" y2="510"/><line x1="1038" y1="20" x2="1038" y2="510"/>
+        </g>
+
+        <!-- spur: ADR -->
+        <path d="M60 238 C60 170 70 125 92 125 C114 125 122 180 122 236" stroke="var(--claret)" stroke-width="4" fill="none" marker-end="url(#ahc)"/>
+        <use href="#own" x="92" y="125"/>
+        <text x="92" y="93" font-size="13" font-weight="700" text-anchor="middle">ADR + reviews</text>
+        <text x="92" y="109" font-size="11" text-anchor="middle" fill="var(--ink2)">if hard to undo</text>
+
+        <!-- main line -->
+        <path d="M60 250 H1040" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/>
+
+        <!-- fail loops -->
+        <path d="M330 264 C330 345 205 345 205 266" stroke="var(--grey)" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#ah)" style="color:var(--grey)"/>
+        <text x="268" y="352" font-size="11" text-anchor="middle" fill="var(--ink2)">fails: fix, don't push</text>
+        <path d="M480 264 C480 410 205 410 205 266" stroke="var(--grey)" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#ah)" style="color:var(--grey)"/>
+        <text x="340" y="398" font-size="11" text-anchor="middle" fill="var(--ink2)">fails: read the log</text>
+
+        <!-- stations -->
+        <use href="#stn" x="60" y="250"/>
+        <text x="60" y="290" font-size="13" font-weight="700" text-anchor="middle">Idea</text>
+        <use href="#stn" x="205" y="250"/>
+        <text x="205" y="214" font-size="13" font-weight="700" text-anchor="middle">Branch + change</text>
+        <text x="205" y="198" font-size="11" text-anchor="middle" fill="var(--ink2)">code, tests, docs</text>
+        <use href="#gate" x="330" y="250"/>
+        <text x="330" y="214" font-size="13" font-weight="700" text-anchor="middle">npm run check</text>
+        <text x="330" y="198" font-size="11" text-anchor="middle" fill="var(--ink2)">guards + build fresh</text>
+        <use href="#stn" x="400" y="250"/>
+        <text x="400" y="290" font-size="13" font-weight="700" text-anchor="middle">Draft PR</text>
+        <text x="400" y="305" font-size="11" text-anchor="middle" fill="var(--ink2)">ready when done</text>
+        <use href="#gate" x="480" y="250"/>
+        <text x="480" y="214" font-size="13" font-weight="700" text-anchor="middle">CI Check</text>
+        <text x="480" y="198" font-size="11" text-anchor="middle" fill="var(--ink2)">once, on ubuntu-slim</text>
+        <use href="#stn" x="560" y="250"/>
+        <text x="560" y="290" font-size="13" font-weight="700" text-anchor="middle">Merge</text>
+        <text x="560" y="305" font-size="11" text-anchor="middle" fill="var(--ink2)">to main</text>
+
+        <use href="#stn" x="640" y="250"/>
+        <text x="640" y="214" font-size="13" font-weight="700" text-anchor="middle">Staging</text>
+        <text x="640" y="198" font-size="11" text-anchor="middle" fill="var(--ink2)">auto-deploys, own DB</text>
+        <use href="#stn" x="730" y="250"/>
+        <text x="730" y="290" font-size="13" font-weight="700" text-anchor="middle">Manual steps</text>
+        <text x="730" y="305" font-size="11" text-anchor="middle" fill="var(--ink2)">migration, proved</text>
+        <text x="730" y="319" font-size="11" text-anchor="middle" fill="var(--ink2)">merge = go-ahead</text>
+        <use href="#own" x="800" y="250"/>
+        <text x="800" y="214" font-size="13" font-weight="700" text-anchor="middle">Owner looks</text>
+
+        <use href="#own" x="870" y="250"/>
+        <text x="870" y="290" font-size="13" font-weight="700" text-anchor="middle">"I'm releasing"</text>
+        <text x="870" y="305" font-size="11" text-anchor="middle" fill="var(--ink2)">prod migrations first</text>
+        <use href="#gate" x="935" y="250"/>
+        <text x="935" y="214" font-size="13" font-weight="700" text-anchor="middle">Staging smoke</text>
+        <text x="935" y="198" font-size="11" text-anchor="middle" fill="var(--ink2)">this exact commit</text>
+        <use href="#gate" x="1000" y="250"/>
+        <text x="1000" y="290" font-size="13" font-weight="700" text-anchor="middle">DBs match</text>
+        <text x="1000" y="305" font-size="11" text-anchor="middle" fill="var(--ink2)">schema fingerprint</text>
+
+        <rect x="1040" y="228" width="110" height="44" rx="8" fill="var(--ink)"/>
+        <text x="1095" y="255" font-size="13" font-weight="800" text-anchor="middle" fill="var(--card)">Live site</text>
+        <text x="1095" y="198" font-size="13" font-weight="700" text-anchor="middle">Bot pushes production</text>
+        <text x="1095" y="214" font-size="11" text-anchor="middle" fill="var(--ink2)">tag vX.Y.Z, changelog</text>
+        <line x1="1110" y1="272" x2="1110" y2="305" stroke="currentColor" stroke-width="3"/>
+        <use href="#gate" x="1110" y="320"/>
+        <text x="1072" y="358" font-size="13" font-weight="700">Smoke + live check</text>
+        <text x="1072" y="374" font-size="11" fill="var(--ink2)">production first</text>
+        <path d="M1150 276 a13 13 0 1 1 6 24" stroke="var(--teal)" stroke-width="2.5" fill="none" marker-end="url(#aht)"/>
+        <text x="1198" y="318" font-size="11" text-anchor="end" fill="var(--teal)">hourly</text>
+
+        <!-- data line -->
+        <path d="M120 460 H990 C1040 460 1060 430 1060 340 V280" stroke="var(--teal)" stroke-width="6" stroke-linecap="round" fill="none" marker-end="url(#aht)"/>
+        <path d="M620 460 C620 380 640 330 640 268" stroke="var(--teal)" stroke-width="4" stroke-dasharray="7 6" fill="none" marker-end="url(#aht)"/>
+        <circle cx="120" cy="460" r="10" fill="var(--card)" stroke="var(--teal)" stroke-width="4"/>
+        <text x="120" y="494" font-size="13" font-weight="700" text-anchor="middle">Nightly AI task</text>
+        <text x="120" y="509" font-size="11" text-anchor="middle" fill="var(--ink2)">fetch guard on every call</text>
+        <circle cx="290" cy="460" r="10" fill="var(--card)" stroke="var(--teal)" stroke-width="4"/>
+        <text x="290" y="494" font-size="13" font-weight="700" text-anchor="middle">Data branch</text>
+        <text x="290" y="509" font-size="11" text-anchor="middle" fill="var(--ink2)">one file only</text>
+        <use href="#gate" x="450" y="460"/>
+        <text x="450" y="494" font-size="13" font-weight="700" text-anchor="middle">Data gate</text>
+        <text x="450" y="509" font-size="11" text-anchor="middle" fill="var(--ink2)">validate, hold new hosts</text>
+        <text x="640" y="448" font-size="11" fill="var(--teal)">bot → main (deploys staging)</text>
+        <text x="980" y="448" font-size="11" text-anchor="end" fill="var(--teal)">bot → production, data files only</text>
+      </g>
+    </svg>
+    </div>
+  </figure>
+  <ul class="legend" aria-label="Legend">
+    <li><span class="sw" style="background:var(--ink)"></span>The code line: you or an agent</li>
+    <li><span class="sw" style="background:var(--teal)"></span>Automatic gate or the data line</li>
+    <li><span class="sw" style="background:var(--claret)"></span>The owner decides (padlock)</li>
+    <li><span class="sw" style="background:var(--grey)"></span>Failure loop</li>
+  </ul>
+  <figcaption>Nothing reaches the live site except through Release, which only the owner can press. The one exception is the nightly data, which takes its own guarded line and gate into both branches.</figcaption>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--ink2);font-weight:700}
+td:first-child{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px}
+.t-you{background:var(--ink);color:var(--card)}.t-own{background:var(--claret);color:var(--card)}.t-auto{background:var(--teal);color:var(--card)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2);font-weight:400}.stack td:empty{display:none}}
+</style>
+<section class="band" style="padding-top:0" aria-labelledby="sth"><div class="wrap">
+  <h2 id="sth">Station by station</h2>
+  <table class="stack">
+    <thead><tr><th>Station</th><th>Who</th><th>Go-ahead</th><th>Guarded by</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div></section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--card);border-radius:12px;padding:18px 20px}
+.card h3{margin:0 0 8px;font-size:18px;font-weight:800}
+.card ol{margin:0;padding-left:20px}.card li{margin:4px 0}
+</style>
+<section class="band" style="padding-top:0" aria-labelledby="fh"><div class="wrap">
+  <h2 id="fh">When something fails, take the smallest undo</h2>
+  <div class="cols">
+    <div class="card"><h3>Before the merge</h3><ol>
+      <li><code>npm run check</code> fails: fix it locally. Don't push to find out.</li>
+      <li>CI Check fails: read the log and fix the cause. Never re-run to see if it passes.</li>
+      <li>The PR conflicts: rebase only your commits, re-run the checks, force-push with a lease.</li></ol></div>
+    <div class="card"><h3>Release refuses</h3><ol>
+      <li>"The databases differ": apply the production migration, then release again.</li>
+      <li>"Hasn't passed the staging smoke test": release <code>main</code>'s newest commit.</li>
+      <li>Staging shows an Access page: check the service token in the <code>staging</code> environment.</li></ol></div>
+    <div class="card"><h3>Production breaks</h3><ol>
+      <li>Undo the last live change (delete the misapplied setting, flip the kill switch).</li>
+      <li>Roll back on the hosting platform (until the next deploy).</li>
+      <li>Release an older commit. For a database change, write a new migration, staging first.</li>
+      <li>Same day: a blameless postmortem, a risk-register entry and a runbook fix.</li></ol></div>
+  </div>
+</div></section>
+
+<style>
+.foot{font-size:14px;color:var(--ink2);border-top:1px solid var(--line)}
+</style>
+<footer class="band foot"><div class="wrap">
+  <p>Part of the project playbook: <code>process/sdlc.md</code>, the <strong>release</strong> and <strong>apply-migration</strong> skills hold the detail, and <code>diagrams/code-to-production.mmd</code> is the Mermaid copy for a repository.</p>
+</div></footer>
+
+<script>
+{
+  const R=[
+    ["Idea → ADR","Agent drafts, owner accepts","Owner accepts the ADR","Independent SRE, dev, DB, security and UI reviews; every condition resolved","own"],
+    ["Branch + change","You or an agent","None needed","Same PR carries tests, diagrams, the docs index, a changelog line and the risk register","you"],
+    ["npm run check","You","None needed","Data validator, unit tests, security, workflow, design and docs guards, built files fresh","auto"],
+    ["Draft PR","You","Mark ready when done","PR template security checklist; drafts don't run CI","you"],
+    ["CI Check","GitHub","Automatic","Same checks as local, once per change; required status on the Protect main ruleset","auto"],
+    ["Merge","Owner (or agent with his say-so)","The owner merges","Only the bot pushes main directly","own"],
+    ["Staging","Hosting platform","Automatic on merge","Behind Access, its own database, banner and noindex","auto"],
+    ["Manual steps","Agent","The merge","Migration applied in order; md5(prosrc) = repo; grants; rolled-back anon test; recorded in the PR","you"],
+    ["\"I'm releasing\"","Owner, then agent","The owner's words","Production migrations and function deploys applied and proved first","own"],
+    ["Release","Owner only","Typed \"release\" from main","Staging smoke for this commit; DB schema fingerprints match; data not older","own"],
+    ["Production","Bot, then hosting","Release","production tree = the commit; tag, Release page, changelog stamp","auto"],
+    ["Verify","Automatic + agent","None needed","Production smoke test; live-site check of every address; hourly Health issue","auto"]
+  ];
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  const T={you:["t-you","you"],own:["t-own","owner"],auto:["t-auto","automatic"]};
+  document.getElementById("rows").innerHTML=R.map(r=>`<tr><td data-l="Station">${esc(r[0])} <span class="tag ${T[r[4]][0]}">${T[r[4]][1]}</span></td><td data-l="Who">${esc(r[1])}</td><td data-l="Go-ahead">${esc(r[2])}</td><td data-l="Guarded by">${esc(r[3])}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

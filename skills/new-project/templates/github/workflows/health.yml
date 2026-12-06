@@ -1,0 +1,59 @@
+name: Health
+
+# Every hour: is the site up and the database healthy (scripts/health.mjs)? Opens one issue labelled "health" while
+# something is wrong, keeps it up to date, and closes it when the check passes again.
+# GitHub's own schedule drifts or skips runs; have the database's pg_cron dispatch this workflow too (a "workflow
+# clock": a fine-grained token in Vault with actions:write on this repository only).
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    environment:
+      name: health
+      deployment: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Check
+        id: check
+        continue-on-error: true
+        env:
+          SITE: https://{{DOMAIN}}
+          NAME: "{{PROJECT}}"
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+          PUBLIC_KEY: ${{ vars.PUBLIC_KEY }}
+          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+        run: node scripts/health.mjs | tee "$RUNNER_TEMP/report.txt"
+      - name: Open, update or close the health issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          n=$(gh issue list --label health --state open --json number --jq '.[0].number')
+          if [ "$OUTCOME" = "success" ]; then
+            [ -n "$n" ] && gh issue close "$n" --comment "Recovered: $(date -u +%FT%TZ)"
+            exit 0
+          fi
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file "$RUNNER_TEMP/report.txt"
+          else gh issue create --title "{{PROJECT}} health check failed" --label health --body-file "$RUNNER_TEMP/report.txt"; fi
+          exit 1

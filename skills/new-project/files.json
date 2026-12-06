@@ -1,0 +1,290 @@
+{
+ "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own.",
+ "files": [
+  {
+   "src": "gitignore.txt",
+   "dest": ".gitignore",
+   "mode": "seed"
+  },
+  {
+   "src": "CHANGELOG.md",
+   "dest": "CHANGELOG.md",
+   "mode": "seed"
+  },
+  {
+   "src": "README.md",
+   "dest": "README.md",
+   "mode": "seed"
+  },
+  {
+   "src": "config/environments.json",
+   "dest": "config/environments.json",
+   "mode": "seed"
+  },
+  {
+   "src": "db/migrations/001_foundation.sql",
+   "dest": "db/migrations/001_foundation.sql",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/README.md",
+   "dest": "docs/README.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/adr/0001-security-baseline.md",
+   "dest": "docs/adr/0001-security-baseline.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/architecture/ci-cd.md",
+   "dest": "docs/architecture/ci-cd.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/architecture/database.md",
+   "dest": "docs/architecture/database.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/architecture/overview.md",
+   "dest": "docs/architecture/overview.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/design-system.md",
+   "dest": "docs/design-system.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/development.md",
+   "dest": "docs/development.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/security/risk-register.md",
+   "dest": "docs/security/risk-register.md",
+   "mode": "seed"
+  },
+  {
+   "src": "package.json",
+   "dest": "package.json",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/build.mjs",
+   "dest": "scripts/build.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/health.mjs",
+   "dest": "scripts/health.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/smoke.mjs",
+   "dest": "scripts/smoke.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/validate-data.mjs",
+   "dest": "scripts/validate-data.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "src/app.js",
+   "dest": "src/app.js",
+   "mode": "seed"
+  },
+  {
+   "src": "src/core.js",
+   "dest": "src/core.js",
+   "mode": "seed"
+  },
+  {
+   "src": "src/index.html",
+   "dest": "src/index.html",
+   "mode": "seed"
+  },
+  {
+   "src": "src/package.json",
+   "dest": "src/package.json",
+   "mode": "seed"
+  },
+  {
+   "src": "src/styles/base.css",
+   "dest": "src/styles/base.css",
+   "mode": "seed"
+  },
+  {
+   "src": "src/themes/default.css",
+   "dest": "src/themes/default.css",
+   "mode": "seed"
+  },
+  {
+   "src": "tests/core.test.mjs",
+   "dest": "tests/core.test.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "tests/playbook.config.mjs",
+   "dest": "tests/playbook.config.mjs",
+   "mode": "seed"
+  },
+  {
+   "src": "wrangler.jsonc",
+   "dest": "wrangler.jsonc",
+   "mode": "seed"
+  },
+  {
+   "src": "github/dependabot.yml",
+   "dest": ".github/dependabot.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "github/pull_request_template.md",
+   "dest": ".github/pull_request_template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/ci.yml",
+   "dest": ".github/workflows/ci.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/health.yml",
+   "dest": ".github/workflows/health.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/release.yml",
+   "dest": ".github/workflows/release.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/smoke.yml",
+   "dest": ".github/workflows/smoke.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "AGENTS.md",
+   "dest": "AGENTS.md",
+   "mode": "sync"
+  },
+  {
+   "src": "CLAUDE.md",
+   "dest": "CLAUDE.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/runbooks/incident-response.md",
+   "dest": "docs/runbooks/incident-response.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/runbooks/live-site-check.md",
+   "dest": "docs/runbooks/live-site-check.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/runbooks/migrations.md",
+   "dest": "docs/runbooks/migrations.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/runbooks/release.md",
+   "dest": "docs/runbooks/release.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/adr-template.md",
+   "dest": "docs/templates/adr-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/postmortem.md",
+   "dest": "docs/templates/postmortem.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/review-template.md",
+   "dest": "docs/templates/review-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/risk-register.md",
+   "dest": "docs/templates/risk-register.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/runbook-template.md",
+   "dest": "docs/templates/runbook-template.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/status-note.md",
+   "dest": "docs/templates/status-note.md",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/changelog.mjs",
+   "dest": "scripts/changelog.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/fn-fingerprint.mjs",
+   "dest": "scripts/fn-fingerprint.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/playbook-drift.mjs",
+   "dest": "scripts/playbook-drift.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/release-check.mjs",
+   "dest": "scripts/release-check.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/safety.mjs",
+   "dest": "scripts/safety.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/baseline.test.mjs",
+   "dest": "tests/baseline.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/changelog.test.mjs",
+   "dest": "tests/changelog.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/design.test.mjs",
+   "dest": "tests/design.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/docs.test.mjs",
+   "dest": "tests/docs.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/playbook.test.mjs",
+   "dest": "tests/playbook.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/safety.test.mjs",
+   "dest": "tests/safety.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/workflows.test.mjs",
+   "dest": "tests/workflows.test.mjs",
+   "mode": "sync"
+  }
+ ]
+}

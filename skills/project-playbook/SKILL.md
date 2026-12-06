@@ -1,0 +1,60 @@
+---
+name: project-playbook
+description: The owner's standards for building and shipping software (v1.0): the delivery path, go-aheads, security baseline, design system, validation, docs, CI cost and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+---
+
+# Project playbook v1.0.0
+
+The owner's standard way to build, check and ship software: a static site on Cloudflare with Supabase behind it, GitHub as the control plane, and agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
+
+## The family
+
+| Skill | Loads when |
+|---|---|
+| **project-playbook** (this one) | Any change in a repo that follows the playbook; questions about how work is done |
+| **new-project** | Starting a new project or repo: scaffolds it and takes it to its first Release |
+| **apply-migration** | A migration PR merged (staging), or the owner says he's releasing (production) |
+| **release** | Releasing, versions, rolling back, a Release that fails |
+| **production-incident** | Production down or wrong, a health or smoke alert, a security worry |
+| **consistency-sweep** | Docs, diagrams and tests drift, and **upgrading a repo to a newer playbook** |
+| **independent-review** | Before building anything big or hard to undo |
+
+A repository made with new-project carries the essentials in its own `AGENTS.md` (loaded in every session there) and records its playbook version in `.playbook.json`. If the repo's rules and this skill differ, the repo's `## This project` section wins for that project. Anything else that differs is drift for the sweep to fix.
+
+## The ten rules that matter most
+
+1. **The owner decides; you prepare.** Anything that changes behaviour, security, cost, an ADR's status or a live system needs the owner's go-ahead in the session. A merge is a go-ahead for staging only. "I'm releasing" is the go-ahead for production. See `process/roles-and-go-aheads.md`.
+2. **Every change takes the same path:** a branch, `npm run check` passing locally, a **draft** PR marked ready when done, a merge (staging deploys), any manual step outside GitHub, then the owner's Release to production. See `process/sdlc.md`.
+3. **Rules are enforced by tests, not memory.** If a rule can be checked, a test in `npm run check` checks it. Before you trust a new guard test, break the rule once and see the test fail. See `validation.md`.
+4. **Secure by default.** Nothing is public by default. Every public endpoint limits each caller. Secrets live in a vault. Escape all HTML. Use a strict CSP. Workflows are read-only by default and every action is pinned to a commit SHA. See `security/security-baseline.md`.
+5. **After any change to a live system, check production first,** whatever environment the change was meant for (the **production-incident** skill, step 0).
+6. **Nothing applies itself.** Migrations, function deploys and settings are manual steps. Each one gets proved afterwards and recorded in the PR (the **apply-migration** skill).
+7. **Docs change with the code.** Diagrams, the docs index, the changelog line and the risk register are updated in the same PR. Current docs get fixed. Historical docs are never rewritten. See `process/documentation-standard.md`.
+8. **Decisions are written down:** an ADR for anything hard to undo, and "Declined by the owner, don't propose again" for options turned down. See `process/decisions-and-reviews.md`.
+9. **Independent reviews come before building big things** (the **independent-review** skill).
+10. **Write for the owner:** plain words, the outcome first, evidence you read in this session, and decisions under "Needs you". See `communication.md`.
+
+## Which file for which job
+
+| Task | Read |
+|---|---|
+| Any code change | `process/sdlc.md`, `process/sop-pull-request.md` |
+| Writing a migration (applying one: **apply-migration**) | `security/security-baseline.md` (rules 1–7) |
+| Styles, a new page or component | `design/design-system-standard.md`, `design/ux-and-accessibility.md` |
+| A CI workflow | `process/sop-ci-and-cost.md`, `security/security-baseline.md` (rules 13–16) |
+| The changelog line, which bump | `process/sop-versioning-and-changelog.md` |
+| What's checked, by what, when | `validation.md` |
+| A big feature or a hard-to-undo choice | `process/decisions-and-reviews.md`, then **independent-review** |
+| Data from the web, or a scheduled AI job | `runbooks/untrusted-data-pipeline.md` |
+| Rotating a secret | `runbooks/secrets-rotation.md` |
+| Setting up staging | `runbooks/staging-environment.md` |
+| Reporting to the owner, or a status note | `communication.md` |
+| What runs where | `tech-stack.md`, `diagrams/code-to-production.mmd` |
+| Playbook versions, upgrades, changing the playbook | `process/playbook-versions.md`, `CHANGELOG.md` |
+
+## Working as an agent
+
+- Read the repo's `AGENTS.md` first, and the owner's project notes (`claude/*-status.md`) if you have them. They hold decisions made outside the repo, including declined options.
+- Keep a task list for anything with stages. Its last item is checking the work.
+- Commit as `Claude <noreply@anthropic.com>` with the session's attribution lines. Push once, after `npm run check` passes. Open PRs as drafts through the REST API and mark them ready when done.
+- Leave a durable status note in the project when work spans sessions or the owner decided something.
