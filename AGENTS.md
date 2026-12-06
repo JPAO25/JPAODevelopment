@@ -1,6 +1,6 @@
 # Working in this repository
 
-This repository is the playbook itself: seven Claude skills in `skills/`, versioned together. Read `skills/project-playbook/process/playbook-versions.md` before changing anything. It holds the rules for versions, sync and seed files, and upgrades.
+This repository is the playbook itself: eight Claude skills in `skills/`, versioned together. Read `skills/project-playbook/process/playbook-versions.md` before changing anything. It holds the rules for versions, sync and seed files, and upgrades.
 
 ## Rules
 

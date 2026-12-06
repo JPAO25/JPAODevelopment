@@ -1,6 +1,6 @@
 # ADR-NNNN: {{Title, as a plain statement of the decision}}
 
-**Status:** Proposed | Accepted (approved by the owner YYYY-MM-DD) | Accepted in part | Complete (closed YYYY-MM-DD) | Superseded by ADR-NNNN
+**Status:** Proposed | Accepted (approved by the owner YYYY-MM-DD) | Accepted in part | Implemented (merged YYYY-MM-DD, not yet checked by hand) | Verified (checked by hand YYYY-MM-DD) | Complete (closed YYYY-MM-DD) | Superseded by ADR-NNNN
 **Date:** YYYY-MM-DD
 **Deciders:** {{OWNER}} (owner). Written with Claude.
 **Builds on:** ADR-…, the review of …, `docs/…`
@@ -11,6 +11,13 @@
 What's true now, with evidence (numbers, incidents, file references). The problem in plain words. **What has to stay true** (constraints: security baseline, privacy promise, cost, free-plan limits).
 
 ## 2. Decision
+
+**How the parts interact:** one Mermaid diagram, before the rules. Show the parts and how a request flows between them, including where it touches earlier ADRs. One flow, a few words per label, dotted arrows for side effects, the legend colours from the documentation standard.
+
+```mermaid
+flowchart LR
+  a["Caller"] --> b["New part"] -.-> c["Earlier ADR's part"]
+```
 
 Numbered rules or steps. For each one, say **how it's enforced**: a test, a checklist item, a runbook step, a setting.
 
@@ -50,15 +57,18 @@ What it costs, which false positives to expect, what it changes for other work.
 
 ## 10. Plan
 
+A large decision is built in numbered steps, each its own pull request from the newest `main`. The last phase is always the check by hand.
+
 | Phase | What | Exit condition | Who |
 |---|---|---|---|
-| 0 | … | … | … |
+| 1 | … | … | … |
+| Last | Check by hand against the real thing | Every step of its checklist in `docs/adr/verify-by-hand.md` passed | Owner |
 
 ## 11. Reviews
 
-| Reviewer | Verdict | Condition | Resolution |
+| Reviewer | Verdict | Condition (ID) | Resolution |
 |---|---|---|---|
-| SRE | go, with conditions | A1: … | Done in #…: … |
+| SRE | go, with conditions | SRE-01: … | Done in #…: … |
 | Developer | | | |
 | Database | | | |
 | Security | | | |
@@ -66,8 +76,24 @@ What it costs, which false positives to expect, what it changes for other work.
 
 ## 12. Decisions for the owner
 
-1. **…?** Options: (a) … (b) …. Recommended: (a), because …
+Every open question, with a recommendation. The owner answers them all before building starts; record the answers here with the date ("All four accepted as recommended on YYYY-MM-DD", or which differed).
+
+| # | Question | Options | Recommended | Decision |
+|---|---|---|---|---|
+| D1 | …? | (a) … (b) … | (a), because … | |
 
 ## 13. References
 
 - …
+
+## 14. Implementation notes
+
+One dated section per build step or follow-up, added when its pull request merges. Never rewrite the decision above; say here what turned out different and why.
+
+### Step 1 (YYYY-MM-DD, #…)
+
+What was built, and anything that differs from §2.
+
+**Diff-only review:** N findings (blocking, should fix, minor), each fixed with a test: … Left as they are, with why: …
+
+**Known limits:** …

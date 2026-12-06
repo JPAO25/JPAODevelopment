@@ -1,4 +1,4 @@
-# Project playbook v1.1.0
+# Project playbook v1.2.0
 
 A reusable, project-independent way of designing, building, checking and shipping software, as a family of skills. This skill holds the standards. The procedures are separate skills, so each loads only when its moment comes. `SKILL.md` is Claude's entry point; this page is for people.
 
@@ -12,7 +12,8 @@ A reusable, project-independent way of designing, building, checking and shippin
 | **release** | Release, version, roll back | `SKILL.md` |
 | **production-incident** | Production broken: smallest undo, recovery, postmortem | `SKILL.md` |
 | **consistency-sweep** | Docs, diagrams, tests **and playbook drift**: one PR | `SKILL.md`, `scripts/links.py` |
-| **independent-review** | SRE, developer, database, security and UI reviews before building | `SKILL.md` |
+| **independent-review** | SRE, developer, database, security and UI reviews before building; diff-only review of a pull request | `SKILL.md` |
+| **close-out** | After a decision merges: definition of done, the check by hand, the delivery record | `SKILL.md` |
 
 ## In this folder
 
@@ -29,7 +30,7 @@ A reusable, project-independent way of designing, building, checking and shippin
 | [`process/sop-pull-request.md`](process/sop-pull-request.md) | SOP: one pull request, start to merge |
 | [`process/sop-versioning-and-changelog.md`](process/sop-versioning-and-changelog.md) | SOP: a project's versions and changelog |
 | [`process/sop-ci-and-cost.md`](process/sop-ci-and-cost.md) | SOP: workflow rules and saving Actions minutes |
-| [`process/decisions-and-reviews.md`](process/decisions-and-reviews.md) | ADRs, reviews, declined options |
+| [`process/decisions-and-reviews.md`](process/decisions-and-reviews.md) | ADRs, Implemented vs Verified, the delivery record, reviews, declined options |
 | [`process/documentation-standard.md`](process/documentation-standard.md) | Which docs exist, current vs historical, diagrams |
 | [`process/playbook-versions.md`](process/playbook-versions.md) | `.playbook.json`, sync and seed files, upgrading a project, changing the playbook |
 | [`design/design-system-standard.md`](design/design-system-standard.md) | Tokens, page identities, shared components, words |

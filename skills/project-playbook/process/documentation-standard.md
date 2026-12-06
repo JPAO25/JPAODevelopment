@@ -19,6 +19,8 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 | `docs/runbooks/*.md` | Step-by-step procedures | Current |
 | `db/README.md` | Every table, public function, job, setting and useful query | Current |
 | `docs/adr/NNNN-*.md` | Decisions | **Historical** |
+| `docs/adr/delivery-record.md` | What each decision became: PRs, tests, the check by hand, known limits, follow-ups | Current |
+| `docs/adr/verify-by-hand.md` | One checklist per decision that depends on an outside system | Current |
 | `docs/research/YYYY-MM-*.md` | Investigations | **Historical** |
 | `docs/security/risk-register.md` | The living list of risks | Current |
 | `docs/security/YYYY-MM-DD-*.md` | Reviews and incident write-ups | **Historical** |
@@ -36,6 +38,7 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 | An edge function | `architecture/edge-functions.md` |
 | Something security-relevant | `docs/security/risk-register.md` |
 | Something people notice | `CHANGELOG.md`, under Unreleased |
+| An ADR's build step merges | the ADR's implementation note, `docs/adr/delivery-record.md` (the **close-out** skill) |
 | A new doc | `docs/README.md` |
 
 ## Diagrams

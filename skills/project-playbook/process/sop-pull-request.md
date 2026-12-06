@@ -11,7 +11,7 @@
    git log --oneline -10    # know what changed recently
    ```
 2. **Read the rules**: `AGENTS.md`, the relevant `docs/` page, and any status note on the topic.
-3. **One PR per piece of work.** Group related changes. Don't open a second PR for the same fix: check open PRs first.
+3. **One PR per piece of work, from `main`, never stacked.** Group related changes. Don't open a second PR for the same fix: check open PRs first. Never branch from another open PR: each PR must merge and fail on its own. A large decision is built in numbered steps (step 1, step 2), each its own PR from the newest `main`.
 4. **Make the change, with tests and docs in the same PR:**
    - pure logic → `core.js` plus a unit test;
    - a new part (workflow, table, job, function, service) → its diagram in `docs/architecture/`;
@@ -22,18 +22,19 @@
 6. **Run `npm run check` locally until it passes.** Don't push to find out.
 7. **Commit** with a plain sentence-case message (see `communication.md`). Agents commit as `Claude <noreply@anthropic.com>` with the session's attribution lines.
 8. **Push once.** Open the PR **as a draft** (REST: `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -f body=… -F draft=true`).
-9. **Fill in the template**: What and why (link the issue, ADR or R-nn), the security checklist, Docs and design, Testing (the commands and the pass count).
-10. **Mark it ready** when it's done and checked. CI Check runs once.
-11. **If Check fails, read the log and fix the cause.** Don't re-run it to see if the failure goes away.
-12. **If the PR is `dirty` (conflicts):** rebase only your commits onto the newest `main`, re-run the checks, and force-push with a lease.
+9. **Fill in the template**: What and why (link the issue, ADR or R-nn), the security checklist, Docs and design, Diff-only review, Testing (the commands and the pass count).
+10. **Diff-only review**, if the PR changes behaviour, security, data, a migration or a workflow: a separate session reviews only the diff, and attacks security changes (the **independent-review** skill, diff-only mode). Fix every finding with a test, or leave it with a reason; push the fixes together; record the findings in the PR body.
+11. **Mark it ready** when it's done and checked. CI Check runs once.
+12. **If Check fails, read the log and fix the cause.** Don't re-run it to see if the failure goes away.
+13. **If the PR is `dirty` (conflicts):** rebase only your commits onto the newest `main`, re-run the checks, and force-push with a lease.
     ```sh
     git fetch --depth=50 origin main
     git rebase --onto origin/main <your-first-commit>^
     git push --force-with-lease
     ```
     Changelog conflicts: keep both lines.
-13. **After the merge**, do any manual staging steps at once (migrations: the **apply-migration** skill) and record them in the PR.
-14. **Report** to the owner: the link, green or not, what changed, what needs him.
+14. **After the merge**, do any manual staging steps at once (migrations: the **apply-migration** skill) and record them in the PR. If the PR built a step of an ADR, close it out (the **close-out** skill): the ADR's implementation note, the delivery record, and the check by hand if one is needed.
+15. **Report** to the owner: the link, green or not, what changed, what needs him.
 
 ## The PR body
 
@@ -55,6 +56,9 @@
 ## Docs and design
 - [ ] Built files rebuilt   - [ ] Diagrams   - [ ] Design system   - [ ] Visitor-facing privacy text approved   - [ ] Live site checked after any live change
 
+## Diff-only review
+N findings (blocking / should fix / minor), each fixed with a test; left as they are, with why. Or: not needed (docs only).
+
 ## Testing
 npm run check: N tests, 0 failures. <anything checked by hand>
 ```
@@ -67,3 +71,4 @@ The full template is `.github/pull_request_template.md` (from the new-project sk
 - "Applies on merge" written in a PR, as if a migration applies itself (the **apply-migration** skill, "Why this exists")
 - A docs-only PR that quietly changes behaviour. Keep bug fixes in their own PR
 - Editing a built file by hand
+- Branching from another open PR (stacking): it can't merge or fail on its own

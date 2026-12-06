@@ -37,6 +37,16 @@
    "mode": "seed"
   },
   {
+   "src": "docs/adr/delivery-record.md",
+   "dest": "docs/adr/delivery-record.md",
+   "mode": "seed"
+  },
+  {
+   "src": "docs/adr/verify-by-hand.md",
+   "dest": "docs/adr/verify-by-hand.md",
+   "mode": "seed"
+  },
+  {
    "src": "docs/architecture/ci-cd.md",
    "dest": "docs/architecture/ci-cd.md",
    "mode": "seed"
@@ -202,6 +212,11 @@
    "mode": "sync"
   },
   {
+   "src": "docs/templates/delivery-record.md",
+   "dest": "docs/templates/delivery-record.md",
+   "mode": "sync"
+  },
+  {
    "src": "docs/templates/postmortem.md",
    "dest": "docs/templates/postmortem.md",
    "mode": "sync"
@@ -224,6 +239,11 @@
   {
    "src": "docs/templates/status-note.md",
    "dest": "docs/templates/status-note.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/verify-checklist.md",
+   "dest": "docs/templates/verify-checklist.md",
    "mode": "sync"
   },
   {

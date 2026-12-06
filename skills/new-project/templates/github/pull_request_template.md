@@ -25,6 +25,11 @@ Tick what applies, and explain any "yes" below. Most changes need none of these.
 - [ ] **Words visitors read:** the About page's counting and privacy text changes only with the owner's approval.
 - [ ] **Live systems:** after a change to one, the live site is checked (the production addresses and the data file).
 
+## Diff-only review
+
+<!-- Needed before marking ready when this changes behaviour, security, data, a migration or a workflow (the independent-review skill, diff-only mode). Say "not needed: docs/wording only" otherwise. -->
+<!-- N findings: blocking / should fix / minor. Each fixed with a test (name it), or left as it is with a reason. -->
+
 ## Testing
 
 <!-- What you ran: npm run check, and anything checked by hand. -->

@@ -32,6 +32,11 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 |---|---|
 | [0001](adr/0001-security-baseline.md) | Security baseline (accepted) |
 
+| Page | What it covers |
+|---|---|
+| [Delivery record](adr/delivery-record.md) | What each decision became: PRs, tests, the check by hand, known limits |
+| [Checks to do by hand](adr/verify-by-hand.md) | One checklist per decision that depends on an outside system the tests stand in for |
+
 ## Security
 
 | Page | What it covers |
