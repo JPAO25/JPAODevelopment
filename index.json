@@ -1,213 +1,60 @@
 {
   "$schema": "schemas/index.schema.json",
   "playbook": "JPAODevelopment",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "contextLevels": [
-    {
-      "level": 0,
-      "name": "Discovery",
-      "loads": "index.json"
-    },
-    {
-      "level": 1,
-      "name": "Governance",
-      "loads": "core/principles.md and the core standards the skill's context names"
-    },
-    {
-      "level": 2,
-      "name": "Execution",
-      "loads": "one skill's skill.json and SKILL.md"
-    },
-    {
-      "level": 3,
-      "name": "Project",
-      "loads": "the project's .playbook.json, AGENTS.md, and the project: files the skill's context names"
-    },
-    {
-      "level": 4,
-      "name": "Implementation",
-      "loads": "the files the change touches and their direct dependents"
-    }
+    {"level": 0, "name": "Discovery", "loads": "index.json"},
+    {"level": 1, "name": "Governance", "loads": "core/principles.md and the core standards the skill's context names"},
+    {"level": 2, "name": "Execution", "loads": "one skill's skill.json and SKILL.md"},
+    {"level": 3, "name": "Project", "loads": "the project's .playbook.json, AGENTS.md, and the project: files the skill's context names"},
+    {"level": 4, "name": "Implementation", "loads": "the files the change touches and their direct dependents"}
   ],
   "skills": [
-    {
-      "id": "apply-migration",
-      "path": "skills/apply-migration/",
-      "purpose": "Apply a database migration to staging or production and prove the database matches the repo"
-    },
-    {
-      "id": "close-out",
-      "path": "skills/close-out/",
-      "purpose": "Close out a merged decision: check the definition of done, write the check by hand, and record what is Implemented and what is Verified"
-    },
-    {
-      "id": "consistency-sweep",
-      "path": "skills/consistency-sweep/",
-      "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, in one pull request"
-    },
-    {
-      "id": "independent-review",
-      "path": "skills/independent-review/",
-      "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed"
-    },
-    {
-      "id": "new-project",
-      "path": "skills/new-project/",
-      "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release"
-    },
-    {
-      "id": "production-incident",
-      "path": "skills/production-incident/",
-      "purpose": "Restore production with the smallest undo, confirm recovery, and write a blameless postmortem the same day"
-    },
-    {
-      "id": "project-playbook",
-      "path": "skills/project-playbook/",
-      "purpose": "Apply the owner's standards to any change in a repository that follows the playbook, and answer how work is done"
-    },
-    {
-      "id": "release",
-      "path": "skills/release/",
-      "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready"
-    }
+    {"id": "apply-migration", "path": "skills/apply-migration/", "purpose": "Apply a database migration to staging or production and prove the database matches the repo"},
+    {"id": "close-out", "path": "skills/close-out/", "purpose": "Close out a merged decision: check the definition of done, write the check by hand, and record what is Implemented and what is Verified"},
+    {"id": "consistency-sweep", "path": "skills/consistency-sweep/", "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, in one pull request"},
+    {"id": "independent-review", "path": "skills/independent-review/", "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed"},
+    {"id": "new-project", "path": "skills/new-project/", "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release"},
+    {"id": "production-incident", "path": "skills/production-incident/", "purpose": "Restore production with the smallest undo, confirm recovery, and write a blameless postmortem the same day"},
+    {"id": "project-playbook", "path": "skills/project-playbook/", "purpose": "Apply the owner's standards to any change in a repository that follows the playbook, and answer how work is done"},
+    {"id": "release", "path": "skills/release/", "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready"}
+  ],
+  "profiles": [
+    {"id": "lightweight", "path": "profiles/lightweight.json", "purpose": "Essential principles, the one-command check, pull requests, ADRs and an owner-only release, with the least ceremony"},
+    {"id": "standard", "path": "profiles/standard.json", "purpose": "The full delivery lifecycle: staging before release, the security baseline and its guards, reviews, traceability and close-out"},
+    {"id": "advanced", "path": "profiles/advanced.json", "purpose": "Everything in Standard, plus agent-team roles, independent verification of every merge, evidence for stated figures and cost per accepted task"}
   ],
   "workflows": [],
   "standards": [
-    {
-      "id": "principles",
-      "path": "core/principles.md",
-      "purpose": "The thirteen principles under every rule, and what enforces each"
-    },
-    {
-      "id": "communication",
-      "path": "core/communication.md",
-      "purpose": "How work is reported to the owner; status notes; naming"
-    },
-    {
-      "id": "validation",
-      "path": "core/validation.md",
-      "purpose": "What's checked, by what and when; the one-command check; writing guard tests"
-    },
-    {
-      "id": "sdlc",
-      "path": "core/process/sdlc.md",
-      "purpose": "The one path every change takes, and the Definition of Done"
-    },
-    {
-      "id": "roles-and-go-aheads",
-      "path": "core/process/roles-and-go-aheads.md",
-      "purpose": "Who decides what, risk tiers T0-T3, and what counts as a go-ahead"
-    },
-    {
-      "id": "sop-pull-request",
-      "path": "core/process/sop-pull-request.md",
-      "purpose": "One pull request, start to merge"
-    },
-    {
-      "id": "sop-versioning-and-changelog",
-      "path": "core/process/sop-versioning-and-changelog.md",
-      "purpose": "A project's versions and changelog"
-    },
-    {
-      "id": "ci-standard",
-      "path": "core/process/ci-standard.md",
-      "purpose": "Secure CI workflows, the standard workflows, runs as a budget"
-    },
-    {
-      "id": "decisions-and-reviews",
-      "path": "core/process/decisions-and-reviews.md",
-      "purpose": "ADRs, Implemented vs Verified, the delivery record, reviews, declined options"
-    },
-    {
-      "id": "documentation-standard",
-      "path": "core/process/documentation-standard.md",
-      "purpose": "Which docs exist, current vs historical, diagrams, runbooks"
-    },
-    {
-      "id": "requirements-and-traceability",
-      "path": "core/process/requirements-and-traceability.md",
-      "purpose": "Charter, requirements, acceptance criteria, Definition of Ready, decision rights, RAID"
-    },
-    {
-      "id": "fail-loud-and-observability",
-      "path": "core/process/fail-loud-and-observability.md",
-      "purpose": "Fail closed, fail loud, fail safe; logs, health, severity"
-    },
-    {
-      "id": "scaling-and-measurement",
-      "path": "core/process/scaling-and-measurement.md",
-      "purpose": "Small batches, parallel work, metrics, cost guardrails, lessons"
-    },
-    {
-      "id": "work-tracking",
-      "path": "core/process/work-tracking.md",
-      "purpose": "One tracker closed on evidence, the decision log, the What's left block"
-    },
-    {
-      "id": "evidence-and-claims",
-      "path": "core/process/evidence-and-claims.md",
-      "purpose": "For products that state numbers: planned tests, re-derivation, the model register"
-    },
-    {
-      "id": "agent-teams",
-      "path": "core/process/agent-teams.md",
-      "purpose": "A team of AI agents: roles, handoffs, context and cost"
-    },
-    {
-      "id": "playbook-versions",
-      "path": "core/process/playbook-versions.md",
-      "purpose": "Versions, .playbook.json, sync and seed files, upgrades"
-    },
-    {
-      "id": "design-system",
-      "path": "core/design/design-system-standard.md",
-      "purpose": "Tokens, page identities, shared components, words"
-    },
-    {
-      "id": "ux-and-accessibility",
-      "path": "core/design/ux-and-accessibility.md",
-      "purpose": "UX rules, accessibility, mockups and the UI review"
-    },
-    {
-      "id": "security-baseline",
-      "path": "core/security/security-baseline.md",
-      "purpose": "The security baseline rules and how each is enforced"
-    },
-    {
-      "id": "untrusted-data-pipeline",
-      "path": "core/runbooks/untrusted-data-pipeline.md",
-      "purpose": "Scheduled AI or scraping jobs: guard, gate, kill switches"
-    },
-    {
-      "id": "test-datasets",
-      "path": "core/runbooks/test-datasets.md",
-      "purpose": "Test data: registry, checksums, mirror, verify before use"
-    }
+    {"id": "principles", "path": "core/principles.md", "purpose": "The thirteen principles under every rule, and what enforces each"},
+    {"id": "communication", "path": "core/communication.md", "purpose": "How work is reported to the owner; status notes; naming"},
+    {"id": "validation", "path": "core/validation.md", "purpose": "What's checked, by what and when; the one-command check; writing guard tests"},
+    {"id": "sdlc", "path": "core/process/sdlc.md", "purpose": "The one path every change takes, and the Definition of Done"},
+    {"id": "roles-and-go-aheads", "path": "core/process/roles-and-go-aheads.md", "purpose": "Who decides what, risk tiers T0-T3, and what counts as a go-ahead"},
+    {"id": "sop-pull-request", "path": "core/process/sop-pull-request.md", "purpose": "One pull request, start to merge"},
+    {"id": "sop-versioning-and-changelog", "path": "core/process/sop-versioning-and-changelog.md", "purpose": "A project's versions and changelog"},
+    {"id": "ci-standard", "path": "core/process/ci-standard.md", "purpose": "Secure CI workflows, the standard workflows, runs as a budget"},
+    {"id": "decisions-and-reviews", "path": "core/process/decisions-and-reviews.md", "purpose": "ADRs, Implemented vs Verified, the delivery record, reviews, declined options"},
+    {"id": "documentation-standard", "path": "core/process/documentation-standard.md", "purpose": "Which docs exist, current vs historical, diagrams, runbooks"},
+    {"id": "requirements-and-traceability", "path": "core/process/requirements-and-traceability.md", "purpose": "Charter, requirements, acceptance criteria, Definition of Ready, decision rights, RAID"},
+    {"id": "fail-loud-and-observability", "path": "core/process/fail-loud-and-observability.md", "purpose": "Fail closed, fail loud, fail safe; logs, health, severity"},
+    {"id": "scaling-and-measurement", "path": "core/process/scaling-and-measurement.md", "purpose": "Small batches, parallel work, metrics, cost guardrails, lessons"},
+    {"id": "work-tracking", "path": "core/process/work-tracking.md", "purpose": "One tracker closed on evidence, the decision log, the What's left block"},
+    {"id": "evidence-and-claims", "path": "core/process/evidence-and-claims.md", "purpose": "For products that state numbers: planned tests, re-derivation, the model register"},
+    {"id": "agent-teams", "path": "core/process/agent-teams.md", "purpose": "A team of AI agents: roles, handoffs, context and cost"},
+    {"id": "playbook-versions", "path": "core/process/playbook-versions.md", "purpose": "Versions, .playbook.json, sync and seed files, upgrades"},
+    {"id": "adoption-profiles", "path": "core/process/adoption-profiles.md", "purpose": "Lightweight, Standard and Advanced; choosing and changing a profile; exceptions that expire"},
+    {"id": "context-loading", "path": "core/process/context-loading.md", "purpose": "Load context in Levels 0-4, each with a size budget the validator enforces"},
+    {"id": "design-system", "path": "core/design/design-system-standard.md", "purpose": "Tokens, page identities, shared components, words"},
+    {"id": "ux-and-accessibility", "path": "core/design/ux-and-accessibility.md", "purpose": "UX rules, accessibility, mockups and the UI review"},
+    {"id": "security-baseline", "path": "core/security/security-baseline.md", "purpose": "The security baseline rules and how each is enforced"},
+    {"id": "untrusted-data-pipeline", "path": "core/runbooks/untrusted-data-pipeline.md", "purpose": "Scheduled AI or scraping jobs: guard, gate, kill switches"},
+    {"id": "test-datasets", "path": "core/runbooks/test-datasets.md", "purpose": "Test data: registry, checksums, mirror, verify before use"}
   ],
   "adapters": [
-    {
-      "id": "stack/cloudflare-supabase",
-      "kind": "stack",
-      "path": "adapters/stack/cloudflare-supabase/",
-      "purpose": "Static site on Cloudflare Workers with Supabase: scaffold, templates, per-skill steps, runbooks"
-    },
-    {
-      "id": "ci/github-actions",
-      "kind": "ci",
-      "path": "adapters/ci/github-actions/",
-      "purpose": "GitHub Actions workflows, GitHub Issues as the tracker, rulesets and the bot"
-    },
-    {
-      "id": "ai/claude",
-      "kind": "ai",
-      "path": "adapters/ai/claude/",
-      "purpose": "Claude skills packaging, CLAUDE.md, commit identity, Project status notes"
-    },
-    {
-      "id": "ai/generic",
-      "kind": "ai",
-      "path": "adapters/ai/generic/",
-      "purpose": "Any agent without a skills system: read AGENTS.md and index.json, load by level"
-    }
+    {"id": "stack/cloudflare-supabase", "kind": "stack", "path": "adapters/stack/cloudflare-supabase/", "purpose": "Static site on Cloudflare Workers with Supabase: scaffold, templates, per-skill steps, runbooks"},
+    {"id": "ci/github-actions", "kind": "ci", "path": "adapters/ci/github-actions/", "purpose": "GitHub Actions workflows, GitHub Issues as the tracker, rulesets and the bot"},
+    {"id": "ai/claude", "kind": "ai", "path": "adapters/ai/claude/", "purpose": "Claude skills packaging, CLAUDE.md, commit identity, Project status notes"},
+    {"id": "ai/generic", "kind": "ai", "path": "adapters/ai/generic/", "purpose": "Any agent without a skills system: read AGENTS.md and index.json, load by level"}
   ]
 }

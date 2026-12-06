@@ -1,13 +1,13 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v2.0): principles, the delivery path, go-aheads and risk tiers, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: The owner's standards for building and shipping software (v2.1): principles, the delivery path, go-aheads and risk tiers, adoption profiles and exceptions, context loading, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
 ---
 
-# Project playbook v2.0.0
+# Project playbook v2.1.0
 
 The owner's standard way to build, check and ship software, with agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
 
-The playbook has three layers. The **universal core** (`core/`) names no tool, vendor or AI platform. **Adapters** (`adapters/stack/<stack>/`, `adapters/ci/<ci>/`, `adapters/ai/<ai>/`) say how the core is carried out on one stack, CI system or AI platform. The **project** chooses its adapters in `.playbook.json` and keeps its own rules in `AGENTS.md`. All paths below are under this skill's base directory when it's packaged, or the playbook's repository otherwise. `index.json` lists everything in one line each.
+The playbook has three layers. The **universal core** (`core/`) names no tool, vendor or AI platform. **Adapters** (`adapters/stack/<stack>/`, `adapters/ci/<ci>/`, `adapters/ai/<ai>/`) say how the core is carried out on one stack, CI system or AI platform. The **project** chooses its adoption profile (Lightweight, Standard or Advanced) and its adapters in `.playbook.json`, records any exception to a rule there with an expiry, and keeps its own rules in `AGENTS.md`. All paths below are under this skill's base directory when it's packaged, or the playbook's repository otherwise. `index.json` lists everything in one line each.
 
 ## The family
 
@@ -36,7 +36,7 @@ A repository made with new-project carries the essentials in its own `AGENTS.md`
 | 3 | The project's `.playbook.json`, `AGENTS.md`, and the ADRs and requirements the skill's `context` names | Before changing the project |
 | 4 | The files the change touches and their direct dependents | While building |
 
-Go to the next level only when a dependency, uncertainty, risk or the task's size calls for it.
+Go to the next level only when a dependency, uncertainty, risk or the task's size calls for it. The budgets and the rules for going deeper are in `core/process/context-loading.md`.
 
 ## The ten rules that matter most
 
@@ -60,6 +60,8 @@ They rest on thirteen principles, each with what enforces it: `core/principles.m
 | The principles behind every rule, and what enforces each | `core/principles.md` |
 | Any code change | `core/process/sdlc.md`, `core/process/sop-pull-request.md` |
 | What the agent may do alone, and what needs a go-ahead | `core/process/roles-and-go-aheads.md` (risk tiers) |
+| Which profile a project needs; recording an exception to a rule | `core/process/adoption-profiles.md`, `profiles/` |
+| Loading only what a task needs | `core/process/context-loading.md` |
 | A charter, a requirement, acceptance criteria, an escalation, the RAID log | `core/process/requirements-and-traceability.md` |
 | Errors, retries, alerts, logs, health checks, severity levels | `core/process/fail-loud-and-observability.md` |
 | Task size, parallel work, WIP, metrics, cost budgets, lessons | `core/process/scaling-and-measurement.md` |

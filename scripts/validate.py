@@ -7,8 +7,9 @@
 Checks:
   1. every skills/<id>/skill.json against schemas/skill.schema.json; its id is its folder, its version the family's,
      the core/ paths and adapters it names exist, and every skill it composes with exists;
-  2. index.json against schemas/index.schema.json; it lists every skill, with the purpose its contract states, and
-     every path it names exists;
+  2. index.json against schemas/index.schema.json: it lists every skill, profile and core standard, with the purpose
+     each contract states, and every path it names exists; every stack adapter's adapter.json; every profile against
+     schemas/profile.schema.json; and the context budgets of core/process/context-loading.md;
   3. every workflows/*.json against schemas/workflow.schema.json, naming only skills that exist;
   4. core/ and every SKILL.md name no vendor, tool brand or AI platform (those belong in adapters/).
 It implements the subset of JSON Schema the schemas use: type, required, properties, additionalProperties, enum,
@@ -17,6 +18,7 @@ const, pattern, minLength, minItems, maxItems, minimum, maximum, items and local
 import glob, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT = os.path.abspath(sys.argv[sys.argv.index("--project") + 1]) if "--project" in sys.argv else None
 os.chdir(ROOT)
 errors = []
 
@@ -126,6 +128,36 @@ for a in sorted(glob.glob("adapters/stack/*/")):
         for k in ("ci", "ai"):
             if not os.path.isdir(f"adapters/{k}/{ad.get(k)}"): errors.append(f"{a}adapter.json: defaults.adapters.{k} {ad.get(k)!r} has no folder in adapters/{k}/")
 
+# 2c. Adoption profiles: each matches its schema, names only real skills, and is in the index.
+profile_ids = []
+for p in sorted(glob.glob("profiles/*.json")):
+    pr = validate(p, "profile")
+    if not isinstance(pr, dict): continue
+    profile_ids.append(pr.get("id"))
+    if pr.get("id") != os.path.basename(p)[:-5]: errors.append(f"{p}: id isn't its file name")
+    if pr.get("version") != version: errors.append(f"{p}: version {pr.get('version')!r} isn't the family's {version}")
+    for sid in pr.get("skills", []):
+        if sid not in skill_ids: errors.append(f"{p}: names unknown skill {sid!r}")
+if isinstance(idx, dict):
+    listed_profiles = {e.get("id") for e in idx.get("profiles", []) if isinstance(e, dict)}
+    for pid in profile_ids:
+        if pid not in listed_profiles: errors.append(f"index.json: profile {pid} isn't listed")
+for a in sorted(glob.glob("adapters/stack/*/files.json")):
+    for e in (load(a) or {}).get("files", []):
+        for pid in e.get("profiles", []):
+            if pid not in profile_ids: errors.append(f"{a}: {e.get('dest')} names unknown profile {pid!r}")
+
+# 2d. Context budgets (core/process/context-loading.md): Level 0, and Levels 1 and 2 for each skill.
+LEVEL0, LEVEL1, LEVEL2 = 150, 300, 200
+lines = lambda f: sum(1 for _ in open(f))
+if os.path.exists("index.json") and lines("index.json") > LEVEL0: errors.append(f"index.json: {lines('index.json')} lines, over the Level 0 budget of {LEVEL0}")
+for sid, c in contracts.items():
+    l1 = lines("core/principles.md") + sum(lines(p) for p in c.get("context", []) if p.startswith("core/") and os.path.isfile(p) and p != "core/principles.md")
+    if any(p.startswith("core/") and os.path.isdir(p) for p in c.get("context", [])): errors.append(f"skills/{sid}/skill.json: context names a whole folder; list the files it needs (use \"package\" for packaging)")
+    if l1 > LEVEL1: errors.append(f"skills/{sid}: Level 1 is {l1} lines (principles + context), over the budget of {LEVEL1}")
+    l2 = lines(f"skills/{sid}/SKILL.md") + lines(f"skills/{sid}/skill.json")
+    if l2 > LEVEL2: errors.append(f"skills/{sid}: Level 2 is {l2} lines (SKILL.md + skill.json), over the budget of {LEVEL2}")
+
 # 3. Workflows.
 for p in sorted(glob.glob("workflows/*.json")):
     w = validate(p, "workflow")
@@ -141,10 +173,9 @@ for f in sorted(glob.glob("core/**/*.md", recursive=True) + glob.glob("skills/*/
         if m: errors.append(f"{f}:{n}: names {m.group(0)!r}; move tool-specific text to an adapter")
 
 # Optional: a project's record.
-if "--project" in sys.argv:
-    d = sys.argv[sys.argv.index("--project") + 1]
-    validate(os.path.join(d, ".playbook.json"), "project")
+if PROJECT:
+    validate(os.path.join(PROJECT, ".playbook.json"), "project")
 
 if errors:
     print("\n".join(errors)); sys.exit(1)
-print(f"✓ contracts: {len(contracts)} skills, index, {len(glob.glob('workflows/*.json'))} workflows; core and procedures are tool-free")
+print(f"✓ contracts: {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; context budgets met; core and procedures are tool-free")

@@ -43,7 +43,12 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 - **When the owner decides something in the session, record it the same turn**: a row in the decision log, docs/decisions.md (start it from `docs/templates/decision-log.md` if it isn't there yet) and a dated note on the issue it affects.
 - **Every report that leaves anything open ends with a "What's left" block**: Needs you (decisions, with options and a recommendation), Waiting on you, Left on the build (grouped by what blocks it), Parking lot.
 - **Say where each check ran**: this session, CI, staging, production or the owner's machine.
+{{#PROFILE standard advanced}}
 - **If this project states numbers people act on** (a probability, a forecast, a score), follow the evidence standard in the project-playbook skill: a test plan committed before anything is computed (`docs/templates/test-plan.md`), run once, re-derived by a separate reviewer, and a number in force changed only by the triggers in the model register (from `docs/templates/model-register.md`).
+{{/PROFILE}}
+{{#PROFILE lightweight}}
+- **If this project states numbers people act on** (a probability, a forecast, a score), move it to the Standard profile first: the evidence standard needs its test-plan and model-register templates.
+{{/PROFILE}}
 - **New outside suppliers** (a data source, an API, a service) get a short assessment and the owner's approval before any account, key or request. **Secrets are never pasted in chat.**
 
 ## Versions and the changelog

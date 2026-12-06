@@ -176,6 +176,14 @@
         "pattern": "^adapters/"
       },
       "description": "Adapter files or folders that supply its tool-specific steps"
+    },
+    "package": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(core/|adapters/)"
+      },
+      "description": "Optional: more files to copy into the packaged skill beyond its context, for a skill that reads widely on demand (project-playbook carries all of core/)"
     }
   }
 }

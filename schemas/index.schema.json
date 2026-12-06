@@ -5,11 +5,27 @@
   "description": "index.json: one line per skill, workflow, standard and adapter, so a person or agent can find the one thing a task needs without reading the repository.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["playbook", "version", "contextLevels", "skills", "workflows", "standards", "adapters"],
+  "required": [
+    "playbook",
+    "version",
+    "contextLevels",
+    "skills",
+    "workflows",
+    "standards",
+    "adapters",
+    "profiles"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
-    "playbook": { "type": "string" },
-    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "$schema": {
+      "type": "string"
+    },
+    "playbook": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
     "contextLevels": {
       "type": "array",
       "minItems": 5,
@@ -17,25 +33,82 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["level", "name", "loads"],
-        "properties": { "level": { "type": "integer", "minimum": 0, "maximum": 4 }, "name": { "type": "string" }, "loads": { "type": "string" } }
+        "required": [
+          "level",
+          "name",
+          "loads"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "name": {
+            "type": "string"
+          },
+          "loads": {
+            "type": "string"
+          }
+        }
       }
     },
-    "skills": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
-    "workflows": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
-    "standards": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+    "skills": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "workflows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "standards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
     "adapters": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "kind", "path", "purpose"],
+        "required": [
+          "id",
+          "kind",
+          "path",
+          "purpose"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^(stack|ci|ai)/[a-z0-9-]+$" },
-          "kind": { "type": "string", "enum": ["stack", "ci", "ai"] },
-          "path": { "type": "string", "pattern": "^adapters/" },
-          "purpose": { "type": "string" }
+          "id": {
+            "type": "string",
+            "pattern": "^(stack|ci|ai)/[a-z0-9-]+$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "stack",
+              "ci",
+              "ai"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^adapters/"
+          },
+          "purpose": {
+            "type": "string"
+          }
         }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
       }
     }
   },
@@ -43,8 +116,22 @@
     "entry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "path", "purpose"],
-      "properties": { "id": { "type": "string" }, "path": { "type": "string" }, "purpose": { "type": "string" } }
+      "required": [
+        "id",
+        "path",
+        "purpose"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        }
+      }
     }
   }
 }

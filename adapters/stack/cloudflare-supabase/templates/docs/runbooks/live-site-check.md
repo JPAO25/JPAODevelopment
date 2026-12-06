@@ -24,7 +24,10 @@ for u in https://example.com/ https://www.example.com/ https://example.com/data/
 done
 ```
 
-Or run the production smoke test by hand (Actions → Smoke test → production). `validation/scripts/health.mjs` does the same check and names an Access page as such.
+Or run the production smoke test by hand (Actions → Smoke test → production).
+{{#PROFILE standard advanced}}
+`scripts/health.mjs` does the same check and names an Access page as such.
+{{/PROFILE}}
 
 ## If it fails
 

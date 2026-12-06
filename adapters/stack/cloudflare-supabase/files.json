@@ -1,5 +1,5 @@
 {
- "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own.",
+ "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own. profiles: when present, only those adoption profiles get the file; absent means every profile.",
  "files": [
   {
    "src": "gitignore.txt",
@@ -94,7 +94,11 @@
   {
    "src": "scripts/health.mjs",
    "dest": "scripts/health.mjs",
-   "mode": "seed"
+   "mode": "seed",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
   },
   {
    "src": "scripts/smoke.mjs",
@@ -169,7 +173,11 @@
   {
    "src": "github/workflows/health.yml",
    "dest": ".github/workflows/health.yml",
-   "mode": "sync"
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
   },
   {
    "src": "github/workflows/release.yml",
@@ -274,17 +282,29 @@
   {
    "src": "docs/templates/model-register.md",
    "dest": "docs/templates/model-register.md",
-   "mode": "sync"
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
   },
   {
    "src": "docs/templates/test-plan.md",
    "dest": "docs/templates/test-plan.md",
-   "mode": "sync"
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
   },
   {
    "src": "docs/templates/test-report.md",
    "dest": "docs/templates/test-report.md",
-   "mode": "sync"
+   "mode": "sync",
+   "profiles": [
+    "standard",
+    "advanced"
+   ]
   },
   {
    "src": "scripts/changelog.mjs",
@@ -350,6 +370,37 @@
    "src": "tests/workflows.test.mjs",
    "dest": "tests/workflows.test.mjs",
    "mode": "sync"
+  },
+  {
+   "src": "docs/templates/feature-brief.md",
+   "dest": "docs/templates/feature-brief.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/handoff.md",
+   "dest": "docs/templates/handoff.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/raci.md",
+   "dest": "docs/templates/raci.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/team/raci.md",
+   "dest": "docs/team/raci.md",
+   "mode": "seed",
+   "profiles": [
+    "advanced"
+   ]
+  },
+  {
+   "src": "github/CODEOWNERS",
+   "dest": ".github/CODEOWNERS",
+   "mode": "seed",
+   "profiles": [
+    "advanced"
+   ]
   }
  ]
 }
