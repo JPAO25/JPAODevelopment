@@ -21,6 +21,12 @@ This repository is the playbook itself: seven Claude skills in `skills/`, versio
 
    For a version bump, also upgrade a project scaffolded from the previous version and run its checks.
 7. **Work on a branch and open a pull request.** Commits by an agent use the author `Claude <noreply@anthropic.com>`.
+8. **Spend Actions runs carefully:**
+   - run `./scripts/selftest.sh` (or `--quick` for docs) before pushing;
+   - open pull requests as drafts and mark them ready when done (Check skips drafts);
+   - push your commits together.
+
+   Check runs only on pull requests. It does the full scaffold only when `scripts/check-scope.sh` says the change can affect a scaffolded project. Don't add workflows or schedules without a reason written in the PR.
 
 ## Releasing a playbook version
 

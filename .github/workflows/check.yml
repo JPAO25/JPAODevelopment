@@ -1,35 +1,54 @@
 name: Check
 
-# The playbook's self-test on every pull request and push to main (scripts/selftest.sh): the skills' versions match,
-# links and paths resolve, files.json lists every template, nothing project-specific crept in, and a freshly
-# scaffolded project passes its own checks.
+# The playbook's self-test on pull requests (scripts/selftest.sh). It's the required "selftest" check on main.
+#
+# To use as few Actions runs and minutes as possible:
+#   * pull requests only, not pushes to main: a merge was already checked as its PR, and Release runs the full
+#     self-test again before it publishes anything, so main can't ship untested;
+#   * draft pull requests are skipped until they're marked ready; a newer push cancels the older run;
+#   * docs-only changes (README, docs/, the skills' text, community files) get the quick checks, a few seconds with
+#     no Node; the scaffold runs only when something that can change a scaffolded project changed
+#     (scripts/check-scope.sh). The job always runs, so the required check always reports.
 on:
-  push:
-    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  workflow_dispatch:
+  workflow_dispatch:   # by hand, the full self-test
 
 permissions:
   contents: read
 
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   selftest:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-slim
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2   # the pull request's merge commit and its base, to see what changed
           persist-credentials: false
+      - name: Which checks this change needs
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then s="$(scripts/check-scope.sh HEAD^1 HEAD)"; else s=full; fi
+          echo "scope=$s" >> "$GITHUB_OUTPUT"
+          echo "Self-test: $s"
+          git diff --name-only HEAD^1 HEAD 2>/dev/null | sed 's/^/  /' || true
+      - name: Quick checks (versions, skills, links, nothing project-specific)
+        if: steps.scope.outputs.scope == 'quick'
+        run: ./scripts/selftest.sh --quick
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.scope == 'full'
         with:
           node-version: "22"
-      - name: Self-test
+      - name: Full self-test (with a fresh scaffold)
+        if: steps.scope.outputs.scope == 'full'
         run: |
           git config --global user.email "ci@example.invalid"
           git config --global user.name "ci"
