@@ -28,6 +28,7 @@
 - **{{What}}:** {{how}}. Expected: {{result}}.
 - **The live site:** the production addresses and the data file answer with the product (`live-site-check.md`).
 - **Record it** in the PR or tell the owner: {{what to record}}.
+- **Worked if:** {{what the person running it sees when it worked: the line that prints, the page that shows}}.
 
 ## Security, every time
 

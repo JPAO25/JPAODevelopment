@@ -35,6 +35,7 @@ Check each item and report it as done, missing, or not applicable:
 - [ ] Manual steps on staging were done and recorded (the **apply-migration** skill)
 - [ ] The ADR has a dated implementation note for this step, ending with its diff-only review and known limits
 - [ ] A check by hand exists if the decision depends on an outside system (step 3)
+- [ ] The ADR's tracker issue has this step ticked with a dated note and its evidence (commit, PR, test count), and any owner decision is in the decision log
 
 Fix what's safe in this pull request (a missing implementation note, a stale index row). Put the rest under "Needs you".
 
@@ -76,8 +77,10 @@ Report in this shape, and don't recap the steps:
 ADR-NNNN is <Implemented | Verified | Complete>. <close-out PR link, green or not>
 Proven: <what was checked against the real thing, or "nothing yet">.
 Not yet: <what isn't, with the checklist link>.
-Needs you: <run checklist X; decisions; or "nothing">.
 Next: <the one next step>.
+
+## What's left
+<Needs you, Waiting on you, Left on the build, Parking lot: drawn from the tracker>
 ```
 
 ## Why this exists

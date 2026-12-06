@@ -15,6 +15,7 @@
 - **Every state is designed:** empty, loading, error, too few results, ended or expired, offline.
 - **Nothing jumps.** Reserve space for content that loads late (no layout shift on the landing page). Give a component one height across its states.
 - **Fail soft.** A feature that errors hides itself and nothing else changes. Big features get a **kill switch** in settings that needs no deploy and survives redeploys.
+- **Show what can't work here, switched off, and say where it works.** When the same page runs in more than one place (hosted and local, signed in and not), a control that can't work in one of them is shown disabled with a one-line reason ("Saves on your own copy only"), never hidden. Hidden controls make people think the feature is gone.
 - **Undo instead of confirm** for reversible actions. Confirm only for irreversible ones.
 - **Remember small preferences per browser** (`<project>.<key>` in localStorage, wrapped in try/catch). Store nothing on a server that doesn't need to be there.
 - **Fair and honest:** random picks say they're random ("Nothing here is paid for or ranked"). Dates that are in doubt don't appear in titles, and you never show a past date as upcoming.

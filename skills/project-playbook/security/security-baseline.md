@@ -76,6 +76,15 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 | 32 | **Production data never goes to staging or development.** Use generated or anonymised data | The staging runbook |
 | 33 | **A backup is real only once restored**: automated backups plus a restore drill, at least every quarter, with the result recorded | A dated line in the risk register or runbook |
 
+### Suppliers, secrets and real-world effects
+
+| # | Rule | Enforced by |
+|---|---|---|
+| 34 | **A new outside supplier is assessed before first contact.** Any new data source, API or service gets a short written assessment (who runs it, what a request sends, what comes back, licence, cost, what it can do with our data) and the owner's approval **before** any account, key or request. A source assessment belongs in `docs/research/` | The assessment's file, linked from the PR that first calls the supplier |
+| 35 | **Secrets never pass through chat.** A secret is generated where it's stored (inside the vault, rule 6), or the owner types it hidden into a local prompt or a vault form. It's never pasted into a conversation, a prompt or a log. A secret check covers the repository, its full history and everything published (data files, snapshots), and never prints what it finds | A secret-check command run before any push that touches settings or data handling |
+| 36 | **An account with real-world effect is sandbox-only unless the owner decides otherwise in an ADR.** For money, orders, messages or anything else that can't be undone, only sandbox, paper or test credentials are stored. The live address is refused in code, and a guard fails if it appears anywhere in code, settings or published data | A guard test that searches for the live address; the client refuses it at runtime |
+| 37 | **Anything that acts on its own has a kill switch** that stops it, cancels what it has pending and survives a restart, in at most two deliberate steps by the owner, without a deploy | The ADR's Reliability section, and a drill against stand-ins before first use |
+
 ## The risk register (`docs/security/risk-register.md`)
 
 - **Statuses:** *Open*, *Fixed* (in code, with evidence), *Mitigated* (the residual is stated), *Accepted* (with the reason and a compensating control), *Verify*, *Fixed (verified)* (a dashboard setting confirmed).

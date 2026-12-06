@@ -18,11 +18,14 @@ Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Ne
 8. **Reviews:** each reviewer's verdict and every condition, with its resolution.
 9. **Decisions for the owner:** a numbered table (D1, D2…) of open questions, each with options and a recommendation. The owner answers them all before building starts, and the answers are recorded in the table with the date ("All four accepted as recommended on 2027-03-14").
 10. **References.**
-11. **Implementation notes:** one dated section per build step or follow-up, added when it merges: what differs from the decision, its diff-only review, and its known limits.
+11. **Amendments:** a dated table of later owner decisions that change the scope without reversing the decision (below).
+12. **Implementation notes:** one dated section per build step or follow-up, added when it merges: what differs from the decision, its diff-only review, and its known limits.
 
 ### Keeping ADRs honest
 
-- An ADR is **historical**. Once accepted, its decision isn't rewritten. A change of mind needs a new ADR that says why. You may add a short dated note: "*Changed 2027-03-14:* …".
+- An ADR is **historical**. Once accepted, its decision isn't rewritten. A change of mind needs a new ADR that says why.
+- **Amendments:** a later owner decision that narrows, extends or re-scopes the ADR without reversing it gets a dated row in the ADR's **Amendments** table (date | change | where it's carried out). The decision text above stays as it was.
+- **The Amendments table is not a work log.** Build progress goes in the implementation notes, runs and checks go on the tracker issue. On a past project an ADR's Amendments table grew past twenty rows of run results, and readers couldn't find what had actually been decided. If an ADR gathers more than about ten amendments, write a new ADR that consolidates them.
 - Update the status line, and its row in `docs/README.md`, when it closes.
 - If an ADR was drafted but never committed, rebuild it from the project notes and say so in its status line.
 
@@ -64,6 +67,8 @@ For anything sizable (a new public endpoint, a randomizer on the landing page, a
 
 The ADR then gets a **Reviews** section mapping each condition to its resolution, and the build PR shows it. For a big or contested design, reviews go in rounds and every finding gets an ID (`SRE-01`, `SRE-R2-03`) that the Reviews table traces to its resolution (the **independent-review** skill).
 
+**Results get re-derived.** Before the owner is asked to change a number people act on, or a figure is shown as tested for the first time, a separate reviewer reproduces every figure in its own code from the plan and the raw data (the **independent-review** skill, re-derivation mode; `process/evidence-and-claims.md`).
+
 **Pull requests get a review too.** Before a PR that changes behaviour, security, data, a migration or a workflow is marked ready, a reviewer that sees only its diff checks it, and security changes are attacked. Every finding is fixed with a test or left with a reason in the PR body (the **independent-review** skill, diff-only mode).
 
 ## Declined options
@@ -72,7 +77,7 @@ When the owner turns down an option, write it where the next person will look:
 - a "**Declined by the owner (date)**" table in the relevant architecture doc (option | why not);
 - the project status note, with "don't propose again unless the owner asks".
 
-This saves the owner from re-litigating the same decisions with every new session.
+This saves the owner from re-litigating the same decisions with every new session. Every owner decision, declined or not, also gets a row in the decision log the same turn (`process/work-tracking.md`).
 
 ## Research notes
 

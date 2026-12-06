@@ -4,6 +4,29 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v1.4.0
+
+Released when the owner runs Release after this version merges.
+
+The playbook takes in the practices of a long-running analytics project that states figures people act on: one tracker closed on evidence, a fixed way to end every report, and a full discipline for numbers, tests and test data. Nothing about the path to production changes.
+- **New standards in project-playbook:**
+  - `process/work-tracking.md`: GitHub Issues as the one place for work in progress, six labels, open, progress and close rules (close only on evidence, never on an assumption, read a scheduled run's output before calling it good), owner decisions recorded the same turn in a decision log, the **"What's left"** block that ends every report, and what a session can't do.
+  - `process/evidence-and-claims.md`: for products that state numbers: every figure shown with its evidence, tests planned and committed before anything is computed, run once, failures kept, comparisons counted, held-back data, an independent re-derivation, a model register with tiers and a version, challengers scored forward, and change triggers fixed in advance.
+  - `runbooks/test-datasets.md`: one job per store, an agent session as scratch, the dataset registry with checksums, the private mirror, verify before every use, and an empty run fails.
+- **Principles:** principle 1 now puts work in progress in the tracker and decisions and evidence in the repo. New principle 13: a stated figure carries its evidence.
+- **Security baseline** rules 34–37: a new outside supplier is assessed and approved before first contact; secrets never pass through chat and the secret check covers history and published data; accounts with real-world effect are sandbox-only, with the live address refused in code; anything that acts on its own has a kill switch.
+- **independent-review** gains a **re-derivation** mode: a separate reviewer reproduces every figure of a test in its own code before a stated number changes.
+- **consistency-sweep** checks the tracker against the repo. **close-out** ticks the ADR's issue and ends its report with "What's left". **production-incident** gains three lessons.
+- **Smaller changes:** an ADR's **Amendments** table for later decisions that don't reverse it (and a limit, so it doesn't become a work log); stacked pull requests allowed only for an area a project names, with each next PR retargeted to `main` after a merge; "say where it was checked" in reports and validation; four new tests-that-tell-the-truth rules; unavailable controls shown switched off with where they work; a scheduled task's instructions kept as a repo file, and each run stating its date and tools; runbooks end with "Worked if"; projects that state figures say in each changelog line whether a number changed.
+- **Templates:** new projects get `docs/decisions.md`, the decision log, from day one. New `docs/templates/decision-log.md`, `test-plan.md`, `test-report.md` and `model-register.md`. The ADR template gains **Tracked in** and an **Amendments** section. The runbook template gains **Worked if**. `AGENTS.md` gains "Tracking work and reporting". The PR template asks for the tracker issue and where checks ran.
+
+**After upgrading:**
+- `--apply` updates `AGENTS.md`, the PR template and the ADR and runbook templates, and adds the four new templates. If you edited `AGENTS.md` outside `## This project`, merge the new "Tracking work and reporting" section by hand.
+- Create the tracker labels once (`process/work-tracking.md`), or list your own in `## This project`. Move any status list kept in Markdown into issues.
+- Start `docs/decisions.md` from its template at the next owner decision, and list it in `docs/README.md` (the docs guard requires it).
+- In `## This project`, write what a session can't do here, and say whether the project states figures. If it does, start `docs/model-register.md` and plan the next test with `docs/templates/test-plan.md`.
+- Existing ADRs keep their shape. New ADRs use the Amendments section.
+
 ## v1.3.0
 
 Released when the owner runs Release after this version merges.

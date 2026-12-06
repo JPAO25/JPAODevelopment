@@ -8,7 +8,7 @@ A project scales when more contributors make it faster, not more tangled. That t
 |---|---|---|
 | **Split a task** that names more than about 6 files or 2 acceptance criteria | ~6 files, ~2 criteria | Oversized tasks blow review rounds and agent turn limits |
 | **Group a feature's small tasks into a work package**, each still its own PR from the newest `main` | ≤5 tasks, ≤8 files, about 2 days | Related work moves together without one giant PR |
-| **One PR per piece of work, never stacked** (`process/sop-pull-request.md`). Dependent work may start on a local branch from its parent, but its PR opens from the newest `main` after the parent merges | | A stacked PR is reviewed against code that may still change |
+| **One PR per piece of work, never stacked** (`process/sop-pull-request.md`). Dependent work may start on a local branch from its parent, but its PR opens from the newest `main` after the parent merges. A project may allow stacking for one named area, with the retarget rule | | A stacked PR is reviewed against code that may still change |
 | **Ship a tiny end-to-end feature first** ("hello world" through build, test, review, staging and Release) and keep it as the toolchain's self-test | | On a past project a 30-line greeting command pushed through the pipeline found 22 plumbing defects before any real feature |
 
 ## Records that don't collide

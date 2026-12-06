@@ -22,6 +22,8 @@
 | **Live site up** | Each address answers with the real page (not an error or an Access page), the data parses, the DB `health()` | `scripts/health.mjs` | Hourly (Health workflow), and by hand after any live change |
 | **Visual** | Computed styles identical at 1440, 1024 and 390px in light and dark (for a style-only change) | a Playwright script | Before a style refactor merges |
 | **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | an import-boundary test or linter, named in that ADR | `npm run check`, CI |
+| **Stated figures** (projects that state numbers) | Each figure quoted in a doc reproduces from the saved results; every number in force is in the register with its evidence | a quoted-figures script and a register test (`process/evidence-and-claims.md`) | `npm run check`, CI |
+| **Test datasets** | Every file matches its registered checksum before a test reads it | the project's dataset verifier (`runbooks/test-datasets.md`) | The first step of every test run |
 | **Outside systems** | What the tests replace with stand-ins (a model, GitHub, a payment provider, a cloud account) works for real | a checklist per decision in `docs/adr/verify-by-hand.md`, run by the owner | After a decision's build merges (the **close-out** skill) |
 | **Humans** | The PR security checklist, the diff-only review of a PR, independent reviews of designs, the owner's look at staging | the template, a separate review session, reviewers, the owner | Every PR (diff-only: those that change behaviour, security, data or a workflow), big designs, every Release |
 
@@ -57,6 +59,10 @@ A check is only worth its result if the result is honest. These rules keep it th
 | **Test on a clean machine.** CI starts from a fresh checkout; local state hides missing setup | The Check workflow |
 | **Measure the suite before speeding it up.** A few slow tests usually cost most of the time | A durations report; on a past project 3% of tests took 53% of the time |
 | **Look at the screen with real data** before calling UI work done | The owner's look at staging; the visual check above |
+| **A check that passes instantly may have checked nothing.** Every verifier reports how much it checked, and an empty or unknown run fails | On a past project a dataset verifier "passed" in 0.03 seconds on an empty run |
+| **Reproduce before fixing.** Rebuild the failing case, see the old code fail on it, then fix and see it pass | On a past project a fix made on reasoning alone was still wrong |
+| **Don't guess at an environment you can't run.** If the failure is in a browser, device or machine you don't have, ask the owner for a short check there instead of shipping a guess | On a past project two guessed browser fixes were pushed; the cause was the browser's own cache, found with a two-step check by the owner |
+| **Say where each check ran**: this session, CI, staging, production or the owner's machine | `communication.md` |
 
 ## Adopting the guard tests
 

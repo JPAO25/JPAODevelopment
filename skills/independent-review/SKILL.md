@@ -1,13 +1,13 @@
 ---
 name: "independent-review"
-description: "Review a design or ADR as an independent SRE, developer, database, security or UI/UX reviewer, or a pull request from its diff alone, with a verdict and evidence. Use before building anything big or hard to undo, and before marking ready a PR that changes behaviour, security, data or a workflow."
+description: "Review a design or ADR as an independent SRE, developer, database, security or UI/UX reviewer, a pull request from its diff alone, or a test result by re-deriving every figure in your own code, with a verdict and evidence. Use before building anything big or hard to undo, before marking ready a PR that changes behaviour, security, data or a workflow, and before a stated number changes."
 ---
 
 # Independent review
 
 Before a sizable or hard-to-undo change is built (a new public endpoint, a randomizer on the landing page, an admin area, a scraping pipeline, a new environment), get one or more reviews from a reviewer who **didn't write the design and hasn't watched it being built**, so the work isn't grading itself. Each review is a file in `docs/research/<date>-<topic>-review/<role>.md`, and the ADR gets a Reviews section mapping every condition to its resolution.
 
-It has two modes: a **design review** before building (below), and a **diff-only review** of a pull request before it's marked ready (at the end).
+It has three modes: a **design review** before building (below), a **diff-only review** of a pull request before it's marked ready, and a **re-derivation** of a test result before a stated number changes (both at the end).
 
 ## Pick the roles
 
@@ -73,3 +73,15 @@ Before a pull request is marked ready, if it changes behaviour, security, data, 
 4. **Every finding is fixed with a test** that fails before the fix and passes after, or left as it is with a one-line reason. Run the full check again.
 5. **Record it** in the PR body's **Diff-only review** section (the count by severity, each fix with its test, what was left and why), and, for a decision's build step, in the ADR's dated implementation note. A clean review is reported as clean, with what was checked.
 
+
+## Re-derivation of a result
+
+Before the owner is asked to change a number people act on, or before a figure is shown as tested for the first time, a reviewer who didn't run the test **reproduces every figure in its own code**. The builder's script can be wrong in a way its own tests share; a second implementation from the written plan catches that.
+
+1. **Hand over only** the test's plan (committed before the run), the report, the registered datasets and their checksums. **Not** the analysis script. If no separate session is available, say the check isn't independent.
+2. **The reviewer verifies the datasets** against the registry first, then writes its own code from the plan's method, in its own words, and runs it once.
+3. **Compare figure by figure**: a table of each figure, the report's value, the re-derived value, and agree or differ. Agree means equal to the precision the report states.
+4. **For each difference**, find the cause: the plan was ambiguous, the original script was wrong, or the re-derivation was wrong. Say which, with the line or the input that shows it. A difference in the original is fixed in the report with a dated note; the verdict is re-stated if it moves.
+5. **Report** in `docs/research/<date>-independent-check-<test ID>.md`: the verdict (*all agree*, *agree after fixes*, or *does not reproduce*), the table, every difference and its cause, and anything the reviewer would have done differently. Link it from the test report and the tracker issue.
+
+A figure that doesn't reproduce isn't a result yet, whatever its test said.

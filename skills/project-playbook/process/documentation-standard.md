@@ -23,6 +23,10 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 | `docs/adr/verify-by-hand.md` | One checklist per decision that depends on an outside system | Current |
 | `docs/research/YYYY-MM-*.md` | Investigations | **Historical** |
 | `docs/security/risk-register.md` | The living list of risks | Current |
+| `docs/decisions.md` | The decision log: every owner decision, the same turn (`process/work-tracking.md`) | Current, append-only |
+| `docs/model-register.md` | Projects that state figures: every number in force (`process/evidence-and-claims.md`) | Current |
+| `docs/tests/TR-NNN-*.md` | Projects that state figures: test plans (committed before the run) and reports | **Historical** |
+| `docs/handover.md` | Optional: what doesn't change day to day | Current |
 | `docs/security/YYYY-MM-DD-*.md` | Reviews and incident write-ups | **Historical** |
 
 **Current** docs must match the system now: fix them in every PR that changes the system. **Historical** docs record what was planned or found at the time. Fix only broken links or typos, or add a dated note ("*Changed 2027-03-14:* …") where readers would otherwise be misled.
@@ -39,6 +43,8 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 | Something security-relevant | `docs/security/risk-register.md` |
 | Something people notice | `CHANGELOG.md`, under Unreleased |
 | An ADR's build step merges | the ADR's implementation note, `docs/adr/delivery-record.md` (the **close-out** skill) |
+| An owner decision | `docs/decisions.md`, the tracker issue, the ADR's Amendments table if it changes the ADR (`process/work-tracking.md`) |
+| A number in force | `docs/model-register.md`, the changelog line (`process/evidence-and-claims.md`) |
 | A new doc | `docs/README.md` |
 
 ## Diagrams
@@ -60,7 +66,7 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 
 ## Writing a runbook
 
-Use `docs/templates/runbook-template.md`. A runbook has: **when to use it**, **why it exists** (the incident or lesson behind it), a **When** table (step | where | go-ahead), numbered **How** steps with exact commands, **Checks after**, **Security, every time**, and **If something fails** (message | what to do). Write UI steps field by field, matching the form exactly. For example, Cloudflare splits an address into Subdomain plus Domain, and an empty Subdomain means the live site.
+Use `docs/templates/runbook-template.md`. A runbook has: **when to use it**, **why it exists** (the incident or lesson behind it), a **When** table (step | where | go-ahead), numbered **How** steps with exact commands, **Checks after** ending with **Worked if** (what the person running it sees when it worked), **Security, every time**, and **If something fails** (message | what to do). Write UI steps field by field, matching the form exactly. For example, Cloudflare splits an address into Subdomain plus Domain, and an empty Subdomain means the live site.
 
 ## Tested (see `tests/docs.test.mjs`)
 

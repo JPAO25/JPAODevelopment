@@ -1,9 +1,9 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v1.3): principles, the delivery path, go-aheads, requirements and traceability, security baseline, fail-loud operations, design system, validation, docs, CI cost, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: The owner's standards for building and shipping software (v1.4): principles, the delivery path, go-aheads, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI cost, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
 ---
 
-# Project playbook v1.3.0
+# Project playbook v1.4.0
 
 The owner's standard way to build, check and ship software: a static site on Cloudflare with Supabase behind it, GitHub as the control plane, and agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
 
@@ -24,7 +24,7 @@ A repository made with new-project carries the essentials in its own `AGENTS.md`
 
 ## The ten rules that matter most
 
-They rest on twelve principles, each with what enforces it: `principles.md`.
+They rest on thirteen principles, each with what enforces it: `principles.md`.
 
 1. **The owner decides; you prepare.** Anything that changes behaviour, security, cost, an ADR's status or a live system needs the owner's go-ahead in the session. A merge is a go-ahead for staging only. "I'm releasing" is the go-ahead for production. See `process/roles-and-go-aheads.md`.
 2. **Every change takes the same path:** a branch, `npm run check` passing locally, a **draft** PR marked ready when done, a merge (staging deploys), any manual step outside GitHub, then the owner's Release to production. See `process/sdlc.md`.
@@ -35,7 +35,7 @@ They rest on twelve principles, each with what enforces it: `principles.md`.
 7. **Docs change with the code.** Diagrams, the docs index, the changelog line and the risk register are updated in the same PR. Current docs get fixed. Historical docs are never rewritten. See `process/documentation-standard.md`.
 8. **Decisions are written down and closed out:** an ADR for anything hard to undo, and "Declined by the owner, don't propose again" for options turned down. Merged is Implemented; a decision that depends on an outside system is Verified only when its check by hand passes, and the delivery record shows which is which (the **close-out** skill). See `process/decisions-and-reviews.md`.
 9. **Nothing grades itself.** Independent reviews come before building big things, and a reviewer that sees only the diff checks every PR that changes behaviour, security, data or a workflow (the **independent-review** skill).
-10. **Write for the owner:** plain words, the outcome first, evidence you read in this session, and decisions under "Needs you". See `communication.md`.
+10. **Write for the owner:** plain words, the outcome first, evidence you read in this session and where it was checked, and a **What's left** block drawn from the tracker, with decisions under "Needs you". Open work lives in one tracker and closes only on evidence. See `communication.md` and `process/work-tracking.md`.
 
 ## Which file for which job
 
@@ -59,6 +59,9 @@ They rest on twelve principles, each with what enforces it: `principles.md`.
 | Rotating a secret | `runbooks/secrets-rotation.md` |
 | Setting up staging | `runbooks/staging-environment.md` |
 | Reporting to the owner, or a status note | `communication.md` |
+| Tracking work: the issue labels, closing on evidence, the decision log, the "What's left" block, what a session can't do | `process/work-tracking.md` |
+| The product states a number people act on (a probability, a forecast, a score) | `process/evidence-and-claims.md` |
+| Test data: the registry, checksums, the mirror, where data lives | `runbooks/test-datasets.md` |
 | What runs where | `tech-stack.md`, `diagrams/code-to-production.mmd` |
 | Playbook versions, upgrades, changing the playbook | `process/playbook-versions.md`, `CHANGELOG.md` |
 
@@ -67,4 +70,6 @@ They rest on twelve principles, each with what enforces it: `principles.md`.
 - Read the repo's `AGENTS.md` first, and the owner's project notes (`claude/*-status.md`) if you have them. They hold decisions made outside the repo, including declined options.
 - Keep a task list for anything with stages. Its last item is checking the work.
 - Commit as `Claude <noreply@anthropic.com>` with the session's attribution lines. Push once, after `npm run check` passes. Open PRs as drafts through the REST API and mark them ready when done.
+- Work in progress lives in the tracker (`process/work-tracking.md`). Record an owner's decision the same turn: the decision log and the issue it affects.
 - Leave a durable status note in the project when work spans sessions or the owner decided something.
+- Say where each check ran: this session, staging, or the owner's machine. Ask the owner for what a session can't do (the list in `AGENTS.md` `## This project`).

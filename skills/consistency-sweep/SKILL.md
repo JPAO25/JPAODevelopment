@@ -23,7 +23,8 @@ A structured pass that makes docs, diagrams, tests and code comments match how t
    - a. links, anchors and backticked repo paths in every markdown file: `python3 <this skill's folder>/scripts/links.py <repo>`;
    - b. database docs against the migrations: every table, scheduled job and public function appears in the DB README, and tables and jobs also appear in the database architecture page;
    - c. stale phrases in current docs and comments: grep for retired names, old counts, superseded flows. Add phrases for whatever changed recently;
-   - d. counts and lists that drift: workflows against the CI page, functions against their page, skills against the README, counted lists against the source, every doc page against the index, each ADR's status line against its index row, and gaps in ADR numbering (ask, never invent).
+   - d. counts and lists that drift: workflows against the CI page, functions against their page, skills against the README, counted lists against the source, every doc page against the index, each ADR's status line against its index row, and gaps in ADR numbering (ask, never invent);
+   - e. the tracker against the repo (when the project uses one, the project playbook's work-tracking standard): every open ADR has an open issue and every closed one a closed issue; every closed issue names its evidence; no Markdown file keeps a status list the tracker should hold. Report mismatches; don't close or reopen issues without the owner's go-ahead.
 3. **Playbook drift** (when the repo has `.playbook.json`). Find the **new-project** skill's folder (its base directory when it loads), then:
    ```sh
    node scripts/playbook-drift.mjs --playbook <new-project dir>          # report
