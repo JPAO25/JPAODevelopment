@@ -18,7 +18,7 @@ How code reaches production: [`skills/project-playbook/diagrams/code-to-producti
 
 ## Using them
 
-- **As Claude skills:** run `scripts/package.sh` to build one `.skill` file per skill into `dist/`, then add them to Claude. Each `.skill` is a zip with the skill's folder inside.
+- **As Claude skills:** download the `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest), or build them with `scripts/package.sh`, then add them to Claude. Each `.skill` is a zip with the skill's folder and the license inside.
 - **Start a project:** `skills/new-project/new-project.sh <dir> "<Name>" <domain> <github-owner> <bot-login>`. Then follow the new-project skill for the GitHub, Supabase and Cloudflare setup.
 - **Keep a project current:** the consistency-sweep skill runs `scripts/playbook-drift.mjs --playbook <path to skills/new-project>` in the project. It applies the safe upgrades, merges three ways where both sides changed, and leaves only true conflicts for a hand merge.
 
