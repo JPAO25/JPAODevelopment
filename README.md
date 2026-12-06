@@ -28,3 +28,9 @@ Read [`AGENTS.md`](AGENTS.md). In short:
 - bump `VERSION` in both `project-playbook` and `new-project`;
 - add a `CHANGELOG.md` section that says what each project must do after upgrading;
 - run `scripts/selftest.sh` (the **Check** workflow runs it on every pull request).
+
+## Contributing and license
+
+Ideas and fixes are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md). Report security problems privately ([`SECURITY.md`](SECURITY.md)).
+
+[MIT](LICENSE) © 2026 JPAO25. Projects you scaffold with new-project are yours to license as you like.
