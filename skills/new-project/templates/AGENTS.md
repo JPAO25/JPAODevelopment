@@ -23,6 +23,13 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 - **After a security-relevant change**, update `docs/security/risk-register.md`.
 - **When a change adds or moves a part** (a service, workflow, table, scheduled job or function), update its diagram in `docs/architecture/` in the same PR. `tests/docs.test.mjs` fails otherwise.
 
+## Decisions, reviews and close-out
+
+- **An ADR comes before anything hard to undo.** Its open questions go to the owner with a recommendation each, and nothing is built until he answers them.
+- **Build a large decision in steps**, each its own pull request from the newest `main`. Never stack one pull request on another.
+- **Before marking a pull request ready**, if it changes behaviour, security, data, a migration or a workflow, a reviewer that sees only the diff checks it (the independent-review skill, diff-only mode). Every finding is fixed with a test, or left with a reason in the PR body.
+- **Merged is Implemented, not Verified.** A decision that depends on an outside system the tests stand in for is Verified only when its checklist passes by hand. After the merge, the close-out skill writes that checklist, updates the delivery record in the ADR folder, and reports what is and isn't proven.
+
 ## Versions and the changelog
 
 Every Release is a version (`major.minor.patch`), tagged by the Release workflow. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.
@@ -40,7 +47,7 @@ The look follows `docs/design-system.md`: brand colours only through palette tok
 
 Plain words, the outcome first, evidence for every claim, and decisions for the owner under **Needs you**. Commits by an agent use the author `Claude <noreply@anthropic.com>`.
 
-Skills for the procedures: **apply-migration** (a migration to staging or production), **release** (releasing, versions, rolling back), **production-incident** (production is broken), **consistency-sweep** (docs, diagrams, tests and playbook drift), **independent-review** (before building anything big). The standards behind all of this are in the **project-playbook** skill.
+Skills for the procedures: **apply-migration** (a migration to staging or production), **release** (releasing, versions, rolling back), **production-incident** (production is broken), **consistency-sweep** (docs, diagrams, tests and playbook drift), **independent-review** (before building anything big, and the diff-only review of a pull request), **close-out** (after a decision's pull request merges). The standards behind all of this are in the **project-playbook** skill.
 
 ## This project
 

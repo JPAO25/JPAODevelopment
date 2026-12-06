@@ -54,6 +54,21 @@ wrangler.jsonc  package.json (scripts only)  .node-version
 | `npm run check` | all three, plus `build --check` (built files are fresh). CI runs exactly this |
 | `npm run site` | the built page → `dist/`, for the hosting platform |
 
+## The check contract on other stacks
+
+The process doesn't depend on the stack; the one contract is **a single local command that runs every check, and CI runs exactly that command**. On another stack, keep the contract and swap the tools. A Python service on a past project used:
+
+| Part | Node default | Python, as used on a past project |
+|---|---|---|
+| The one check | `npm run check` | lint, then the import-boundary check, then the tests, chained in one script |
+| Lint | (none needed for vanilla JS) | `uv run ruff check .` |
+| Layer guard | a test that reads imports | `uv run lint-imports` (import-linter contracts named in the architecture ADR) |
+| Tests | `node --test` | `uv run pytest` (tests needing Postgres, Docker or a browser in their own CI jobs) |
+| Dependencies | none | `uv` with a committed lock file |
+| Built files | `build --check` | a test that the committed bundle matches its sources |
+
+Everything else carries over unchanged: the go-aheads, draft PRs, guard tests mutated once, ADRs, reviews and the close-out.
+
 ## Declined, and why
 
 | Option | Why not |

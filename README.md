@@ -1,6 +1,6 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers can work the same way. It's a **project playbook**: seven Claude skills, versioned together (**v1.1.0**), plus a scaffold that gives every new project the same rules, checks and path to production from day one.
+How I take an idea to a tested, production-ready product, written down so other developers can work the same way. It's a **project playbook**: eight Claude skills, versioned together (**v1.2.0**), plus a scaffold that gives every new project the same rules, checks and path to production from day one.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say to Claude for each kind of work, and how to make the playbook your own.
 
@@ -9,6 +9,7 @@ How I take an idea to a tested, production-ready product, written down so other 
 - **You decide; Claude does the work.** Claude branches, codes, tests, documents and opens pull requests. You merge, look at staging, and press Release.
 - **Rules are tests.** Security, design system, docs and CI rules are checked by `npm run check` on every change.
 - **Staging before users.** Every merge deploys a private staging copy. Release refuses unless staging passed its browser test and the databases match.
+- **Merged isn't proven.** A decision that depends on an outside system is Verified only when its check by hand passes, and each project's delivery record shows which decisions are proven.
 - **Projects stay current.** Each project records its playbook version, and a consistency sweep upgrades it, merging around your own changes.
 
 ```mermaid
@@ -41,7 +42,8 @@ flowchart LR
 | [`release`](skills/release/) | Releasing, versions, rolling back | The owner-only Release, semantic versions, the changelog, rollback |
 | [`production-incident`](skills/production-incident/) | Production is down or wrong | Live-site check first, smallest undo, recovery, postmortem |
 | [`consistency-sweep`](skills/consistency-sweep/) | Docs drift, or a new playbook version | Docs, diagrams and tests against reality, plus the playbook upgrade, in one PR |
-| [`independent-review`](skills/independent-review/) | Before building anything big | SRE, developer, database, security and UI/UX reviews |
+| [`independent-review`](skills/independent-review/) | Before building anything big, and before a PR is marked ready | SRE, developer, database, security and UI/UX reviews of a design; a diff-only review of a pull request |
+| [`close-out`](skills/close-out/) | After a decision's PR merges | Definition of done, the check by hand against real outside systems, the delivery record: Implemented vs Verified |
 
 **The stack it assumes:** a static site on Cloudflare Workers, Supabase (Postgres, edge functions, Vault), GitHub Actions, and Node 20+ with no npm dependencies. [Make it yours](docs/how-it-works.md#make-it-yours) shows which files to change for a different stack.
 
@@ -50,7 +52,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | [`docs/how-it-works.md`](docs/how-it-works.md) | The guide for developers adopting the playbook |
-| [`skills/`](skills/) | The seven skills. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
+| [`skills/`](skills/) | The eight skills. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
 | [`skills/project-playbook/diagrams/code-to-production.html`](skills/project-playbook/diagrams/code-to-production.html) | The full picture of how code reaches production (download and open in a browser) |
 | [`scripts/selftest.sh`](scripts/selftest.sh) | The playbook's own check: versions, links, a fresh scaffold passing its checks |
 | [`scripts/package.sh`](scripts/package.sh) | Builds the `.skill` files into `dist/` |

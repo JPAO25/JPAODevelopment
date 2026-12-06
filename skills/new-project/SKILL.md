@@ -28,7 +28,7 @@ What it creates:
 - `tests/`: the guard tests (docs, design, baseline, workflows, safety, changelog, playbook) plus `playbook.config.mjs`
 - `db/migrations/001_foundation.sql`: settings, a salted per-address `read_guard()`, RLS on and no policies
 - `.github/`: the Check, Release, Smoke and Health workflows (SHA-pinned), Dependabot, and the PR template
-- `docs/`: the index, development guide, design system, architecture (overview, CI, database), runbooks, ADR-0001 (security baseline), the risk register, and `docs/templates/`
+- `docs/`: the index, development guide, design system, architecture (overview, CI, database), runbooks, ADR-0001 (security baseline), the delivery record and the hand-check list (`docs/adr/`), the risk register, and `docs/templates/`
 - `wrangler.jsonc` (production plus `env.staging`, no workers.dev, no previews), `config/environments.json`, `CHANGELOG.md`
 
 Then:
@@ -73,6 +73,8 @@ Edit **seed** files freely: they're the project's. Change **sync** files (guards
 
 - Every change takes the path in the project-playbook skill (`process/sdlc.md`).
 - Write an ADR for anything hard to undo, with independent reviews for anything big.
+- Before marking a pull request ready that changes behaviour, security, data or a workflow: the **independent-review** skill's diff-only review.
+- After a decision's pull request merges: the **close-out** skill (definition of done, the check by hand, the delivery record).
 - Before each busy season: a security review against the baseline, then update the risk register.
 - After any change that moved a part, and when a new playbook version is out: the **consistency-sweep** skill (it also upgrades the playbook files).
 - If the project has scheduled AI or scraping work: the project-playbook skill's untrusted-data-pipeline runbook.

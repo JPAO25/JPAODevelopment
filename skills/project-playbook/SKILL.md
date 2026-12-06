@@ -1,9 +1,9 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v1.1): the delivery path, go-aheads, security baseline, design system, validation, docs, CI cost and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: The owner's standards for building and shipping software (v1.2): the delivery path, go-aheads, security baseline, design system, validation, docs, CI cost and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
 ---
 
-# Project playbook v1.1.0
+# Project playbook v1.2.0
 
 The owner's standard way to build, check and ship software: a static site on Cloudflare with Supabase behind it, GitHub as the control plane, and agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
 
@@ -17,7 +17,8 @@ The owner's standard way to build, check and ship software: a static site on Clo
 | **release** | Releasing, versions, rolling back, a Release that fails |
 | **production-incident** | Production down or wrong, a health or smoke alert, a security worry |
 | **consistency-sweep** | Docs, diagrams and tests drift, and **upgrading a repo to a newer playbook** |
-| **independent-review** | Before building anything big or hard to undo |
+| **independent-review** | Before building anything big or hard to undo, and the diff-only review of a pull request before it's marked ready |
+| **close-out** | After a decision's pull request merges: definition of done, the check by hand, the delivery record |
 
 A repository made with new-project carries the essentials in its own `AGENTS.md` (loaded in every session there) and records its playbook version in `.playbook.json`. If the repo's rules and this skill differ, the repo's `## This project` section wins for that project. Anything else that differs is drift for the sweep to fix.
 
@@ -30,8 +31,8 @@ A repository made with new-project carries the essentials in its own `AGENTS.md`
 5. **After any change to a live system, check production first,** whatever environment the change was meant for (the **production-incident** skill, step 0).
 6. **Nothing applies itself.** Migrations, function deploys and settings are manual steps. Each one gets proved afterwards and recorded in the PR (the **apply-migration** skill).
 7. **Docs change with the code.** Diagrams, the docs index, the changelog line and the risk register are updated in the same PR. Current docs get fixed. Historical docs are never rewritten. See `process/documentation-standard.md`.
-8. **Decisions are written down:** an ADR for anything hard to undo, and "Declined by the owner, don't propose again" for options turned down. See `process/decisions-and-reviews.md`.
-9. **Independent reviews come before building big things** (the **independent-review** skill).
+8. **Decisions are written down and closed out:** an ADR for anything hard to undo, and "Declined by the owner, don't propose again" for options turned down. Merged is Implemented; a decision that depends on an outside system is Verified only when its check by hand passes, and the delivery record shows which is which (the **close-out** skill). See `process/decisions-and-reviews.md`.
+9. **Nothing grades itself.** Independent reviews come before building big things, and a reviewer that sees only the diff checks every PR that changes behaviour, security, data or a workflow (the **independent-review** skill).
 10. **Write for the owner:** plain words, the outcome first, evidence you read in this session, and decisions under "Needs you". See `communication.md`.
 
 ## Which file for which job
@@ -45,6 +46,8 @@ A repository made with new-project carries the essentials in its own `AGENTS.md`
 | The changelog line, which bump | `process/sop-versioning-and-changelog.md` |
 | What's checked, by what, when | `validation.md` |
 | A big feature or a hard-to-undo choice | `process/decisions-and-reviews.md`, then **independent-review** |
+| A decision's PR merged; what's left to prove | `process/decisions-and-reviews.md` (Implemented is not Verified), then **close-out** |
+| Another stack (Python, a service) | `tech-stack.md` (the check contract on other stacks) |
 | Data from the web, or a scheduled AI job | `runbooks/untrusted-data-pipeline.md` |
 | Rotating a secret | `runbooks/secrets-rotation.md` |
 | Setting up staging | `runbooks/staging-environment.md` |

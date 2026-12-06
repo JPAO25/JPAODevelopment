@@ -4,6 +4,24 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v1.2.0
+
+Released when the owner runs Release after this version merges.
+
+Closing out decisions, and reviewing pull requests blind:
+- **Implemented is not Verified.** ADR statuses gain Implemented (merged and tested) and Verified (its check by hand against the real outside system passed). Tests use stand-ins; the smoke and health checks cover the site; the new check by hand covers what neither reaches.
+- **New skill: close-out.** After a decision's pull request merges: the definition of done, a checklist for the check by hand, the delivery record, and a report of what is and isn't proven.
+- **The delivery record** (`docs/adr/delivery-record.md`): one row per ADR with its PRs, tests, check by hand and status, plus known limits, follow-ups and open questions. **The hand-check list** (`docs/adr/verify-by-hand.md`): one Do/Expect checklist per decision. New projects get both; templates for both are in `docs/templates/`.
+- **independent-review** gains a **diff-only mode**: before a PR that changes behaviour, security, data, a migration or a workflow is marked ready, a separate session reviews only its diff and attacks security changes. The PR template has a **Diff-only review** section. Design reviews can run in rounds, with an ID on every finding.
+- **The ADR template**: a "How the parts interact" diagram opens the Decision, the owner's decisions are a D-numbered table answered before building, the plan's last phase is the check by hand, and a dated **Implementation notes** section closes each build step with its review and known limits.
+- **Pull requests are never stacked**, and a large decision is built in numbered steps, each from the newest `main`.
+- **Standards:** an import-boundary guard for projects with layers (`validation.md`), the check contract on other stacks with a Python example (`tech-stack.md`), and scope-gated expensive CI jobs (`process/sop-ci-and-cost.md`).
+
+**After upgrading:**
+- `--apply` updates `AGENTS.md`, the PR template and the ADR template, and adds `docs/templates/delivery-record.md` and `docs/templates/verify-checklist.md`. If you edited `AGENTS.md` outside `## This project`, merge the new "Decisions, reviews and close-out" section by hand.
+- Nothing else is required. The delivery record and the hand-check list are new seed files, so `--apply` doesn't add them: the **close-out** skill creates them from the templates, and lists them in `docs/README.md`, the first time you close out an ADR. To start one now, copy the two templates into `docs/adr/` and add both to `docs/README.md` (the docs guard requires it).
+- Existing ADRs keep their statuses. At the next sweep, an Accepted ADR that is built but unproven can be moved to Implemented.
+
 ## v1.1.0
 
 Released Dec 6, 2026.

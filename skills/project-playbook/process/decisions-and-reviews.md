@@ -8,22 +8,40 @@ Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Ne
 
 ### What an ADR holds
 
-1. **The header:** the status (Proposed, Accepted, Accepted in part, Complete with closing date, Superseded), the date, deciders ("<owner> (owner). Written with Claude."), what it builds on, and what amends it.
+1. **The header:** the status (Proposed, Accepted, Accepted in part, Implemented, Verified, Complete with closing date, Superseded; see below), the date, deciders ("<owner> (owner). Written with Claude."), what it builds on, and what amends it.
 2. **Context:** what's true now, the problem, with evidence, and what must stay true.
-3. **Decision:** numbered rules or steps, each with *how it's enforced* (a test, a checklist item, a runbook).
+3. **Decision:** a **"How the parts interact"** Mermaid diagram first (the parts, how a request flows, where it touches earlier ADRs), then numbered rules or steps, each with *how it's enforced* (a test, a checklist item, a runbook).
 4. **Options considered:** a table of option and verdict, with the reason each was rejected.
 5. **Security** (against the baseline), **privacy**, **reliability**, **accessibility**, **measures**: whichever apply.
 6. **Consequences:** what it costs, which false positives to expect, what it changes for other work.
-7. **Plan:** phases with exit conditions, and who builds what.
+7. **Plan:** phases with exit conditions, and who builds what. A large decision is built in numbered steps, each its own pull request from the newest `main`. The last phase is the check by hand, when the decision depends on an outside system.
 8. **Reviews:** each reviewer's verdict and every condition, with its resolution.
-9. **Decisions for the owner:** open questions, each with options and a recommendation.
+9. **Decisions for the owner:** a numbered table (D1, D2…) of open questions, each with options and a recommendation. The owner answers them all before building starts, and the answers are recorded in the table with the date ("All four accepted as recommended on 2027-03-14").
 10. **References.**
+11. **Implementation notes:** one dated section per build step or follow-up, added when it merges: what differs from the decision, its diff-only review, and its known limits.
 
 ### Keeping ADRs honest
 
 - An ADR is **historical**. Once accepted, its decision isn't rewritten. A change of mind needs a new ADR that says why. You may add a short dated note: "*Changed 2027-03-14:* …".
 - Update the status line, and its row in `docs/README.md`, when it closes.
 - If an ADR was drafted but never committed, rebuild it from the project notes and say so in its status line.
+
+### Implemented is not Verified
+
+Statuses move one way: **Proposed → Accepted → Implemented → Verified → Complete** (or Superseded).
+
+| Status | Means |
+|---|---|
+| Accepted | The owner approved it, with every decision recorded |
+| Implemented | Built, merged and passing its tests. Not yet checked against the real thing |
+| Verified | Its checklist in `docs/adr/verify-by-hand.md` passed, run by the owner with real credentials. Dated |
+| Complete | Nothing left to build; closed with a date |
+
+Tests use stand-ins for outside systems (a model, GitHub, a payment provider, a cloud account), and stand-ins can agree with code that is wrong. So a decision that depends on one is Verified only by a check by hand. The smoke test and the hourly health check already prove the site itself; this is for what they can't reach. A decision with nothing outside to check goes from Implemented to Complete, and its record says why ("Not needed: every rule is a guard test").
+
+### The delivery record
+
+`docs/adr/delivery-record.md` shows what each decision became: one row per ADR (accepted, the pull requests that built it, its tests, the check by hand, the status), the **known limits** carried forward, the **follow-ups** delivered and the **open questions** found while building. The ADR's status line says where it stands; the record shows the evidence. The **close-out** skill keeps both current after every build step merges. The shapes are in `docs/templates/delivery-record.md` and `docs/templates/verify-checklist.md`.
 
 ## Independent reviews
 
@@ -44,7 +62,9 @@ For anything sizable (a new public endpoint, a randomizer on the landing page, a
 - **C. Nice to have**;
 - **E. Claims in the ADR that are wrong against the code**.
 
-The ADR then gets a **Reviews** section mapping each condition to its resolution, and the build PR shows it.
+The ADR then gets a **Reviews** section mapping each condition to its resolution, and the build PR shows it. For a big or contested design, reviews go in rounds and every finding gets an ID (`SRE-01`, `SRE-R2-03`) that the Reviews table traces to its resolution (the **independent-review** skill).
+
+**Pull requests get a review too.** Before a PR that changes behaviour, security, data, a migration or a workflow is marked ready, a reviewer that sees only its diff checks it, and security changes are attacked. Every finding is fixed with a test or left with a reason in the PR body (the **independent-review** skill, diff-only mode).
 
 ## Declined options
 

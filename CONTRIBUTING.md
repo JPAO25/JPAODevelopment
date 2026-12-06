@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking a look. This repository is a playbook: seven Claude skills in `skills/`, versioned together. Ideas, fixes and questions are welcome.
+Thanks for taking a look. This repository is a playbook: eight Claude skills in `skills/`, versioned together. Ideas, fixes and questions are welcome.
 
 ## Suggesting a change
 

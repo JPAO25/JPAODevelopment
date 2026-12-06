@@ -21,7 +21,9 @@
 | **Deployed site works** | This exact commit is served, its pages, data, 404, a real flow | `scripts/smoke.mjs` (Playwright) | Staging at Release, production on every push to `production` |
 | **Live site up** | Each address answers with the real page (not an error or an Access page), the data parses, the DB `health()` | `scripts/health.mjs` | Hourly (Health workflow), and by hand after any live change |
 | **Visual** | Computed styles identical at 1440, 1024 and 390px in light and dark (for a style-only change) | a Playwright script | Before a style refactor merges |
-| **Humans** | The PR security checklist, independent reviews, the owner's look at staging | the template, reviewers, the owner | Every PR, big designs, every Release |
+| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | an import-boundary test or linter, named in that ADR | `npm run check`, CI |
+| **Outside systems** | What the tests replace with stand-ins (a model, GitHub, a payment provider, a cloud account) works for real | a checklist per decision in `docs/adr/verify-by-hand.md`, run by the owner | After a decision's build merges (the **close-out** skill) |
+| **Humans** | The PR security checklist, the diff-only review of a PR, independent reviews of designs, the owner's look at staging | the template, a separate review session, reviewers, the owner | Every PR (diff-only: those that change behaviour, security, data or a workflow), big designs, every Release |
 
 ## `npm run check`
 
