@@ -1,0 +1,60 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "tech-debt-review",
+  "version": "2.3.0",
+  "purpose": "Find, rank and plan technical debt by the cost of keeping it, and bring the debt register up to date",
+  "triggers": [
+    "changes in an area keep getting slower",
+    "before planning a quarter",
+    "what should we refactor"
+  ],
+  "inputs": {
+    "required": [
+      "the repository"
+    ],
+    "optional": [
+      "the area of concern"
+    ]
+  },
+  "prerequisites": [
+    "the repository's history is available"
+  ],
+  "context": [
+    "core/engineering/technical-debt.md",
+    "core/engineering/coding-and-naming.md",
+    "project:docs/tech-debt.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "docs/tech-debt.md updated",
+    "the top five items with their cost and fix"
+  ],
+  "validation": [
+    "every register row is current, fixed, or re-dated with a reason",
+    "every new item cites its evidence: churn, pain, failures, drift or missing proof"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "fix debt in the review itself",
+      "rank by preference rather than cost",
+      "remove anything without the owner's go-ahead"
+    ]
+  },
+  "escalation": [
+    "an item needs a rewrite (an ADR)",
+    "security debt is found"
+  ],
+  "composition": {
+    "after": [
+      "assess-codebase"
+    ],
+    "before": [
+      "plan-implementation"
+    ],
+    "with": [
+      "consistency-sweep"
+    ]
+  },
+  "adapters": []
+}

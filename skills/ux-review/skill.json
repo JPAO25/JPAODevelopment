@@ -1,0 +1,56 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "ux-review",
+  "version": "2.3.0",
+  "purpose": "Evaluate a page, flow or design for usability and WCAG 2.2 AA accessibility, with each finding evidenced, rated and given a fix",
+  "triggers": [
+    "before building a new page or flow",
+    "before a style change merges",
+    "users report confusion"
+  ],
+  "inputs": {
+    "required": [
+      "the page, flow or design",
+      "the users and their top tasks"
+    ],
+    "optional": [
+      "recent feedback"
+    ]
+  },
+  "prerequisites": [
+    "the page runs in staging or locally, or the design is available"
+  ],
+  "context": [
+    "core/design/ux-and-accessibility.md",
+    "core/design/design-system-standard.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "docs/research/<date>-ux-review-<area>.md",
+    "Blockers reported at once"
+  ],
+  "validation": [
+    "each top task was walked at three widths, in light and dark, and by keyboard",
+    "every finding names the task it hurts or the rule it breaks, with evidence"
+  ],
+  "guardrails": {
+    "tier": "T0",
+    "never": [
+      "change the interface in the review",
+      "approve privacy or counting wording on the owner's behalf"
+    ]
+  },
+  "escalation": [
+    "a Blocker: a task can't be done, or an AA failure"
+  ],
+  "composition": {
+    "after": [
+      "plan-implementation"
+    ],
+    "before": [
+      "independent-review"
+    ],
+    "with": []
+  },
+  "adapters": []
+}

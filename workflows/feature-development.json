@@ -1,0 +1,102 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "feature-development",
+  "version": "2.3.0",
+  "purpose": "Build a feature from a request to production, proved criterion by criterion",
+  "entry": [
+    "a request or charter goal the owner wants built"
+  ],
+  "steps": [
+    {
+      "skill": "decompose-requirements"
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        0
+      ],
+      "decision": "hard to undo? yes: an ADR and independent design reviews first; no: build"
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        1
+      ]
+    },
+    {
+      "skill": "test-generation",
+      "dependsOn": [
+        1
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        2,
+        3
+      ]
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "apply-migration",
+      "dependsOn": [
+        5
+      ]
+    },
+    {
+      "skill": "validate-acceptance",
+      "dependsOn": [
+        6
+      ]
+    },
+    {
+      "skill": "close-out",
+      "dependsOn": [
+        7
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        8
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 1,
+      "tier": "T1",
+      "who": "owner: accepts the requirements"
+    },
+    {
+      "before": 4,
+      "tier": "T3",
+      "who": "owner: accepts any ADR"
+    },
+    {
+      "before": 6,
+      "tier": "T2",
+      "who": "owner: merges the pull request"
+    },
+    {
+      "before": 9,
+      "tier": "T3",
+      "who": "owner: says he's releasing, then presses Release"
+    }
+  ],
+  "outputs": [
+    "requirements with their evidence",
+    "merged pull requests with diff-only reviews",
+    "the feature live"
+  ],
+  "completion": [
+    "every requirement is Done by validate-acceptance",
+    "the close-out is done for any ADR",
+    "the live-site check passes after the Release"
+  ]
+}

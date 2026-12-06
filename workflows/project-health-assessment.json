@@ -1,0 +1,56 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "project-health-assessment",
+  "version": "2.3.0",
+  "purpose": "Check how healthy a project is across code, security, performance, UX, debt and delivery, and agree what to do next",
+  "entry": [
+    "before planning a quarter or a busy season",
+    "the owner asks how healthy a project is"
+  ],
+  "steps": [
+    {
+      "skill": "status-report"
+    },
+    {
+      "skill": "consistency-sweep"
+    },
+    {
+      "skill": "security-assessment"
+    },
+    {
+      "skill": "performance-review"
+    },
+    {
+      "skill": "ux-review"
+    },
+    {
+      "skill": "tech-debt-review"
+    },
+    {
+      "skill": "status-report",
+      "dependsOn": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 6,
+      "tier": "T0",
+      "who": "owner: reads the findings and picks what to schedule"
+    }
+  ],
+  "outputs": [
+    "one report per area",
+    "a combined status report with a ranked list of next steps"
+  ],
+  "completion": [
+    "every area has a dated report with evidence",
+    "each next step has an owner and a date, or is declined by the owner"
+  ]
+}

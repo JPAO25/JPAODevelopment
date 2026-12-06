@@ -158,13 +158,22 @@ for sid, c in contracts.items():
     l2 = lines(f"skills/{sid}/SKILL.md") + lines(f"skills/{sid}/skill.json")
     if l2 > LEVEL2: errors.append(f"skills/{sid}: Level 2 is {l2} lines (SKILL.md + skill.json), over the budget of {LEVEL2}")
 
-# 3. Workflows.
+# 3. Workflows: each matches its schema, names only real skills, depends only on earlier steps, and is in the index.
+listed_workflows = {e.get("id") for e in (idx or {}).get("workflows", []) if isinstance(e, dict)} if isinstance(idx, dict) else set()
 for p in sorted(glob.glob("workflows/*.json")):
     w = validate(p, "workflow")
     if isinstance(w, dict):
+        if w.get("id") not in listed_workflows: errors.append(f"index.json: workflow {w.get('id')} isn't listed")
+        if os.path.exists("workflows/README.md") and f"`{w.get('id')}`" not in open("workflows/README.md").read(): errors.append(f"workflows/README.md: doesn't list {w.get('id')}")
+        if w.get("version") != version: errors.append(f"{p}: version {w.get('version')!r} isn't the family's {version}")
         if w.get("id") != os.path.basename(p)[:-5]: errors.append(f"{p}: id isn't its file name")
-        for i, s in enumerate(w.get("steps", [])):
+        steps = w.get("steps", [])
+        for i, s in enumerate(steps):
             if isinstance(s, dict) and s.get("skill") not in skill_ids: errors.append(f"{p}: step {i} names unknown skill {s.get('skill')!r}")
+            for d in (s.get("dependsOn", []) if isinstance(s, dict) else []):
+                if not (isinstance(d, int) and 0 <= d < i): errors.append(f"{p}: step {i} depends on {d!r}, which isn't an earlier step")
+        for g in w.get("approvalGates", []):
+            if isinstance(g, dict) and not (isinstance(g.get("before"), int) and 0 <= g["before"] < len(steps)): errors.append(f"{p}: an approval gate is before step {g.get('before')!r}, which doesn't exist")
 
 # 4. Tool-free core and procedures.
 for f in sorted(glob.glob("core/**/*.md", recursive=True) + glob.glob("skills/*/SKILL.md")):

@@ -1,9 +1,9 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v2.2): principles, the delivery path, go-aheads and risk tiers, adoption profiles and exceptions, context loading, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: The owner's standards for building and shipping software (v2.3): principles, the delivery path, go-aheads and risk tiers, adoption profiles and exceptions, context loading, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
 ---
 
-# Project playbook v2.2.0
+# Project playbook v2.3.0
 
 The owner's standard way to build, check and ship software, with agents doing most of the work under the owner's go-aheads. This skill holds the **standards**. The step-by-step **procedures** are separate skills, so each loads exactly when its moment comes.
 
@@ -21,6 +21,18 @@ The playbook has three layers. The **universal core** (`core/`) names no tool, v
 | **consistency-sweep** | Docs, diagrams and tests drift, and **upgrading a repo to a newer playbook** |
 | **independent-review** | Before building anything big or hard to undo, and the diff-only review of a pull request before it's marked ready |
 | **close-out** | After a decision's pull request merges: definition of done, the check by hand, the delivery record |
+| **assess-codebase** | Onboarding an existing repository, or before a large change to code you haven't read |
+| **decompose-requirements** | Work described as an outcome: requirements with checkable criteria, cut into tasks |
+| **plan-implementation** | Ready requirements bigger than one small pull request: the order, the proof, the rollback |
+| **test-generation** | A criterion names a test that doesn't exist, or before fixing a bug |
+| **validate-acceptance** | Before calling a requirement Done: its status computed from evidence on `main` |
+| **security-assessment** | Before a busy season, after a change to who can reach what, or before handling sensitive data |
+| **ux-review** | Before building or changing a page or flow, or when users are confused |
+| **performance-review** | Something is slow, or before raising a budget |
+| **tech-debt-review** | Changes in an area keep getting slower, or before planning a quarter |
+| **status-report** | Where things stand, from the tracker, the repository and CI |
+
+**Workflows** (`workflows/*.json`) chain these skills end to end: new-project initialization, existing-project onboarding, feature development, bug resolution, architecture modernization, security remediation, UX improvement, tech-debt reduction, software release, project health assessment, and lessons-learned integration. Each names its entry criteria, its steps by skill ID, what may run in parallel, its decision points and approval gates, and when it's complete. Pick the workflow from `index.json`, then load each skill as its step comes.
 
 Each skill has a contract beside it, `skill.json`: its purpose, triggers, inputs, the context it needs, outputs, validation, guardrails with its highest risk tier, escalation, the skills it composes with, and the adapters that supply its tool-specific steps.
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/profile.schema.json",
   "id": "lightweight",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "purpose": "Essential principles, the one-command check, pull requests, ADRs and an owner-only release, with the least ceremony",
   "suits": [
     "solo prototypes",
@@ -14,7 +14,13 @@
     "apply-migration",
     "release",
     "production-incident",
-    "independent-review"
+    "independent-review",
+    "assess-codebase",
+    "decompose-requirements",
+    "plan-implementation",
+    "test-generation",
+    "validate-acceptance",
+    "status-report"
   ],
   "gates": [
     {

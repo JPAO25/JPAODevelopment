@@ -1,0 +1,91 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "new-project-initialization",
+  "version": "2.3.0",
+  "purpose": "Take a new idea to a scaffolded repository, a first thin requirement, and its first Release",
+  "entry": [
+    "the owner wants a new product or repository",
+    "the owner names the stack adapter, the profile and the values the scaffold needs"
+  ],
+  "steps": [
+    {
+      "skill": "new-project"
+    },
+    {
+      "skill": "decompose-requirements",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        1
+      ]
+    },
+    {
+      "skill": "test-generation",
+      "dependsOn": [
+        2
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        3
+      ]
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "apply-migration",
+      "dependsOn": [
+        5
+      ]
+    },
+    {
+      "skill": "validate-acceptance",
+      "dependsOn": [
+        6
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        7
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 0,
+      "tier": "T3",
+      "who": "owner: chooses the stack and profile and creates the platform accounts"
+    },
+    {
+      "before": 6,
+      "tier": "T2",
+      "who": "owner: merges the first pull request"
+    },
+    {
+      "before": 8,
+      "tier": "T3",
+      "who": "owner: presses Release for v1.0.0"
+    }
+  ],
+  "outputs": [
+    "a repository whose check passes",
+    ".playbook.json with version, profile and adapters",
+    "REQ-001 Done",
+    "v1.0.0 live"
+  ],
+  "completion": [
+    "REQ-001 is Done by validate-acceptance",
+    "the live-site check passes on production",
+    "drift reports every playbook-owned file current"
+  ]
+}

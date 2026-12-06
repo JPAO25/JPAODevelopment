@@ -1,0 +1,64 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "decompose-requirements",
+  "version": "2.3.0",
+  "purpose": "Turn a goal or request into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request",
+  "triggers": [
+    "work described as an outcome rather than a task",
+    "a new charter goal",
+    "before planning a feature"
+  ],
+  "inputs": {
+    "required": [
+      "the goal or request"
+    ],
+    "optional": [
+      "the charter",
+      "related requirements"
+    ]
+  },
+  "prerequisites": [
+    "the owner can answer questions about the goal"
+  ],
+  "context": [
+    "core/process/requirements-and-traceability.md",
+    "core/security/security-testing.md",
+    "core/process/work-tracking.md",
+    "project:docs/charter.md",
+    "project:docs/templates/requirement.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "docs/requirements/REQ-NNN-<slug>.md per requirement",
+    "one tracker issue per task, in order",
+    "open questions under Needs you"
+  ],
+  "validation": [
+    "every criterion is checkable and names its proof",
+    "each requirement passes the Definition of Ready or says what's missing",
+    "each task fits one pull request"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "write code",
+      "describe the implementation in a criterion unless the owner asked",
+      "mark a requirement accepted on the owner's behalf"
+    ]
+  },
+  "escalation": [
+    "no charter goal fits the request",
+    "a criterion can't be made checkable"
+  ],
+  "composition": {
+    "after": [],
+    "before": [
+      "plan-implementation",
+      "test-generation"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": []
+}

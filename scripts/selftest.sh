@@ -76,4 +76,11 @@ for A in adapters/stack/*/; do
     (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
     echo "✓ scaffold ($(basename "$A"), $P)"
   done
+  # Onboarding: --adopt brings in a repository the playbook didn't make, without overwriting its files.
+  F="$(mktemp -d)/existing"; mkdir -p "$F/src"; echo "# Existing" > "$F/README.md"; echo "print('hi')" > "$F/src/main.py"
+  node "$A/scaffold.mjs" "$F" --adopt --profile lightweight --name Existing --domain existing.example --owner me --bot existing-bot > "$F.log" 2>&1 || { cat "$F.log"; exit 1; }
+  [ "$(cat "$F/README.md")" = "# Existing" ] || { echo "--adopt overwrote README.md"; exit 1; }
+  python3 scripts/validate.py --project "$F" > /dev/null || python3 scripts/validate.py --project "$F"
+  (cd "$F" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; r=json.load(sys.stdin)['rows']; bad=[x['dest'] for x in r if x['status'] in ('upgrade','new','conflict','merges cleanly','missing')]; sys.exit(f'adopted repo has pending playbook files: {bad}' if bad else 0)")
+  echo "✓ adopt ($(basename "$A")): $(head -1 "$F.log" | sed 's/.*: //')"
 done

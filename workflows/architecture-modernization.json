@@ -1,0 +1,103 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "architecture-modernization",
+  "version": "2.3.0",
+  "purpose": "Change how a system is built without breaking what it does: decide, plan in releasable steps, and prove each",
+  "entry": [
+    "a part of the architecture blocks change, costs too much, or carries risk"
+  ],
+  "steps": [
+    {
+      "skill": "assess-codebase"
+    },
+    {
+      "skill": "performance-review",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "tech-debt-review",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        1,
+        2
+      ],
+      "decision": "an ADR with independent reviews, then the steps"
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        3
+      ]
+    },
+    {
+      "skill": "test-generation",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        5
+      ]
+    },
+    {
+      "skill": "apply-migration",
+      "dependsOn": [
+        6
+      ]
+    },
+    {
+      "skill": "close-out",
+      "dependsOn": [
+        7
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        8
+      ]
+    },
+    {
+      "skill": "consistency-sweep",
+      "dependsOn": [
+        9
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 4,
+      "tier": "T3",
+      "who": "owner: accepts the ADR"
+    },
+    {
+      "before": 7,
+      "tier": "T2",
+      "who": "owner: merges each step"
+    },
+    {
+      "before": 9,
+      "tier": "T3",
+      "who": "owner: presses Release for each step that ships"
+    }
+  ],
+  "outputs": [
+    "the ADR and its reviews",
+    "a series of releasable pull requests",
+    "diagrams and docs that match the new system"
+  ],
+  "completion": [
+    "each step is live with its tests",
+    "the ADR is Verified by its check by hand, or its gaps are recorded",
+    "the sweep finds no stale docs"
+  ]
+}

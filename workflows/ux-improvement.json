@@ -1,0 +1,89 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "ux-improvement",
+  "version": "2.3.0",
+  "purpose": "Make a task easier for users, accessible to WCAG 2.2 AA, and consistent with the design system",
+  "entry": [
+    "users report confusion, or a page fails accessibility"
+  ],
+  "steps": [
+    {
+      "skill": "ux-review"
+    },
+    {
+      "skill": "decompose-requirements",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        1
+      ]
+    },
+    {
+      "skill": "test-generation",
+      "dependsOn": [
+        2
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        3
+      ]
+    },
+    {
+      "skill": "ux-review",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "independent-review",
+      "dependsOn": [
+        5
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        6
+      ]
+    },
+    {
+      "skill": "validate-acceptance",
+      "dependsOn": [
+        7
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 1,
+      "tier": "T1",
+      "who": "owner: chooses which findings to fix"
+    },
+    {
+      "before": 4,
+      "tier": "T3",
+      "who": "owner: approves wording visitors read about privacy or counting"
+    },
+    {
+      "before": 7,
+      "tier": "T3",
+      "who": "owner: presses Release"
+    }
+  ],
+  "outputs": [
+    "the UX review",
+    "fixes with before and after evidence",
+    "no new design-system or accessibility failures"
+  ],
+  "completion": [
+    "every Blocker from the review is fixed",
+    "the second ux-review finds no new Blocker",
+    "the requirements are Done"
+  ]
+}

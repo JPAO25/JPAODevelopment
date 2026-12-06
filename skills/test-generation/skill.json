@@ -1,0 +1,63 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "test-generation",
+  "version": "2.3.0",
+  "purpose": "Write the tests that prove a requirement or a fix, and prove each test fails before the change and passes after for the right reason",
+  "triggers": [
+    "acceptance criteria name a test that doesn't exist",
+    "before fixing a bug",
+    "coverage of a risky area is thin"
+  ],
+  "inputs": {
+    "required": [
+      "the claim to prove: a criterion, a bug reproduction or a security criterion"
+    ],
+    "optional": [
+      "the registered test datasets"
+    ]
+  },
+  "prerequisites": [
+    "the code before the change is available to run against"
+  ],
+  "context": [
+    "core/validation.md",
+    "core/security/security-testing.md",
+    "core/runbooks/test-datasets.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "the tests, in the project's test folder",
+    "one line per test in the pull request: claim, level, failed before and passes after"
+  ],
+  "validation": [
+    "each test failed before the change, or with its rule broken",
+    "each passes after, on the assertion about its claim",
+    "the full check passes"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "weaken or skip an existing test",
+      "change the code under test in the same commit as its test",
+      "retry a flaky test until it passes"
+    ]
+  },
+  "escalation": [
+    "the claim can't be tested as written",
+    "a test can only pass with a real outside system"
+  ],
+  "composition": {
+    "after": [
+      "decompose-requirements",
+      "plan-implementation"
+    ],
+    "before": [
+      "validate-acceptance",
+      "independent-review"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": []
+}

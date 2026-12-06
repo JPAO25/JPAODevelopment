@@ -2,7 +2,8 @@
 
 This repository is the playbook itself, versioned as one family:
 - `core/`: the universal standards, naming no tool, vendor or AI platform;
-- `skills/`: eight skills, each a tool-free `SKILL.md` plus its contract, `skill.json`;
+- `skills/`: eighteen skills, each a tool-free `SKILL.md` plus its contract, `skill.json`;
+- `workflows/`: end-to-end workflows that chain skills by ID, each checked against its schema;
 - `adapters/`: how the core is carried out on one stack (`stack/`), CI system (`ci/`) or AI platform (`ai/`);
 - `index.json` (the Level 0 index) and `schemas/` (JSON Schemas for every contract).
 

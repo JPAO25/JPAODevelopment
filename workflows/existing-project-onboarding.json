@@ -1,0 +1,83 @@
+{
+  "$schema": "../schemas/workflow.schema.json",
+  "id": "existing-project-onboarding",
+  "version": "2.3.0",
+  "purpose": "Bring an existing repository onto the playbook: assess it, adopt the playbook's files for a chosen profile, and work through what fails",
+  "entry": [
+    "a repository without .playbook.json",
+    "the owner wants it on the playbook"
+  ],
+  "steps": [
+    {
+      "skill": "assess-codebase",
+      "decision": "the owner accepts the recommended profile, or picks another"
+    },
+    {
+      "skill": "security-assessment",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "tech-debt-review",
+      "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "new-project",
+      "dependsOn": [
+        0,
+        1,
+        2
+      ],
+      "decision": "adopt mode: the stack adapter's scaffold with --adopt writes the playbook's files that don't exist yet and records the rest as the project's"
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        3
+      ]
+    },
+    {
+      "skill": "project-playbook",
+      "dependsOn": [
+        4
+      ]
+    },
+    {
+      "skill": "consistency-sweep",
+      "dependsOn": [
+        5
+      ]
+    },
+    {
+      "skill": "status-report",
+      "dependsOn": [
+        6
+      ]
+    }
+  ],
+  "approvalGates": [
+    {
+      "before": 3,
+      "tier": "T1",
+      "who": "owner: accepts the profile and the backlog"
+    },
+    {
+      "before": 5,
+      "tier": "T1",
+      "who": "owner: merges each pull request that fixes a failing check or records an exception"
+    }
+  ],
+  "outputs": [
+    "the assessment report",
+    "the playbook's files adopted, with .playbook.json",
+    "each failing check fixed or recorded as an exception with an expiry"
+  ],
+  "completion": [
+    "the project's check passes, with every remaining gap an unexpired exception",
+    "drift reports nothing pending",
+    "the status report lists no unowned backlog item"
+  ]
+}
