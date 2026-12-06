@@ -1,0 +1,84 @@
+# Validation
+
+**Rule:** if a rule can be checked by a machine, a test checks it on every PR, and you run the same checks locally before pushing. Documents get skipped; tests don't.
+
+## The validation matrix: what's checked, by what, when
+
+| Layer | What | By | When |
+|---|---|---|---|
+| **Data** | Schema, http(s)-only links, no sudden drop against the published version | `scripts/validate-*.mjs` | The check, CI, the data gate |
+| **Logic** | Pure functions (dates, ids, share links, search, calendar text) | unit tests on `core.js` | The check, CI |
+| **Output safety** | `esc`, `safeUrl`, `jsonForHtml`, `cleanText`, `allowedFetch` | `tests/safety.test.mjs` | The check, CI |
+| **Built files** | The committed built page (and any generated copies) equal what the sources build | `node scripts/build.mjs --check` | The check, CI. On `main` the bot rebuilds if stale |
+| **Security baseline** | Function grants, allowlists, per-caller limits, no `x-forwarded-for`, no secrets | `tests/baseline.test.mjs` | The check, CI |
+| **Workflows** | Read-only by default, SHA pins, no PR secrets, `deployment: false`, runners and timeouts, Check skips drafts, Release guards | `tests/workflows.test.mjs` | The check, CI |
+| **Design system** | Palette defined once and used by name, shell tokens, identity contract, dark blocks identical, no merge markers | `tests/design.test.mjs` | The check, CI |
+| **Docs** | Mermaid syntax, links, paths in current docs, the index lists every page, architecture pages name every workflow, function and job | `tests/docs.test.mjs` | The check, CI |
+| **Versions** | Semver from tags, changelog shape, stamping | `tests/changelog.test.mjs` | The check, CI |
+| **Database behaviour** | Every migration applied twice to a local Postgres, plus behaviour files | a local runner (db/test/run.sh) | Before a DB PR |
+| **Applied database = repo** | `md5(prosrc)` of each function equals the repo's | `scripts/fn-fingerprint.mjs` + SQL | After every migration is applied (the **apply-migration** skill) |
+| **Staging = production schema** | Schema fingerprint match | Release, `release-check` | Every Release |
+| **Deployed site works** | This exact commit is served, its pages, data, 404, a real flow | `scripts/smoke.mjs` (browser automation) | Staging at Release, production on every push to `production` |
+| **Live site up** | Each address answers with the real page (not an error or an Access page), the data parses, the DB `health()` | `scripts/health.mjs` | Hourly (Health workflow), and by hand after any live change |
+| **Visual** | Computed styles identical at 1440, 1024 and 390px in light and dark (for a style-only change) | a browser automation script | Before a style refactor merges |
+| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | an import-boundary test or linter, named in that ADR | The check, CI |
+| **Stated figures** (projects that state numbers) | Each figure quoted in a doc reproduces from the saved results; every number in force is in the register with its evidence | a quoted-figures script and a register test (`process/evidence-and-claims.md`) | The check, CI |
+| **Test datasets** | Every file matches its registered checksum before a test reads it | the project's dataset verifier (`runbooks/test-datasets.md`) | The first step of every test run |
+| **Outside systems** | What the tests replace with stand-ins (a model, the code host, a payment provider, a cloud account) works for real | a checklist per decision in `docs/adr/verify-by-hand.md`, run by the owner | After a decision's build merges (the **close-out** skill) |
+| **Humans** | The PR security checklist, the diff-only review of a PR, independent reviews of designs, the owner's look at staging | the template, a separate review session, reviewers, the owner | Every PR (diff-only: those that change behaviour, security, data or a workflow), big designs, every Release |
+
+## The check
+
+**The check** is one local command that runs every check, and CI runs exactly that command. It's the only contract the playbook places on a stack: keep it, and swap the tools underneath. Each stack adapter names its command and what it chains (for example lint, the layer guard, the tests, and a check that built files match their sources).
+
+| Part | What it does | Rule |
+|---|---|---|
+| The one check | Runs every part below, in one command | CI runs this command and nothing different |
+| Lint | Style and obvious faults | Only where the stack needs it |
+| Layer guard | No import crosses a boundary the architecture ADR draws | A test or linter named in that ADR |
+| Tests | Guard tests and behaviour tests | Each has a time limit and fails by name |
+| Dependencies | A committed lock file, or none | Every dependency is a decision (security baseline rule 28) |
+| Built files | The committed build equals what the sources build | A check mode of the build |
+
+Everything else carries over unchanged on any stack: the go-aheads, draft PRs, guard tests mutated once, ADRs, reviews and the close-out.
+
+## Tests that tell the truth
+
+A check is only worth its result if the result is honest. These rules keep it that way.
+
+| Rule | Minimum |
+|---|---|
+| **Three tiers.** While working, run the fast tier (the smoke tests, seconds) and the tests for what changed. Before every push, run the full check. CI runs the full check once per ready PR | A smoke marker or file; the check is the full tier |
+| **One command runs the checks exactly as CI does.** Same flags, same environment variables | The check: one command, the same locally and in CI |
+| **Write the test first and see it fail for the right reason.** A guard test is mutated once (below) | Part of the Definition of Done |
+| **Confirm a red before you act on it**: run it three times. If it fails every time, it's not flaky | Never re-run CI to see if it goes away; read the log (`process/ci-standard.md`) |
+| **Quarantine a truly flaky test with an owner and an expiry** (default: at most 5 tests, 5 working days), then fix or delete it | A dated quarantine list in the test config |
+| **A red `main` comes first.** One owner fixes it; other merges wait; only failures new to a PR are that PR's problem | The health of `main` is checked before any PR is marked ready |
+| **"Did not run" is not passed.** A skipped or unreported check counts as not passed | Required checks always report (no `paths` filter, `process/ci-standard.md`) |
+| **A fake passes what the real thing fails.** Every safety control has at least one test through the real path, and stand-ins never stand in for proof of a control | The check by hand (the **close-out** skill) covers outside systems |
+| **Tests can't reach paid or live systems by accident.** A test that could start a paid service or write production is refused by the test setup, not by luck | A guard in the test helpers |
+| **Each test has a time limit and fails by name**, so one hang can't stall the suite | `node --test --test-timeout`, `pytest-timeout` |
+| **Pin the environment**: runner image, tool versions, actions by SHA, a committed lock file where there are dependencies | `workflows.test.mjs`; `.node-version` |
+| **Test on a clean machine.** CI starts from a fresh checkout; local state hides missing setup | The Check workflow |
+| **Measure the suite before speeding it up.** A few slow tests usually cost most of the time | A durations report; on a past project 3% of tests took 53% of the time |
+| **Look at the screen with real data** before calling UI work done | The owner's look at staging; the visual check above |
+| **A check that passes instantly may have checked nothing.** Every verifier reports how much it checked, and an empty or unknown run fails | On a past project a dataset verifier "passed" in 0.03 seconds on an empty run |
+| **Reproduce before fixing.** Rebuild the failing case, see the old code fail on it, then fix and see it pass | On a past project a fix made on reasoning alone was still wrong |
+| **Don't guess at an environment you can't run.** If the failure is in a browser, device or machine you don't have, ask the owner for a short check there instead of shipping a guess | On a past project two guessed browser fixes were pushed; the cause was the browser's own cache, found with a two-step check by the owner |
+| **Say where each check ran**: this session, CI, staging, production or the owner's machine | `communication.md` |
+
+## Adopting the guard tests
+
+1. A project made with the **new-project** skill has them already. For an existing repo, copy the guard tests and scripts from your stack adapter's `templates/tests/` and `templates/scripts/`.
+2. Edit `tests/playbook.config.mjs`: doc paths, palette, identities, allowlists.
+3. Run the tests. Fix what fails, or set a check to `null` or `[]` where it doesn't apply yet.
+4. **Mutate once** per guard you rely on: break the rule on purpose (hard-code a brand hex, add an unpinned action, grant a function to `anon`), see the test fail with a clear message, then restore it.
+
+## Writing a new guard test
+
+- **Name it after the rule**, in words: `"rule 1: every SECURITY DEFINER function says who may call it"`.
+- **The message tells the fix**: `use var(--brand) for #C2283F`, `describe these workflows in docs/architecture/ci-cd.md`.
+- **Test the checker itself** with a small bad input and a small good input, so a broken regex can't pass silently.
+- **"Docs name everything that exists" beats "docs exist"**: list the parts from the source of truth (folders, migrations), then check the doc.
+- **No wall-clock budgets** that depend on the runner's speed. Count work instead.
+- **A false positive is fixed in the test's pattern or allowlist, with a reason**, never by skipping the test.

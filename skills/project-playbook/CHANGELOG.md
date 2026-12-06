@@ -4,6 +4,31 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v2.0.0
+
+Released when the owner runs Release after this version merges.
+
+The playbook becomes platform-agnostic in structure. Its rules move into a **universal core** that names no tool, vendor or AI platform. Everything tied to one stack, CI system or AI platform moves into **adapters**. Each skill gets a machine-readable **contract**. No rule is weaker than in v1.4; most moved, and a few were reworded so they hold on any stack.
+- **New layout:**
+  - `core/`: the standards that were in project-playbook (principles, process, design, security, validation, communication, and the untrusted-data and test-dataset runbooks), with tool names replaced by roles ("the check", "the code host", "the agent"). New `core/process/ci-standard.md` holds the CI rules without the GitHub specifics.
+  - `adapters/stack/cloudflare-supabase/`: the scaffold, `files.json`, the templates, the tech-stack page, the staging and secrets runbooks, the path-to-production diagram, `adapter.json` (the defaults a project records), and per-skill steps for new-project, apply-migration and release.
+  - `adapters/ci/github-actions/`: the Actions SOP (was `process/sop-ci-and-cost.md`) and what each playbook term means on GitHub.
+  - `adapters/ai/claude/` and `adapters/ai/generic/`: how Claude, or any agent without a skills system, loads and follows the playbook.
+- **Contracts:** `schemas/` holds JSON Schemas for a skill, a workflow, the index and a project's `.playbook.json`. Every skill has a `skill.json` with its purpose, triggers, inputs, prerequisites, context, procedure, outputs, validation, guardrails (with its highest risk tier), escalation, composition and adapters. `index.json` is the Level 0 index of every skill, standard and adapter. `scripts/validate.py` checks them, with no dependencies.
+- **Tool-free skills:** all eight `SKILL.md` files name no vendor or AI platform. Their platform steps are in the adapters, and `scripts/validate.py` fails if a name comes back into `core/` or a `SKILL.md`.
+- **Governance:** risk tiers T0–T3 in `core/process/roles-and-go-aheads.md`; each contract names its highest tier.
+- **Context loading:** the project-playbook skill describes Levels 0–4 and loads only what a task needs.
+- **Packaging:** `scripts/package.sh` copies into each `.skill` the core files and adapter files its contract names, plus `index.json`, so each skill still stands alone.
+- **`.playbook.json`** gains `profile` (`standard` for now; Lightweight and Advanced arrive in v2.1) and `adapters` (`stack`, `ci`, `ai`). The drift script fills both in from the adapter's defaults.
+- **Templates:** `AGENTS.md` names the project's adapters; `tests/playbook.test.mjs` checks the new fields; the drift script, the smoke and build scripts, the workflow guard and the design-system page point at the new paths.
+- **Still stack-flavoured in core:** a few rules keep SQL-database examples (privileged functions, grants), and the validation matrix names the stack adapter's guard-test files. v2.2 generalizes them.
+
+**After upgrading:**
+- The `--playbook` folder is now the stack adapter: `<checkout>/adapters/stack/cloudflare-supabase`, not `<checkout>/skills/new-project`. Change it wherever you keep the sweep command.
+- Run `node scripts/playbook-drift.mjs --playbook <adapter dir> --apply` **twice**. The first run (your v1 drift script) takes the new files, including the v2 drift script. The second run records `profile` and `adapters` in `.playbook.json`. Until then, `tests/playbook.test.mjs` fails and names that command. If the second run doesn't add them, add `"profile": "standard"` and `"adapters": { "stack": "cloudflare-supabase", "ci": "github-actions", "ai": "claude" }` to `.playbook.json` by hand.
+- If you edited `AGENTS.md` outside `## This project`, merge its new first paragraph by hand.
+- Re-add all eight `.skill` files in Claude from this release: every one changed.
+
 ## v1.4.0
 
 Released when the owner runs Release after this version merges.

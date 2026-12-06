@@ -1,0 +1,69 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "new-project",
+  "version": "2.0.0",
+  "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release",
+  "triggers": [
+    "starting a new project or repository"
+  ],
+  "inputs": {
+    "required": [
+      "project name",
+      "domain",
+      "code-host owner",
+      "bot name",
+      "stack adapter"
+    ],
+    "optional": [
+      "one-line description",
+      "time zone",
+      "data path"
+    ]
+  },
+  "prerequisites": [
+    "the owner has chosen the stack adapter",
+    "a checkout of the playbook, or the packaged skill"
+  ],
+  "context": [
+    "core/process/sdlc.md",
+    "core/process/playbook-versions.md",
+    "core/process/requirements-and-traceability.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "a repository whose check passes",
+    ".playbook.json with version, profile and adapters",
+    "docs/charter.md and REQ-001",
+    "the first Release, v1.0.0"
+  ],
+  "validation": [
+    "the check passes on the fresh scaffold",
+    "drift reports every playbook-owned file current",
+    "the live site answers with the product after the first Release"
+  ],
+  "guardrails": {
+    "tier": "T3",
+    "never": [
+      "guess the name, domain, owner or bot",
+      "apply anything to production without the owner's go-ahead",
+      "create platform accounts or settings on the owner's behalf"
+    ]
+  },
+  "escalation": [
+    "a platform step needs the owner's dashboard or sign-in",
+    "placeholders can't be filled from what the owner gave"
+  ],
+  "composition": {
+    "after": [],
+    "before": [
+      "apply-migration",
+      "release"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase"
+  ]
+}

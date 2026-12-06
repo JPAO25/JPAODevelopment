@@ -1,0 +1,60 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "independent-review",
+  "version": "2.0.0",
+  "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed",
+  "triggers": [
+    "before building anything big or hard to undo",
+    "before marking ready a PR that changes behaviour, security, data or a workflow",
+    "before a stated number changes"
+  ],
+  "inputs": {
+    "required": [
+      "the design, the diff, or the test plan and report"
+    ],
+    "optional": [
+      "the reviewer roles to use"
+    ]
+  },
+  "prerequisites": [
+    "a reviewer that didn't write the work"
+  ],
+  "context": [
+    "core/process/decisions-and-reviews.md",
+    "core/security/security-baseline.md",
+    "core/process/evidence-and-claims.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "a review per role: go, go with conditions, or no-go",
+    "findings with file and line, each with a condition or a fix and its test"
+  ],
+  "validation": [
+    "every finding cites a source read in this session",
+    "every blocking issue has a condition with a test",
+    "the diff-only review is recorded in the PR body"
+  ],
+  "guardrails": {
+    "tier": "T0",
+    "never": [
+      "build what it reviews",
+      "review with the author's context in diff-only mode",
+      "accept a finding without evidence"
+    ]
+  },
+  "escalation": [
+    "a no-go verdict",
+    "reviewers disagree on a blocking issue",
+    "a figure does not reproduce"
+  ],
+  "composition": {
+    "after": [
+      "project-playbook"
+    ],
+    "before": [
+      "close-out"
+    ],
+    "with": []
+  },
+  "adapters": []
+}

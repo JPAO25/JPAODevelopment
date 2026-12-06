@@ -1,0 +1,35 @@
+# Cloudflare + Supabase: the apply-migration steps
+
+How the **apply-migration** skill is carried out on Supabase (Postgres 16): the SQL, the scripts and the traps. The skill's `SKILL.md` holds the stack-free procedure. Apply through the Supabase connector, or the SQL editor, as the service role. The repo's `scripts/fn-fingerprint.mjs` gives the md5s the database must match.
+
+## Writing a migration
+
+- Make it safe to run more than once: `if not exists`, `create or replace`, `do $$ … $$` guards.
+- A new `SECURITY DEFINER` function: `revoke execute … from public; revoke … from anon, authenticated;` in the **same** file, or grant it on purpose and add it to the test allowlist. Supabase grants EXECUTE on new functions in `public` to `anon` and `authenticated` automatically.
+- **Replacing a function:** keep the **exact signature**. A new argument, even one with a default, creates a second overload with the default public grant. Restate the grants at the end.
+- Behaviour tests: a local runner (for example `db/test/run.sh`) applies every migration twice against a local Postgres 16 and runs the behaviour files.
+
+## Fingerprint before applying
+
+For every function the migration restates:
+
+```sh
+git checkout <commit-before-the-migration> && node scripts/fn-fingerprint.mjs fn_a fn_b
+```
+```sql
+select proname, md5(prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public' and proname in ('fn_a','fn_b') order by 1;
+```
+
+If the md5s differ, find out why before going on. An older body may have been applied with its comments stripped, so compare the logic.
+
+## Check after
+
+- **Text:** `node scripts/fn-fingerprint.mjs …` on `main` equals the database's `md5(prosrc)` for every function touched.
+- **Grants:** `has_function_privilege('anon', 'public.fn(args)', 'execute')`, and the same for `authenticated`, match what the migration says.
+- **Behaviour:** `begin; set local role anon; select public.fn(…); … rollback;`
+- **Live site:** `<domain>/`, `www.<domain>/` and the main data file answer 200 with the product, not an error or a Cloudflare Access sign-in page; production first.
+
+## The schema fingerprint
+
+Release compares a private function on each database that returns a hash of every function body and grant (`scripts/release-check.mjs` explains it). It proves staging and production match each other; the md5 check above proves they match the repo.

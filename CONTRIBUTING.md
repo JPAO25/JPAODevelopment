@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking a look. This repository is a playbook: eight Claude skills in `skills/`, versioned together. Ideas, fixes and questions are welcome.
+Thanks for taking a look. This repository is a development playbook: universal standards in `core/`, eight skills with contracts in `skills/`, and adapters in `adapters/`, versioned together. Ideas, fixes and questions are welcome.
 
 ## Suggesting a change
 
@@ -8,12 +8,14 @@ Thanks for taking a look. This repository is a playbook: eight Claude skills in 
 2. **Fork, branch, change.** Follow the rules in [`AGENTS.md`](AGENTS.md). In short:
    - keep the skills project-independent (no project names, handles, dates or secrets);
    - a skill refers to another skill by its name;
-   - a new or removed template goes in `skills/new-project/files.json`.
-3. **Run `./scripts/selftest.sh`.** It needs Node 20+, Python 3 and git, and it must pass. For a docs-only change, `./scripts/selftest.sh --quick` checks versions, skills and links in seconds. CI picks the right one for your pull request.
+   - `core/` and every `SKILL.md` name no tool, vendor or AI platform (those go in an adapter);
+   - a changed skill updates its `skill.json`, and `index.json` if its purpose changed;
+   - a new or removed template goes in its stack adapter's `files.json`.
+3. **Run `./scripts/selftest.sh`.** It needs Node 20+, Python 3 and git, and it must pass. For a docs-only change, `./scripts/selftest.sh --quick` checks versions, skills, links and contracts in seconds. CI picks the right one for your pull request.
 4. **Open a pull request** using the template. If your change should ship as a new playbook version, say whether it's a patch, minor or major change. The maintainer bumps `VERSION` and writes the `CHANGELOG.md` section when releasing.
 
 ## Reporting a problem with a skill
 
-Use the "Problem with a skill" issue template. Say which skill and version (in `skills/project-playbook/VERSION`), what you asked Claude to do, what happened, and what you expected.
+Use the "Problem with a skill" issue template. Say which skill and version (in `skills/project-playbook/VERSION`), what you asked the agent to do (and which agent), what happened, and what you expected.
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).

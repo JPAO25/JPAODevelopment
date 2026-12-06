@@ -1,6 +1,6 @@
 ---
 name: production-incident
-description: Production is down, wrong or quietly failing in a project that follows the project playbook (use it instead of engineering:incident-response there): check production first, take the smallest undo, confirm recovery, then a blameless postmortem and fixes to runbooks and monitoring.
+description: Production is down, wrong or quietly failing in a project that follows the project playbook (use it instead of any general incident-response skill there): check production first, take the smallest undo, confirm recovery, then a blameless postmortem and fixes to runbooks and monitoring.
 ---
 
 # Production incident
@@ -54,7 +54,7 @@ Use `docs/templates/postmortem.md`, saved as `docs/security/YYYY-MM-DD-<slug>.md
 - **Summary:** what visitors saw, for how long (with times and zone), what wasn't involved, and what ended it;
 - **Severity / Detected by / Written by;**
 - **Impact:** visitors (with telemetry evidence), data, other environments;
-- **Timeline:** a table, including the agent's own missteps ("Claude checks only staging");
+- **Timeline:** a table, including the agent's own missteps ("the agent checks only staging");
 - **Cause:** what's certain, and what can't be recovered and why;
 - **Contributing factors**, numbered: instructions that didn't match the UI, missing checks, monitoring too slow, a risk the ADR didn't name;
 - **What went well;**
@@ -80,7 +80,7 @@ Then update the risk register, `AGENTS.md` if a rule changes, the runbook that m
 # Incident YYYY-MM-DD: <what visitors saw>
 
 **Summary:** For about N minutes, HH:MM to HH:MM <TZ>, <who> saw <what>. <Cause in one sentence.> <What wasn't involved.> <What ended it.>
-**Severity:** … **Detected by:** …, N minutes after it began. **Written by:** Claude, with <owner>.
+**Severity:** … **Detected by:** …, N minutes after it began. **Written by:** <agent>, with <owner>.
 
 ## Impact            (visitors, with telemetry evidence; data; other environments)
 ## Timeline (<TZ>)   (a table: include the agent's own missteps, plainly)

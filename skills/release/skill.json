@@ -1,0 +1,68 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "release",
+  "version": "2.0.0",
+  "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready",
+  "triggers": [
+    "the owner says he's releasing",
+    "how to release or roll back",
+    "a Release fails"
+  ],
+  "inputs": {
+    "required": [
+      "the bump: patch, minor or major"
+    ],
+    "optional": [
+      "a specific commit",
+      "allow older data"
+    ]
+  },
+  "prerequisites": [
+    "staging passed its smoke test for the commit",
+    "every merged migration is on production"
+  ],
+  "context": [
+    "core/process/sop-versioning-and-changelog.md",
+    "core/process/sdlc.md",
+    "project:docs/runbooks/release.md",
+    "project:CHANGELOG.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "production on the released commit",
+    "tag vX.Y.Z and a release page",
+    "the changelog stamped",
+    "a live-site check report"
+  ],
+  "validation": [
+    "the production smoke test passed",
+    "the live site answers with the product",
+    "the tag and changelog section exist"
+  ],
+  "guardrails": {
+    "tier": "T3",
+    "never": [
+      "start the Release on the owner's behalf",
+      "release a commit staging hasn't smoke-tested",
+      "skip the database match"
+    ]
+  },
+  "escalation": [
+    "the Release refuses",
+    "the production smoke test fails",
+    "visitors are affected after the release"
+  ],
+  "composition": {
+    "after": [
+      "apply-migration"
+    ],
+    "before": [
+      "production-incident"
+    ],
+    "with": []
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase/skills/release.md",
+    "adapters/ci/github-actions/README.md"
+  ]
+}

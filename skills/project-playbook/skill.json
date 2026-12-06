@@ -1,0 +1,74 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "project-playbook",
+  "version": "2.0.0",
+  "purpose": "Apply the owner's standards to any change in a repository that follows the playbook, and answer how work is done",
+  "triggers": [
+    "any change in a repo that follows the playbook",
+    "a question about how work is done here"
+  ],
+  "inputs": {
+    "required": [
+      "the change or question"
+    ],
+    "optional": [
+      "the project's .playbook.json",
+      "the project's AGENTS.md"
+    ]
+  },
+  "prerequisites": [
+    "the project's AGENTS.md has been read"
+  ],
+  "context": [
+    "core/",
+    "project:AGENTS.md",
+    "project:.playbook.json"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "a change that follows the standards, in a draft pull request",
+    "or an answer that cites the standard it rests on"
+  ],
+  "validation": [
+    "the project's check passes locally and in CI",
+    "the PR body completes the security checklist",
+    "the report ends with the What's left block"
+  ],
+  "guardrails": {
+    "tier": "T3",
+    "never": [
+      "act above the action's risk tier without the owner's go-ahead",
+      "push main or production",
+      "delete files without the owner's go-ahead",
+      "change security posture on its own"
+    ]
+  },
+  "escalation": [
+    "a change needs a decision on behaviour, security, cost, an ADR's status or removal",
+    "the repo's rules and the playbook conflict outside ## This project"
+  ],
+  "composition": {
+    "after": [],
+    "before": [
+      "independent-review",
+      "close-out"
+    ],
+    "with": [
+      "apply-migration",
+      "release",
+      "production-incident",
+      "consistency-sweep",
+      "new-project"
+    ]
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase/README.md",
+    "adapters/stack/cloudflare-supabase/tech-stack.md",
+    "adapters/stack/cloudflare-supabase/runbooks",
+    "adapters/stack/cloudflare-supabase/diagrams",
+    "adapters/ci/github-actions/README.md",
+    "adapters/ci/github-actions/ci-and-cost.md",
+    "adapters/ai/claude/README.md",
+    "adapters/ai/generic/README.md"
+  ]
+}

@@ -7,10 +7,12 @@
 - [ ] `./scripts/selftest.sh` passes
 - [ ] Skills stay project-independent: no project names, handles, dates or secrets
 - [ ] A skill refers to another skill by its name, not by a path into its folder
-- [ ] New or removed templates are in `skills/new-project/files.json` (`sync` or `seed`)
+- [ ] `core/` and every `SKILL.md` name no tool, vendor or AI platform; tool-specific steps are in an adapter
+- [ ] A changed skill's `skill.json` (and `index.json`) still describe it
+- [ ] New or removed templates are in the stack adapter's `files.json` (`sync` or `seed`)
 - [ ] Workflows: read-only by default, actions pinned to a commit SHA
 - [ ] Suggested version bump: none / patch / minor / major
-- [ ] For a release: `VERSION` bumped in both `project-playbook` and `new-project`, and a `CHANGELOG.md` section that says what projects must do after `--apply`, with an upgrade from the previous version tested
+- [ ] For a release: every `VERSION` file bumped (project-playbook, new-project, each stack adapter), and a `CHANGELOG.md` section that says what projects must do after `--apply`, with an upgrade from the previous version tested
 
 ## Testing
 

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JPAO25/JPAODevelopment/schemas/project.schema.json",
+  "title": "Project record (.playbook.json)",
+  "description": "What a project inherits: the playbook version, its profile and adapters, the values the templates were filled with, and every adopted file. Written by the scaffold; kept current by playbook-drift.mjs.",
+  "type": "object",
+  "required": ["playbook", "profile", "adapters", "values", "files"],
+  "properties": {
+    "playbook": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "scaffolded": { "type": "string" },
+    "profile": { "type": "string", "enum": ["lightweight", "standard", "advanced"], "description": "Adoption profile; v2.0 scaffolds 'standard' (the others arrive in v2.1)" },
+    "adapters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stack", "ci", "ai"],
+      "properties": {
+        "stack": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "ci": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "ai": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      }
+    },
+    "values": { "type": "object", "additionalProperties": { "type": "string" } },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["src", "mode", "base"],
+        "properties": {
+          "src": { "type": "string" },
+          "mode": { "type": "string", "enum": ["sync", "seed"] },
+          "base": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "pending": {
+      "type": "object",
+      "required": ["version", "files"],
+      "properties": { "version": { "type": "string" }, "files": { "type": "array", "items": { "type": "string" } } }
+    }
+  }
+}

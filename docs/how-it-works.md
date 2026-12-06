@@ -54,7 +54,7 @@ flowchart LR
   class prod auto
 ```
 
-Amber steps are yours, purple steps are Claude's, and teal steps are automatic. The full picture, with every check and the nightly data line, is in [`code-to-production.html`](../skills/project-playbook/diagrams/code-to-production.html). Download it and open it in a browser.
+Amber steps are yours, purple steps are Claude's, and teal steps are automatic. The full picture, with every check and the nightly data line, is in [`code-to-production.html`](../adapters/stack/cloudflare-supabase/diagrams/code-to-production.html). Download it and open it in a browser.
 
 ## What you need
 
@@ -71,8 +71,8 @@ Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude 
 
 ## One-time setup
 
-1. **Add the skills to Claude.** Download the eight `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
-2. **Keep a checkout of this repo**, or of your fork (see [Make it yours](#make-it-yours)). The new-project scaffold and the drift check run from its `skills/new-project` folder.
+1. **Add the skills to Claude** (with another agent, see `adapters/ai/generic/README.md`). Download the eight `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
+2. **Keep a checkout of this repo**, or of your fork (see [Make it yours](#make-it-yours)). The scaffold and the drift check run from its stack adapter folder, `adapters/stack/cloudflare-supabase`.
 3. **Create a Claude Project** for each product you build, and attach its repo. Claude reads and writes its status notes there (`claude/<topic>-status.md`).
 4. **Decide your defaults** once: your GitHub owner name, your bot's name (`<project>-bot`), your time zone. The scaffold asks for them.
 
@@ -85,7 +85,7 @@ Say something like this:
 The **new-project** skill loads. Claude asks for anything missing, then runs:
 
 ```sh
-skills/new-project/new-project.sh ~/dev/acme "Acme" acme.app my-name acme-bot --description "A site that lists local events."
+adapters/stack/cloudflare-supabase/new-project.sh ~/dev/acme "Acme" acme.app my-name acme-bot --description "A site that lists local events."
 ```
 
 Within a few minutes you have a repository that already passes all its checks. It holds:
@@ -125,14 +125,114 @@ Claude ends every piece of work the same way: the result, the evidence, and a **
 
 ## How the pieces fit
 
-Four layers, from always-on to on-demand:
+The playbook itself has three layers:
 
-1. **The repo's `AGENTS.md`**, loaded in every Claude session in that repo. It's the short version of the rules: the security baseline, migrations, the live-site check, CI cost. Your project's own rules go in its `## This project` section.
-2. **The project-playbook skill**, loaded for any change in a repo that follows the playbook. It holds the standards: the principles, how a change flows, who decides, requirements and traceability, security, failing loud, design system, docs, versioning, scaling and measurement, agent teams, communication, tech stack.
-3. **The procedure skills**, each loaded only when its moment comes: new-project, apply-migration, release, production-incident, consistency-sweep, independent-review, close-out.
-4. **The checks**, in every repo, which enforce whatever can be enforced. Change the code in a way that breaks a rule, and `npm run check` says so in words that tell you the fix.
+1. **The universal core** (`core/`): the principles and standards, with no tool, vendor or AI platform named. `scripts/validate.py` fails if one creeps in.
+2. **Skills with contracts** (`skills/`): each skill's `SKILL.md` is the procedure in plain words, and its `skill.json` is the contract: purpose, triggers, inputs, prerequisites, the context to load, outputs, validation, guardrails and risk tier, escalation, which skills it composes with, and which adapters supply its tool-specific steps.
+3. **Adapters** (`adapters/`): how the core is carried out on one stack (`stack/cloudflare-supabase`), one CI system (`ci/github-actions`) or one AI platform (`ai/claude`, `ai/generic`).
 
-The skills are reference and procedure. The tests are the guardrails. The Project's notes are the memory.
+A project then adds its own layer: `.playbook.json` names its version, profile and adapters, and `AGENTS.md` holds its rules, with project-only rules in `## This project`. A project narrows or extends the layers above it but never edits their files, so upgrades merge cleanly.
+
+An agent loads only what a task needs, in levels:
+
+| Level | Loads |
+|---|---|
+| 0 Discovery | `index.json`: every skill, standard and adapter, one line each |
+| 1 Governance | `core/principles.md` and the standards the skill's `context` names |
+| 2 Execution | One skill's `skill.json` and `SKILL.md` |
+| 3 Project | The project's `.playbook.json`, `AGENTS.md`, and the project files the skill names |
+| 4 Implementation | The files the change touches and their direct dependents |
+
+The **checks** in every project enforce whatever can be enforced. Change the code in a way that breaks a rule, and the check says so in words that tell you the fix.
+
+The skills are reference and procedure. The tests are the guardrails. The project's notes are the memory.
+
+### What a contract looks like
+
+The contract files are JSON, so the playbook needs no parser or package. The same contract is shown below in JSON and in YAML, which some people find easier to read; open either one. The fields are the same in both, and the schema is `schemas/skill.schema.json`.
+
+<details>
+<summary><b>A skill contract in JSON</b> (<code>skills/release/skill.json</code>, shortened)</summary>
+
+```json
+{
+  "id": "release",
+  "version": "2.0.0",
+  "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready",
+  "triggers": ["the owner says he's releasing", "how to release or roll back", "a Release fails"],
+  "inputs": { "required": ["the bump: patch, minor or major"], "optional": ["a specific commit", "allow older data"] },
+  "prerequisites": ["staging passed its smoke test for the commit", "every merged migration is on production"],
+  "context": ["core/process/sop-versioning-and-changelog.md", "core/process/sdlc.md", "project:docs/runbooks/release.md"],
+  "procedure": "SKILL.md",
+  "outputs": ["production on the released commit", "tag vX.Y.Z and a release page", "the changelog stamped"],
+  "validation": ["the production smoke test passed", "the live site answers with the product"],
+  "guardrails": { "tier": "T3", "never": ["start the Release on the owner's behalf", "skip the database match"] },
+  "escalation": ["the Release refuses", "the production smoke test fails"],
+  "composition": { "after": ["apply-migration"], "before": ["production-incident"], "with": [] },
+  "adapters": ["adapters/stack/cloudflare-supabase/skills/release.md", "adapters/ci/github-actions/README.md"]
+}
+```
+
+</details>
+
+<details>
+<summary><b>The same contract in YAML</b></summary>
+
+```yaml
+id: release
+version: 2.0.0
+purpose: Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready
+triggers: ["the owner says he's releasing", "how to release or roll back", "a Release fails"]
+inputs:
+  required: ["the bump: patch, minor or major"]
+  optional: ["a specific commit", "allow older data"]
+prerequisites: ["staging passed its smoke test for the commit", "every merged migration is on production"]
+context: [core/process/sop-versioning-and-changelog.md, core/process/sdlc.md, "project:docs/runbooks/release.md"]
+procedure: SKILL.md
+outputs: ["production on the released commit", "tag vX.Y.Z and a release page", "the changelog stamped"]
+validation: ["the production smoke test passed", "the live site answers with the product"]
+guardrails:
+  tier: T3
+  never: ["start the Release on the owner's behalf", "skip the database match"]
+escalation: ["the Release refuses", "the production smoke test fails"]
+composition: {after: [apply-migration], before: [production-incident], with: []}
+adapters: [adapters/stack/cloudflare-supabase/skills/release.md, adapters/ci/github-actions/README.md]
+```
+
+</details>
+
+A project's record follows `schemas/project.schema.json`:
+
+<details>
+<summary><b>A project's <code>.playbook.json</code> in JSON</b> (shortened)</summary>
+
+```json
+{
+  "playbook": "2.0.0",
+  "scaffolded": "2026-12-06",
+  "profile": "standard",
+  "adapters": { "stack": "cloudflare-supabase", "ci": "github-actions", "ai": "claude" },
+  "values": { "PROJECT": "Acme", "DOMAIN": "acme.app", "OWNER": "my-name", "BOT": "acme-bot" },
+  "files": { "AGENTS.md": { "src": "AGENTS.md", "mode": "sync", "base": "<sha256>" } }
+}
+```
+
+</details>
+
+<details>
+<summary><b>The same record in YAML</b></summary>
+
+```yaml
+playbook: 2.0.0
+scaffolded: 2026-12-06
+profile: standard
+adapters: {stack: cloudflare-supabase, ci: github-actions, ai: claude}
+values: {PROJECT: Acme, DOMAIN: acme.app, OWNER: my-name, BOT: acme-bot}
+files:
+  AGENTS.md: {src: AGENTS.md, mode: sync, base: "<sha256>"}
+```
+
+</details>
 
 ## What's checked for you
 
@@ -144,15 +244,15 @@ The skills are reference and procedure. The tests are the guardrails. The Projec
 | **Docs:** diagrams valid, links resolve, every workflow, function and job documented | |
 | **Built files** match their sources; the changelog's shape; the playbook version recorded | |
 
-The details are in [`validation.md`](../skills/project-playbook/validation.md).
+The details are in [`validation.md`](../core/validation.md).
 
 ## Keeping projects current
 
 When the playbook gets better, your projects can catch up without starting over. Each project's `.playbook.json` records which version it follows and which files came from the playbook. A consistency sweep, or you directly, runs:
 
 ```sh
-node scripts/playbook-drift.mjs --playbook <your checkout>/skills/new-project           # what changed
-node scripts/playbook-drift.mjs --playbook <your checkout>/skills/new-project --apply   # take the safe upgrades
+node scripts/playbook-drift.mjs --playbook <your checkout>/adapters/stack/cloudflare-supabase           # what changed
+node scripts/playbook-drift.mjs --playbook <your checkout>/adapters/stack/cloudflare-supabase --apply   # take the safe upgrades
 ```
 
 What happens to each file:
@@ -161,28 +261,28 @@ What happens to each file:
 - Only real conflicts are left for you, marked up for a hand merge.
 - Files that are yours (`src/`, config, the docs index) are never touched.
 
-The rules are in [`playbook-versions.md`](../skills/project-playbook/process/playbook-versions.md).
+The rules are in [`playbook-versions.md`](../core/process/playbook-versions.md).
 
 ## Make it yours
 
 The playbook is opinionated, and you can change any opinion.
 
 1. **Fork this repo.** Your fork becomes your playbook. Its Check workflow keeps it honest, and its Release workflow publishes your versions.
-2. **Change the standards** in `skills/project-playbook/`. Some examples:
-   - your palette and fonts (`design/design-system-standard.md`, and the starter theme in `skills/new-project/templates/src/themes/default.css`);
+2. **Change the standards** in `core/`. Some examples:
+   - your palette and fonts (`core/design/design-system-standard.md`, and the starter theme in `adapters/stack/cloudflare-supabase/templates/src/themes/default.css`);
    - your review roles;
    - your go-ahead words.
-3. **Swap part of the stack.** These are the files tied to each provider:
+3. **Swap part of the stack.** Copy `adapters/stack/cloudflare-supabase/` to a new folder under `adapters/stack/`, set its `adapter.json` defaults, and change the files tied to each provider (paths inside the adapter):
 
    | To replace | Change |
    |---|---|
-   | Cloudflare hosting | `templates/wrangler.jsonc`, the build commands in the new-project skill, the staging runbook, the smoke and health scripts' addresses |
-   | Supabase | `templates/db/migrations/001_foundation.sql`, `templates/scripts/release-check.mjs`, the baseline test's patterns, the apply-migration skill |
-   | GitHub Actions | `templates/github/workflows/`, `templates/tests/workflows.test.mjs`, the CI standard |
+   | Cloudflare hosting | `templates/wrangler.jsonc`, the build commands in `skills/new-project.md`, the staging runbook, the smoke and health scripts' addresses |
+   | Supabase | `templates/db/migrations/001_foundation.sql`, `templates/scripts/release-check.mjs`, the baseline test's patterns, `skills/apply-migration.md` |
+   | GitHub Actions | `templates/github/workflows/`, `templates/tests/workflows.test.mjs`, and a new CI adapter under `adapters/ci/` |
 
 4. **Add a rule the right way.** A rule for one project goes in that project's `AGENTS.md` `## This project` section. A rule for every project goes in the playbook, with a test if it can be checked, and then a new version.
 5. **Release your version:**
-   - bump `VERSION` in both `project-playbook` and `new-project`;
+   - bump every `VERSION` file (project-playbook, new-project and each stack adapter);
    - add a `CHANGELOG.md` section that says what projects must do after upgrading;
    - merge, then run **Actions → Release**.
 
@@ -194,7 +294,7 @@ These habits make the difference:
 
 - **Say what you want and why, in a sentence.** Claude asks if something important is missing, and otherwise starts.
 - **Let it work in drafts.** Claude runs the checks locally before pushing, opens the PR as a draft, and marks it ready when done. CI runs once, which keeps Actions minutes down.
-- **Read the "What's left" block.** Every report that leaves anything open ends with it: **Needs you** (the only decisions waiting on you), **Waiting on you** (steps only you can do), **Left on the build** (grouped by what blocks it) and the **Parking lot**. It's drawn from the project's GitHub Issues, which hold all work in progress and close only on evidence ([`work-tracking.md`](../skills/project-playbook/process/work-tracking.md)).
+- **Read the "What's left" block.** Every report that leaves anything open ends with it: **Needs you** (the only decisions waiting on you), **Waiting on you** (steps only you can do), **Left on the build** (grouped by what blocks it) and the **Parking lot**. It's drawn from the project's GitHub Issues, which hold all work in progress and close only on evidence ([`work-tracking.md`](../core/process/work-tracking.md)).
 - **Decide in the chat; Claude records it.** A decision you give in the session goes into the project's decision log and onto its issue the same turn.
 - **Turn options down out loud.** "No, don't move the checks to Cloudflare." Claude records declined options in the docs and the Project's notes, and doesn't propose them again.
 - **Say "I'm releasing"** before you press Release, so production migrations go first.
@@ -203,15 +303,15 @@ These habits make the difference:
 
 ## Planning the work
 
-Before the first feature, write a one-page **charter** with Claude: the problem, who it's for, success in numbers, what's out of scope, and the constraints. Then each feature becomes a **requirement** with numbered acceptance criteria, and each criterion names its proof: a test, a check by hand, or a review. A requirement is Done only when every criterion has passing evidence on `main`, so status can't drift. The templates are in every project's `docs/templates/`, and the rules are in [`requirements-and-traceability.md`](../skills/project-playbook/process/requirements-and-traceability.md).
+Before the first feature, write a one-page **charter** with Claude: the problem, who it's for, success in numbers, what's out of scope, and the constraints. Then each feature becomes a **requirement** with numbered acceptance criteria, and each criterion names its proof: a test, a check by hand, or a review. A requirement is Done only when every criterion has passing evidence on `main`, so status can't drift. The templates are in every project's `docs/templates/`, and the rules are in [`requirements-and-traceability.md`](../core/process/requirements-and-traceability.md).
 
 Start with a tiny feature that goes all the way to production. It proves the whole path before real work depends on it.
 
-**If your product states numbers people act on** (a probability, a forecast, a score), the code passing its tests doesn't make the number right. Each test is planned and committed before anything is computed, run once, and reproduced by a separate reviewer; every figure is shown with its evidence; and a number in force changes only by triggers set in advance. The rules are in [`evidence-and-claims.md`](../skills/project-playbook/process/evidence-and-claims.md), and test data is handled as [`test-datasets.md`](../skills/project-playbook/runbooks/test-datasets.md) says.
+**If your product states numbers people act on** (a probability, a forecast, a score), the code passing its tests doesn't make the number right. Each test is planned and committed before anything is computed, run once, and reproduced by a separate reviewer; every figure is shown with its evidence; and a number in force changes only by triggers set in advance. The rules are in [`evidence-and-claims.md`](../core/process/evidence-and-claims.md), and test data is handled as [`test-datasets.md`](../core/runbooks/test-datasets.md) says.
 
 ## Running a team of agents
 
-One Claude session doing the work is the default. When several agents work as a team (a planner, analysts, builders and reviewers, each a separate run), every rule here still holds, and [`agent-teams.md`](../skills/project-playbook/process/agent-teams.md) adds the rest:
+One Claude session doing the work is the default. When several agents work as a team (a planner, analysts, builders and reviewers, each a separate run), every rule here still holds, and [`agent-teams.md`](../core/process/agent-teams.md) adds the rest:
 - roles as agents, with guardrails in code rather than in their prompts;
 - one shared brief per feature, and handoffs that point to it and are bound to a commit;
 - context kept small, because cost follows what each agent re-reads;
