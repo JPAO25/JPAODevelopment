@@ -24,4 +24,4 @@ This repository is the playbook itself: seven Claude skills in `skills/`, versio
 
 ## Releasing a playbook version
 
-Merge the PR with the bump, tag `vX.Y.Z` on `main`, and run `scripts/package.sh` to rebuild the `.skill` files. Then re-add the changed skills in Claude.
+Merge the PR with the bump. Then the owner runs **Actions → Release → Run workflow** from `main`, typing `release`. It self-tests, tags `vX.Y.Z`, and publishes a GitHub Release with the `.skill` files and the `CHANGELOG.md` section as notes. Re-add the changed skills in Claude from that release (or build them locally with `scripts/package.sh`).

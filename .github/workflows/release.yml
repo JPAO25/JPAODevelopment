@@ -1,0 +1,70 @@
+name: Release
+
+# Publishes a playbook version: Actions → Release → Run workflow, from main, typing "release".
+# It reads the version from skills/project-playbook/VERSION, refuses unless the owner started it from main and the
+# tag doesn't exist yet, runs the self-test, builds the .skill files (scripts/package.sh), then tags vX.Y.Z on this
+# commit and publishes a GitHub Release with the .skill files attached and the CHANGELOG.md section as its notes.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "release" to publish the version in skills/project-playbook/VERSION'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: write   # only this job, only to create the tag and the release
+    steps:
+      - name: Only the owner, from main, with the word typed
+        env:
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+          REF: ${{ github.ref }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$ACTOR" = "$OWNER" ] || { echo "Only $OWNER may release (started by $ACTOR)."; exit 1; }
+          [ "$REF" = "refs/heads/main" ] || { echo "Run Release from main (this run is on $REF)."; exit 1; }
+          [ "$CONFIRM" = "release" ] || { echo 'Type "release" in the confirm box to publish.'; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Version, not released yet
+        id: v
+        run: |
+          v="$(cat skills/project-playbook/VERSION)"
+          git rev-parse -q --verify "refs/tags/v$v" >/dev/null && { echo "v$v is already released. Bump VERSION (both skills) and add a CHANGELOG.md section first."; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Self-test and package
+        run: |
+          git config --global user.email "ci@example.invalid"
+          git config --global user.name "ci"
+          ./scripts/selftest.sh
+          ./scripts/package.sh
+      - name: Release notes from CHANGELOG.md
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          awk -v h="## v$V" '$0==h{f=1;next} /^## /{f=0} f' skills/project-playbook/CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          printf '\n**Install:** download the `.skill` files below and add them to Claude. Each one is a zip with the skill folder and the MIT license.\n' >> "$RUNNER_TEMP/notes.md"
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          gh release create "v$V" dist/*.skill --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Project playbook v$V" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "### Released v$V ($(gh release view "v$V" --repo "$GITHUB_REPOSITORY" --json url --jq .url))" >> "$GITHUB_STEP_SUMMARY"
