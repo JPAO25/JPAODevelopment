@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # The playbook's own check: versions match, links and paths resolve, and a freshly scaffolded project passes its checks.
+#
+#   ./scripts/selftest.sh           everything (what Release runs before publishing)
+#   ./scripts/selftest.sh --quick   steps 1-4 only, in seconds, no Node: for changes that can't affect the scaffold
 set -euo pipefail
+QUICK=0; [ "${1:-}" = "--quick" ] && QUICK=1
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
@@ -48,6 +52,7 @@ if grep -rniE "sleigh ?list|jpao25" skills; then echo "a project name or handle 
 echo "✓ project-independent"
 
 # 5. A fresh scaffold passes its own checks, and drift reports it current.
+if [ "$QUICK" = 1 ]; then echo "- scaffold skipped (--quick)"; exit 0; fi
 T="$(mktemp -d)/acme"
 git config --global init.defaultBranch main >/dev/null 2>&1 || true
 skills/new-project/new-project.sh "$T" "Acme" acme.example me acme-bot --description "Self-test." > "$T.log" 2>&1 || { tail -40 "$T.log"; exit 1; }

@@ -9,7 +9,7 @@ Thanks for taking a look. This repository is a playbook: seven Claude skills in 
    - keep the skills project-independent (no project names, handles, dates or secrets);
    - a skill refers to another skill by its name;
    - a new or removed template goes in `skills/new-project/files.json`.
-3. **Run `./scripts/selftest.sh`.** It needs Node 20+, Python 3 and git, and it must pass.
+3. **Run `./scripts/selftest.sh`.** It needs Node 20+, Python 3 and git, and it must pass. For a docs-only change, `./scripts/selftest.sh --quick` checks versions, skills and links in seconds. CI picks the right one for your pull request.
 4. **Open a pull request** using the template. If your change should ship as a new playbook version, say whether it's a patch, minor or major change. The maintainer bumps `VERSION` and writes the `CHANGELOG.md` section when releasing.
 
 ## Reporting a problem with a skill

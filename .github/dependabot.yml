@@ -1,11 +1,11 @@
-# Keeps the Check workflow's pinned actions current: Dependabot opens a pull request that moves the SHA and its
-# version comment together when a new release comes out.
+# Keeps the workflows' pinned actions current: Dependabot opens one grouped pull request a month that moves each SHA
+# and its version comment together. Monthly, not weekly, to keep pull requests (and their Check runs) few.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       actions:
         patterns: ["*"]
