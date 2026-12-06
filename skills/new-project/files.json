@@ -62,6 +62,11 @@
    "mode": "seed"
   },
   {
+   "src": "docs/decisions.md",
+   "dest": "docs/decisions.md",
+   "mode": "seed"
+  },
+  {
    "src": "docs/design-system.md",
    "dest": "docs/design-system.md",
    "mode": "seed"
@@ -259,6 +264,26 @@
   {
    "src": "docs/templates/verify-checklist.md",
    "dest": "docs/templates/verify-checklist.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/decision-log.md",
+   "dest": "docs/templates/decision-log.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/model-register.md",
+   "dest": "docs/templates/model-register.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/test-plan.md",
+   "dest": "docs/templates/test-plan.md",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/templates/test-report.md",
+   "dest": "docs/templates/test-report.md",
    "mode": "sync"
   },
   {

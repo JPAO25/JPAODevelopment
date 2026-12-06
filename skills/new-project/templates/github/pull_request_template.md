@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- What this changes, and why. Link the requirement (REQ-NNN, and the acceptance criteria it meets), the issue, ADR or risk register entry (R-nn) it serves. -->
+<!-- What this changes, and why. Link the requirement (REQ-NNN, and the acceptance criteria it meets), the tracker issue, ADR or risk register entry (R-nn) it serves. If this project states figures, say whether a stated number changed. -->
 
 ## Security checklist (baseline)
 
@@ -32,4 +32,4 @@ Tick what applies, and explain any "yes" below. Most changes need none of these.
 
 ## Testing
 
-<!-- What you ran: npm run check, and anything checked by hand. -->
+<!-- What you ran: npm run check, and anything checked by hand. Say where each check ran (this session, CI, staging, the owner's machine). -->

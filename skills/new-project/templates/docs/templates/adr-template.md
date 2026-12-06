@@ -5,7 +5,8 @@
 **Deciders:** {{OWNER}} (owner). Written with Claude.
 **Builds on:** ADR-…, the review of …, `docs/…`
 **Serves:** {{the charter goal}}; REQ-…
-**Amended by:** (none yet)
+**Amended by:** (none yet; dated rows in §14)
+**Tracked in:** #nn
 
 ## 1. Context
 
@@ -93,7 +94,15 @@ Every open question, with a recommendation. The owner answers them all before bu
 
 - …
 
-## 14. Implementation notes
+## 14. Amendments
+
+Later owner decisions that narrow, extend or re-scope this decision without reversing it. One dated row each; the text above isn't rewritten. Build progress goes in the implementation notes below and runs go on the tracker issue, so this table doesn't become a work log. A reversal needs a new ADR.
+
+| Date | Change | Carried out in |
+|---|---|---|
+| | | |
+
+## 15. Implementation notes
 
 One dated section per build step or follow-up, added when its pull request merges. Never rewrite the decision above; say here what turned out different and why.
 

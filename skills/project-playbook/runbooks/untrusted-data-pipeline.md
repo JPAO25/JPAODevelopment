@@ -32,6 +32,9 @@ flowchart LR
 6. **Run records:** every run writes what it denied and why. Alarm reasons open a `security` issue.
 7. **Skills per lane** (one per kind of source), each writing one **candidate envelope** schema, checked by a shared validator. Trial runs go to a `*-trial` branch that's checked and never published.
 8. **Missed-night alert:** a daily check that `main` and `production` both carry today's data.
+9. **The task's instructions are a file in the repo** (`docs/runbooks/` or the project's procedures folder). The scheduled task's prompt only says to read and follow that file, so a change to the task is a reviewed change to the file.
+10. **Every run states its date, its time zone and the tools it had** at the top of its run record. On a past project one run had no GitHub tool at all, and another took the UTC date as today.
+11. **A run's output is read before it's called good** (`process/work-tracking.md`). If it seems to have pushed nothing, list the remote branches first: it may have pushed to its own branch.
 
 ## When something looks wrong
 

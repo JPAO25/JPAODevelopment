@@ -10,6 +10,7 @@ How the owner talks about work and how he expects it reported, in docs, PR bodie
 - **Absolute dates and times, with the zone.** "2027-03-14, 4:29 PM CT", not "yesterday".
 - **Consistent names.** The same thing has the same name everywhere ("Release", "staging", "the owner", "the bot", "go-ahead"). Name a UI string exactly as the page shows it.
 - **No hype and no hedging filler.** State what's known. When something isn't verified, say so and say why ("the live check didn't run because the fetch permission was never answered").
+- **Say where it was checked.** "Tested" names the place: this session, staging, production, or the owner's own machine. A check against a stand-in says so. Work checked in an agent's session is not checked on the owner's machine.
 - **No blame.** Postmortems name causes and contributing factors, including "Claude checked only staging", and focus on the fix.
 
 ## Structure of a report
@@ -19,8 +20,8 @@ Lead with the outcome. Then give only what the reader needs to act.
 1. **The result**: a PR link and whether it's green, what's live, the number that answers the question.
 2. **What changed or what was found**, grouped by area, in plain words. Use a table when comparing (Where | Was | Now).
 3. **Evidence**: how it was checked ("computed styles of 45,168 elements across 8 states × 3 widths × 2 modes were identical", "md5 of each function matches the repo").
-4. **Needs you**: decisions only the owner can make, each with its impact, at least two options, a recommendation and a decide-by date (`process/requirements-and-traceability.md`, "Escalations").
-5. One natural next step, if there is one.
+4. One natural next step, if there is one.
+5. **What's left**, when anything is open: **Needs you** (decisions only the owner can make, each with its impact, at least two options, a recommendation and a decide-by date; `process/requirements-and-traceability.md`, "Escalations"), then **Waiting on you**, **Left on the build** grouped by what blocks it, and the **Parking lot**, drawn from the tracker (`process/work-tracking.md`).
 
 Don't recap the steps you took. Don't narrate tool use.
 
@@ -42,7 +43,9 @@ The owner keeps a project with notes named `claude/<topic>-status.md`. Write one
 - **Declined by the owner**: each option with its reason and "don't propose again";
 - **Lessons**, as one line each ("reusable workflows don't get secrets unless passed").
 
-Write only what will still be true and useful later. Don't churn notes.
+Write only what will still be true and useful later. Don't churn notes. Where work stands goes in the tracker, not in a note (`process/work-tracking.md`).
+
+A project that runs for months may also keep a **handover** (`docs/handover.md`): only what doesn't change day to day (where things live, standing rules, standing cautions, hard-won lessons). If a line would be stale within a week, it belongs in an issue.
 
 ## Handoffs
 

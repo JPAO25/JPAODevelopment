@@ -15,6 +15,7 @@ The owner picks the bump in the Release form. The next number comes from the **h
 ## The changelog line
 
 - A PR that changes something a visitor or the owner would notice adds **one line under `## Unreleased`**: plain words, written for the reader, ending with the PR number: `- Search by date: type "Mar 12" or "next friday" in the search box (#220)`.
+- **A project that states figures** (`process/evidence-and-claims.md`) ends every line with whether a stated number changed: "No number changed.", or which number, from what to what.
 - Docs-only and test-only PRs don't add a line.
 - On a conflict, keep both lines.
 

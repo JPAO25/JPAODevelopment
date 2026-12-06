@@ -16,6 +16,7 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 |---|---|
 | [Development workflows](development.md) | How to make each kind of change |
 | [Design system](design-system.md) | Palette, page identities, shared components |
+| [Decision log](decisions.md) | Every owner decision, newest first, written the same turn |
 
 ## Runbooks
 

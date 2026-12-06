@@ -194,7 +194,8 @@ These habits make the difference:
 
 - **Say what you want and why, in a sentence.** Claude asks if something important is missing, and otherwise starts.
 - **Let it work in drafts.** Claude runs the checks locally before pushing, opens the PR as a draft, and marks it ready when done. CI runs once, which keeps Actions minutes down.
-- **Answer the "Needs you" list.** Those are the only decisions waiting on you. Everything else is done or on its way.
+- **Read the "What's left" block.** Every report that leaves anything open ends with it: **Needs you** (the only decisions waiting on you), **Waiting on you** (steps only you can do), **Left on the build** (grouped by what blocks it) and the **Parking lot**. It's drawn from the project's GitHub Issues, which hold all work in progress and close only on evidence ([`work-tracking.md`](../skills/project-playbook/process/work-tracking.md)).
+- **Decide in the chat; Claude records it.** A decision you give in the session goes into the project's decision log and onto its issue the same turn.
 - **Turn options down out loud.** "No, don't move the checks to Cloudflare." Claude records declined options in the docs and the Project's notes, and doesn't propose them again.
 - **Say "I'm releasing"** before you press Release, so production migrations go first.
 - **Check production first** when anything looks wrong. Claude does this after every live change, because staging often shares production's account.
@@ -205,6 +206,8 @@ These habits make the difference:
 Before the first feature, write a one-page **charter** with Claude: the problem, who it's for, success in numbers, what's out of scope, and the constraints. Then each feature becomes a **requirement** with numbered acceptance criteria, and each criterion names its proof: a test, a check by hand, or a review. A requirement is Done only when every criterion has passing evidence on `main`, so status can't drift. The templates are in every project's `docs/templates/`, and the rules are in [`requirements-and-traceability.md`](../skills/project-playbook/process/requirements-and-traceability.md).
 
 Start with a tiny feature that goes all the way to production. It proves the whole path before real work depends on it.
+
+**If your product states numbers people act on** (a probability, a forecast, a score), the code passing its tests doesn't make the number right. Each test is planned and committed before anything is computed, run once, and reproduced by a separate reviewer; every figure is shown with its evidence; and a number in force changes only by triggers set in advance. The rules are in [`evidence-and-claims.md`](../skills/project-playbook/process/evidence-and-claims.md), and test data is handled as [`test-datasets.md`](../skills/project-playbook/runbooks/test-datasets.md) says.
 
 ## Running a team of agents
 

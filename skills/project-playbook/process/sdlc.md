@@ -71,4 +71,6 @@ flowchart LR
 - [ ] Manual steps are done on staging and recorded in the PR
 - [ ] After any live change, production was checked first
 - [ ] For an ADR's build step: the close-out is done (implementation note, delivery record, the check by hand written or not needed)
-- [ ] The owner has every decision listed under "Needs you"
+- [ ] The tracker issue is updated or closed with its evidence, and any owner decision is in the decision log (`process/work-tracking.md`)
+- [ ] For a project that states figures: the changelog line says whether a number changed, and any changed number is in the model register (`process/evidence-and-claims.md`)
+- [ ] The owner has every decision listed under "Needs you" in the report's **What's left** block

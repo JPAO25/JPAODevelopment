@@ -1,4 +1,4 @@
-# Project playbook v1.3.0
+# Project playbook v1.4.0
 
 A reusable, project-independent way of designing, building, checking and shipping software, as a family of skills. This skill holds the standards. The procedures are separate skills, so each loads only when its moment comes. `SKILL.md` is Claude's entry point; this page is for people.
 
@@ -12,7 +12,7 @@ A reusable, project-independent way of designing, building, checking and shippin
 | **release** | Release, version, roll back | `SKILL.md` |
 | **production-incident** | Production broken: smallest undo, recovery, postmortem | `SKILL.md` |
 | **consistency-sweep** | Docs, diagrams, tests **and playbook drift**: one PR | `SKILL.md`, `scripts/links.py` |
-| **independent-review** | SRE, developer, database, security and UI reviews before building; diff-only review of a pull request | `SKILL.md` |
+| **independent-review** | SRE, developer, database, security and UI reviews before building; diff-only review of a pull request; re-derivation of a test result | `SKILL.md` |
 | **close-out** | After a decision merges: definition of done, the check by hand, the delivery record | `SKILL.md` |
 
 ## In this folder
@@ -22,7 +22,7 @@ A reusable, project-independent way of designing, building, checking and shippin
 | [`SKILL.md`](SKILL.md) | The ten rules, the family, and which file to read for which job |
 | [`CHANGELOG.md`](CHANGELOG.md) | One section per playbook version, with what projects must do after upgrading |
 | [`VERSION`](VERSION) | The family's version (new-project carries the same number) |
-| [`principles.md`](principles.md) | The twelve principles under every rule, and what enforces each |
+| [`principles.md`](principles.md) | The thirteen principles under every rule, and what enforces each |
 | [`communication.md`](communication.md) | How the owner communicates and how work is reported |
 | [`tech-stack.md`](tech-stack.md) | The stack, why each part was chosen, and what was declined |
 | [`validation.md`](validation.md) | What's checked, by what, and when; how to write a guard test |
@@ -36,6 +36,8 @@ A reusable, project-independent way of designing, building, checking and shippin
 | [`process/requirements-and-traceability.md`](process/requirements-and-traceability.md) | Charter, requirements and acceptance criteria, Definition of Ready, decision rights, escalations, RAID log |
 | [`process/fail-loud-and-observability.md`](process/fail-loud-and-observability.md) | Fail closed, fail loud, fail safe; logs, health and signals; severity levels |
 | [`process/scaling-and-measurement.md`](process/scaling-and-measurement.md) | Small batches, records that don't collide, flow, metrics, cost guardrails, lessons, anti-patterns |
+| [`process/work-tracking.md`](process/work-tracking.md) | One tracker with labels, closing on evidence, the decision log, the "What's left" block, what a session can't do |
+| [`process/evidence-and-claims.md`](process/evidence-and-claims.md) | For products that state numbers: tests planned first, re-derivation, the model register, change triggers, figures shown with their evidence |
 | [`process/agent-teams.md`](process/agent-teams.md) | Running a team of AI agents: roles, flow, handoff contracts, context and cost |
 | [`process/playbook-versions.md`](process/playbook-versions.md) | `.playbook.json`, sync and seed files, upgrading a project, changing the playbook |
 | [`design/design-system-standard.md`](design/design-system-standard.md) | Tokens, page identities, shared components, words |
@@ -43,6 +45,7 @@ A reusable, project-independent way of designing, building, checking and shippin
 | [`security/security-baseline.md`](security/security-baseline.md) | The baseline rules, findings and data protection, and how each is enforced |
 | [`runbooks/staging-environment.md`](runbooks/staging-environment.md) | Setting up staging without endangering production |
 | [`runbooks/untrusted-data-pipeline.md`](runbooks/untrusted-data-pipeline.md) | Scheduled AI or scraping jobs: guard, gate, kill switches |
+| [`runbooks/test-datasets.md`](runbooks/test-datasets.md) | Test data: one job per store, the registry, checksums, the mirror, verify before use |
 | [`runbooks/secrets-rotation.md`](runbooks/secrets-rotation.md) | Where secrets live and how to rotate them |
 | [`diagrams/code-to-production.html`](diagrams/code-to-production.html) | The visual of the path to production (and `.mmd` for repos) |
 

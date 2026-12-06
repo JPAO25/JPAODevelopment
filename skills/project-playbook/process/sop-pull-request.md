@@ -11,7 +11,7 @@
    git log --oneline -10    # know what changed recently
    ```
 2. **Read the rules**: `AGENTS.md`, the relevant `docs/` page, and any status note on the topic.
-3. **One PR per piece of work, from `main`, never stacked.** Group related changes. Don't open a second PR for the same fix: check open PRs first. Never branch from another open PR: each PR must merge and fail on its own. A large decision is built in numbered steps (step 1, step 2), each its own PR from the newest `main`.
+3. **One PR per piece of work, from `main`, never stacked.** Group related changes. Don't open a second PR for the same fix: check open PRs first. Never branch from another open PR: each PR must merge and fail on its own. A large decision is built in numbered steps (step 1, step 2), each its own PR from the newest `main`. **The one exception** is a project whose `AGENTS.md` `## This project` names an area where the owner allows stacked PRs. There, each PR is based on the one before, its checks pass on its own, the owner merges in order, and **after each merge the next PR is retargeted to `main`** at once, so nothing waits on a base branch that's gone.
 4. **Make the change, with tests and docs in the same PR:**
    - pure logic → `core.js` plus a unit test;
    - a new part (workflow, table, job, function, service) → its diagram in `docs/architecture/`;

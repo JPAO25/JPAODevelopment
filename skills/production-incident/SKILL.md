@@ -70,6 +70,9 @@ Then update the risk register, `AGENTS.md` if a rule changes, the runbook that m
 - Nothing applies migrations. Prove each one against the repo.
 - Reusable workflows don't get secrets unless they're passed. A job that needs secrets gets its own job in its environment.
 - Tests that time the runner fail on slow runners. Measure work, not milliseconds.
+- Reproduce before fixing: rebuild the exact situation and see the old code fail on it. A fix made on reasoning alone was still wrong on a past project.
+- Before saying a scheduled run did nothing, list the remote branches. It may have pushed to its own branch.
+- Compare records by their own updated time, never a whole file by when it was made. On a past project a newer file held older records and hid the evening's data.
 
 ## Postmortem skeleton
 

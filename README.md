@@ -1,6 +1,6 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers can work the same way. It's a **project playbook**: eight Claude skills, versioned together (**v1.3.0**), plus a scaffold that gives every new project the same rules, checks and path to production from day one.
+How I take an idea to a tested, production-ready product, written down so other developers can work the same way. It's a **project playbook**: eight Claude skills, versioned together (**v1.4.0**), plus a scaffold that gives every new project the same rules, checks and path to production from day one.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say to Claude for each kind of work, and how to make the playbook your own.
 

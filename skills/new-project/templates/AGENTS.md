@@ -37,6 +37,15 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 - **Fail loud**: no empty `catch`, no swallowed errors; an error you can't classify stops and alerts instead of retrying; every pause says what it waits on and what clears it. A check that didn't run is not a pass.
 - **Fail safe**: users see a plain message; stack traces, internals, secrets and personal data stay out of anything they see and out of the logs.
 
+## Tracking work and reporting
+
+- **Work in progress lives in the tracker** (GitHub Issues), not in Markdown. Each issue has a label (`adr`, `ops`, `model`, `waiting-on-data`, `waiting-on-owner`, `parked`), a dated status line and a checklist. **Close an issue only on evidence** that its closing condition is met (a merged commit, a report, a run whose output you read, or the owner's word), and say what closed it. Never close on an assumption.
+- **When the owner decides something in the session, record it the same turn**: a row in the decision log, docs/decisions.md (start it from `docs/templates/decision-log.md` if it isn't there yet) and a dated note on the issue it affects.
+- **Every report that leaves anything open ends with a "What's left" block**: Needs you (decisions, with options and a recommendation), Waiting on you, Left on the build (grouped by what blocks it), Parking lot.
+- **Say where each check ran**: this session, CI, staging, production or the owner's machine.
+- **If this project states numbers people act on** (a probability, a forecast, a score), follow the evidence standard in the project-playbook skill: a test plan committed before anything is computed (`docs/templates/test-plan.md`), run once, re-derived by a separate reviewer, and a number in force changed only by the triggers in the model register (from `docs/templates/model-register.md`).
+- **New outside suppliers** (a data source, an API, a service) get a short assessment and the owner's approval before any account, key or request. **Secrets are never pasted in chat.**
+
 ## Versions and the changelog
 
 Every Release is a version (`major.minor.patch`), tagged by the Release workflow. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.
@@ -58,4 +67,5 @@ Skills for the procedures: **apply-migration** (a migration to staging or produc
 
 ## This project
 
-<!-- Rules that only this project has. Keep them here, below everything above, so a playbook upgrade is an easy hand merge. -->
+<!-- Rules that only this project has. Keep them here, below everything above, so a playbook upgrade is an easy hand merge.
+     Usually: what a session can't do here; tracker labels if they differ; whether this project states figures (and so follows the evidence standard); any area where the owner allows stacked pull requests. -->
