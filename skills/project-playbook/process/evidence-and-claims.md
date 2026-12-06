@@ -9,7 +9,7 @@ The short version: **plan the test before you look, run it once, keep the failur
 | Rule | Why | Minimum |
 |---|---|---|
 | **A figure is shown with its evidence status**: Tested (with the test's ID), Untested, or Estimate, and its worst case where there is one | A bare number reads as a promise | The page shows the label next to the figure; a test checks every figure has one |
-| **An untested figure never looks like a tested one.** No green, no bold, no "win rate" wording for something no test earned | People read colour and position before words | A design-system rule and a guard on the label |
+| **An untested figure never looks like a tested one.** No green, no bold, no "proven" or "success rate" wording for something no test earned | People read colour and position before words | A design-system rule and a guard on the label |
 | **Say which kind of data a result rests on**: real observations, modelled values, or a mix | Modelled inputs can agree with a wrong model | One line in each report and on the page |
 | **A rating grades the evidence, never the thing.** "Well tested" or "untested", not "good" or "bad" | It keeps the claim to what was tested | Wording rule in the design system |
 | **Every figure quoted in a doc reproduces from saved results.** A guard reads the saved result files and checks each quoted number | On a past project a figure in the docs drifted from its own report for weeks | A validation script in `npm run check` (or the project's one command) |
@@ -27,7 +27,7 @@ The short version: **plan the test before you look, run it once, keep the failur
 
 ## Hold some data back
 
-Keep one dataset (or a block of years) **locked**: never computed from during development, read only for a confirmation run, and **once per question**. Record in the dataset registry which questions have used it (`runbooks/test-datasets.md`). When it's spent, the next confirmation needs a new locked set.
+Keep one dataset (or a slice of it) **locked**: never computed from during development, read only for a confirmation run, and **once per question**. Record in the dataset registry which questions have used it (`runbooks/test-datasets.md`). When it's spent, the next confirmation needs a new locked set.
 
 ## Someone else reproduces it
 

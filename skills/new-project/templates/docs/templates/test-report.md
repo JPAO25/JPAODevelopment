@@ -16,7 +16,7 @@ Two or three sentences: what passed its bar, what didn't, and what changes as a 
 
 ## What it does not show
 
-The limits: survivor bias, modelled prices, one market regime, reused data, a small count.
+The limits: a sample that leaves out what failed or dropped out, modelled inputs instead of real ones, one period or setting only, reused data, a small count.
 
 ## Decisions for the owner
 

@@ -18,7 +18,7 @@ Which kind of data the result rests on: real observations, modelled values, or a
 
 ## Method
 
-Exact steps, so a separate reviewer could reproduce it without the script: filters, the unit of observation, how each outcome is scored, costs and fees counted.
+Exact steps, so a separate reviewer could reproduce it without the script: filters, the unit of observation, how each outcome is scored, and which costs are counted.
 
 ## What counts as a pass
 
