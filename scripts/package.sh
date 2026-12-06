@@ -2,7 +2,7 @@
 # Build one .skill file per skill into dist/ (the Claude adapter: adapters/ai/claude/README.md).
 # Each .skill is a zip holding the skill's folder, with everything its contract (skill.json) points to copied inside it
 # at the same path it has in this repository, so the skill stands alone:
-#   - the core/ paths in its "context" (project: paths belong to the project, not the package);
+#   - the core/ paths in its "context" (project: paths belong to the project, not the package), and any in "package";
 #   - the adapter files and folders in its "adapters";
 #   - index.json and the repository's LICENSE.
 set -euo pipefail
@@ -17,7 +17,7 @@ for d in skills/*/; do
 import json, os, shutil, sys
 sid, dest = sys.argv[1], sys.argv[2]
 c = json.load(open(f"skills/{sid}/skill.json"))
-paths = [p for p in c["context"] if p.startswith("core/")] + c["adapters"] + ["index.json", "LICENSE"]
+paths = [p for p in c["context"] if p.startswith("core/")] + c.get("package", []) + c["adapters"] + ["index.json", "LICENSE"]
 for p in paths:
     src, out = p.rstrip("/"), os.path.join(dest, p.rstrip("/"))
     if os.path.isdir(src): shutil.copytree(src, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".DS_Store"))

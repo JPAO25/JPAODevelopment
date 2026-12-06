@@ -10,10 +10,18 @@ Run from this adapter's folder (in a packaged skill: `adapters/stack/cloudflare-
 
 ```sh
 ./new-project.sh <target-dir> "<Project Name>" <domain> <github-owner> <bot-login> \
-  [--description "One line."] [--data-path /data/index.json] [--timezone America/Chicago] [--playwright 1.65.2]
+  [--profile lightweight|standard|advanced] [--description "One line."] [--data-path /data/index.json] \
+  [--timezone America/Chicago] [--playwright 1.65.2]
 ```
 
 It scaffolds, builds the page, runs `npm run check` (every check passes on a fresh scaffold), and lists the placeholders left to fill: database refs and publishable keys in `config/environments.json`, and the description if you didn't pass one. Ask the owner for the name, domain, GitHub owner and bot name before running it. Don't guess them.
+
+What each profile changes on this stack:
+- **Lightweight** leaves out the Health workflow and `scripts/health.mjs`, and the test-plan, test-report and model-register templates. It keeps staging, the smoke test and the owner-only Release, because the Release workflow depends on them.
+- **Standard** (the default) gets everything below.
+- **Advanced** adds `.github/CODEOWNERS` and `docs/team/raci.md` (listed in `docs/README.md`), and the playbook test then requires both.
+
+Every profile gets the feature-brief, handoff and RACI templates in `docs/templates/`, and an empty `exceptions` list in `.playbook.json`.
 
 What it creates:
 - `AGENTS.md` (the rules, the playbook version, and a `## This project` section for the project's own rules) and `CLAUDE.md`

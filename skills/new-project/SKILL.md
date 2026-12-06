@@ -11,8 +11,8 @@ The scaffold, its templates and the setup steps for each platform belong to a **
 
 ## Day 0: the repo
 
-1. **Choose the stack adapter** with the owner. Each adapter's `tech-stack.md` says what it builds and what it suits. Ask the owner for the values the adapter's scaffold needs (name, domain, code-host owner, bot name). Don't guess them.
-2. **Run the adapter's scaffold**, as its `skills/new-project.md` shows. It copies the templates, fills in the values, builds, and runs the check; every check passes on a fresh scaffold. It then lists the placeholders left to fill.
+1. **Choose the stack adapter and the profile** with the owner. Each adapter's `tech-stack.md` says what it builds and what it suits; the profiles (Lightweight, Standard, Advanced) are in the project-playbook skill's `core/process/adoption-profiles.md`. Choose by the worst plausible failure, not by size; Standard is the default. Ask the owner for the values the adapter's scaffold needs (name, domain, code-host owner, bot name). Don't guess them.
+2. **Run the adapter's scaffold** with `--profile`, as its `skills/new-project.md` shows. It copies the templates, fills in the values, builds, and runs the check; every check passes on a fresh scaffold. It then lists the placeholders left to fill.
 3. **Fill in the placeholders.**
 4. **Set the palette** in the starter theme **and** in `tests/playbook.config.mjs` (`palette`).
 5. **Write the one-page charter with the owner:** copy `docs/templates/charter.md` to `docs/charter.md` and list it in `docs/README.md` (the docs guard requires it). The first requirement, `docs/requirements/REQ-001-<slug>.md` from `docs/templates/requirement.md`, is a tiny feature that goes all the way to the first Release, so the whole path is proved before real work starts.

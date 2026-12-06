@@ -74,4 +74,4 @@ A re-ask says what changed since the last time. A duplicate escalation with no n
 
 ## RACI and CODEOWNERS (teams)
 
-With more than one person or an agent team, add `docs/raci.md` (each activity: one Accountable, the Responsible roles, who's Consulted and Informed) and a code-owners file (review by path: code needs tests and a security look; interfaces and dependencies need the architect; UI needs a design check). With one owner, `AGENTS.md` is enough.
+With more than one person or an agent team, add `docs/team/raci.md` (each activity: one Accountable, the Responsible roles, who's Consulted and Informed) and a code-owners file (review by path: code needs tests and a security look; interfaces and dependencies need the architect; UI needs a design check). With one owner, `AGENTS.md` is enough. The Advanced profile scaffolds both (`process/adoption-profiles.md`).

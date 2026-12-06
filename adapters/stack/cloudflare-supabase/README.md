@@ -10,7 +10,7 @@ It suits sites and small products whose pages can be built ahead of time, with a
 |---|---|
 | [`tech-stack.md`](tech-stack.md) | The layers, why each was chosen, the repo layout, the `package.json` contract, and what was declined |
 | `new-project.sh`, `scaffold.mjs` | The scaffold: copies the templates, fills in the values, writes `.playbook.json` |
-| `files.json` | Every template, and whether it's **sync** (the playbook owns and upgrades it) or **seed** (copied once, then the project's) |
+| `files.json` | Every template, whether it's **sync** (the playbook owns and upgrades it) or **seed** (copied once, then the project's), and which profiles get it when not all do |
 | `VERSION` | The playbook version these templates belong to; always equal to the family's |
 | `templates/` | What a new project gets: guard tests, scripts, workflows, docs, the starter site, the first migration |
 | [`skills/new-project.md`](skills/new-project.md) | Day 0 to Day 2: the scaffold command and every dashboard field |

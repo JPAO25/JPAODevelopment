@@ -1,0 +1,101 @@
+{
+  "$schema": "../schemas/profile.schema.json",
+  "id": "standard",
+  "version": "2.1.0",
+  "purpose": "The full delivery lifecycle: staging before release, the security baseline and its guards, reviews, traceability and close-out",
+  "suits": [
+    "products with users",
+    "anything that holds personal data",
+    "the default for new projects"
+  ],
+  "skills": [
+    "project-playbook",
+    "new-project",
+    "apply-migration",
+    "release",
+    "production-incident",
+    "consistency-sweep",
+    "independent-review",
+    "close-out"
+  ],
+  "gates": [
+    {
+      "id": "one-check",
+      "what": "The check passes locally before every push, and CI runs the same command",
+      "required": true,
+      "tier": "T1"
+    },
+    {
+      "id": "draft-pr",
+      "what": "Every change goes through a pull request the owner merges",
+      "required": true,
+      "tier": "T1"
+    },
+    {
+      "id": "adr-hard-to-undo",
+      "what": "An ADR for anything hard to undo, accepted by the owner",
+      "required": true,
+      "tier": "T3"
+    },
+    {
+      "id": "owner-release",
+      "what": "Production changes only through the owner's Release",
+      "required": true,
+      "tier": "T3"
+    },
+    {
+      "id": "staging-smoke",
+      "what": "Staging passes its smoke test for the exact commit before Release",
+      "required": true,
+      "tier": "T3"
+    },
+    {
+      "id": "migration-proof",
+      "what": "Each migration is fingerprinted, grant-checked and behaviour-tested after it's applied",
+      "required": true,
+      "tier": "T2"
+    },
+    {
+      "id": "diff-only-review",
+      "what": "A reviewer that sees only the diff checks PRs that change behaviour, security, data or a workflow",
+      "required": true,
+      "tier": "T1"
+    },
+    {
+      "id": "design-review",
+      "what": "Independent SRE, developer, database, security and UI reviews before building anything big",
+      "required": true,
+      "tier": "T1"
+    },
+    {
+      "id": "close-out",
+      "what": "After a decision merges: the definition of done, the check by hand, the delivery record",
+      "required": true,
+      "tier": "T1"
+    },
+    {
+      "id": "hourly-health",
+      "what": "Live addresses and the database's health checked hourly, with one issue on failure",
+      "required": true,
+      "tier": "T2"
+    },
+    {
+      "id": "traceability",
+      "what": "Requirements with numbered acceptance criteria, each with its proof",
+      "required": true,
+      "tier": "T1"
+    },
+    {
+      "id": "evidence-for-figures",
+      "what": "Numbers people act on: planned tests, re-derivation, the model register",
+      "required": false,
+      "tier": "T1"
+    },
+    {
+      "id": "raci-codeowners",
+      "what": "A RACI with one Accountable per activity, and review by path",
+      "required": false,
+      "tier": "T1"
+    }
+  ]
+}

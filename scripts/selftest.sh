@@ -64,14 +64,16 @@ python3 scripts/validate.py
 if grep -rniE "sleigh ?list|jpao25|agent-program" skills core adapters index.json; then echo "a project name or handle is in the skills, core or adapters"; exit 1; fi
 echo "✓ project-independent"
 
-# 6. A fresh scaffold from each stack adapter passes its own checks, records a valid .playbook.json, and drift reports it current.
+# 6. A fresh scaffold from each stack adapter, on each profile, passes its own checks, records a valid .playbook.json, and drift reports it current.
 if [ "$QUICK" = 1 ]; then echo "- scaffold skipped (--quick)"; exit 0; fi
 git config --global init.defaultBranch main >/dev/null 2>&1 || true
 for A in adapters/stack/*/; do
-  T="$(mktemp -d)/acme"
-  "$A/new-project.sh" "$T" "Acme" acme.example me acme-bot --description "Self-test." > "$T.log" 2>&1 || { tail -40 "$T.log"; exit 1; }
-  grep -E "^# (pass|fail)" "$T.log"
-  python3 scripts/validate.py --project "$T" > /dev/null || python3 scripts/validate.py --project "$T"
-  (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
-  echo "✓ scaffold ($(basename "$A"))"
+  for P in lightweight standard advanced; do
+    T="$(mktemp -d)/acme"
+    "$A/new-project.sh" "$T" "Acme" acme.example me acme-bot --profile "$P" --description "Self-test." > "$T.log" 2>&1 || { tail -40 "$T.log"; exit 1; }
+    grep -E "^# (pass|fail)" "$T.log" | tr '\n' ' '
+    python3 scripts/validate.py --project "$T" > /dev/null || python3 scripts/validate.py --project "$T"
+    (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
+    echo "✓ scaffold ($(basename "$A"), $P)"
+  done
 done

@@ -131,7 +131,7 @@ The playbook itself has three layers:
 2. **Skills with contracts** (`skills/`): each skill's `SKILL.md` is the procedure in plain words, and its `skill.json` is the contract: purpose, triggers, inputs, prerequisites, the context to load, outputs, validation, guardrails and risk tier, escalation, which skills it composes with, and which adapters supply its tool-specific steps.
 3. **Adapters** (`adapters/`): how the core is carried out on one stack (`stack/cloudflare-supabase`), one CI system (`ci/github-actions`) or one AI platform (`ai/claude`, `ai/generic`).
 
-A project then adds its own layer: `.playbook.json` names its version, profile and adapters, and `AGENTS.md` holds its rules, with project-only rules in `## This project`. A project narrows or extends the layers above it but never edits their files, so upgrades merge cleanly.
+A project then adds its own layer: `.playbook.json` names its version, profile, adapters and exceptions, and `AGENTS.md` holds its rules, with project-only rules in `## This project`. A project narrows or extends the layers above it but never edits their files, so upgrades merge cleanly.
 
 An agent loads only what a task needs, in levels:
 
@@ -142,6 +142,18 @@ An agent loads only what a task needs, in levels:
 | 2 Execution | One skill's `skill.json` and `SKILL.md` |
 | 3 Project | The project's `.playbook.json`, `AGENTS.md`, and the project files the skill names |
 | 4 Implementation | The files the change touches and their direct dependents |
+
+Each level has a size budget (`core/process/context-loading.md`), and `scripts/validate.py` fails a skill that outgrows it.
+
+### Profiles
+
+| Profile | For | What it adds |
+|---|---|---|
+| **Lightweight** | Prototypes, scripts, bots, internal tools | The check, pull requests, ADRs, an owner-only Release, proof after each migration |
+| **Standard** (default) | Products with users or personal data | Staging before Release, the security guards, reviews, traceability, close-out, hourly health |
+| **Advanced** | Agent teams, stated figures, security tooling | A RACI and review by path, an independent review of every merge, evidence for figures, cost per task |
+
+Choose by the worst plausible failure, not by size, and pass it to the scaffold as `--profile`. An exception to any rule goes in `.playbook.json` with an owner, a reason and an expiry; the check fails once it expires. The details are in `core/process/adoption-profiles.md`.
 
 The **checks** in every project enforce whatever can be enforced. Change the code in a way that breaks a rule, and the check says so in words that tell you the fix.
 

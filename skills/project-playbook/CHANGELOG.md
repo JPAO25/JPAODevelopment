@@ -4,6 +4,27 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v2.1.0
+
+Released when the owner runs Release after this version merges.
+
+Projects choose how much of the playbook they take on, record each exception to a rule with an expiry, and agents load context within budgets the validator enforces.
+- **Adoption profiles:** `profiles/lightweight.json`, `standard.json` and `advanced.json`, each with its skills and its gates (checks and approvals, with risk tiers), validated against `schemas/profile.schema.json` and listed in `index.json`. New standard `core/process/adoption-profiles.md`: choosing by the worst plausible failure, moving up or down a profile, and exceptions.
+- **The scaffold takes `--profile`** (default `standard`). On the Cloudflare + Supabase stack:
+  - **Lightweight** leaves out the Health workflow, `scripts/health.mjs`, and the test-plan, test-report and model-register templates;
+  - **Advanced** adds `.github/CODEOWNERS` and `docs/team/raci.md`.
+
+  `files.json` entries can now name the profiles that get them, and templates can keep a block for some profiles between `{{#PROFILE …}}` and `{{/PROFILE}}` lines. The drift script renders and upgrades each project for its own profile.
+- **Exceptions:** `.playbook.json` holds `exceptions`, each with an id, the rule, an owner, a reason and an expiry date. `tests/playbook.test.mjs` fails once one expires and names what to do. The checker tests itself.
+- **Context loading:** new standard `core/process/context-loading.md` defines Levels 0–4 and their budgets: 150 lines for the index, 300 for a skill's Level 1, and 200 for its Level 2. `scripts/validate.py` enforces them. `index.json` now has one line per entry (`scripts/format-index.py`). The project-playbook contract lists only the three standards it always needs, and a new `package` field still packages all of `core/` with it.
+- **New templates for every profile:** `docs/templates/feature-brief.md`, `handoff.md` and `raci.md`, from the agent-teams standard.
+- RACI moves to `docs/team/raci.md` in the requirements standard.
+
+**After upgrading:**
+- Run `node scripts/playbook-drift.mjs --playbook <checkout>/adapters/stack/cloudflare-supabase --apply` **twice**. The first run (your v2.0 drift script) takes the new templates and the v2.1 drift script. The second run re-renders with profile blocks: it removes the `{{#PROFILE` marker lines the first run left in `AGENTS.md` and the live-site runbook.
+- Your project stays on Standard. To change it, set `"profile"` in `.playbook.json`, then run `--apply`. For Advanced, also copy `docs/templates/raci.md` to `docs/team/raci.md`, add `.github/CODEOWNERS`, and list the RACI in `docs/README.md`.
+- If you keep any exception to a playbook rule in prose, move it into `.playbook.json`'s `exceptions` with an owner and an expiry.
+
 ## v2.0.0
 
 Released when the owner runs Release after this version merges.

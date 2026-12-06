@@ -1,6 +1,6 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, eight skills with machine-readable contracts, and adapters for each stack, CI system and AI platform, all versioned together (**v2.0.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
+How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, eight skills with machine-readable contracts, and adapters for each stack, CI system and AI platform, all versioned together (**v2.1.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say for each kind of work, and how to make the playbook your own.
 
@@ -14,6 +14,7 @@ How I take an idea to a tested, production-ready product, written down so other 
 - **Fail loud inside, fail safe outside.** Errors aren't swallowed, stalls are detected, and a check that didn't run never counts as passed.
 - **Risk decides autonomy.** Every action has a tier, T0 to T3; the agent acts alone only where the tier allows.
 - **Any platform.** The core names no tool or AI platform; adapters carry the specifics, and each skill's contract says exactly what it needs.
+- **Take on what the risk needs.** A project picks a profile (Lightweight, Standard or Advanced), and records any exception to a rule with an owner and an expiry the check enforces.
 - **Projects stay current.** Each project records its playbook version and adapters, and a consistency sweep upgrades it, merging around your own changes.
 
 ```mermaid
@@ -82,7 +83,8 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | [`skills/`](skills/) | The eight skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
 | [`adapters/`](adapters/) | Stack, CI and AI-platform adapters |
 | [`index.json`](index.json) | Level 0: every skill, standard and adapter in one line each |
-| [`schemas/`](schemas/) | JSON Schemas for skills, workflows, the index and a project's `.playbook.json` |
+| [`profiles/`](profiles/) | The three adoption profiles: their skills and gates |
+| [`schemas/`](schemas/) | JSON Schemas for skills, workflows, profiles, the index and a project's `.playbook.json` |
 | [`adapters/stack/cloudflare-supabase/diagrams/code-to-production.html`](adapters/stack/cloudflare-supabase/diagrams/code-to-production.html) | The full picture of how code reaches production on the default stack (download and open in a browser) |
 | [`scripts/selftest.sh`](scripts/selftest.sh) | The playbook's own check: versions, links, contracts, tool-free core, a fresh scaffold passing its checks |
 | [`scripts/validate.py`](scripts/validate.py) | Validates the contracts and the tool-free rule, with no dependencies |

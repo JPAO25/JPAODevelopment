@@ -4,38 +4,136 @@
   "title": "Project record (.playbook.json)",
   "description": "What a project inherits: the playbook version, its profile and adapters, the values the templates were filled with, and every adopted file. Written by the scaffold; kept current by playbook-drift.mjs.",
   "type": "object",
-  "required": ["playbook", "profile", "adapters", "values", "files"],
+  "required": [
+    "playbook",
+    "profile",
+    "adapters",
+    "values",
+    "files"
+  ],
   "properties": {
-    "playbook": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
-    "scaffolded": { "type": "string" },
-    "profile": { "type": "string", "enum": ["lightweight", "standard", "advanced"], "description": "Adoption profile; v2.0 scaffolds 'standard' (the others arrive in v2.1)" },
+    "playbook": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "scaffolded": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "lightweight",
+        "standard",
+        "advanced"
+      ],
+      "description": "Adoption profile (profiles/<id>.json); scaffolds default to the stack adapter's default"
+    },
     "adapters": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["stack", "ci", "ai"],
+      "required": [
+        "stack",
+        "ci",
+        "ai"
+      ],
       "properties": {
-        "stack": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "ci": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "ai": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        "stack": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "ci": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "ai": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        }
       }
     },
-    "values": { "type": "object", "additionalProperties": { "type": "string" } },
+    "values": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "files": {
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["src", "mode", "base"],
+        "required": [
+          "src",
+          "mode",
+          "base"
+        ],
         "properties": {
-          "src": { "type": "string" },
-          "mode": { "type": "string", "enum": ["sync", "seed"] },
-          "base": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          "src": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "sync",
+              "seed"
+            ]
+          },
+          "base": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
         }
       }
     },
     "pending": {
       "type": "object",
-      "required": ["version", "files"],
-      "properties": { "version": { "type": "string" }, "files": { "type": "array", "items": { "type": "string" } } }
+      "required": [
+        "version",
+        "files"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "description": "Exceptions to a playbook rule, each with an owner, a reason and an expiry; tests/playbook.test.mjs fails once one expires",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "rule",
+          "owner",
+          "reason",
+          "expires"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      }
     }
   }
 }

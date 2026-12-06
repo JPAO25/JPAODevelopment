@@ -1,4 +1,5 @@
-// The playbook record (.playbook.json): which playbook version this repo follows, and that AGENTS.md says the same.
+// The playbook record (.playbook.json): which playbook version this repo follows, its profile, adapters and
+// exceptions, and that AGENTS.md says the same.
 // Drift itself is the consistency sweep's job (node scripts/playbook-drift.mjs --playbook <stack adapter dir>).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -25,6 +26,40 @@ test(".playbook.json names the project's profile and adapters (playbook v2 and l
   const fix = "run node scripts/playbook-drift.mjs --playbook <stack adapter dir> --apply once more: it records them";
   assert.ok(["lightweight", "standard", "advanced"].includes(m.profile), `profile is lightweight, standard or advanced (${fix})`);
   for (const k of ["stack", "ci", "ai"]) assert.match(m.adapters?.[k] ?? "", /^[a-z0-9-]+$/, `adapters.${k} is named (${fix})`);
+});
+
+// Exceptions to a playbook rule live in .playbook.json, each with an owner, a reason and an expiry (core/process/
+// playbook-versions.md, "Project exceptions"). An expired one fails here until it's renewed with a new reason or removed.
+export function exceptionProblems(list, today = new Date().toISOString().slice(0, 10)) {
+  const problems = [];
+  if (list === undefined) return problems;
+  if (!Array.isArray(list)) return ["exceptions is a list"];
+  const ids = new Set();
+  for (const [i, e] of list.entries()) {
+    const at = `exceptions[${i}]${e?.id ? ` (${e.id})` : ""}`;
+    for (const k of ["id", "rule", "owner", "reason", "expires"]) if (typeof e?.[k] !== "string" || !e[k].trim()) problems.push(`${at}: ${k} is missing`);
+    if (e?.id && ids.has(e.id)) problems.push(`${at}: id is used twice`); else if (e?.id) ids.add(e.id);
+    if (typeof e?.expires === "string" && !/^\d{4}-\d{2}-\d{2}$/.test(e.expires)) problems.push(`${at}: expires is a date, YYYY-MM-DD`);
+    else if (typeof e?.expires === "string" && e.expires < today) problems.push(`${at}: expired on ${e.expires}; renew it with a new reason and date, or remove it and follow the rule`);
+  }
+  return problems;
+}
+
+test("every exception to a playbook rule has an owner, a reason and an expiry that hasn't passed", { skip: !existsSync(P) }, () => {
+  assert.deepEqual(exceptionProblems(JSON.parse(readFileSync(P, "utf8")).exceptions), []);
+});
+
+test("the exception checker itself catches what it should", () => {
+  const ok = { id: "EX-1", rule: "security baseline 15", owner: "owner", reason: "r", expires: "2999-01-01" };
+  assert.deepEqual(exceptionProblems([ok]), []);
+  assert.equal(exceptionProblems([{ ...ok, expires: "2000-01-01" }]).length, 1, "an expired exception fails");
+  assert.equal(exceptionProblems([{ ...ok, owner: "" }]).length, 1, "an exception with no owner fails");
+  assert.equal(exceptionProblems([ok, ok]).length, 1, "a repeated id fails");
+});
+
+test("the Advanced profile has its team files: docs/team/raci.md and .github/CODEOWNERS", { skip: !existsSync(P) }, () => {
+  if (JSON.parse(readFileSync(P, "utf8")).profile !== "advanced") return;
+  for (const f of ["docs/team/raci.md", ".github/CODEOWNERS"]) assert.ok(existsSync(join(ROOT, f)), `${f} exists (copy it from docs/templates/ or the stack adapter's templates)`);
 });
 
 test("AGENTS.md names the playbook version .playbook.json records", { skip: !existsSync(P) || !existsSync(join(ROOT, "AGENTS.md")) }, () => {

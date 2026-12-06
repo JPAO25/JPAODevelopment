@@ -6,11 +6,11 @@ The playbook is a family of skills with **one version number**, `major.minor.pat
 
 | File | What it is |
 |---|---|
-| `.playbook.json` | The version, the **profile** and **adapters** (stack, CI, AI) the project uses, the values the templates were filled in with (name, domain, owner, bot…, never secrets), and for every copied file its **mode** and **base** hash. Its shape is `schemas/project.schema.json` |
+| `.playbook.json` | The version, the **profile** and **adapters** (stack, CI, AI) the project uses, its **exceptions** to playbook rules (`process/adoption-profiles.md`), the values the templates were filled in with (name, domain, owner, bot…, never secrets), and for every copied file its **mode** and **base** hash. Its shape is `schemas/project.schema.json` |
 | `.playbook/base/` | A copy of each playbook-owned file as the project adopted it, so an upgrade can merge three ways |
 | `scripts/playbook-drift.mjs` | Reports drift, applies upgrades, merges conflicts, records accepted merges |
 
-**Modes** (set per file in the stack adapter's `files.json`):
+**Modes** (set per file in the stack adapter's `files.json`; an entry with `profiles` goes only to projects on those profiles, and a template can keep a block for some profiles between `{{#PROFILE …}}` and `{{/PROFILE}}` lines):
 - **sync**: owned by the playbook. Covers the guard tests, the shared scripts (changelog, fingerprint, release check, safety, drift), the workflows, the PR template, the dependency-update config, the repo runbooks, the doc templates, `AGENTS.md` and the AI adapter's pointer file. Drift is reported and upgrades are offered.
 - **seed**: copied once, then the project's own. Covers `src/`, `build.mjs`, config, the hosting and package files, the first migration, ADR-0001 (an ADR is historical), the risk register, the docs index and architecture pages, `playbook.config.mjs`, and the health and smoke scripts. Never reported.
 

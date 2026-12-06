@@ -25,6 +25,8 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`process/evidence-and-claims.md`](process/evidence-and-claims.md) | For products that state numbers: tests planned first, re-derivation, the model register, change triggers |
 | [`process/agent-teams.md`](process/agent-teams.md) | A team of AI agents: roles, flow, handoff contracts, context and cost |
 | [`process/playbook-versions.md`](process/playbook-versions.md) | `.playbook.json`, sync and seed files, upgrading a project, changing the playbook |
+| [`process/adoption-profiles.md`](process/adoption-profiles.md) | Lightweight, Standard and Advanced; choosing and changing a profile; exceptions that expire |
+| [`process/context-loading.md`](process/context-loading.md) | Context Levels 0–4, their size budgets, and when to load more |
 | [`design/design-system-standard.md`](design/design-system-standard.md) | Tokens, page identities, shared components, words |
 | [`design/ux-and-accessibility.md`](design/ux-and-accessibility.md) | UX rules, accessibility, mockups and the UI review |
 | [`security/security-baseline.md`](security/security-baseline.md) | The baseline rules, findings and data protection, and how each is enforced |

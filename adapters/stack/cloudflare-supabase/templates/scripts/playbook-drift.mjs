@@ -25,7 +25,16 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const sha = (text) => createHash("sha256").update(text).digest("hex");
-export const render = (text, values) => text.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (Object.hasOwn(values, k) ? values[k] : m));
+// Profile blocks: lines between "{{#PROFILE lightweight standard}}" and "{{/PROFILE}}" (each on a line of its own) are kept
+// only for the profiles named; the marker lines themselves are always dropped. No profile given means "standard".
+export const renderProfiles = (text, profile = "standard") =>
+  text.replace(/^[ \t]*(?:<!--\s*|#\s*|\/\/\s*)?\{\{#PROFILE ([a-z ]+)\}\}(?:\s*-->)?[ \t]*\n([\s\S]*?)^[ \t]*(?:<!--\s*|#\s*|\/\/\s*)?\{\{\/PROFILE\}\}(?:\s*-->)?[ \t]*\n/gm,
+    (m, names, body) => (names.trim().split(/\s+/).includes(profile) ? body : ""));
+export const render = (text, values) => renderProfiles(text, values.PROFILE).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (Object.hasOwn(values, k) ? values[k] : m));
+// The values a project's templates render with: its recorded values, plus its profile.
+export const valuesOf = (manifest) => ({ ...manifest.values, PROFILE: manifest.profile ?? "standard" });
+// The files a profile gets: an entry with "profiles" is only for those; one without is for every profile.
+export const filesFor = (pb, profile = "standard") => pb.files.filter((f) => !f.profiles || f.profiles.includes(profile));
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 
 // The playbook's file list: [{ src, dest, mode }] from <adapter>/files.json, its version, and the adapter's defaults.
@@ -66,7 +75,8 @@ export function merge3(repo, dest, next) {
 export function drift(repo, pb = null) {
   const manifest = readJson(join(repo, ".playbook.json"));
   const rows = [];
-  const target = pb ? new Map(pb.files.map((f) => [f.dest, f])) : new Map();
+  const files = pb ? filesFor(pb, manifest.profile) : [], values = valuesOf(manifest);
+  const target = new Map(files.map((f) => [f.dest, f]));
   for (const [dest, rec] of Object.entries(manifest.files)) {
     if (rec.mode !== "sync") continue;
     const p = join(repo, dest), here = existsSync(p) ? sha(readFileSync(p, "utf8")) : null;
@@ -77,16 +87,16 @@ export function drift(repo, pb = null) {
     else if (!pb) status = edited ? "edited" : "current";
     else if (!f) status = edited ? "edited (no longer in the playbook)" : "retired (no longer in the playbook)";
     else {
-      const text = renderFrom(pb, f, manifest.values);
+      const text = renderFrom(pb, f, values);
       next = sha(text);
       const upstream = next !== rec.base;
       status = !upstream ? (edited ? "edited" : "current") : !edited ? "upgrade" : here === next ? "same as upgrade" : merge3(repo, dest, text)?.clean ? "merges cleanly" : "conflict";
     }
     rows.push({ dest, status, next });
   }
-  if (pb) for (const f of pb.files) {
+  for (const f of files) {
     if (manifest.files[f.dest]) continue;
-    rows.push({ dest: f.dest, status: existsSync(join(repo, f.dest)) ? "new upstream, path taken" : f.mode === "sync" ? "new" : "new seed (optional)", next: sha(renderFrom(pb, f, manifest.values)), mode: f.mode });
+    rows.push({ dest: f.dest, status: existsSync(join(repo, f.dest)) ? "new upstream, path taken" : f.mode === "sync" ? "new" : "new seed (optional)", next: sha(renderFrom(pb, f, values)), mode: f.mode });
   }
   return { manifest, rows };
 }
@@ -95,11 +105,11 @@ function write(repo, manifest) { writeFileSync(join(repo, ".playbook.json"), JSO
 
 export function apply(repo, pb) {
   const { manifest, rows } = drift(repo, pb);
-  const byDest = new Map(pb.files.map((f) => [f.dest, f])), done = [];
+  const byDest = new Map(filesFor(pb, manifest.profile).map((f) => [f.dest, f])), done = [], values = valuesOf(manifest);
   for (const r of rows) {
     const f = byDest.get(r.dest);
     if (!f) continue;
-    const text = renderFrom(pb, f, manifest.values), p = join(repo, r.dest);
+    const text = renderFrom(pb, f, values), p = join(repo, r.dest);
     if (["upgrade", "new", "missing", "merges cleanly"].includes(r.status)) {
       mkdirSync(dirname(p), { recursive: true });
       writeFileSync(p, r.status === "merges cleanly" ? merge3(repo, r.dest, text).text : text);
@@ -115,9 +125,9 @@ export function apply(repo, pb) {
 export function accept(repo, pb, paths) {
   const manifest = readJson(join(repo, ".playbook.json"));
   for (const dest of paths) {
-    const f = pb.files.find((x) => x.dest === dest);
-    if (!f) throw new Error(`${dest} isn't in playbook ${pb.version}`);
-    const text = renderFrom(pb, f, manifest.values);
+    const f = filesFor(pb, manifest.profile).find((x) => x.dest === dest);
+    if (!f) throw new Error(`${dest} isn't in playbook ${pb.version} for the ${manifest.profile ?? "standard"} profile`);
+    const text = renderFrom(pb, f, valuesOf(manifest));
     manifest.files[dest] = { src: f.src, mode: f.mode, base: sha(text) };
     saveBase(repo, dest, text);
   }
@@ -126,9 +136,9 @@ export function accept(repo, pb, paths) {
 
 // Write a conflicted file as a three-way merge with markers, for a hand merge; then --accept it.
 export function mergeInto(repo, pb, dest) {
-  const manifest = readJson(join(repo, ".playbook.json")), f = pb.files.find((x) => x.dest === dest);
+  const manifest = readJson(join(repo, ".playbook.json")), f = filesFor(pb, manifest.profile).find((x) => x.dest === dest);
   if (!f) throw new Error(`${dest} isn't in playbook ${pb.version}`);
-  const m = merge3(repo, dest, renderFrom(pb, f, manifest.values));
+  const m = merge3(repo, dest, renderFrom(pb, f, valuesOf(manifest)));
   if (!m) throw new Error(`no base copy for ${dest} (.playbook/base/): compare it with the playbook's templates/${f.src} by hand`);
   writeFileSync(join(repo, dest), m.text);
   return m.clean;
