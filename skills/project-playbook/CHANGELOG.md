@@ -22,6 +22,12 @@ The playbook proves itself beyond one stack and one AI platform. There are now t
 - **Continuous improvement:** new standard `core/process/continuous-improvement.md` sets out the eight questions after every initiative, the project and playbook levels, and the promotion gate. A lesson enters the playbook only after holding on two or more projects, with a guard that failed on the old behaviour and the owner's approval. The lessons template gains a **Reusable?** column.
 - **Definition of Success:** new `docs/definition-of-success.md` maps each item to the check that proves it, where it runs, and its status. Items 3, 8 and 9 still need evidence from use.
 - **The self-test's path check** now also covers `scripts/`, `workflows/` and `skills/` paths in the docs, and resolves adapter-relative paths.
+- **Releases are batched (for whoever maintains the playbook):**
+  - work pull requests add lines under `## Unreleased` and don't change `VERSION`;
+  - one release pull request bumps the version once related work has merged;
+  - every pull request targets `main`, and a stacked one is retargeted before it's merged.
+
+  `AGENTS.md`, `CONTRIBUTING.md`, the PR template and `core/process/playbook-versions.md` say how. The self-test fails unless the changelog starts with `## Unreleased` and then the current version's section.
 
 **After upgrading:**
 - Run `node scripts/playbook-drift.mjs --playbook <checkout>/adapters/stack/cloudflare-supabase --apply` once. Only `AGENTS.md` and the lessons template change for existing projects.

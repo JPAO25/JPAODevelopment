@@ -43,7 +43,9 @@ A repo made before v1.0.0, by hand, or elsewhere has no `.playbook.json`. Bring 
 ## Changing the playbook (for whoever maintains it)
 
 1. Change the standards in `core/`, the contracts in `skills/*/skill.json`, or the templates in a stack adapter. A new or removed template goes in that adapter's `files.json`.
-2. Bump every `VERSION` file (project-playbook, new-project, each stack adapter): **major** when projects must change something by hand, **minor** for new templates, guards or runbooks, **patch** for wording.
-3. Add a section to `CHANGELOG.md`: what changed, and **what each project must do after `--apply`**.
-4. Prove it: scaffold a fresh project (the check passes), and upgrade a project from the previous version (`--apply`, then the check).
-5. Repackage the changed skills and save them.
+2. Add lines under `## Unreleased` in `CHANGELOG.md`: what changed, and **what each project must do after `--apply`**. Don't change the version in a work pull request.
+3. Prove it: scaffold a fresh project from each stack adapter (the check passes).
+4. **Release related work together**, once it's all merged, with one release pull request: bump every `VERSION` file (project-playbook, new-project, each stack adapter) and every contract's `version`, by the biggest change in the batch (**major** when projects must change something by hand, **minor** for new templates, guards or runbooks, **patch** for wording); turn `## Unreleased` into `## vX.Y.Z`; and upgrade a project from the last released version (`--apply`, then the check).
+5. After it merges, run the Release, and re-add the changed skills.
+
+Fewer, larger releases cost less to run and to adopt, but each carries more change at once. Release before stacking more work on a change that asks projects to do something by hand, so each such step has its own version and changelog section.

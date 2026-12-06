@@ -15,7 +15,7 @@ Read `core/process/playbook-versions.md` before changing anything. It holds the 
    - **major**: projects must change something by hand;
    - **minor**: new templates, guards, runbooks or skills;
    - **patch**: wording.
-2. **Every version gets a section** in `skills/project-playbook/CHANGELOG.md`: what changed, and **what each project must do after `playbook-drift.mjs --apply`**. Unreleased work goes under `## Unreleased`.
+2. **Work pull requests don't change the version.** Each one adds its lines under `## Unreleased` in `skills/project-playbook/CHANGELOG.md`: what changed, and **what each project must do after `playbook-drift.mjs --apply`**. Related or stacked work is released together, once, by a release pull request ("Releasing a playbook version" below). Only that pull request bumps `VERSION` and turns `## Unreleased` into `## vX.Y.Z`.
 3. **Adding or removing a template** means updating its stack adapter's `files.json`:
    - `sync` for files the playbook owns and upgrades (guards, workflows, runbooks, `AGENTS.md`);
    - `seed` for copy-once files the project owns.
@@ -29,8 +29,8 @@ Read `core/process/playbook-versions.md` before changing anything. It holds the 
    - it validates every contract and the tool-free rule;
    - it checks that the versions match.
 
-   For a version bump, also upgrade a project scaffolded from the previous version and run its checks.
-9. **Work on a branch and open a pull request.** Commits by an agent use the author `Claude <noreply@anthropic.com>`.
+   The release pull request also upgrades a project scaffolded from the last released version and runs its checks.
+9. **Work on a branch and open a pull request against `main`.** Commits by an agent use the author `Claude <noreply@anthropic.com>`. Prefer separate pull requests that each target `main` over stacked ones. If one must build on another, change its base to `main` as soon as the first merges, before merging it: a pull request merged into another branch never reaches `main`.
 10. **Spend Actions runs carefully:**
    - run `./scripts/selftest.sh` (or `--quick` for docs) before pushing;
    - open pull requests as drafts and mark them ready when done (Check skips drafts);
@@ -40,4 +40,12 @@ Read `core/process/playbook-versions.md` before changing anything. It holds the 
 
 ## Releasing a playbook version
 
-Merge the PR with the bump. Then the owner runs **Actions → Release → Run workflow** from `main`, typing `release`. It self-tests, tags `vX.Y.Z`, and publishes a GitHub Release with the `.skill` files and the `CHANGELOG.md` section as notes. Re-add the changed skills in Claude from that release (or build them locally with `scripts/package.sh`).
+Release when a body of related work is done, not after every pull request. A release is worth cutting when projects should pick the work up, and always before anything else lands on top of a change that asks projects to do something by hand.
+
+**The release pull request** (one, small, after the work has merged):
+1. Pick the bump from the biggest change under `## Unreleased`: **major** if any item asks projects to change something by hand, **minor** for new templates, guards, runbooks or skills, **patch** for wording.
+2. Bump every `VERSION` file, and the `version` in every `skills/*/skill.json`, `profiles/*.json`, `workflows/*.json` and `index.json`, to the same number.
+3. Turn `## Unreleased` into `## vX.Y.Z` with one opening line, merge its "After upgrading" items into one list in the order a project should do them, and leave an empty `## Unreleased` above it.
+4. Run `./scripts/selftest.sh`, then upgrade a project scaffolded from the last released version (`--apply`, then its check) and say so in the pull request.
+
+**After it merges,** the owner runs **Actions → Release → Run workflow** from `main`, typing `release`. It self-tests, tags `vX.Y.Z`, and publishes a GitHub Release with the `.skill` files and the `CHANGELOG.md` section as notes. Re-add the changed skills in Claude from that release (or build them locally with `scripts/package.sh`).

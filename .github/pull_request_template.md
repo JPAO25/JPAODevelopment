@@ -11,8 +11,9 @@
 - [ ] A changed skill's `skill.json` (and `index.json`) still describe it
 - [ ] New or removed templates are in the stack adapter's `files.json` (`sync` or `seed`)
 - [ ] Workflows: read-only by default, actions pinned to a commit SHA
-- [ ] Suggested version bump: none / patch / minor / major
-- [ ] For a release: every `VERSION` file bumped (project-playbook, new-project, each stack adapter), and a `CHANGELOG.md` section that says what projects must do after `--apply`, with an upgrade from the previous version tested
+- [ ] A work PR: `VERSION` unchanged; lines under `## Unreleased` in the changelog, with what projects must do after `--apply`; suggested bump: patch / minor / major
+- [ ] A release PR: every `VERSION` file and contract `version` bumped once; `## Unreleased` turned into `## vX.Y.Z` with one merged "After upgrading" list; an upgrade from the last released version tested
+- [ ] Targets `main` (a stacked PR is retargeted to `main` before it's merged)
 
 ## Testing
 

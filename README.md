@@ -126,7 +126,8 @@ These projects shaped the practices here. The skills and the core stay project-i
 ## Changing the playbook
 
 Fork it to make it yours, or suggest changes here (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
-- **Making a version:** bump every `VERSION` file (project-playbook, new-project and each stack adapter), and add a `CHANGELOG.md` section saying what projects must do after upgrading.
+- **Each change:** a pull request against `main` that adds its lines under `## Unreleased` in the changelog, including what projects must do after upgrading. It doesn't change `VERSION`.
+- **Making a version:** once related work has merged, one release pull request bumps every `VERSION` file and turns `## Unreleased` into the version's section (`AGENTS.md`, "Releasing a playbook version").
 - **Checking it:** run `./scripts/selftest.sh`.
 - **Publishing it:** after the merge, the owner runs **Actions → Release**.
 

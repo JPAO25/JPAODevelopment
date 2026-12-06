@@ -293,10 +293,10 @@ The playbook is opinionated, and you can change any opinion.
    | GitHub Actions | `templates/github/workflows/`, `templates/tests/workflows.test.mjs`, and a new CI adapter under `adapters/ci/` |
 
 4. **Add a rule the right way.** A rule for one project goes in that project's `AGENTS.md` `## This project` section. A rule for every project goes in the playbook, with a test if it can be checked, and then a new version.
-5. **Release your version:**
-   - bump every `VERSION` file (project-playbook, new-project and each stack adapter);
-   - add a `CHANGELOG.md` section that says what projects must do after upgrading;
-   - merge, then run **Actions → Release**.
+5. **Release your version, once per batch of related work:**
+   - each change's pull request adds its lines under `## Unreleased` in the changelog, and leaves `VERSION` alone;
+   - when the batch is done, one release pull request bumps every `VERSION` file (project-playbook, new-project and each stack adapter) and turns `## Unreleased` into the version's section, with what projects must do after upgrading;
+   - merge it, then run **Actions → Release**.
 
    [`AGENTS.md`](../AGENTS.md) has the full rules.
 

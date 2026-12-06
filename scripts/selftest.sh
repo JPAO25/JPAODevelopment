@@ -14,6 +14,11 @@ for v in skills/new-project/VERSION adapters/stack/*/VERSION; do
   [ "$(cat "$v")" = "$a" ] || { echo "VERSION differs: project-playbook $a, $v $(cat "$v")"; exit 1; }
 done
 grep -q "^## v$a\$" skills/project-playbook/CHANGELOG.md || { echo "CHANGELOG.md has no section for v$a"; exit 1; }
+# Work goes under "## Unreleased"; only a release turns it into a version. So the changelog's first two sections are
+# always "## Unreleased" (empty or not) and then the current version: a bump without its section, or a section for a
+# version that VERSION doesn't name, fails here.
+heads="$(grep -E '^## ' skills/project-playbook/CHANGELOG.md | head -2 | tr '\n' '|')"
+[ "$heads" = "## Unreleased|## v$a|" ] || { echo "CHANGELOG.md must start with '## Unreleased' then '## v$a' (found: $heads)"; exit 1; }
 grep -q "playbook v$a\|v$a" skills/project-playbook/SKILL.md || { echo "project-playbook SKILL.md doesn't name v$a"; exit 1; }
 echo "✓ version $a"
 
