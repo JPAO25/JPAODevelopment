@@ -1,0 +1,36 @@
+# The universal core
+
+The standards every project follows, whatever its stack, CI system or AI platform. Nothing in this folder names a vendor, a tool brand or an AI platform; `scripts/validate.py` fails if it does. How a standard is carried out on a particular stack, CI system or AI platform is in `adapters/`. The skills in `skills/` are the procedures that apply these standards at the moment they matter.
+
+The **project-playbook** skill's `SKILL.md` is an agent's entry point to this folder; this page is for people.
+
+## What's here
+
+| File | What it holds |
+|---|---|
+| [`principles.md`](principles.md) | The thirteen principles under every rule, and what enforces each |
+| [`communication.md`](communication.md) | How the owner communicates and how work is reported |
+| [`validation.md`](validation.md) | What's checked, by what and when; the one-command check; how to write a guard test |
+| [`process/sdlc.md`](process/sdlc.md) | The one path every change takes, and the Definition of Done |
+| [`process/roles-and-go-aheads.md`](process/roles-and-go-aheads.md) | Who decides what, the risk tiers T0–T3, and which words count as a go-ahead |
+| [`process/sop-pull-request.md`](process/sop-pull-request.md) | SOP: one pull request, start to merge |
+| [`process/sop-versioning-and-changelog.md`](process/sop-versioning-and-changelog.md) | SOP: a project's versions and changelog |
+| [`process/ci-standard.md`](process/ci-standard.md) | Secure CI workflows, the standard workflows, and runs as a budget |
+| [`process/decisions-and-reviews.md`](process/decisions-and-reviews.md) | ADRs, Implemented vs Verified, the delivery record, reviews, declined options |
+| [`process/documentation-standard.md`](process/documentation-standard.md) | Which docs exist, current vs historical, diagrams |
+| [`process/requirements-and-traceability.md`](process/requirements-and-traceability.md) | Charter, requirements and acceptance criteria, Definition of Ready, decision rights, escalations, RAID log |
+| [`process/fail-loud-and-observability.md`](process/fail-loud-and-observability.md) | Fail closed, fail loud, fail safe; logs, health and signals; severity levels |
+| [`process/scaling-and-measurement.md`](process/scaling-and-measurement.md) | Small batches, records that don't collide, flow, metrics, cost guardrails, lessons, anti-patterns |
+| [`process/work-tracking.md`](process/work-tracking.md) | One tracker, closing on evidence, the decision log, the "What's left" block, what a session can't do |
+| [`process/evidence-and-claims.md`](process/evidence-and-claims.md) | For products that state numbers: tests planned first, re-derivation, the model register, change triggers |
+| [`process/agent-teams.md`](process/agent-teams.md) | A team of AI agents: roles, flow, handoff contracts, context and cost |
+| [`process/playbook-versions.md`](process/playbook-versions.md) | `.playbook.json`, sync and seed files, upgrading a project, changing the playbook |
+| [`design/design-system-standard.md`](design/design-system-standard.md) | Tokens, page identities, shared components, words |
+| [`design/ux-and-accessibility.md`](design/ux-and-accessibility.md) | UX rules, accessibility, mockups and the UI review |
+| [`security/security-baseline.md`](security/security-baseline.md) | The baseline rules, findings and data protection, and how each is enforced |
+| [`runbooks/untrusted-data-pipeline.md`](runbooks/untrusted-data-pipeline.md) | Scheduled AI or scraping jobs: guard, gate, kill switches |
+| [`runbooks/test-datasets.md`](runbooks/test-datasets.md) | Test data: one job per store, the registry, checksums, the mirror, verify before use |
+
+## Where the rules come from
+
+Every rule was learned on a real project: from incidents ("check production first"), cost ("draft PRs"), surprises ("nothing applies migrations by itself") and security reviews ("a convenient default left in place"). Each one is kept because a test, a skill or a checklist item now stops the same mistake from happening again.

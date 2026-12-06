@@ -1,0 +1,84 @@
+# Decisions and independent reviews
+
+## When to write an ADR
+
+Write one for a choice that's **hard to undo** or that **future changes should follow**: a new environment, a security rule, a data model, a new pipeline, a big feature with privacy or reliability stakes. Small, reversible changes need only a PR.
+
+Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Never reuse or invent a number. If one is missing, ask.
+
+### What an ADR holds
+
+1. **The header:** the status (Proposed, Accepted, Accepted in part, Implemented, Verified, Complete with closing date, Superseded; see below), the date, deciders ("<owner> (owner). Written with <agent>."), what it builds on, and what amends it.
+2. **Context:** what's true now, the problem, with evidence, what must stay true, and the charter goal and requirements it serves.
+3. **Decision:** a **"How the parts interact"** Mermaid diagram first (the parts, how a request flows, where it touches earlier ADRs), then numbered rules or steps, each with *how it's enforced* (a test, a checklist item, a runbook).
+4. **Options considered:** a table of option and verdict, with the reason each was rejected.
+5. **Security** (against the baseline, with a threat model: assets, entry points, trust boundaries, mitigations), **privacy**, **reliability**, **accessibility**, **measures**: whichever apply.
+6. **Consequences:** what it costs, which false positives to expect, what it changes for other work.
+7. **Plan:** phases with exit conditions, and who builds what. A large decision is built in numbered steps, each its own pull request from the newest `main`. The last phase is the check by hand, when the decision depends on an outside system.
+8. **Reviews:** each reviewer's verdict and every condition, with its resolution.
+9. **Decisions for the owner:** a numbered table (D1, D2…) of open questions, each with options and a recommendation. The owner answers them all before building starts, and the answers are recorded in the table with the date ("All four accepted as recommended on 2027-03-14").
+10. **References.**
+11. **Amendments:** a dated table of later owner decisions that change the scope without reversing the decision (below).
+12. **Implementation notes:** one dated section per build step or follow-up, added when it merges: what differs from the decision, its diff-only review, and its known limits.
+
+### Keeping ADRs honest
+
+- An ADR is **historical**. Once accepted, its decision isn't rewritten. A change of mind needs a new ADR that says why.
+- **Amendments:** a later owner decision that narrows, extends or re-scopes the ADR without reversing it gets a dated row in the ADR's **Amendments** table (date | change | where it's carried out). The decision text above stays as it was.
+- **The Amendments table is not a work log.** Build progress goes in the implementation notes, runs and checks go on the tracker issue. On a past project an ADR's Amendments table grew past twenty rows of run results, and readers couldn't find what had actually been decided. If an ADR gathers more than about ten amendments, write a new ADR that consolidates them.
+- Update the status line, and its row in `docs/README.md`, when it closes.
+- If an ADR was drafted but never committed, rebuild it from the project notes and say so in its status line.
+
+### Implemented is not Verified
+
+Statuses move one way: **Proposed → Accepted → Implemented → Verified → Complete** (or Superseded).
+
+| Status | Means |
+|---|---|
+| Accepted | The owner approved it, with every decision recorded |
+| Implemented | Built, merged and passing its tests. Not yet checked against the real thing |
+| Verified | Its checklist in `docs/adr/verify-by-hand.md` passed, run by the owner with real credentials. Dated |
+| Complete | Nothing left to build; closed with a date |
+
+Tests use stand-ins for outside systems (a model, the code host, a payment provider, a cloud account), and stand-ins can agree with code that is wrong. So a decision that depends on one is Verified only by a check by hand. The smoke test and the hourly health check already prove the site itself; this is for what they can't reach. A decision with nothing outside to check goes from Implemented to Complete, and its record says why ("Not needed: every rule is a guard test").
+
+### The delivery record
+
+`docs/adr/delivery-record.md` shows what each decision became: one row per ADR (accepted, the pull requests that built it, its tests, the check by hand, the status), the **known limits** carried forward, the **follow-ups** delivered and the **open questions** found while building. The ADR's status line says where it stands; the record shows the evidence. The **close-out** skill keeps both current after every build step merges. The shapes are in `docs/templates/delivery-record.md` and `docs/templates/verify-checklist.md`.
+
+## Independent reviews
+
+For anything sizable (a new public endpoint, a randomizer on the landing page, an admin area, a scraping pipeline), get **separate agent sessions** to review the design before building. Each reviewer hasn't seen the work being produced, so the work isn't grading itself.
+
+| Reviewer | Looks for |
+|---|---|
+| **SRE** | Unbounded loops and time, render-path timing, layout shift, kill switches that undo themselves (for example, an overnight redeploy), blast radius, monitoring, rollback |
+| **Developer** | Correctness against the real code (line references), test strategy, edge cases, claims in the ADR that are wrong against the code |
+| **Database** | Signatures (overloads get default grants), grants, per-caller limits, caps, idempotent migrations, the blast radius of replacing a hot function (such as the event-counting one) |
+| **Security** | The baseline rules, injection (HTML, calendar text, JSON in `<script>`), outbound fetches, secrets, workflow tokens. Findings go in the risk register |
+| **UI/UX** | Consistency with the design system, phone layouts, accessibility (contrast measured), missing states (empty, error, loading, too few) |
+
+**The format** (`docs/templates/review-template.md`):
+- a **Verdict**: *go*, *go with conditions*, or *no-go*, in one paragraph;
+- **A. Blocking issues**, numbered, each with the evidence (file:line, a measurement) and a concrete **Condition**;
+- **B. Should fix**;
+- **C. Nice to have**;
+- **E. Claims in the ADR that are wrong against the code**.
+
+The ADR then gets a **Reviews** section mapping each condition to its resolution, and the build PR shows it. For a big or contested design, reviews go in rounds and every finding gets an ID (`SRE-01`, `SRE-R2-03`) that the Reviews table traces to its resolution (the **independent-review** skill).
+
+**Results get re-derived.** Before the owner is asked to change a number people act on, or a figure is shown as tested for the first time, a separate reviewer reproduces every figure in its own code from the plan and the raw data (the **independent-review** skill, re-derivation mode; `process/evidence-and-claims.md`).
+
+**Pull requests get a review too.** Before a PR that changes behaviour, security, data, a migration or a workflow is marked ready, a reviewer that sees only its diff checks it, and security changes are attacked. Every finding is fixed with a test or left with a reason in the PR body (the **independent-review** skill, diff-only mode).
+
+## Declined options
+
+When the owner turns down an option, write it where the next person will look:
+- a "**Declined by the owner (date)**" table in the relevant architecture doc (option | why not);
+- the project status note, with "don't propose again unless the owner asks".
+
+This saves the owner from re-litigating the same decisions with every new session. Every owner decision, declined or not, also gets a row in the decision log the same turn (`process/work-tracking.md`).
+
+## Research notes
+
+Investigations that inform a decision ("a source assessment", "a dependency audit", "a data-accuracy review") go in `docs/research/` with a date in the name. State the **limits** of the evidence up front (for example, "the live check didn't run; findings are a lower bound").

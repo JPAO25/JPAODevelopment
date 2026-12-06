@@ -1,0 +1,67 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "consistency-sweep",
+  "version": "2.0.0",
+  "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, in one pull request",
+  "triggers": [
+    "docs or diagrams drift",
+    "after a change that moved a part",
+    "a new playbook version is out"
+  ],
+  "inputs": {
+    "required": [
+      "the repository"
+    ],
+    "optional": [
+      "a checkout of the playbook",
+      "recent changes to focus on"
+    ]
+  },
+  "prerequisites": [
+    "a clean branch from the newest main"
+  ],
+  "context": [
+    "core/process/documentation-standard.md",
+    "core/process/playbook-versions.md",
+    "core/process/work-tracking.md",
+    "project:docs/README.md",
+    "project:.playbook.json"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "one draft pull request: fixes, new tests, the playbook upgrade",
+    "a list of cleanup candidates and decisions for the owner"
+  ],
+  "validation": [
+    "the link script reports nothing",
+    "each new test was mutated once and failed",
+    "drift reports nothing pending",
+    "the full check passes"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "change behaviour, styles, migrations, live settings or ADR decisions",
+      "delete files",
+      "close or reopen issues without the owner's go-ahead"
+    ]
+  },
+  "escalation": [
+    "an upgrade conflict changes the project's intent",
+    "the repo has no .playbook.json",
+    "a real code bug is found"
+  ],
+  "composition": {
+    "after": [
+      "close-out",
+      "production-incident"
+    ],
+    "before": [],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase"
+  ]
+}

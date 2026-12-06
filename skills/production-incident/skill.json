@@ -1,0 +1,66 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "production-incident",
+  "version": "2.0.0",
+  "purpose": "Restore production with the smallest undo, confirm recovery, and write a blameless postmortem the same day",
+  "triggers": [
+    "production is down, wrong or quietly failing",
+    "a health or smoke alert",
+    "a security worry"
+  ],
+  "inputs": {
+    "required": [
+      "what was seen, and when"
+    ],
+    "optional": [
+      "the alert or issue",
+      "the last live change"
+    ]
+  },
+  "prerequisites": [],
+  "context": [
+    "core/process/fail-loud-and-observability.md",
+    "core/communication.md",
+    "project:docs/runbooks/incident-response.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "production restored",
+    "a postmortem in docs/security/",
+    "fixes to runbooks, monitoring and guards"
+  ],
+  "validation": [
+    "the live-site check passes on production",
+    "the signal that fired has cleared",
+    "the postmortem names a guard for each cause"
+  ],
+  "guardrails": {
+    "tier": "T3",
+    "never": [
+      "undo anything on production without the owner's go-ahead",
+      "rewrite history to hide a misstep",
+      "delete evidence"
+    ]
+  },
+  "escalation": [
+    "the smallest undo needs a production change",
+    "data may be lost or exposed",
+    "the cause is unknown after triage"
+  ],
+  "composition": {
+    "after": [
+      "release",
+      "apply-migration"
+    ],
+    "before": [
+      "consistency-sweep"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase/skills/release.md",
+    "adapters/stack/cloudflare-supabase/runbooks/secrets-rotation.md"
+  ]
+}

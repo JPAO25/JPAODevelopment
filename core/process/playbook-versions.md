@@ -1,0 +1,49 @@
+# Playbook versions and drift
+
+The playbook is a family of skills with **one version number**, `major.minor.patch`, recorded in `VERSION` in project-playbook, new-project and each stack adapter. Each project records the version it follows in `.playbook.json` and in its `AGENTS.md`. `tests/playbook.test.mjs` fails if the two disagree.
+
+## What a project holds
+
+| File | What it is |
+|---|---|
+| `.playbook.json` | The version, the **profile** and **adapters** (stack, CI, AI) the project uses, the values the templates were filled in with (name, domain, owner, bot…, never secrets), and for every copied file its **mode** and **base** hash. Its shape is `schemas/project.schema.json` |
+| `.playbook/base/` | A copy of each playbook-owned file as the project adopted it, so an upgrade can merge three ways |
+| `scripts/playbook-drift.mjs` | Reports drift, applies upgrades, merges conflicts, records accepted merges |
+
+**Modes** (set per file in the stack adapter's `files.json`):
+- **sync**: owned by the playbook. Covers the guard tests, the shared scripts (changelog, fingerprint, release check, safety, drift), the workflows, the PR template, the dependency-update config, the repo runbooks, the doc templates, `AGENTS.md` and the AI adapter's pointer file. Drift is reported and upgrades are offered.
+- **seed**: copied once, then the project's own. Covers `src/`, `build.mjs`, config, the hosting and package files, the first migration, ADR-0001 (an ADR is historical), the risk register, the docs index and architecture pages, `playbook.config.mjs`, and the health and smoke scripts. Never reported.
+
+## Upgrading a project (part of every consistency sweep)
+
+```sh
+node scripts/playbook-drift.mjs --playbook <checkout>/adapters/stack/<stack>   # report
+node scripts/playbook-drift.mjs --playbook <dir> --apply                      # safe upgrades, new files, clean merges
+node scripts/playbook-drift.mjs --playbook <dir> --merge <path>               # conflict → file with markers
+node scripts/playbook-drift.mjs --playbook <dir> --accept <path>              # after resolving it
+<the check>                                                                     # e.g. npm run check
+```
+
+| Status | Means | Do |
+|---|---|---|
+| current | Same as the playbook | Nothing |
+| edited | The project changed it; the playbook didn't | Nothing (kept) |
+| upgrade | The playbook changed it; the project didn't | `--apply` |
+| new | A file the new version adds | `--apply` |
+| merges cleanly | Both changed it, on different lines | `--apply` (three-way merge) |
+| conflict | Both changed the same lines | `--merge`, resolve, `--accept` |
+| missing | Deleted in the project | `--apply` restores it, or remove its entry on purpose |
+
+The repo moves to the new version once nothing is left pending. Until then, `.playbook.json` says `pending`, and `AGENTS.md` and the record disagree, so the check fails and the half-done upgrade can't be missed. Then read the playbook `CHANGELOG.md` section for anything to do by hand (for example, add a new runbook to `docs/README.md`), run the check, and open one PR: "Playbook vX.Y.Z".
+
+**From v1 to v2.** In v2 the `--playbook` folder is the stack adapter (`adapters/stack/<stack>` in a checkout of the playbook), not the new-project skill. Run `--apply` **twice**: the first run, with the project's v1 drift script, takes the new files, including the v2 drift script; the second run, with that new script, records the project's profile and adapters in `.playbook.json`. Until the second run, the playbook test fails and names the command.
+
+A repo made before v1.0.0, or by hand, has no `.playbook.json`. Bring it in by scaffolding a scratch project with the same values and copying across its `.playbook.json` and `.playbook/`. Every file that differs then shows as "edited", which is the honest starting point.
+
+## Changing the playbook (for whoever maintains it)
+
+1. Change the standards in `core/`, the contracts in `skills/*/skill.json`, or the templates in a stack adapter. A new or removed template goes in that adapter's `files.json`.
+2. Bump every `VERSION` file (project-playbook, new-project, each stack adapter): **major** when projects must change something by hand, **minor** for new templates, guards or runbooks, **patch** for wording.
+3. Add a section to `CHANGELOG.md`: what changed, and **what each project must do after `--apply`**.
+4. Prove it: scaffold a fresh project (the check passes), and upgrade a project from the previous version (`--apply`, then the check).
+5. Repackage the changed skills and save them.

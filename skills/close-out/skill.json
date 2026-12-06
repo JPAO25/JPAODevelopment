@@ -1,0 +1,61 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "close-out",
+  "version": "2.0.0",
+  "purpose": "Close out a merged decision: check the definition of done, write the check by hand, and record what is Implemented and what is Verified",
+  "triggers": [
+    "an ADR's build step merged",
+    "what's left to finish on a decision"
+  ],
+  "inputs": {
+    "required": [
+      "the ADR"
+    ],
+    "optional": [
+      "the pull requests that built it"
+    ]
+  },
+  "prerequisites": [
+    "the decision's pull request has merged"
+  ],
+  "context": [
+    "core/process/decisions-and-reviews.md",
+    "core/process/sdlc.md",
+    "project:docs/adr/delivery-record.md",
+    "project:docs/adr/verify-by-hand.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "a check-by-hand checklist",
+    "the delivery record and the ADR updated",
+    "a report of what is and isn't proven"
+  ],
+  "validation": [
+    "every Definition of Done item has evidence",
+    "the delivery record row names its tests and its check by hand",
+    "nothing is marked Verified before the owner reports the check passed"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "mark a decision Verified on the agent's own word",
+      "change the ADR's decision"
+    ]
+  },
+  "escalation": [
+    "a Definition of Done item can't be met",
+    "the check by hand fails"
+  ],
+  "composition": {
+    "after": [
+      "independent-review"
+    ],
+    "before": [
+      "consistency-sweep"
+    ],
+    "with": [
+      "project-playbook"
+    ]
+  },
+  "adapters": []
+}

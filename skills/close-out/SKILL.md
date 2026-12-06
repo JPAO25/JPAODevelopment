@@ -5,13 +5,13 @@ description: Close out a decision after its pull request merges: check the defin
 
 # Close-out
 
-Merging is not the end of a decision. A change that passed its tests is **Implemented**; it's **Verified** only when it has met the real thing it depends on: a model, GitHub, a payment provider, a cloud account. Tests use stand-ins for those, and stand-ins can agree with code that is wrong. This skill closes that gap and leaves a record anyone can read: which pull requests built a decision, which tests cover it, what was checked by hand, and what is still unproven.
+Merging is not the end of a decision. A change that passed its tests is **Implemented**; it's **Verified** only when it has met the real thing it depends on: a model, the code host, a payment provider, a cloud account. Tests use stand-ins for those, and stand-ins can agree with code that is wrong. This skill closes that gap and leaves a record anyone can read: which pull requests built a decision, which tests cover it, what was checked by hand, and what is still unproven.
 
 It runs after a decision's pull request merges (each build step, and the last one), and whenever the owner asks what's left. It never marks anything Verified on its own, never applies anything to a live system, and never changes an ADR's decision.
 
 ## Ground rules
 
-- Follow the repo's `AGENTS.md`: a branch, the full local check (`npm run check` or the project's equivalent) before pushing, one draft pull request.
+- Follow the repo's `AGENTS.md`: a branch, the full local check (the project's one check command) before pushing, one draft pull request.
 - **Every claim comes from something you read in this session**: the merged pull requests, the test files, the ADR, the CI result. Not from memory.
 - **The owner decides** statuses past Implemented, and anything listed under "Needs you".
 - An ADR is historical. Add its dated implementation note and update its status line; never rewrite its decision.
@@ -85,4 +85,4 @@ Next: <the one next step>.
 
 ## Why this exists
 
-On a past project, seven decisions were built, reviewed and fully tested with stand-ins, yet none had met the real model, the real GitHub or the real CI it depended on. Writing a checklist per decision, and keeping "Implemented" apart from "Verified" in a record, made the unproven ones visible, and each checklist took about half an hour to run.
+On a past project, seven decisions were built, reviewed and fully tested with stand-ins, yet none had met the real model, the real code host or the real CI it depended on. Writing a checklist per decision, and keeping "Implemented" apart from "Verified" in a record, made the unproven ones visible, and each checklist took about half an hour to run.

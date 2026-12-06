@@ -1,11 +1,11 @@
 ---
 name: apply-migration
-description: Write, apply and prove a database migration on staging or production (Supabase/Postgres): order, md5 fingerprint against the repo, grants, rolled-back anon test, record in the PR. Use after a migration PR merges, or when the owner says he's releasing.
+description: Write, apply and prove a database migration on staging or production: order, a fingerprint of each changed function against the repo, grants, a rolled-back behaviour test, and a record in the PR. Use after a migration PR merges, or when the owner says he's releasing.
 ---
 
 # Apply a migration
 
-When a database migration has to reach staging or production, or when one is being written. If the repository has its own `docs/runbooks/migrations.md`, that's the project's copy of these steps: follow it where it differs. The repo's `scripts/fn-fingerprint.mjs` gives the md5s the database must match.
+When a database migration has to reach staging or production, or when one is being written. If the repository has its own `docs/runbooks/migrations.md`, that's the project's copy of these steps: follow it where it differs. The exact queries and scripts for the project's database are in its stack adapter: `adapters/stack/<stack>/skills/apply-migration.md` (the stack is named in the project's `.playbook.json`).
 
 **The go-ahead decides the target.** A merged PR is the go-ahead for **staging** only. **Production** needs the owner saying he's releasing ("I'm releasing", "apply it") in this session. Never apply to production at any other time, and never before the PR has merged. Ask in a paragraph of its own: "Apply migration NNN to production?"
 
@@ -24,33 +24,25 @@ Never apply to production at any other time without the go-ahead, and never befo
 
 ## Writing a migration (before the PR)
 
-- Use the next number, and make it **safe to run more than once** (`if not exists`, `create or replace`, `do $$ … $$` guards).
-- A new `SECURITY DEFINER` function: `revoke execute … from public; revoke … from anon, authenticated;` in the **same** file, or grant it on purpose and add it to the test allowlist.
-- **Replacing a function:** copy the newest body verbatim, keep the **exact signature** (a new argument, even one with a default, creates a second overload with the default public grant), restate the grants at the end, and add a test that the new body equals the old one apart from the planned changes.
+- Use the next number, and make it **safe to run more than once**.
+- A new privileged function says in the **same** file who may call it, and nobody else can. Granting it to the public is a decision, added to the test allowlist.
+- **Replacing a function:** copy the newest body verbatim, keep the exact signature, restate who may call it at the end, and add a test that the new body equals the old one apart from the planned changes.
 - Public functions call the per-caller guard first.
-- No data changes hidden in a schema migration. No secrets in SQL.
-- Add a behaviour test: a local runner (for example db/test/run.sh) applies every migration twice against a local Postgres 16 and runs the behaviour files.
+- No data changes hidden in a schema migration. No secrets in a migration.
+- Add a behaviour test that applies every migration twice to a local copy of the database and runs the behaviour files.
 
-## How (through the database connector, as the service role)
+## How (through the database connector or console, with the service identity)
 
 1. **Read the migration file whole**, from `main`.
-2. **Before applying,** for every function it restates:
-   ```sh
-   git checkout <commit-before-the-migration> && node scripts/fn-fingerprint.mjs fn_a fn_b
-   ```
-   ```sql
-   select proname, md5(prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and proname in ('fn_a','fn_b') order by 1;
-   ```
-   If the md5s differ, find out why before going on. An older body may have been applied with its comments stripped, so compare the logic.
+2. **Before applying,** fingerprint every function it restates, both from the repo (at the commit before the migration) and from the database. If they differ, find out why before going on.
 3. **Apply** with the file's own text, **in number order, every missing one**. If a later migration restates the same function, you may apply only the newest body, and say so.
 4. **Check after:**
-   - **Text:** `node scripts/fn-fingerprint.mjs …` on `main` equals the database's `md5(prosrc)` for every function touched.
-   - **Grants:** `has_function_privilege('anon', 'public.fn(args)', 'execute')` and the same for `authenticated` match what the migration says.
-   - **Behaviour:** `begin; set local role anon; select public.fn(…); … rollback;` Check that what should be accepted is and what should be refused is, so nothing is left behind.
+   - **Text:** the repo's fingerprint on `main` equals the database's for every function touched.
+   - **Grants:** who may call each function matches what the migration says.
+   - **Behaviour:** call it as a public caller inside a transaction that is rolled back. Check that what should be accepted is and what should be refused is, so nothing is left behind.
    - **Canary** for a hot-path function (like the one that counts events): count events before. Fifteen minutes after applying to production, check that they still arrive. A quiet quarter-hour proves little; the rolled-back call is the real test.
-5. **Check the live site**: `<domain>/`, `www.<domain>/` and the main data file answer 200 with the product, not an error or an Access sign-in page; production first.
-6. **Record it** in the PR: which database, which migrations, the md5s, the grant check, the behaviour test.
+5. **Check the live site**: the main addresses and the main data file answer with the product, not an error or an access sign-in page; production first.
+6. **Record it** in the PR: which database, which migrations, the fingerprints, the grant check, the behaviour test.
 
 ## Undoing
 

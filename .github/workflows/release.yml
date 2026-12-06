@@ -46,7 +46,7 @@ jobs:
         id: v
         run: |
           v="$(cat skills/project-playbook/VERSION)"
-          git rev-parse -q --verify "refs/tags/v$v" >/dev/null && { echo "v$v is already released. Bump VERSION (both skills) and add a CHANGELOG.md section first."; exit 1; }
+          git rev-parse -q --verify "refs/tags/v$v" >/dev/null && { echo "v$v is already released. Bump every VERSION file (project-playbook, new-project, each stack adapter) and add a CHANGELOG.md section first."; exit 1; }
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: Self-test and package
         run: |

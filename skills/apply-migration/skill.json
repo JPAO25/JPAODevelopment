@@ -1,0 +1,67 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "apply-migration",
+  "version": "2.0.0",
+  "purpose": "Apply a database migration to staging or production and prove the database matches the repo",
+  "triggers": [
+    "a pull request with a migration merged",
+    "the owner says he's releasing",
+    "a migration is being written"
+  ],
+  "inputs": {
+    "required": [
+      "the migration file(s) on main",
+      "the target: staging or production"
+    ],
+    "optional": [
+      "the project's docs/runbooks/migrations.md"
+    ]
+  },
+  "prerequisites": [
+    "the pull request has merged",
+    "for production: the owner's go-ahead in this session"
+  ],
+  "context": [
+    "core/security/security-baseline.md",
+    "core/process/roles-and-go-aheads.md",
+    "project:docs/runbooks/migrations.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "the migration applied in number order",
+    "fingerprints, grant check and behaviour test recorded in the PR"
+  ],
+  "validation": [
+    "each touched function's fingerprint equals the repo's",
+    "grants match the migration",
+    "a rolled-back public call behaves as specified",
+    "the live site answers with the product, production first"
+  ],
+  "guardrails": {
+    "tier": "T3",
+    "never": [
+      "apply to production without the owner's go-ahead",
+      "apply before the pull request merges",
+      "hand-edit a live function"
+    ]
+  },
+  "escalation": [
+    "fingerprints differ before applying",
+    "a behaviour test fails after applying",
+    "the canary shows events stopped"
+  ],
+  "composition": {
+    "after": [
+      "project-playbook"
+    ],
+    "before": [
+      "release"
+    ],
+    "with": [
+      "production-incident"
+    ]
+  },
+  "adapters": [
+    "adapters/stack/cloudflare-supabase/skills/apply-migration.md"
+  ]
+}

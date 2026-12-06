@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JPAO25/JPAODevelopment/schemas/workflow.schema.json",
+  "title": "Workflow contract",
+  "description": "One workflow (workflows/<id>.json): an ordered set of skills with its gates. It names skills only by ID, so it never repeats a skill's logic. The workflow library arrives in v2.3; this schema is fixed now so skills can be written to fit it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "purpose",
+    "entry",
+    "steps",
+    "approvalGates",
+    "outputs",
+    "completion"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "entry": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      },
+      "description": "Entry criteria"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "skill"
+        ],
+        "properties": {
+          "skill": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "A skill ID from index.json"
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Indexes of earlier steps; steps with no dependency on each other may run in parallel"
+          },
+          "decision": {
+            "type": "string",
+            "description": "A decision point after this step, and where each answer goes"
+          }
+        }
+      }
+    },
+    "approvalGates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "before",
+          "tier",
+          "who"
+        ],
+        "properties": {
+          "before": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "T0",
+              "T1",
+              "T2",
+              "T3"
+            ]
+          },
+          "who": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "completion": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      },
+      "description": "Completion criteria, each backed by evidence"
+    }
+  }
+}
