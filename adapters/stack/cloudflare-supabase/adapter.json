@@ -76,6 +76,18 @@
     },
     "guard:control-files": {
       "file": "tests/control-files.test.mjs"
+    },
+    "guard:migration-contract": {
+      "file": "tests/migrations.test.mjs"
+    },
+    "guard:rls": {
+      "file": "tests/migrations.test.mjs"
+    },
+    "guard:fingerprint": {
+      "file": "tests/release-check.test.mjs"
+    },
+    "guard:ledger": {
+      "file": "tests/release-check.test.mjs"
     }
   },
   "controlFiles": [
@@ -89,7 +101,10 @@
     "package.json",
     ".npmrc",
     "docs/security/risk-register.md",
-    "db/migrations/"
+    "db/migrations/",
+    "db/schema-fingerprint.sql",
+    "scripts/migration-rules.mjs",
+    "scripts/release-check.mjs"
   ],
   "optIns": {
     "controlFiles": true,

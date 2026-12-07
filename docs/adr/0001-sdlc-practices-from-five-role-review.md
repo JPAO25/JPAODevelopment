@@ -288,3 +288,9 @@ Rules 1 and 2: guard registries in each stack's `adapter.json` and in `index.jso
 
 **Known limits:** a guard test that skips when its input is absent still counts as registered (`core/validation.md` now says so).
 
+
+### Step 1, part A3 (2026-12-06)
+
+Rules 4 to 8: `core/engineering/data-evolution.md`; cloudflare-supabase's `db/schema-fingerprint.sql` (ledger and sectioned fingerprint), `scripts/release-check.mjs` (section comparison, ledger against the released commit, trusted tags, `--pre-apply`), and `guard:migration-contract`, `guard:rls`, `guard:fingerprint`, `guard:ledger` and `guard:fingerprint-sql`. W-12 fixed.
+
+**Deviations from REQ-001:** `guard:fingerprint-sql` runs on Postgres 16 installed by Check (and on any machine with its binaries, or `PLAYBOOK_PGURL`), not a CI service container, and is required only when the database templates change; elsewhere it says it did not run. The pre-apply check against the last dump's time (AC-7's dump clause) moves to part A4, which records that time.

@@ -78,7 +78,7 @@ echo "✓ guard:guard-checks registries and the Enforced-by grammar catch their 
 
 # 5c. Wrong claims stay fixed (ADR-0001 rule 2, REQ-001's list W-1 to W-12): the old text of each fixed claim is absent,
 #     and no runbook or skill names a Release input the Release workflow doesn't have. Release A's later pull requests
-#     add W-1, W-2, W-5, W-11 and W-12 here as they make each claim true.
+#     add W-1, W-2, W-5 and W-11 here as they make each claim true.
 python3 - <<'PYW'
 import glob, re, sys
 bad = []
@@ -95,6 +95,7 @@ absent("W-6", r"import-boundary test or linter, named in that ADR|A layer guard 
 absent("W-7", r"CDN files without integrity hashes", ["core/security/supply-chain.md"])
 absent("W-8", r"keeps a free database project from pausing", everything)
 absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)", everything)
+absent("W-12", r"string_agg\(proname \|\| md5\(prosrc\)|over public functions, which health|Add a schema-fingerprint migration", everything + glob.glob("adapters/stack/*/templates/scripts/release-check.mjs"))
 # Lowercase snake_case names the release docs use that aren't workflow inputs (functions, settings, columns).
 RELEASE_NAMES_NOT_INPUTS = {"set_setting", "read_guard", "app_metadata", "event_drops"}
 inputs = {m for f in glob.glob("adapters/stack/*/templates/github/workflows/release.yml")
@@ -123,6 +124,9 @@ fi
 
 # 6. A fresh scaffold from each stack adapter, on each profile, passes its own checks, records a valid .playbook.json, and drift reports it current.
 if [ "$QUICK" = 1 ]; then echo "- scaffold skipped (--quick)"; exit 0; fi
+# 5e. The cloudflare-supabase schema fingerprint and ledger on a real Postgres (scripts/test-fingerprint-sql.sh). With no
+#     Postgres it says it did not run; Check makes it required when the database templates change.
+scripts/test-fingerprint-sql.sh
 git config --global init.defaultBranch main >/dev/null 2>&1 || true
 for A in adapters/stack/*/; do
   for P in lightweight standard advanced; do

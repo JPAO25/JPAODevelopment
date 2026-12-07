@@ -5,7 +5,7 @@
 | Secret | Lives in | Read by | Rotate |
 |---|---|---|---|
 | Bot GitHub App private key | GitHub environment `publish` (deployment branches: `main`) | Jobs that push (Check publish, the data gate, Release) | App settings → generate a new key → replace `BOT_PRIVATE_KEY` → delete the old key |
-| Health tokens (per environment) | Database vault (`health_token`), copied into the `health` environment (and `publish` if Release needs it) | Health and Release | Regenerate in the vault (`select vault.update_secret(...)`), then update the GitHub secret(s) |
+| Health tokens (per environment) | The `health` and `publish` environments; the database keeps only its digest (`settings.health_token_sha256`) | Health and Release | Make a new token, update the GitHub secrets, then the digest in `settings`; Release fails closed until both match |
 | Access service token (smoke test) | Cloudflare Access, copied into the `staging` environment | Smoke test (staging job) | Create a new token, add it to the Service Auth policy, update both secrets, delete the old one. **Expires yearly**: put the date in the runbook |
 | Build secret (e.g. a curation token) | Workers Builds variables **and** the database vault | Hosting build | Regenerate in the vault, then update the build variable |
 | Worker or database shared secret | Worker secret **and** the database vault | Worker, `pg_net` job | Regenerate in the vault, then `wrangler secret put` |

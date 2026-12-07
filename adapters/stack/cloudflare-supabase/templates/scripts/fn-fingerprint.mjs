@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MIGRATION_FILE } from "./migration-rules.mjs";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations");
 
@@ -26,7 +27,7 @@ export function bodyOf(sql, name) {
 
 // For each name: the newest migration that defines it, its body's md5 and length.
 export function fingerprints(names, dir = DIR) {
-  const files = readdirSync(dir).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
+  const files = readdirSync(dir).filter((f) => MIGRATION_FILE.test(f)).sort();
   return names.map((name) => {
     let from = null, body = null;
     for (const f of files) { const b = bodyOf(readFileSync(join(dir, f), "utf8"), name); if (b != null) { from = f; body = b; } }

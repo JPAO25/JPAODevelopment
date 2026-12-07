@@ -19,3 +19,6 @@
 /.npmrc                          @{{OWNER}}
 /docs/security/risk-register.md  @{{OWNER}}
 /db/migrations/                  @{{OWNER}}
+/db/schema-fingerprint.sql       @{{OWNER}}
+/scripts/migration-rules.mjs     @{{OWNER}}
+/scripts/release-check.mjs       @{{OWNER}}
