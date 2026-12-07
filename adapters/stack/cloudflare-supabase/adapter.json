@@ -66,10 +66,10 @@
       "none": "nothing autonomous"
     },
     "guard:fetch-budget": {
-      "none": "no outbound fetch"
+      "none": "no fetch pipeline"
     },
     "guard:untrusted-items": {
-      "none": "no outbound fetch"
+      "none": "no fetch pipeline"
     }
   }
 }

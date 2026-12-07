@@ -114,7 +114,7 @@ test("file paths named in the current docs exist", () => {
   assert.deepEqual(missing, []);
 });
 
-test("docs/README.md lists every page in docs/", { skip: !existsSync(join(ROOT, "docs/README.md")) }, () => {
+test("guard:docs: docs/README.md lists every page in docs/", { skip: !existsSync(join(ROOT, "docs/README.md")) }, () => {
   const index = read("docs/README.md"), pages = [];
   for (const dir of C.indexedDocFolders) {
     const d = join(ROOT, "docs", dir);

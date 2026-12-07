@@ -4,7 +4,7 @@ How the **release** skill is carried out on this stack, with the CI adapter for 
 
 ## Starting a Release
 
-**Actions → Release → Run workflow:** branch `main`, confirm `release`, commit empty (the newest commit on `main`), bump **patch**, **minor** or **major**, and `allow_older_data` only on purpose. The run's jobs are `pick`, `smoke` and `release` (`.github/workflows/release.yml`); the last one publishes the GitHub Release page.
+**Actions → Release → Run workflow:** branch `main`, confirm `release`, commit empty (the newest commit on `main`), bump **patch**, **minor** or **major**. The run's jobs are `pick`, `smoke` and `release` (`.github/workflows/release.yml`); the last one publishes the GitHub Release page.
 
 Staging is `staging.<domain>`, behind Cloudflare Access. The smoke test passes Access with a service token kept in the GitHub `staging` environment.
 

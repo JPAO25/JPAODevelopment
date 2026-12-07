@@ -145,7 +145,7 @@ class Docs(unittest.TestCase):
                     bad.append(f"{os.path.relpath(f, ROOT)} → {u}")
         self.assertEqual(bad, [])
 
-    def test_the_index_lists_every_page(self):
+    def test_guard_docs_the_index_lists_every_page(self):
         index = open(os.path.join(ROOT, "docs/README.md")).read()
         missing = []
         for folder in C.INDEXED_DOC_FOLDERS:

@@ -76,6 +76,7 @@
               "no site",
               "no public endpoint",
               "no outbound fetch",
+              "no fetch pipeline",
               "nothing autonomous"
             ]
           }

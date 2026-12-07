@@ -73,7 +73,7 @@ if grep -rniE "sleigh ?list|jpao25|agent-program" skills core adapters index.jso
 echo "✓ guard:project-independent"
 
 # 5b. The guard checks themselves catch what they should (scripts/guards.py, used by validate.py).
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q scripts/test_guards.py 2>&1 | tail -1 | grep -q '^OK' || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py; exit 1; }
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py 2>&1 | tail -1 | grep -q '^OK' || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py; exit 1; }
 echo "✓ guard:guard-checks registries and the Enforced-by grammar catch their fixtures"
 
 # 5c. Wrong claims stay fixed (ADR-0001 rule 2, REQ-001's list W-1 to W-12): the old text of each fixed claim is absent,
@@ -95,28 +95,30 @@ absent("W-6", r"import-boundary test or linter, named in that ADR|A layer guard 
 absent("W-7", r"CDN files without integrity hashes", ["core/security/supply-chain.md"])
 absent("W-8", r"keeps a free database project from pausing", everything)
 absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)", everything)
+# Lowercase snake_case names the release docs use that aren't workflow inputs (functions, settings, columns).
+RELEASE_NAMES_NOT_INPUTS = {"set_setting", "read_guard", "app_metadata", "event_drops"}
 inputs = {m for f in glob.glob("adapters/stack/*/templates/github/workflows/release.yml")
           for m in re.findall(r"^      (\w+):\s*$", open(f).read(), re.M)}
 for f in ["skills/release/SKILL.md"] + glob.glob("adapters/stack/*/templates/docs/runbooks/release.md") + glob.glob("adapters/stack/*/skills/release.md"):
     for n, line in enumerate(open(f), 1):
-        for name in re.findall(r"(?:[Tt]ick|unless|set) \(?`([a-z]+_[a-z_]+)`", line):
-            if "_" in name and name not in inputs: bad.append(f"W-10 {f}:{n}: names a Release input `{name}` that release.yml doesn't have")
+        for name in re.findall(r"`([a-z]+(?:_[a-z]+)+)`", line):
+            if name not in inputs and name not in RELEASE_NAMES_NOT_INPUTS: bad.append(f"W-10 {f}:{n}: `{name}` looks like a Release input, and release.yml has none by that name")
 if bad: print("\n".join(bad)); sys.exit(1)
 PYW
 echo "✓ guard:wrong-claims"
 
 # 5d. This repository's own decisions trace to their requirements (the docs guard's ADR trace, run on docs/).
 if [ -d docs/adr ]; then
-  (cd adapters/stack/python-service/templates && PYTHONDONTWRITEBYTECODE=1 python3 -c "
+  (cd adapters/stack/python-service/templates && PLAYBOOK_ROOT="$ROOT" PYTHONDONTWRITEBYTECODE=1 python3 -c "
 import os, sys; sys.path.insert(0, '.')
 from tests.test_docs import trace_problems
-R = os.path.join('$ROOT', 'docs')
+R = os.path.join(os.environ['PLAYBOOK_ROOT'], 'docs')
 load = lambda d, keep: [(f'docs/{d}/{f}', open(os.path.join(R, d, f)).read()) for f in sorted(os.listdir(os.path.join(R, d))) if keep(f)] if os.path.isdir(os.path.join(R, d)) else []
 p = trace_problems(load('adr', lambda f: f.endswith('.md')), load('requirements', lambda f: f.startswith('REQ-')), 1)
 sys.exit('\n'.join(p) if p else 0)")
   echo "✓ guard:trace docs/adr traces to docs/requirements"
 else
-  echo "✓ guard:trace (no docs/adr yet)"
+  echo "- guard:trace skipped: no docs/adr yet, nothing to trace"
 fi
 
 # 6. A fresh scaffold from each stack adapter, on each profile, passes its own checks, records a valid .playbook.json, and drift reports it current.

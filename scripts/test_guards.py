@@ -44,8 +44,14 @@ class Registries(unittest.TestCase):
 
     def test_a_number_in_place_of_a_file_fails_the_schema(self):
         schema = json.load(open(os.path.join(ROOT, "schemas/adapter.schema.json")))
-        entry = schema["properties"]["guards"]["additionalProperties"]
-        self.assertEqual(entry["type"], "object", "a guard entry must be an object, so 5 fails")
+        errors = []
+        guards.schema_check({"id": "stack/x", "about": "x", "defaults": {"profile": "standard", "adapters": {"stack": "x", "ci": "c", "ai": "a"}},
+                             "guards": {"guard:secrets": 5}}, schema, schema, "adapter.json", errors)
+        self.assertTrue(any("guard:secrets" in e and "expected object" in e for e in errors), errors)
+        errors = []
+        guards.schema_check({"id": "stack/x", "about": "x", "defaults": {"profile": "standard", "adapters": {"stack": "x", "ci": "c", "ai": "a"}},
+                             "guards": {"guard:secrets": {"file": "tests/x.test.mjs"}}}, schema, schema, "adapter.json", errors)
+        self.assertEqual(errors, [])
 
     def test_never_null_guards_and_reasons_off_the_list_fail(self):
         self.assertTrue(run({"a": stack({"guard:secrets": {"none": "no database"}})}))
@@ -88,11 +94,54 @@ class Grammar(unittest.TestCase):
         self.assertEqual(guards.grammar_problems("x.md", "```\n| Enforced by |\n|---|\n| anything |\n```\n"), [])
 
     def test_naming_a_stack_in_core_fails_the_tool_free_check(self):
-        sys.argv = [sys.argv[0]]
-        src = open(os.path.join(ROOT, "scripts/validate.py")).read()
-        vendors = src.split("VENDORS = ")[1].split("\n")[0]
-        rx = eval(vendors, {"re": __import__("re")})  # the validator's own pattern, read from its source
-        self.assertIsNotNone(rx.search("(stack: cloudflare-supabase)"))
+        self.assertIsNotNone(guards.VENDORS.search("(stack: cloudflare-supabase)"))
+
+    def test_bold_with_colon_plain_lead_and_header_variants_are_read(self):
+        md = ("**Enforced by:** the stack's test does it\n\nEnforced by: nobody\n\n| Rule | **Enforced By (test)** |\n|---|---|\n| x | a test |\n\n"
+              "## Enforced by\n\n`guard:secrets`: first line.\n\nand a second line that names nothing\n")
+        self.assertEqual(len(guards.grammar_problems("x.md", md)), 4)
+
+    def test_a_malformed_id_passes_neither_check(self):
+        md = "| # | Rule | Enforced by |\n|---|---|---|\n| 1 | x | `guard:made-up-` |\n"
+        self.assertEqual(len(guards.grammar_problems("x.md", md)), 1)
+        self.assertTrue(any("isn't a well-formed guard ID" in e for e in run(GOOD, citations=[("x.md:3", g, None) for _, g in guards.cited(md)])))
+
+
+class Names(unittest.TestCase):
+    def test_commented_skipped_and_prefix_tests_dont_count(self):
+        self.assertFalse(guards.names_test("guard:x", "t.test.mjs", '// test("guard:x: y", () => {});'))
+        self.assertFalse(guards.names_test("guard:x", "t.test.mjs", 'test("guard:x: y", { skip: true }, () => {});'))
+        self.assertFalse(guards.names_test("guard:x", "t.test.mjs", 'test.skip("guard:x: y", () => {});'))
+        self.assertFalse(guards.names_test("guard:db-grants", "t.test.mjs", 'test("guard:db-grants-old: y", () => {});'))
+        self.assertTrue(guards.names_test("guard:x", "t.test.mjs", 'test("guard:x: y", { skip: !hasSite }, () => {});'))
+        self.assertFalse(guards.names_test("guard:db", "t.py", "    def test_guard_dbx(self):"))
+        self.assertFalse(guards.names_test("guard:x", "t.py", "    @unittest.skip('later')\n    def test_guard_x_y(self):"))
+        self.assertFalse(guards.names_test("guard:x", "t.py", "    # def test_guard_x_y(self):"))
+        self.assertFalse(guards.prints_id("guard:trace", 'echo "✓ guard:trace-off"'))
+        self.assertFalse(guards.prints_id("guard:trace", '# echo "✓ guard:trace"'))
+        self.assertTrue(guards.prints_id("guard:trace", '  echo "✓ guard:trace docs"'))
+
+
+class Citations(unittest.TestCase):
+    def test_a_stack_scoped_citation_needs_that_stack_to_ship_it(self):
+        two = dict(GOOD, b=stack({"guard:secrets": {"file": "tests/secrets.test.mjs"}}, {"tests/secrets.test.mjs": "tests/secrets.test.mjs"},
+                                 {"tests/secrets.test.mjs": NODE_TEST}))
+        self.assertEqual(run(two, citations=[("adr.md:5", "guard:secrets", "b")]), [])
+        nodb = {"a": stack({"guard:db-grants": {"none": "no database"}})}
+        self.assertTrue(any("isn't a guard this stack ships" in e for e in run(nodb, citations=[("adr.md:5", "guard:db-grants", "a")])))
+
+    def test_core_cannot_cite_a_guard_every_stack_sets_to_none(self):
+        nodb = {"a": stack({"guard:db-grants": {"none": "no database"}})}
+        self.assertTrue(any("isn't shipped by any stack" in e for e in run(nodb, citations=[("core/s.md:1", "guard:db-grants", None)])))
+
+    def test_one_id_in_both_registries_fails(self):
+        out = run(GOOD, {"guard:secrets": "scripts/selftest.sh"}, scripts={"scripts/selftest.sh": 'echo "guard:secrets"\n'})
+        self.assertTrue(any("also a project guard" in e for e in out), out)
+
+    def test_a_none_reason_that_contradicts_a_shipped_guard_fails(self):
+        a = {"a": stack({"guard:fetch-allowlist": {"file": "t.test.mjs"}, "guard:fetch-budget": {"none": "no outbound fetch"}},
+                        {"t.test.mjs": "t.test.mjs"}, {"t.test.mjs": 'test("guard:fetch-allowlist: x", () => {});'})}
+        self.assertTrue(any("contradicts" in e for e in run(a)))
 
 
 if __name__ == "__main__":

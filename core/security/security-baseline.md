@@ -42,7 +42,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 | 13 | **No secrets in the repository**: no keys, tokens or `.env` files. This matters more when the repo is private and free secret scanning doesn't apply. The publishable key and project URL are public by design | `guard:secrets` |
 | 14 | **Changes reach `main` only through PRs** with `check` green. Only the bot pushes directly | review: the "Protect main" ruleset |
 | 15 | **Workflows are read-only by default.** Writes are granted per job, never to PR runs. Actions are pinned to commit SHAs, and a dependency bot proposes updates. Environments are limited to `main` and use `deployment: false` | `guard:workflows` |
-| 16 | **Data from the web is untrusted input.** It goes only to a data branch, a gate validates it, and new link hosts are held for a person to look at | `guard:untrusted-items`, `guard:fetch-allowlist`; review: the gate, `runbooks/untrusted-data-pipeline.md` |
+| 16 | **Data from the web is untrusted input.** It goes only to a data branch, a gate validates it, and new link hosts are held for a person to look at | `guard:fetch-allowlist`, `guard:untrusted-items` where the stack ships a fetch pipeline; review: the gate, `runbooks/untrusted-data-pipeline.md` |
 
 ### Process
 
@@ -83,7 +83,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 | 34 | **A new outside supplier is assessed before first contact.** Any new data source, API or service gets a short written assessment (who runs it, what a request sends, what comes back, licence, cost, what it can do with our data) and the owner's approval **before** any account, key or request. A source assessment belongs in `docs/research/` | review: the assessment's file, linked from the PR that first calls the supplier |
 | 35 | **Secrets never pass through chat.** A secret is generated where it's stored (inside the vault, rule 6), or the owner types it hidden into a local prompt or a vault form. It's never pasted into a conversation, a prompt or a log. A secret check covers the repository, its full history and everything published (data files, snapshots), and never prints what it finds | `guard:secrets`; review: a secret-check command over the full history, run before any push that touches settings or data handling |
 | 36 | **An account with real-world effect is sandbox-only unless the owner decides otherwise in an ADR.** For money, orders, messages or anything else that can't be undone, only sandbox or test credentials are stored. The live address is refused in code, and a guard fails if it appears anywhere in code, settings or published data | review: a guard test that searches for the live address, where the project adds one; the client refuses it at runtime |
-| 37 | **Anything that acts on its own has a kill switch** that stops it, cancels what it has pending and survives a restart, in at most two deliberate steps by the owner, without a deploy | `guard:kill-switch`; review: the ADR's Reliability section, and a drill against stand-ins before first use |
+| 37 | **Anything that acts on its own has a kill switch** that stops it, cancels what it has pending and survives a restart, in at most two deliberate steps by the owner, without a deploy | `guard:kill-switch`: the switch is read before anything runs; review: cancelling pending work and surviving a restart, in the ADR's Reliability section, and a drill against stand-ins before first use |
 
 ## The risk register (`docs/security/risk-register.md`)
 

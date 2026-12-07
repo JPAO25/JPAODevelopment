@@ -89,7 +89,7 @@ test("guard:workflows: Check never filters by path: the required status must alw
   assert.ok(!/\bpaths(-ignore)?\s*:/.test(on), "a paths filter leaves docs-only pull requests waiting forever for the required check; narrow the steps inside the job instead (scripts/check-scope.sh)");
 });
 
-test("Release is owner-only, from main, with a typed confirm word", { skip: !FILES.includes("release.yml") }, () => {
+test("guard:workflows: Release is owner-only, from main, with a typed confirm word", { skip: !FILES.includes("release.yml") }, () => {
   const y = read("release.yml");
   assert.match(y, /workflow_dispatch:/);
   assert.match(y, /github\.repository_owner/);
