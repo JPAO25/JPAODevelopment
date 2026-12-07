@@ -97,6 +97,8 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | [`docs/how-it-works.md`](docs/how-it-works.md) | The guide for developers adopting the playbook |
 | [`docs/definition-of-success.md`](docs/definition-of-success.md) | Each success criterion of the playbook, and the check that proves it |
 | [`docs/agent-trial.md`](docs/agent-trial.md) | The cold-start trial that proves the playbook on another AI platform, and its results |
+| [`docs/adr/`](docs/adr/) | Decisions about the playbook itself, starting with ADR-0001: the plan from the five-role SDLC review |
+| [`docs/requirements/`](docs/requirements/) | The requirements those decisions create, one per release, each with acceptance criteria |
 | [`core/`](core/) | The universal standards |
 | [`skills/`](skills/) | The nineteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
 | [`adapters/`](adapters/) | Stack, CI and AI-platform adapters |
