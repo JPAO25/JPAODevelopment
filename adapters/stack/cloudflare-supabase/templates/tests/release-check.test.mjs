@@ -33,6 +33,8 @@ test("guard:fingerprint: a mixed pair, a version mismatch, or any differing sect
   s.functions = { ...s.functions, "health(text)": "h2" };
   p.sections.functions = "x";
   assert.ok(compareSchemas(p, s).lines.some((l) => l.includes("health(text)")), "the differing function is named");
+  assert.equal(compareSchemas({ version: 1, fingerprint: "a" }, { version: 1, fingerprint: "b" }).ok, false, "a fingerprint without sections fails");
+  assert.equal(compareSchemas({ ...fp(), fingerprint: "a" }, { ...fp(), fingerprint: "b" }).ok, false, "differing overall fingerprints fail");
 });
 
 const files = [{ n: 2, file: "002_a.sql" }, { n: 3, file: "003_b.sql" }];
@@ -47,6 +49,7 @@ test("guard:ledger: production behind, ahead, or without a ledger", () => {
   assert.deepEqual(absent.problems, []);
   assert.equal(absent.warnings.length, 1, "no ledger warns and says what to apply");
   assert.deepEqual(ledgerProblems({ rows: [[5, "005_e.sql", null]], files: [...files, { n: 5, file: "005_e.sql" }], cutoff: 5, contains: none }).problems, [], "rows below the cutoff aren't wanted");
+  assert.equal(ledgerProblems({ rows: [[2, "002_a.sql", null], [3, "003_other.sql", null]], files, cutoff: 2, contains: none }).problems.length, 1, "the same number with another file fails");
 });
 
 test("guard:ledger: rolling back past a contract migration fails unless the commit holds its release", () => {
@@ -69,7 +72,9 @@ test("guard:ledger: only tags on production are trusted, and a contract waits fo
   const git = fakeGit(["v1.3.0", "v1.4.0", "v1.5.0", "v9.9.9", "nightly"], ["v1.3.0", "v1.4.0", "v1.5.0"]);
   assert.deepEqual(trustedReleases(git), ["1.3.0", "1.4.0", "1.5.0"], "a pushed v9.9.9 off production isn't trusted");
   const h = { expand: "002", release: "1.4.0" };
-  assert.deepEqual(timingProblems(h, ["1.3.0", "1.4.0", "1.5.0"]), []);
+  const later = (t) => t === "1.5.0";
+  assert.deepEqual(timingProblems(h, ["1.3.0", "1.4.0", "1.5.0"], later), []);
+  assert.equal(timingProblems(h, ["1.4.0", "9.9.9"], later).length, 1, "a higher tag on the same or an older commit isn't a later release");
   assert.equal(timingProblems(h, ["1.3.0", "1.4.0"]).length, 1, "no release after v1.4.0 yet");
   assert.equal(timingProblems(h, ["1.3.0"]).length, 1, "v1.4.0 isn't released");
   assert.equal(newer("1.10.0", "1.9.0"), true);
@@ -83,5 +88,6 @@ test("guard:ledger: before applying, an older fingerprint on the database stops 
   assert.equal(p.length, 1);
   assert.match(p[0], /apply db\/schema-fingerprint\.sql first/);
   assert.equal(preApplyProblems({ dbVersion: Number.NaN, fileVersion: 1 }).length, 1, "an unreadable version stops");
-  assert.equal(preApplyProblems({ fileVersion: 1, header: { expand: "002", release: "1.4.0" }, trusted: ["1.4.0"] }).length, 1, "a contract too early stops");
+  assert.equal(preApplyProblems({ fileVersion: 1 }).length, 1, "no version given stops");
+  assert.equal(preApplyProblems({ dbVersion: 1, fileVersion: 1, header: { expand: "002", release: "1.4.0" }, trusted: ["1.4.0"] }).length, 1, "a contract too early stops");
 });

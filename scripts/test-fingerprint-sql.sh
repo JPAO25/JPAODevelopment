@@ -68,6 +68,14 @@ psql_ -c "insert into public.settings (key, value) values ('health_token_sha256'
 [ "$(psql_ -c "select (public.health('t0ken')->'schema'->>'version')")" = 1 ] || fail "health() with its token doesn't return schema"
 [ "$(psql_ -c "select public.health('wrong') ? 'schema'")" = f ] || fail "health() returns schema to a wrong token"
 # A migration's ledger upsert names the file to apply when the ledger isn't there.
+# Security-relevant drift changes a section: a function turned SECURITY DEFINER, a policy's expression, a new view.
+sec() { psql_ -c "select public.playbook_schema()->'sections'->>'$1'"; }
+a="$(sec functions)"; psql_ -c "alter function public.left_default() security definer"; [ "$(sec functions)" != "$a" ] || fail "SECURITY DEFINER isn't in the functions section"
+psql_ -c "create policy p_all on public.settings for select using (false)"; a="$(sec rls)"; psql_ -c "alter policy p_all on public.settings using (true)"; [ "$(sec rls)" != "$a" ] || fail "a policy's expression isn't in the rls section"
+psql_ -c "drop policy p_all on public.settings"
+a="$(sec tables)"; psql_ -c "create view public.v_fp as select 1 as x"; [ "$(sec tables)" != "$a" ] || fail "a new view isn't in the tables section"
+b="$(sec tables)"; psql_ -c "alter view public.v_fp set (security_invoker = true)"; [ "$(sec tables)" != "$b" ] || fail "a view's options aren't in the tables section"
+
 out="$(psql "$URL" -qAt -c "drop table public.migration_ledger;" -c "do \$\$ begin if to_regclass('public.migration_ledger') is null then raise exception 'apply db/schema-fingerprint.sql first'; end if; end \$\$;" 2>&1 || true)"
 echo "$out" | grep -q "apply db/schema-fingerprint.sql first" || fail "the ledger upsert's guard doesn't name the file to apply"
 echo "✓ guard:fingerprint-sql db/schema-fingerprint.sql on Postgres $(psql_ -c 'show server_version' | cut -d' ' -f1): idempotent, private, ledger locked, default grants counted, health() returns it"

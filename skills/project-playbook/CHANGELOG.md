@@ -68,7 +68,7 @@ One section per playbook version. Each says what changed and what a project must
     - trusts a tag only when its commit is on `production`;
     - gains `--pre-apply <file> --db-version N`, which stops a contract applied too early and a fingerprint file the database hasn't caught up with.
 
-    A project with the old one-line fingerprint still passes, and is told the step to opt in.
+    A project with the old one-line fingerprint still passes, and is told the step to opt in. The migration guards read SQL as the database does (strings, comments and dollar-quoted bodies), and count statements inside DO blocks and inside functions a migration creates and then calls.
   - **New guards:**
     - `guard:migration-contract` (`tests/migrations.test.mjs`, rules in the synced `scripts/migration-rules.mjs`): from `optIns.migrationGuardsFrom` on, a migration that may break the previous release needs `-- contract: NNN after vX.Y.Z`, naming an earlier migration that shipped in that release, and every migration ends with its ledger line;
     - `guard:rls`: tables get row-level security in the file that makes them; no policy off `allowedPolicies` in `tests/playbook.config.mjs`; views run as the caller; materialized views are revoked from the public roles. Baseline rule 3 now cites it;

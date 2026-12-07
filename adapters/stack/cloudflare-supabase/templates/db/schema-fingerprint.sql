@@ -20,7 +20,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   with
   fns as (
     select p.oid::regprocedure::text as sig,
-           md5(p.prosrc) || ':' || coalesce(p.proacl::text, 'default') as h
+           md5(p.prosrc) || ':' || coalesce(p.proacl::text, 'default') || ':' || p.prosecdef::text || ':' ||
+           coalesce(array_to_string(p.proconfig, ','), '') || ':' || pg_get_function_result(p.oid) as h
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
   ),
@@ -28,6 +29,11 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     select c.oid, c.relname, c.relrowsecurity, c.relforcerowsecurity
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and c.relkind in ('r', 'p')
+  ),
+  views as (   -- views and materialized views: their definition and options (security_invoker among them)
+    select c.relname, c.relkind::text || ':' || md5(pg_get_viewdef(c.oid)) || ':' || coalesce(array_to_string(c.reloptions, ','), '') as h
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('v', 'm')
   ),
   cols as (
     select t.relname,
@@ -39,7 +45,10 @@ language sql stable security definer set search_path = pg_catalog, public as $$
   rls as (
     select t.relname,
            t.relrowsecurity::text || '/' || t.relforcerowsecurity::text || '/' ||
-           (select count(*) from pg_policy p where p.polrelid = t.oid)::text as h
+           coalesce((select string_agg(p.polname || ':' || p.polcmd::text || ':' || p.polpermissive::text || ':' || p.polroles::text || ':' ||
+                                       coalesce(pg_get_expr(p.polqual, p.polrelid), '') || ':' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''),
+                                       ';' order by p.polname)
+                       from pg_policy p where p.polrelid = t.oid), '') as h
       from tbls t
   ),
   grants as (
@@ -53,7 +62,8 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     select
       (select coalesce(md5(string_agg(sig || '=' || h, ',' order by sig)), '') from fns) as functions,
       (select count(*) from fns) as items,
-      (select coalesce(md5(string_agg(relname || '(' || h || ')', ',' order by relname)), '') from cols) as tables,
+      (select coalesce(md5(string_agg(x, ',' order by x)), '')
+         from (select relname || '(' || h || ')' as x from cols union all select relname || '=' || h from views) v) as tables,
       (select coalesce(md5(string_agg(relname || '=' || h, ',' order by relname)), '') from rls) as rls,
       (select coalesce(md5(string_agg(g, ',' order by g)), '') from grants) as grants,
       (select coalesce(string_agg(extname, ',' order by extname), '') from exts) as extensions,

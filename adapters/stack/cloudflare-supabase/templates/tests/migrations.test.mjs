@@ -55,6 +55,22 @@ test("guard:migration-contract: the statements that may break the previous relea
     "create or replace function public.track(p int) returns void language sql as $$ select 1 $$;",
     "do $$ begin execute 'alter table public.items drop column note'; end $$;",
     "-- a comment\nDROP   VIEW   public.v;",
+    // Written without COLUMN, through strings, comments and other dollar tags, or inside a body that runs.
+    "alter table items rename a to b;",
+    "alter table items alter a type bigint using a::bigint;",
+    "select '$$'; alter table items drop column note; select '$$';",
+    "/* -- */ alter table items drop column note;",
+    "create function public.f() returns int language sql as $f1$ select 1 $f1$; alter table items drop column note;",
+    "do language plpgsql $$ begin execute 'drop table t'; end $$;",
+    "do $$ begin drop table public.t; end $$;",
+    "create function public.mig() returns void language plpgsql as $$ begin execute 'drop table t'; end $$; select public.mig();",
+    "create function public.mig() returns void language plpgsql as $$ begin alter table items drop column note; end $$; select public.mig();",
+    "alter table public.items set schema archive;",
+    "alter function public.track(int, text) set schema archive;",
+    "alter type mood rename value 'a' to 'b';",
+    "alter table public.items rename constraint a to b;",
+    'create or replace function "public"."track"(p int) returns void language sql as $$ select 1 $$;',
+    "drop index items_k;",
   ]) assert.ok(flags(sql).length, `flagged: ${sql}`);
 });
 
@@ -70,6 +86,10 @@ test("guard:migration-contract: expand-only statements and same-file replacement
     "create or replace view public.v with (security_invoker = true) as select 1;\ndrop view public.v;",
     "create or replace function public.g(p text) returns void language sql as $$ select 1 $$;\nrevoke execute on function public.g(text) from public, anon;",
     "create table public.t2 (id int);\nrevoke all on public.t2 from anon, authenticated;",
+    "comment on column public.items.k is 'we will drop this later; rename it too';",
+    "insert into public.settings (key, value) values ('mode', 'drop');",
+    "create index items_k on public.items (k);\ndrop index items_k;",
+    "create or replace function public.g2() returns void language plpgsql as $$ begin end $$;\ndo $$ declare f text; begin foreach f in array array['g2'] loop execute format('revoke execute on function public.%s from anon, authenticated', f); end loop; end $$;",
   ]) assert.deepEqual(flags(sql), [], `not flagged: ${sql}`);
   assert.ok(flags("create or replace view public.v as select 1;\ndrop view public.v cascade;").length, "cascade is flagged even on its own view");
 });
@@ -82,6 +102,8 @@ test("guard:migration-contract: a header must name an earlier migration, and can
   assert.equal(contractProblems(f("-- contract: 009 after v1.4.0\nalter table public.items drop column note;"), sigs, earlier).length, 1);
   assert.equal(contractProblems(f("create function public.h() returns void language sql as $$\n-- contract: 002 after v1.4.0\n$$;\nalter table public.items drop column note;"), sigs, earlier).length, 1);
   assert.equal(contractHeader("-- contract: 002 after v1.4"), null, "the release has three numbers");
+  assert.equal(contractHeader("create index i on t (a);\n-- contract: 002 after v1.4.0"), null, "only before the first statement");
+  assert.equal(contractHeader("/*\n-- contract: 002 after v1.4.0\n*/ select 1;"), null, "not inside a block comment");
   assert.equal(contractHeader("-- contract: 2 after v1.4.0"), null, "the expand migration has its three digits");
   assert.deepEqual(contractHeader("--contract: 002 after v1.4.0"), { expand: "002", release: "1.4.0" });
 });
@@ -104,6 +126,15 @@ test("guard:rls: every case of baseline rule 3", () => {
   ok("create materialized view public.mv as select 1;\nrevoke all on public.mv from anon, authenticated;");
   ok("create temp table scratch (id int);");
   ok("create function public.f() returns void language sql as $$ create table x (id int) $$;");
+  bad("select * into public.leak from auth.users;");
+  ok("select * into public.copy from public.items;\nalter table public.copy enable row level security;");
+  bad("do $$ begin create table public.x (id int); end $$;");
+  bad("alter table public.items owner to anon;");
+  bad("alter view public.v reset (security_invoker);");
+  bad("create view public.v as select 'security_invoker = true' as x from public.items;");
+  bad("create recursive view public.v (n) as select 1;");
+  bad("alter policy p on public.t using (true);");
+  ok("create view public.v with (security_invoker) as select 1;");
 });
 
 test("guard:migration-contract: the ledger line is required, exact and last", () => {
@@ -116,6 +147,8 @@ test("guard:migration-contract: the ledger line is required, exact and last", ()
   assert.ok(ledgerProblemsIn(body + ledgerLine(4, "004_i.sql", null), 4, "004_i.sql", h).length, "contract not recorded");
   assert.ok(ledgerProblemsIn(ledgerLine(4, "004_i.sql", null) + "\n" + body, 4, "004_i.sql", null).length, "not last");
   assert.ok(ledgerProblemsIn(body + ledgerLine(4, "004_i.sql", null).split("\n").slice(1).join("\n"), 4, "004_i.sql", null).length, "no guard");
+  assert.ok(ledgerProblemsIn(body + "-- apply db/schema-fingerprint.sql first\n" + ledgerLine(4, "004_i.sql", null).split("\n").slice(1).join("\n"), 4, "004_i.sql", null).length, "a comment isn't the guard");
+  assert.deepEqual(ledgerProblemsIn(body + ledgerLine(4, "004_i.sql", null) + "\n-- done\n", 4, "004_i.sql", null), [], "a trailing comment is fine");
 });
 
 // ── This project's migrations ──────────────────────────────────────────────────────────────────────────
