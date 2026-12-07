@@ -80,6 +80,40 @@ One section per playbook version. Each says what changed and what a project must
   - **The apply-migration and new-project steps:** apply the fingerprint file first, run the pre-apply check, and keep only the health token's digest in the database. W-12, the old fingerprint formula, is gone (`guard:wrong-claims`).
   - **Control files** add `db/schema-fingerprint.sql`, `scripts/migration-rules.mjs` and `scripts/release-check.mjs` (and their CODEOWNERS lines).
 
+- **Release A, part 4 (ADR-0001 rules 7 and 12): backups that can be restored, a monitor that fails loud, and dated guards that warn first.**
+  - **New standard `core/runbooks/backup-and-restore.md`:**
+    - every project states an RPO and an RTO;
+    - the platform's backups come first;
+    - without them, a nightly encrypted dump is an exception, whose time is recorded only after the upload is confirmed;
+    - Health opens an issue when that time is over 26 hours old;
+    - a restore drill into a throwaway database at least every 92 days.
+  - **cloudflare-supabase:**
+    - **New `Dump` workflow (synced)**, running only when `DUMP_BUCKET` is set:
+      - dumps the roles, schema and data, piped straight into `gpg --encrypt` to an offline key's public half;
+      - uploads to one S3-compatible bucket with `curl --aws-sigv4`, so no new dependency;
+      - confirms the object's size, then writes `settings.last_dump_at`;
+      - opens a `health` issue if it fails.
+    - **A new seeded runbook `docs/runbooks/backup-and-restore.md`** covers the setup, the drill and the `Last restore drill:` line.
+    - **New synced `scripts/ops-check.mjs`**, run by Health (`--health`) and Release (`--release`):
+      - dated items: each exception's expiry, and the restore drill under `optIns.productionData`, due 92 days after the last one or after the scaffold date;
+      - the dump's freshness, read through `health()` with the token.
+    - **Health fails loud:**
+      - every step has a limit below the job's;
+      - a check that hangs says "timed out after N minutes";
+      - the issue step runs `if: always()`;
+      - `health.mjs` times out each fetch (new scaffolds; it's a seed file).
+    - **Release fails on a past-due dated guard**, except for a commit released before (a trusted tag's released commit), where it only warns in the run summary.
+    - **New scaffolds' `health()` returns `lastDumpAt`** with the token.
+    - **`release-check.mjs --pre-apply` gains `--dump-at` and `--session-start`:** under the exception, a contract whose dump is older than the apply session stops.
+  - **New guards:**
+    - `guard:dated` (warns in the check from 14 days ahead, never fails there);
+    - `guard:drill-date`, `guard:dump-freshness` and `guard:health-fails-loud` (`tests/dated.test.mjs`, with dry runs against a hanging server, a stale dump and a missing one);
+    - `guard:workflows` adds Health's limits and issue step, the Dump workflow's encryption and its order of upload, confirm and record, and Release's dated step.
+
+    On agent-bot and python-service, `guard:dated` only warns: their `guards` entry says `"warnOnly": "no Health or Release"`. The other three are `none` there.
+  - **Every stack's exception check** now warns from 14 days before an exception expires. Its failure after expiry is unchanged.
+  - **W-11 is true for Health** ("every wait has a hard limit").
+
 **After upgrading** (`playbook-drift.mjs --apply`):
 1. Nothing by hand for the guard IDs: `--apply` brings the renamed guard tests and the new secret test (`tests/secrets.test.mjs`, or `tests/test_baseline.py` on Python). On agent-bot it also adds `tests/guard.test.mjs`; your `tests/bot.test.mjs` keeps its old copies of those tests until you remove them.
 2. Your seeded files keep their wording until you edit them: the security ADR's "Enforced by" column, and the risk register's OWASP column. Keep 2021 IDs marked `:2021`, or retag a row as `A0n:2025` when you next touch it.
@@ -88,8 +122,10 @@ One section per playbook version. Each says what changed and what a project must
    - cloudflare-supabase, `schemaFingerprint: true`: apply `db/schema-fingerprint.sql` to both databases, point `health()` at it (return `public.playbook_schema()` under `schema` when the token matches, as the new `001_foundation.sql` does), then set the key. Until then Release compares functions only, as before, and says so;
    - cloudflare-supabase, `migrationGuardsFrom: <your next migration's number>`: migrations from that number on follow the contract, row-level security and ledger rules (`tests/migrations.test.mjs` prints the ledger line a file needs). Earlier ones aren't read, and the number never goes up;
    - `controlFiles`: also add the new control files' CODEOWNERS lines (`db/schema-fingerprint.sql`, `scripts/migration-rules.mjs`, `scripts/release-check.mjs`);
-   - `dependencyGuard` and `productionData` do nothing yet. The later Release A parts that ship their guards say when to set each.
-4. Recommended, not required to upgrade: until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).
+   - cloudflare-supabase, `productionData: true`: once production holds real data. Record the last restore drill in `docs/runbooks/backup-and-restore.md` (take the file from `--apply`'s optional seed files), and on the free plan add the `backup.nightly-dump` exception and set up the Dump workflow (the runbook's steps). For Health to see the dump time, `health()` must return `lastDumpAt` with the token, as the new `001_foundation.sql` does;
+   - `dependencyGuard` does nothing yet. Part 5 says when to set it.
+4. Health now fetches the tags (`fetch-depth: 0`) and runs `scripts/ops-check.mjs`: nothing to do. Its new warnings appear in the run log and summary.
+5. Recommended, not required to upgrade: until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).
 
 ## v2.5.0
 

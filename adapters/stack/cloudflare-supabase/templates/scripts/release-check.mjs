@@ -3,7 +3,7 @@
 //
 //   node scripts/release-check.mjs                       Release: staging and production match, section by section,
 //                                                        and production's ledger fits the commit being released ($SHA)
-//   node scripts/release-check.mjs --pre-apply <file> --db-version N
+//   node scripts/release-check.mjs --pre-apply <file> --db-version N [--dump-at T --session-start T]
 //                                                        before applying a migration to production (the apply-migration
 //                                                        steps): a contract migration's timing, and the fingerprint file
 //                                                        applied first when the database's version is older
@@ -177,14 +177,21 @@ async function release() {
 }
 
 // Before a migration reaches production: the database's fingerprint version, and a contract's timing.
-export function preApplyProblems({ dbVersion, fileVersion = FILE_VERSION, header, trusted, after }) {
+// Under the nightly-dump exception (dumpException), a contract also needs a dump recorded after the apply session
+// began: undoing a contract takes a restore.
+export function preApplyProblems({ dbVersion, fileVersion = FILE_VERSION, header, trusted, after, dumpException = false, dumpAt, sessionStart }) {
   const problems = [];
+  if (header && dumpException) {
+    const d = Date.parse(dumpAt ?? ""), s = Date.parse(sessionStart ?? "");
+    if (Number.isNaN(d) || Number.isNaN(s)) problems.push("a contract under the nightly-dump exception needs --dump-at (settings.last_dump_at) and --session-start: take a fresh dump first");
+    else if (d < s) problems.push(`the last dump (${dumpAt}) is older than this session (${sessionStart}): run the Dump workflow, wait for it to record its time, then apply`);
+  }
   if (!(dbVersion >= fileVersion)) problems.push(`the database's fingerprint is version ${dbVersion}, the file's is ${fileVersion}: apply db/schema-fingerprint.sql first`);
   if (header) problems.push(...timingProblems(header, trusted, after));
   return problems;
 }
 
-function preApply(file, dbVersion) {
+function preApply(file, dbVersion, dumpAt, sessionStart) {
   const header = contractHeader(readFileSync(join(ROOT, file), "utf8"));
   const problems = [];
   let trusted = [];
@@ -192,7 +199,9 @@ function preApply(file, dbVersion) {
     try { sh(["fetch", "--quiet", "--tags", "origin", "production"]); } catch { problems.push("couldn't fetch production and the release tags, so the contract's timing can't be checked"); }
     trusted = trustedReleases(sh);
   }
-  problems.push(...preApplyProblems({ dbVersion, header, trusted, after: laterRelease(sh) }));
+  const today = new Date().toISOString().slice(0, 10);
+  const dumpException = (record().exceptions ?? []).some((e) => e?.rule === "backup.nightly-dump" && e.expires >= today);
+  problems.push(...preApplyProblems({ dbVersion, header, trusted, after: laterRelease(sh), dumpException, dumpAt, sessionStart }));
   for (const p of problems) console.error(`Stop: ${p}.`);
   if (!problems.length) console.log(`${file}: ready to apply${header ? ` (contract after v${header.release}: production is past it)` : ""}.`);
   process.exit(problems.length ? 1 : 0);
@@ -203,6 +212,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (i > 0) {
     const v = process.argv.indexOf("--db-version");
     if (!process.argv[i + 1] || v < 0) { console.error("Usage: node scripts/release-check.mjs --pre-apply <file> --db-version <N> (N: select public.playbook_schema()->>'version', or 0 when the function doesn't exist yet)"); process.exit(1); }
-    preApply(process.argv[i + 1], Number(process.argv[v + 1]));
+    const arg = (k) => { const j = process.argv.indexOf(k); return j > 0 ? process.argv[j + 1] : undefined; };
+    preApply(process.argv[i + 1], Number(process.argv[v + 1]), arg("--dump-at"), arg("--session-start"));
   } else await release();
 }

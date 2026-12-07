@@ -294,3 +294,9 @@ Rules 1 and 2: guard registries in each stack's `adapter.json` and in `index.jso
 Rules 4 to 8: `core/engineering/data-evolution.md`; cloudflare-supabase's `db/schema-fingerprint.sql` (ledger and sectioned fingerprint), `scripts/release-check.mjs` (section comparison, ledger against the released commit, trusted tags, `--pre-apply`), and `guard:migration-contract`, `guard:rls`, `guard:fingerprint`, `guard:ledger` and `guard:fingerprint-sql`. W-12 fixed.
 
 **Deviations from REQ-001:** `guard:fingerprint-sql` runs on Postgres 16 installed by Check (and on any machine with its binaries, or `PLAYBOOK_PGURL`), not a CI service container, and is required only when the database templates change; elsewhere it says it did not run. The pre-apply check against the last dump's time (AC-7's dump clause) moves to part A4, which records that time.
+
+### Step 1, part A4 (2026-12-06)
+
+Rules 7 and 12, and AC-7's dump clause: `core/runbooks/backup-and-restore.md`; cloudflare-supabase's Dump workflow, `scripts/ops-check.mjs`, a Health workflow that fails loud, Release's dated step, and `--pre-apply --dump-at --session-start`; `guard:dated`, `guard:drill-date`, `guard:dump-freshness` and `guard:health-fails-loud`. W-11 made true for Health.
+
+**Deviations from REQ-001:** the dump time's one place is the production database's `settings.last_dump_at`, read through `health()` with the token (Health already reaches it; nothing new to grant). An exception without an expiry is failed by `guard:exceptions`, which already required one, rather than `guard:docs`. The dump goes to an S3-compatible bucket with `curl --aws-sigv4`, so the workflow adds no package. Still to check by hand: one real Dump run and one restore drill (§13's hand check).

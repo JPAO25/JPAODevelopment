@@ -83,7 +83,8 @@
     {"id": "supply-chain", "path": "core/security/supply-chain.md", "purpose": "Dependencies as decisions, pinning, a checked SBOM, scans, vulnerability deadlines"},
     {"id": "security-testing", "path": "core/security/security-testing.md", "purpose": "Security acceptance criteria per requirement, and the kinds of security test and when each runs"},
     {"id": "untrusted-data-pipeline", "path": "core/runbooks/untrusted-data-pipeline.md", "purpose": "Scheduled AI or scraping jobs: guard, gate, kill switches"},
-    {"id": "test-datasets", "path": "core/runbooks/test-datasets.md", "purpose": "Test data: registry, checksums, mirror, verify before use"}
+    {"id": "test-datasets", "path": "core/runbooks/test-datasets.md", "purpose": "Test data: registry, checksums, mirror, verify before use"},
+    {"id": "backup-and-restore", "path": "core/runbooks/backup-and-restore.md", "purpose": "RPO and RTO, the platform's backups first, an encrypted nightly dump as an exception, a monitor that fails loud, and a restore drill every 92 days"}
   ],
   "adapters": [
     {"id": "stack/cloudflare-supabase", "kind": "stack", "path": "adapters/stack/cloudflare-supabase/", "purpose": "Static site on Cloudflare Workers with Supabase: scaffold, templates, per-skill steps, runbooks"},

@@ -30,6 +30,7 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 | [Releasing](runbooks/release.md) | Releasing, versions and rolling back |
 | [The live-site check](runbooks/live-site-check.md) | After any change to a live system |
 | [Incident response](runbooks/incident-response.md) | Something is broken in production |
+| [Backup and restore](runbooks/backup-and-restore.md) | Setting up the nightly dump, the restore drill, and before a contract migration |
 
 ## Decisions (ADRs)
 

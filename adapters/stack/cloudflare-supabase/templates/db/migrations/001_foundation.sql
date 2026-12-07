@@ -35,7 +35,7 @@ revoke execute on function public.read_guard(text, int) from anon, authenticated
 
 -- health(): public, limited per address, and answers only "ok" unless the caller has this database's health token
 -- (compared by digest: settings.health_token_sha256 holds sha256 of the token, never the token). With the token it
--- adds the schema fingerprint (db/schema-fingerprint.sql, applied before this file), which Release compares between
+-- adds the schema fingerprint and the last dump's time (db/schema-fingerprint.sql, applied before this file), which Release compares between
 -- staging and production (scripts/release-check.mjs).
 create or replace function public.health(p_token text default null) returns jsonb language plpgsql security definer set search_path = public as $$
 declare want text := (select value from public.settings where key = 'health_token_sha256');
@@ -46,7 +46,9 @@ begin
   if p_token is null or want is null or encode(sha256(convert_to(p_token, 'UTF8')), 'hex') <> want then
     return jsonb_build_object('ok', true);
   end if;
-  return jsonb_build_object('ok', true, 'schema', public.playbook_schema());
+  -- lastDumpAt: settings.last_dump_at, written by the Dump workflow after each confirmed upload (scripts/ops-check.mjs).
+  return jsonb_build_object('ok', true, 'schema', public.playbook_schema(),
+                            'lastDumpAt', (select value from public.settings where key = 'last_dump_at'));
 end $$;
 revoke execute on function public.health(text) from public;
 grant execute on function public.health(text) to anon, authenticated;

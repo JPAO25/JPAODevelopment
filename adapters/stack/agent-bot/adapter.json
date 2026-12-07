@@ -88,6 +88,19 @@
     },
     "guard:ledger": {
       "none": "no database"
+    },
+    "guard:dated": {
+      "file": "tests/playbook.test.mjs",
+      "warnOnly": "no Health or Release"
+    },
+    "guard:drill-date": {
+      "none": "no database"
+    },
+    "guard:dump-freshness": {
+      "none": "no database"
+    },
+    "guard:health-fails-loud": {
+      "none": "no health workflow"
     }
   },
   "controlFiles": [

@@ -88,6 +88,18 @@
     },
     "guard:ledger": {
       "file": "tests/release-check.test.mjs"
+    },
+    "guard:dated": {
+      "file": "tests/dated.test.mjs"
+    },
+    "guard:drill-date": {
+      "file": "tests/dated.test.mjs"
+    },
+    "guard:dump-freshness": {
+      "file": "tests/dated.test.mjs"
+    },
+    "guard:health-fails-loud": {
+      "file": "tests/dated.test.mjs"
     }
   },
   "controlFiles": [
@@ -104,7 +116,8 @@
     "db/migrations/",
     "db/schema-fingerprint.sql",
     "scripts/migration-rules.mjs",
-    "scripts/release-check.mjs"
+    "scripts/release-check.mjs",
+    "scripts/ops-check.mjs"
   ],
   "optIns": {
     "controlFiles": true,

@@ -22,3 +22,4 @@
 /db/schema-fingerprint.sql       @{{OWNER}}
 /scripts/migration-rules.mjs     @{{OWNER}}
 /scripts/release-check.mjs       @{{OWNER}}
+/scripts/ops-check.mjs          @{{OWNER}}
