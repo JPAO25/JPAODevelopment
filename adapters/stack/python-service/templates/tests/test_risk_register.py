@@ -54,6 +54,12 @@ class RiskRegister(unittest.TestCase):
             reg(row("R-1", "High", "Accepted", "2099-01-01", "2099-01-20")),
             reg(next(r for r in rg.TEMPLATE_ROWS if " High " in r).replace("Fixed", "Open")),
             "# no register\n",
+            reg("| R-1 | a \\| Low | A01 | High | **Open** | — | — | 2027-01-01 | — | n |"),
+            reg(row("R-1", "Low", "Open", "2027-01-01")) + "\n" + row("R-9", "Critical", "Open", "2027-01-01") + "\n",
+            reg(row("R-1", "Low", "Open", "2027-01-01"), "<!-- note -->", row("R-9", "Critical", "Open", "2027-01-01")),
+            reg(row("R-1", "Low", "Open", "2027-01-01")) + "\n" + reg(row("R-9", "Critical", "Open", "2027-01-01")),
+            "\n".join(l for l in HEAD.split("\n") if not l.startswith("|---")) + row("R-9", "Critical", "Open", "2027-01-01") + "\n",
+            reg(row("R-1", "Low", "Fixed", "2027-01-01")).replace("\n", "\r\n") + row("R-9", "Critical", "Open", "2027-01-01") + "\r\n",
         ]:
             self.assertTrue(stops(text), text[-80:])
 

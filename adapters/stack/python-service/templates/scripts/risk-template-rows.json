@@ -1,5 +1,5 @@
 {
- "about": "The example rows every shipped risk-register template has carried, byte for byte. guard:risk-register ignores a row only if it is one of these (ADR-0001 rule 9, SEC-R3-03).",
+ "about": "The example rows of the risk-register template from v2.0 on, byte for byte. guard:risk-register ignores a row only if it is one of these (ADR-0001 rule 9, SEC-R3-03). A register from before v2.0 has no Due or Expires column, so the gate can't read it until they're added.",
  "rows": [
   "| R-01 | {{e.g. anyone with the public key can flood the counting function and fill the disk}} | A04 · API4 | High | **Fixed** | YYYY-MM-DD | Migration NNN, PR #… | YYYY-MM-DD | — | Per-address limit …/min, daily cap …, shared cap …. Drops are counted in `event_drops`. |",
   "| R-01 | {{e.g. anyone with the public key can flood the counting function and fill the disk}} | A06:2025 · API4:2023 | High | **Fixed** | YYYY-MM-DD | Migration NNN, PR #… | YYYY-MM-DD | — | Per-address limit …/min, daily cap …, shared cap …. Drops are counted in `event_drops`. |",

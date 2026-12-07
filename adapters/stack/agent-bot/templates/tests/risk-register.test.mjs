@@ -46,6 +46,18 @@ test("guard:risk-register: what blocks, and what it can't read", () => {
   const lookalike = [...TEMPLATE_ROWS].find((r) => / High /.test(r)).replace("Fixed", "Open");
   assert.ok(blocks(reg(lookalike)), "a High row containing {{ that isn't a template row");
   assert.ok(blocks("# no register here\n"), "a file with no register table");
+  // Ways to hide a row from a reader that a person would still see.
+  const crit = row("R-9", "Critical", "Open", "2027-01-01");
+  assert.ok(blocks(reg("| R-1 | a \\| Low | A01 | High | **Open** | — | — | 2027-01-01 | — | n |")), "an escaped pipe shifting the columns");
+  assert.ok(blocks(reg(row("R-1", "Low", "Open", "2027-01-01")) + "\n" + crit + "\n"), "a row after a blank line");
+  assert.ok(blocks(reg(row("R-1", "Low", "Open", "2027-01-01"), "<!-- note -->", crit)), "a row after a comment");
+  assert.ok(blocks(reg(row("R-1", "Low", "Open", "2027-01-01")) + "\n" + HEAD.replace("## Register\n\n", "") + crit + "\n"), "a second table");
+  assert.ok(blocks(reg(row("R-1", "Low", "Open", "2027-01-01")) + "\n" + reg(crit)), "a second ## Register");
+  assert.ok(blocks("Register\n========\n\n" + reg(crit)), "a setext Register heading too");
+  assert.ok(blocks(HEAD.split("\n").filter((l) => !l.startsWith("|---")).join("\n") + crit + "\n"), "no delimiter row");
+  assert.ok(blocks(HEAD.replace("| Sev. |", "| Sev. | Severity |").replace("|---|---|", "|---|---|---|") + "| R-1 | r | A01:2025 | Low | Critical | **Open** | — | — | 2027-01-01 | — | n |\n"), "a second severity column");
+  assert.ok(blocks(reg(row("R-1", "Low", "Fixed", "2027-01-01")).replace(/\n/g, "\r\n") + crit + "\r\n"), "CRLF line endings still read every row");
+  assert.ok(blocks(HEAD.replace("| Due ", "").replace("| Expires ", "").replace("|---|---|", "|") + "| R-1 | r | A01 | High | **Fixed** | — | 2027-01-01 | n |\n"), "a register with no Expires column (from before v2.0)");
 });
 
 test("guard:risk-register: D8 (a) rollback passes an open High and records it; a Critical still blocks", () => {

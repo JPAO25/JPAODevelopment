@@ -66,7 +66,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0              # every branch and tag: production and the releases, for the rollback check
-          persist-credentials: false  # no secrets and no token in this job (the risk gate runs here)
+          persist-credentials: false  # no secrets in this job, and no token in the gate's steps
       - name: Which commit
         id: pick
         env:

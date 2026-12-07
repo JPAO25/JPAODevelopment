@@ -29,33 +29,63 @@ def _plain(c):
 
 
 def _cells(line):
-    return [c.strip() for c in line.strip().strip("|").split("|")]
+    """Split on unescaped pipes only, one edge pipe each side (GitHub renders "\|" as text)."""
+    t = re.sub(r"^\|", "", line.strip())
+    t = re.sub(r"(?<!\\)\|$", "", t)
+    return [c.strip() for c in re.split(r"(?<!\\)\|", t)]
+
+
+def _is_table(l):
+    return re.match(r"\s*\|", l) is not None
+
+
+DELIM = re.compile(r"\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*")
 
 
 def read_register(text):
-    lines = text.split("\n")
-    start = next((i for i, l in enumerate(lines) if re.fullmatch(r"##\s+Register\s*", l)), -1)
-    if start < 0:
+    """(rows, error). One "## Register" heading, one unbroken table after it, or it fails closed."""
+    lines = re.split(r"\r?\n", text.lstrip("﻿"))
+    heads = [i for i, l in enumerate(lines)
+             if re.fullmatch(r"#{1,6}\s+Register\s*#*\s*", l, re.I)
+             or (re.fullmatch(r"\s*Register\s*", l, re.I) and i + 1 < len(lines) and re.fullmatch(r"\s*(=+|-+)\s*", lines[i + 1]))]
+    if not heads or not re.fullmatch(r"##\s+Register\s*", lines[heads[0]]):
         return None, 'no "## Register" section'
-    head = next((i for i in range(start + 1, len(lines)) if lines[i].strip().startswith("|")), -1)
+    if len(heads) > 1:
+        return None, f'"Register" is a heading {len(heads)} times: keep one register'
+    start = heads[0]
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"#{1,2}\s", lines[i])), len(lines))
+    section = lines[start + 1:end]
+    head = next((i for i, l in enumerate(section) if _is_table(l)), -1)
     if head < 0:
         return None, "no table under ## Register"
-    cols = [_plain(c).lower() for c in _cells(lines[head])]
+    if head + 1 >= len(section) or not DELIM.fullmatch(section[head + 1]):
+        return None, "the register's header isn't followed by its |---| row"
+    last = head + 1
+    while last + 1 < len(section) and _is_table(section[last + 1]):
+        last += 1
+    if any(_is_table(l) for l in section[last + 1:]):
+        return None, "a table line after a break in the register (a blank line, a comment or a second table): keep one unbroken table"
+    cols = [_plain(c).lower() for c in _cells(section[head])]
+    dup = [c for i, c in enumerate(cols) if c and cols.index(c) != i]
+    if dup:
+        return None, f"the register's table has the column {dup[0]} twice"
 
     def col(*names):
-        return next((i for i, c in enumerate(cols) if c in names), -1)
+        found = [c for c in cols if c in names]
+        return cols.index(found[0]) if len(found) == 1 else -1
 
     ix = {"id": col("id"), "sev": col("sev.", "sev", "severity"), "status": col("status"), "date": col("date"), "expires": col("expires")}
     missing = [k for k, i in ix.items() if i < 0]
     if missing:
-        return None, f"the register's table has no {', '.join(missing)} column"
+        return None, f"the register's table has no single {', '.join(missing)} column (a register from before v2.0 needs the Due and Expires columns)"
     rows = []
-    i = head + 2
-    while i < len(lines) and lines[i].strip().startswith("|"):
-        c = _cells(lines[i])
+    for line in section[head + 2:last + 1]:
+        c = _cells(line)
         get = lambda k: _plain(c[ix[k]]) if ix[k] < len(c) else ""
-        rows.append({"line": lines[i], "id": c[ix["id"]] if ix["id"] < len(c) else "?", "sev": get("sev"), "status": get("status"), "date": get("date"), "expires": get("expires")})
-        i += 1
+        row = {"line": line, "id": c[ix["id"]] if ix["id"] < len(c) else "?", "sev": get("sev"), "status": get("status"), "date": get("date"), "expires": get("expires")}
+        if len(c) != len(cols):
+            row["bad"] = f"it has {len(c)} cells, the header {len(cols)}"
+        rows.append(row)
     return rows, None
 
 
@@ -69,6 +99,9 @@ def assess(text, today):
         if r["line"].rstrip() in TEMPLATE_ROWS:
             continue
         f = lambda why: (r["id"], r["sev"], why)
+        if r.get("bad"):
+            unreadable.append(f(r["bad"]))
+            continue
         if r["sev"] not in SEVERITIES:
             unreadable.append(f(f'severity "{r["sev"]}" isn\'t one of {", ".join(SEVERITIES)}'))
             continue
@@ -86,7 +119,7 @@ def assess(text, today):
         if r["status"] in ("Fixed", "Fixed (verified)"):
             continue
         if r["status"] != "Accepted":
-            blocking.append(f(f'{r["status"]}: a {r["sev"]} must be fixed before Release'))
+            blocking.append(f(f'{r["status"]}: a {r["sev"]} must be fixed{" or accepted" if r["sev"] == "High" else ""} before Release'))
             continue
         if r["sev"] == "Critical":
             blocking.append(f("a Critical is never accepted (baseline rule 24)"))
