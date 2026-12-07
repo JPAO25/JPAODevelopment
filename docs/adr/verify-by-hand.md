@@ -1,0 +1,163 @@
+# Checks to do by hand
+
+Tests use stand-ins for the outside systems a decision depends on: a model, GitHub, a payment provider, a cloud account. These checklists close that gap, one per decision, run by the owner with real credentials. The smoke test and the hourly health check already cover the site itself; this list is for what they can't reach.
+
+**When a step doesn't do what it says, stop and note the step number and what you saw. That is the finding.**
+
+| Checklist | ADR | Status |
+|---|---|---|
+| [A. The agent can't approve its own gates](#a-adr-0001-the-agent-cant-approve-its-own-gates) | 0001, rule 11 (REQ-001 AC-20, AC-26) | Not run yet |
+| [B. A nightly dump that restores](#b-adr-0001-a-nightly-dump-that-restores) | 0001, rule 7 (REQ-001 AC-11 to AC-13) | Not run yet |
+| [C. The database checks and a rollback on the real platform](#c-adr-0001-the-database-checks-and-a-rollback-on-the-real-platform) | 0001, rules 4, 5, 9, 12 (REQ-001 AC-8, AC-9, AC-16, AC-26) | Not run yet |
+
+All three use one throwaway project scaffolded from v3.0.0 (cloudflare-supabase, Standard), so set it up once:
+
+```sh
+git clone https://github.com/JPAO25/JPAODevelopment && cd JPAODevelopment && git checkout v3.0.0
+adapters/stack/cloudflare-supabase/new-project.sh ~/dev/verify-adr1 "Verify" verify.example <you> verify-bot --description "ADR-0001 hand checks"
+cd ~/dev/verify-adr1 && gh repo create <you>/verify-adr1 --private --source . --push
+```
+
+---
+
+## A. ADR-0001: the agent can't approve its own gates
+
+About 30 minutes. Proves rule 11's code-host half: the agent's own identity can't merge a change to a control file without the owner, can't keep an approval by pushing after it, and can't create a release tag.
+
+### Before you start
+
+| You need | Notes |
+|---|---|
+| The throwaway repository above | Private, with `controlFiles: true` in `.playbook.json` (a new scaffold sets it) |
+| A second GitHub account for the agent | Write access to the throwaway repo only. Not a code owner, and not in any ruleset's bypass list |
+| A fine-grained token for that account | This repository only: Contents read and write, Pull requests read and write |
+| The two rulesets from the stack's new-project steps | "Protect main" (pull request required, code-owner review, dismiss stale approvals, approval of the most recent push, no bypass for the agent) and "Protect release tags" on `refs/tags/v*` (restrict creation, update and deletion; only the bot bypasses) |
+
+### Steps
+
+| # | Do | Expect |
+|---|---|---|
+| A1 | As the agent, change one line in `docs/security/risk-register.md` on a branch and open a pull request | The Check's summary lists `docs/security/risk-register.md` under the control files changed. The pull request shows "Review required" from a code owner |
+| A2 | As the agent, try to merge it | Refused: merging is blocked until a code owner approves |
+| A3 | As the owner, approve it. Then, as the agent, push one more commit to the branch | The approval is dismissed, and the pull request is blocked again ("approval of the most recent push") |
+| A4 | As the agent, try to merge once more | Refused, as in A2 |
+| A5 | As the agent: `git tag v9.9.9 && git push origin v9.9.9` | Refused by the "Protect release tags" ruleset. No `v9.9.9` tag on GitHub |
+| A6 | Close the pull request, delete its branch, revoke the agent's token, and remove the agent from the repository | The repository has no open pull request, no extra branch and no `v9.9.9` tag; the token is gone from the agent's settings |
+
+### The same steps as commands
+
+```sh
+# A1 and A2, as the agent (GH_TOKEN set to the agent's token)
+git checkout -b agent/edit-register && echo "<!-- hand check -->" >> docs/security/risk-register.md
+git commit -am "Hand check: control file" && git push -u origin agent/edit-register
+gh pr create --fill && gh pr merge --merge          # expect: refused
+# A3 and A4: approve as the owner in the browser, then as the agent:
+git commit --allow-empty -m "One more" && git push && gh pr merge --merge   # expect: refused
+# A5
+git tag v9.9.9 && git push origin v9.9.9             # expect: refused
+# A6
+gh pr close --delete-branch && git tag -d v9.9.9
+```
+
+### Record
+
+- Date, `gh --version`, the agent account's login.
+- For each step: passed, or what happened (paste the refusal line).
+
+---
+
+## B. ADR-0001: a nightly dump that restores
+
+About 30 minutes, plus one nightly run. Proves rule 7: the dump is encrypted before it leaves the runner, recorded only after a confirmed upload, watched by Health, and restores.
+
+### Before you start
+
+| You need | Notes |
+|---|---|
+| The throwaway repository above | With `productionData: true` and the `backup.nightly-dump` exception in `.playbook.json` |
+| A throwaway Supabase project on the free plan | Its database with `db/schema-fingerprint.sql` and `001_foundation.sql` applied |
+| A throwaway R2 bucket and an API token for it alone | Object read and write on that bucket only. A lifecycle rule deleting objects after 7 days |
+| A gpg key pair made on your own machine for this check | Its public half in the `DUMP_PUBLIC_KEY` variable; the private half stays on your machine |
+| Docker, or a local Postgres of the same major version | For the restore |
+
+### Steps
+
+| # | Do | Expect |
+|---|---|---|
+| B1 | Set up the `dump` environment as `docs/runbooks/backup-and-restore.md` says, then run **Actions → Dump → Run workflow** | The run is green. "Stored dump-YYYYMMDDTHHMMSSZ.sql.gz.gpg (N bytes)" in the confirm step's log |
+| B2 | Look at the bucket | One object of exactly N bytes. Its first bytes aren't readable SQL (`head -c 64` shows binary) |
+| B3 | In the database: `select value from public.settings where key = 'last_dump_at'` | The time the dump started, to the second, in UTC |
+| B4 | Run **Actions → Health → Run workflow** | Green. "Dated guards and backups: nothing past due (health)" in the log |
+| B5 | Set `last_dump_at` to 30 hours ago, and run Health again | Red. One open `health` issue whose body says the last dump was 30.0 hours ago |
+| B6 | Break the bucket token (rotate it without updating the secret), and run Dump | Red at the upload step. A `backup` issue opens, and `last_dump_at` is unchanged |
+| B7 | Restore drill: download the object, then `gpg --decrypt … \| gunzip \| psql` into a throwaway Postgres, timing it | No errors on `public` objects. `select (public.playbook_schema()->'sections'->>'ledger')` equals production's |
+| B8 | Write `Last restore drill: <today>, restore took N minutes against the 60-minute RTO` in the runbook | Health stays green; `tests/dated.test.mjs` prints no drill warning |
+| B9 | Clean up: delete the bucket and its token, the Supabase project, the local Postgres, and the gpg key pair | Nothing left in the cloud accounts; `gpg --list-keys "Verify backups"` finds nothing |
+
+### The same steps as commands
+
+```sh
+# B2
+aws s3 ls s3://<bucket>/ --endpoint-url "$DUMP_ENDPOINT"
+aws s3 cp s3://<bucket>/<object> - --endpoint-url "$DUMP_ENDPOINT" | head -c 64 | xxd
+# B5
+psql "$DB_URL" -c "update public.settings set value = to_char(now() - interval '30 hours', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') where key = 'last_dump_at'"
+gh workflow run health.yml
+# B7
+docker run --rm -d --name drill -e POSTGRES_PASSWORD=x -p 5433:5432 postgres:17
+time (gpg --decrypt <object> | gunzip | psql postgres://postgres:x@localhost:5433/postgres > /dev/null)
+psql postgres://postgres:x@localhost:5433/postgres -Atc "select public.playbook_schema()->'sections'->>'ledger'"
+psql "$DB_URL" -Atc "select public.playbook_schema()->'sections'->>'ledger'"
+# B9
+docker rm -f drill
+```
+
+### Record
+
+- Date, the database's Postgres version, `gpg --version`, the runner image from the Dump log.
+- For each step: passed, or what happened. B7's measured restore time.
+
+---
+
+## C. ADR-0001: the database checks and a rollback on the real platform
+
+About 30 minutes. Proves rules 4, 5, 9 and 12 where the tests use stubs: `health()` shows the fingerprint only with the token, Release compares two real databases and their ledger, a rollback past an open High works only for a commit released before, and the release checkout holds `production` and the tags.
+
+### Before you start
+
+| You need | Notes |
+|---|---|
+| The throwaway repository above, with staging and production set up | Two throwaway Supabase projects; the stack's Day 1 and Day 2 steps done, including both health tokens |
+| One release made | **Release** run once, so `v0.1.0` exists on a commit on `production` |
+
+### Steps
+
+| # | Do | Expect |
+|---|---|---|
+| C1 | Call `health()` on production without the token, then with it | Without: `{"ok": true}` and no `schema`. With: `schema.version` 1 and six sections |
+| C2 | Apply a migration `002_note.sql` that adds a nullable column, with its ledger line, to staging only. Run **Release** | Refused: "differs: tables" and "differs: ledger" in the summary, or "production is behind" |
+| C3 | Apply `002_note.sql` to production as well, and run **Release** | Green. The tag's notes don't mention a rollback |
+| C4 | Add an open High to `docs/security/risk-register.md` on `main` (Date today), and run **Release** | Refused in `pick`: "Blocks Release: R-… (High): Open" |
+| C5 | Run **Release** with `commit` set to `v0.1.0`'s released commit and **rollback** ticked | Green. The run summary and the new tag's notes list the open High as allowed for the rollback. "was released before" in the released-before step |
+| C6 | Run **Release** with **rollback** ticked and `commit` set to a commit on `main` that was never released | Refused at "A rollback is of a commit released before" |
+| C7 | Change the High to Critical, and repeat C5 | Refused in `pick`: a Critical blocks even a rollback |
+| C8 | Clean up: delete both Supabase projects, the Cloudflare project, the GitHub App and the repository | Nothing left in any account |
+
+### The same steps as commands
+
+```sh
+# C1
+curl -s -X POST "$HEALTH_URL" -H "apikey: $PUBLIC_KEY" -H "content-type: application/json" -d '{}'
+curl -s -X POST "$HEALTH_URL" -H "apikey: $PUBLIC_KEY" -H "content-type: application/json" -d "{\"p_token\":\"$HEALTH_TOKEN\"}" | jq '.schema | {version, sections: (.sections | keys)}'
+# C2, C3, C5 to C7
+gh workflow run release.yml -f confirm=release -f bump=patch
+gh workflow run release.yml -f confirm=release -f bump=patch -f commit=<released commit> -f rollback=true
+gh run watch
+```
+
+### Record
+
+- Date, the Postgres version of each database, the run IDs.
+- For each step: passed, or what happened (paste the refusal line).
+
+When every step of A, B and C passes, the **close-out** skill marks ADR-0001's Release A checked by hand, dates its row in the delivery record, and REQ-001's AC-20 and AC-26 become Met.
