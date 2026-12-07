@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "tech-debt-review",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Find, rank and plan technical debt by the cost of keeping it, and bring the debt register up to date",
   "triggers": [
     "changes in an area keep getting slower",

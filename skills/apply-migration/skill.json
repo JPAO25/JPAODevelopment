@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "apply-migration",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Apply a database migration to staging or production and prove the database matches the repo",
   "triggers": [
     "a pull request with a migration merged",

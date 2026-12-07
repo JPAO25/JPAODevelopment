@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "plan-implementation",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Plan how to build accepted requirements: the parts that change, the order of pull requests, the proof for each, the rollback and the risks",
   "triggers": [
     "requirements are Ready and the work is bigger than one small pull request"

@@ -44,7 +44,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | Staging "shows an access sign-in page" or "token not set" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
-| Tagging failed after the push | Production is out. Tag by hand: `git tag -a vX.Y.Z <commit> -m "…"`, push it, and create the release page from the changelog |
+| Tagging failed after the push | Production is out. Tag its commit before anything else is released (the bot's identity where the tag ruleset requires it): `git tag -a vX.Y.Z <commit> -m "…"`, push it, and create the release page from the changelog. Until then, rollbacks and dated guards can't see that release |
 | A `production` smoke issue | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the stack adapter's staging runbook has the detail)

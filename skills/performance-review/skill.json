@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "performance-review",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Make something measurably faster: budgets, a measured bottleneck, the smallest change that moves it, and the same measurement after",
   "triggers": [
     "a page or job is slow",

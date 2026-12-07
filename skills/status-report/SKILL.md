@@ -14,7 +14,7 @@ Where the project stands, built from evidence read in this session, never from m
    - **shipped**: releases and their changelog sections, and merged pull requests with what each served (requirement, ADR or risk);
    - **in progress**: open issues and pull requests, each with its last movement;
    - **blocked**: what each is waiting on, and who can clear it;
-   - **health**: the check on `main`, the last production smoke test, open health issues;
+   - **health**: the check on `main`, the last production smoke test, open health issues, and a `production` commit with no `v*` tag (a Release whose tagging failed);
    - **risks**: open findings with their deadlines, accepted risks near expiry, exceptions near expiry, debt rows past review;
    - **requirements**: status computed from evidence (the **validate-acceptance** skill), not from a field.
 3. **Flag what's stuck**: anything with no movement in five working days, every blocked item without a named next step, and any deadline already passed. List each playbook guard the project still has off (an opt-in key not set in `.playbook.json`), with the key that turns it on.

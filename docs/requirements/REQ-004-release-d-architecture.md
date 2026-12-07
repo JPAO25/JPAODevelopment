@@ -1,7 +1,7 @@
-# REQ-004: Release D (v2.8): ADR-0004 decides how the architecture is made checkable and the measures compute themselves
+# REQ-004: Release D (v3.3): ADR-0004 decides how the architecture is made checkable and the measures compute themselves
 
 **Status:** Open (computed from the evidence below, never set by hand)
-**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v2.8 (or later; any order after Release A)
+**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v3.3 (or later; any order after Release A)
 **From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v3, after round 2)
 **Depends on:** Release A only (REQ-001: AC-1's guard registry, which P-7's layer guard registers in)
 

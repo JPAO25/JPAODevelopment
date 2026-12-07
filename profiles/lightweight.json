@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/profile.schema.json",
   "id": "lightweight",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Essential principles, the one-command check, pull requests, ADRs and an owner-only release, with the least ceremony",
   "suits": [
     "solo prototypes",

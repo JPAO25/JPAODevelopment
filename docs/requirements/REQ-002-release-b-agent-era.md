@@ -1,7 +1,7 @@
-# REQ-002: Release B (v2.6): ADR-0002 decides how agents are governed in code, and how review effort follows risk
+# REQ-002: Release B (v3.1): ADR-0002 decides how agents are governed in code, and how review effort follows risk
 
 **Status:** Open (computed from the evidence below, never set by hand)
-**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v2.6 (or later; any order after Release A)
+**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v3.1 (or later; any order after Release A)
 **From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v3, after round 2)
 **Depends on:** Release A only (REQ-001: AC-19's diff-only result feeds P-3; AC-20's code-host controls come before the sandbox config)
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "software-release",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Release a staged, smoke-tested commit to production with its migrations applied and a rollback ready",
   "entry": [
     "the owner says he's releasing"

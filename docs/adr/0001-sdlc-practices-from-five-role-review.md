@@ -277,6 +277,7 @@ Three rounds, five roles (developer, security, SRE, database, architect), every 
 | Date | Change | Carried out in |
 |---|---|---|
 | 2026-12-06 | Release A ships as **v2.6.0**, not 2.5.0: the owner released v2.5.0 for the adr-review work (#18) before Release A's first part merged. D2's decision (minor, no hand steps) is unchanged; only the number moved | The Release A release pull request |
+| 2026-12-07 | Release A ships as **v3.0.0**, not 2.6.0. D2 decided a minor release with no hand steps, but the build added two: D7 (a) turns the risk-register gate on from the upgrade, and the SBOM must be regenerated once. AGENTS.md rule 1 makes that a major bump. The owner was told before the release pull request | The Release A release pull request |
 
 ## 16. Implementation notes
 
