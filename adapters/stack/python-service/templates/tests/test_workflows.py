@@ -57,7 +57,7 @@ class Workflows(unittest.TestCase):
         if C.BOT_ACTOR:
             self.assertIn(C.BOT_ACTOR, y, "skip the bot's own pushes")
 
-    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files"]
+    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files", "tests.test_dependencies"]
 
     @staticmethod
     def missing_guard_runs(y, mods, command=r"^python3 -m unittest "):
@@ -88,7 +88,39 @@ class Workflows(unittest.TestCase):
     def test_guard_workflows_the_required_job_runs_the_guards_no_check_script_can_drop(self):
         y = open(os.path.join(D, "ci.yml")).read()
         self.assertEqual(self.missing_guard_runs(y, self.MUST_RUN), [], "run each of these by name in one unconditional step of the check job (the playbook's ci.yml does)")
+        self.assertEqual(self.missing_guard_runs(y, ["scripts/dependencies.py", "--age"], r"^python3 scripts/dependencies\.py --age$"), [], "guard:dependency-age runs as its own unconditional step of the required check job")
         self.assertRegex(jobs(no_comments(y)).get("check", ""), r"PLAYBOOK_BASE:\s*\$\{\{\s*github\.event_name == 'pull_request' && 'HEAD\^1' \|\| '' \}\}", "the check job gives the opt-in ratchet the pull request's base")
+
+    NPM_FETCH = re.compile(r"\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(install|i|in|ins|inst|insta|instal|isnt|isntall|add|update|up|upgrade|exec|x|rebuild|rb|it|install-test|cit|clean-install-test|install-ci-test)\b")
+
+    @classmethod
+    def unlocked_installs(cls, y):
+        """Supply chain (ADR-0001 rule 8): a workflow installs only from a lock, with hashes and scripts off."""
+        out = []
+        for raw in re.sub(r"\\\s*\n\s*", " ", no_comments(y)).split("\n"):
+            l = re.sub(r"\s+", " ", raw.strip())
+            if re.search(r"\b(pip3?|python3? -m pip|uv pip) install\b", l) and "--require-hashes" not in l:
+                out.append(f"pip installs without hashes: {l}")
+            if cls.NPM_FETCH.search(l):
+                out.append(f"npm without its lockfile, or running install scripts: {l}")
+            for m in re.finditer(r"\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(ci|clean-install)\b[^;&|]*", l):
+                if not re.search(r"(^|\s)--ignore-scripts(\s|$)", m.group(0)):
+                    out.append(f"npm ci with install scripts on: {l}")
+            if re.search(r"\bnpx\b", l) and not re.search(r"\bnpx --no-install\b", l):
+                out.append(f"npx may fetch a package: {l}")
+            if re.search(r"(^|[\s;&|])(yarn|pnpm|bun|bunx|pipx|uvx|corepack)(\s|$)", l) or re.search(r"\buv (tool run|run --with)\b", l):
+                out.append(f"an installer that skips the lock: {l}")
+        return out
+
+    def test_the_install_checker_catches_what_it_should(self):
+        for ok in ("pip install --require-hashes -r requirements.txt", "npm ci --ignore-scripts"):
+            self.assertEqual(self.unlocked_installs(f"run: {ok}"), [], ok)
+        for bad in ("pip install requests==2.32.3", "python3 -m pip install -r requirements.txt", "npx x", "pipx run x", "uvx x",
+                    "pip \\\n  install x", "uv pip install x", "npm --prefix x install foo", "npm ci --ignore-scripts=false", "yarn", "pnpm i"):
+            self.assertGreaterEqual(len(self.unlocked_installs(f"run: {bad}")), 1, bad)
+
+    def test_guard_workflows_every_workflow_installs_only_from_a_lock(self):
+        self.assertEqual([f"{f}: {p}" for f in FILES for p in self.unlocked_installs(open(os.path.join(D, f)).read())], [])
 
     def test_the_job_reader_finds_jobs(self):
         self.assertEqual(sorted(jobs("on: push\njobs:\n  a:\n    runs-on: x\n  b:\n    runs-on: y\n")), ["a", "b"])

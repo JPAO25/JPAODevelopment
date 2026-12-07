@@ -3,7 +3,8 @@
 // write, from the repository itself, as CycloneDX 1.5 JSON in sbom.cdx.json:
 //   - packages in package.json (dependencies and devDependencies), at their declared versions;
 //   - CI steps in .github/workflows/ ("uses: owner/repo@<sha> # vX"), pinned to the commit;
-//   - packages CI installs by name ("npm install … name@version", for example the browser-test tool);
+//   - packages CI installs by name ("npm install … name@version"), and from a tool's own lockfile
+//     (tools/*/package-lock.json, for example the browser the smoke test drives);
 //   - files loaded from a CDN in src/ (<script> or <link> with src/href on https and an integrity hash).
 // No timestamps or random serial numbers, so the same repository always gives the same file and tests/sbom.test.mjs
 // can compare it on every check.
@@ -33,14 +34,27 @@ const b64hex = (b) => Buffer.from(b, "base64").toString("hex");
 const ALG = { sha256: "SHA-256", sha384: "SHA-384", sha512: "SHA-512" };
 
 // Each finder returns components; generate() merges, dedupes by bom-ref and sorts them.
-export function packages(pkg) {
+// ranges: with optIns.dependencyGuard, a range is recorded as the range it is (no version in its purl), not as the
+// version it starts at: the bill of materials says only what the repository proves.
+export function packages(pkg, { ranges = false } = {}) {
   const out = [];
   for (const [scope, deps] of [["required", pkg.dependencies], ["optional", pkg.devDependencies]])
     for (const [name, v] of Object.entries(deps ?? {})) {
+      const exact = /^=?\d+\.\d+\.\d+(?:[-+][\w.+-]*)?$/.test(String(v));
+      if (ranges && !exact) { out.push({ type: "library", "bom-ref": `pkg:npm/${name}`, name, version: String(v), purl: `pkg:npm/${name}`, scope, properties: [{ name: "cdx:npm:range", value: String(v) }] }); continue; }
       const version = String(v).replace(/^[~^=]/, "");
       out.push({ type: "library", "bom-ref": `pkg:npm/${name}@${version}`, name, version, purl: `pkg:npm/${name}@${version}`, scope });
     }
   return out;
+}
+
+// A tool's lockfile: every entry it installs, with its integrity hash.
+export function toolLock(lock) {
+  return Object.entries(lock?.packages ?? {}).filter(([p, e]) => p && e.version).map(([p, e]) => {
+    const name = e.name ?? p.replace(/^.*node_modules\//, ""), version = e.version;
+    const sha = /^sha512-(.+)$/.exec(e.integrity ?? "")?.[1];
+    return { type: "library", "bom-ref": `pkg:npm/${name}@${version}`, name, version, purl: `pkg:npm/${name}@${version}`, scope: "excluded", ...(sha ? { hashes: [{ alg: "SHA-512", content: b64hex(sha) }] } : {}), properties: [{ name: "cdx:ci:install", value: "true" }] };
+  });
 }
 
 export function ciSteps(yaml) {
@@ -69,8 +83,11 @@ export function cdnFiles(html) {
 
 export function generate() {
   const pkg = existsSync(join(ROOT, "package.json")) ? JSON.parse(read("package.json")) : {};
+  const record = existsSync(join(ROOT, ".playbook.json")) ? JSON.parse(read(".playbook.json")) : {};
+  const tools = existsSync(join(ROOT, "tools")) ? readdirSync(join(ROOT, "tools")).sort().map((d) => `tools/${d}/package-lock.json`).filter((p) => existsSync(join(ROOT, p))) : [];
   const all = [
-    ...packages(pkg),
+    ...packages(pkg, { ranges: record.optIns?.dependencyGuard === true }),
+    ...tools.flatMap((p) => toolLock(JSON.parse(read(p)))),
     ...files(".github/workflows", [".yml", ".yaml"]).flatMap((p) => ciSteps(read(p))),
     ...files("src", [".html"]).flatMap((p) => cdnFiles(read(p))),
   ];

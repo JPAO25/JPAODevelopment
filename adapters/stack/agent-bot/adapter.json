@@ -105,6 +105,12 @@
     "guard:risk-register": {
       "file": "tests/risk-register.test.mjs",
       "warnOnly": "no Health or Release"
+    },
+    "guard:dependencies": {
+      "file": "tests/dependencies.test.mjs"
+    },
+    "guard:dependency-age": {
+      "file": "tests/dependencies.test.mjs"
     }
   },
   "controlFiles": [
@@ -121,7 +127,8 @@
     "src/guard.mjs",
     "config/sources.json",
     "scripts/risk-gate.mjs",
-    "scripts/risk-template-rows.json"
+    "scripts/risk-template-rows.json",
+    "scripts/dependencies.mjs"
   ],
   "optIns": {
     "controlFiles": true,

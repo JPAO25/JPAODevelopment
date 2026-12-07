@@ -16,10 +16,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SBOM = "sbom.cdx.json"
 
 
-def packages(project):
+def packages(project, ranges=False):
+    """ranges: with optIns.dependencyGuard, an unpinned dependency is recorded as the range it is (no version in its
+    purl), so the bill of materials says only what the repository proves."""
     out = []
     for spec in project.get("dependencies", []):
-        m = re.match(r"\s*([A-Za-z0-9_.-]+)\s*==\s*([\w.+-]+)", spec)
+        m = re.match(r"\s*([A-Za-z0-9_.-]+)\s*==\s*([\w.+-]+)\s*$", spec)
+        if not m and ranges:
+            name = re.split(r"[<>=!~;@ \[]", spec.strip())[0]
+            rng = spec.strip()[len(name):].strip() or "*"
+            out.append({"type": "library", "bom-ref": f"pkg:pypi/{name.lower()}", "name": name, "version": rng, "purl": f"pkg:pypi/{name.lower()}", "scope": "required", "properties": [{"name": "cdx:pypi:range", "value": rng}]})
+            continue
         name, version = (m.group(1), m.group(2)) if m else (re.split(r"[<>=!~; ]", spec.strip())[0], "unpinned")
         out.append({"type": "library", "bom-ref": f"pkg:pypi/{name.lower()}@{version}", "name": name, "version": version, "purl": f"pkg:pypi/{name.lower()}@{version}", "scope": "required"})
     return out
@@ -38,7 +45,9 @@ def ci_steps(yaml):
 def generate():
     pyproject = os.path.join(ROOT, "pyproject.toml")
     project = tomllib.load(open(pyproject, "rb")).get("project", {}) if os.path.exists(pyproject) else {}
-    comps = packages(project)
+    rec = os.path.join(ROOT, ".playbook.json")
+    on = os.path.exists(rec) and (json.load(open(rec)).get("optIns") or {}).get("dependencyGuard") is True
+    comps = packages(project, ranges=on)
     wf = os.path.join(ROOT, ".github/workflows")
     for f in sorted(os.listdir(wf)) if os.path.isdir(wf) else []:
         if f.endswith((".yml", ".yaml")):

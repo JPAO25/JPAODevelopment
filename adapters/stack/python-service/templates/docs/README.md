@@ -8,6 +8,7 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 |---|---|
 | [Overview](architecture/overview.md) | The parts and the API contract |
 | [CI and deploys](architecture/ci-cd.md) | Every workflow, and how a change reaches production |
+| [Tech stack](architecture/tech-stack.md) | Every direct dependency, what it's for and who decided it |
 
 ## Guides
 

@@ -351,6 +351,21 @@
    "src": "tests/risk-register.test.mjs",
    "dest": "tests/risk-register.test.mjs",
    "mode": "sync"
+  },
+  {
+   "src": "scripts/dependencies.mjs",
+   "dest": "scripts/dependencies.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/dependencies.test.mjs",
+   "dest": "tests/dependencies.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/architecture/tech-stack.md",
+   "dest": "docs/architecture/tech-stack.md",
+   "mode": "seed"
   }
  ]
 }

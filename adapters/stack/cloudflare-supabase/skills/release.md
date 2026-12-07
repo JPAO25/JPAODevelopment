@@ -24,3 +24,11 @@ Release's `pick` job reads `main`'s `docs/security/risk-register.md` and stops o
 ## One-time setup
 
 The `production` branch and its "Protect production" ruleset, then the production Worker's build branch switched from `main` to `production`: this adapter's `skills/new-project.md`, Day 2, and `runbooks/staging-environment.md`.
+
+## A security patch that's too young
+
+With `optIns.dependencyGuard`, the required check refuses a package version published less than 14 days ago (30 with an install script). When a fix for an open Critical or High can't wait:
+
+1. Add an exception to `.playbook.json` for that version alone, expiring within 30 days: `{ "id": "EX-DEP-<n>", "rule": "dependency-age:<name>@<version>", "owner": "<owner>", "reason": "<the advisory it fixes>", "expires": "<date>" }`.
+2. Put the patch and the exception in one pull request, with the advisory linked and the risk-register row it closes.
+3. Remove the exception once the version is old enough (the check passes without it); `guard:dated` warns before it expires.

@@ -6,4 +6,10 @@ updates:
     groups: { actions: { patterns: ["*"] } }
   - package-ecosystem: pip
     directory: /
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      packages:
+        patterns: ["*"]

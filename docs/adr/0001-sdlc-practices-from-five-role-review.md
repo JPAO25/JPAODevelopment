@@ -306,3 +306,8 @@ Rules 7 and 12, and AC-7's dump clause: `core/runbooks/backup-and-restore.md`; c
 Rule 9 with D7 (a) and D8 (a): `scripts/risk-gate.mjs` (and `risk_gate.py`), Release's pick-job gate on `origin/main`'s register, the owner-only `rollback` input for a commit released before, and `guard:risk-register` with AC-16's fixtures and D8's five. W-5 made true. Rule 8 (dependencies) follows as part A5b, a separate pull request.
 
 **Deviation:** the gate's "released before" check for a rollback is `scripts/ops-check.mjs --released-before`, the same trusted-tag reading the dated guards use (AC-26).
+### Step 1, part A5b (2026-12-07)
+
+Rule 8 with D1: `scripts/dependencies.mjs` (and `dependencies.py`), `guard:dependencies`, `guard:dependency-age` as its own step of the required check job, `guard:sbom` recording ranges, `guard:workflows` failing an unlocked install, the browser tool locked in `tools/browser/`, Dependabot's 14-day cooldown, and the release steps' hotfix path.
+
+**Deviations:** the browser tool is locked in a synced `tools/browser/` lockfile, not the project's own `package.json`. The guard caught the playbook's own pin on its first run: Playwright 1.65.2 was 5 days old, so the lock holds 1.65.1. This release asks projects to regenerate their SBOM once by hand; `playbook-drift.mjs --apply` does it from now on.

@@ -5,7 +5,8 @@
 //
 //   node scripts/smoke.mjs --env staging|production [--no-wait] [--wait 900]
 //
-// Needs Playwright, installed by the workflow only: npm install --no-save playwright@<version> && npx playwright install chromium
+// Needs Playwright, installed by the workflow only from tools/browser's lockfile: npm ci --prefix tools/browser --ignore-scripts,
+// ln -s tools/browser/node_modules node_modules, npx --no-install playwright install chromium
 // Staging behind Cloudflare Access: set CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET (a service token). They are
 // sent to the staging host ONLY, never to the database, fonts or anything else the page loads.
 // The browser sends Global Privacy Control, so the app never counts the test as a visit.

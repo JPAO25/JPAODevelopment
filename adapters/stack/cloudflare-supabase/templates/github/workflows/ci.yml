@@ -54,7 +54,10 @@ jobs:
           echo "scope=$s" >> "$GITHUB_OUTPUT"
           echo "Checks: $s"
       - name: Playbook guards no check script can drop
-        run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs
+        run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs tests/dependencies.test.mjs
+      - name: Dependency age (guard:dependency-age; waits for optIns.dependencyGuard)
+        timeout-minutes: 5
+        run: node scripts/dependencies.mjs --age
       - name: Control files and opt-ins in this change
         if: github.event_name == 'pull_request'
         run: node scripts/playbook-guards.mjs summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"

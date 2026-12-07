@@ -126,7 +126,9 @@ jobs:
           node-version: "22"
       - name: Install the browser
         run: |
-          npm install --no-save --no-audit --no-fund --ignore-scripts playwright@{{PLAYWRIGHT_VERSION}}
+          # From its lockfile, scripts off (supply-chain rule 4): tools/browser/package-lock.json.
+          npm ci --prefix tools/browser --ignore-scripts --no-audit --no-fund
+          ln -s tools/browser/node_modules node_modules
           npx --no-install playwright install --with-deps chromium
       - name: Smoke test staging
         env:

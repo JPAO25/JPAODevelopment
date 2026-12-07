@@ -16,6 +16,6 @@ The workflow files themselves ship with the stack adapter's templates (`template
 | Start the Release workflow | Actions → Release → Run workflow, from `main` |
 | A release page | A GitHub Release |
 | The code-owners file | `.github/CODEOWNERS` |
-| The dependency bot | Dependabot (`.github/dependabot.yml`): version updates for pinned actions weekly |
+| The dependency bot | Dependabot (`.github/dependabot.yml`): version updates for pinned actions and packages weekly, packages after a 14-day `cooldown` (supply-chain rule 9) |
 | The clocked vulnerability scan | Dependabot alerts and security updates, turned on in Settings → Code security; GitHub secret scanning with push protection |
 | The SBOM | `sbom.cdx.json` in the repository, checked by `tests/sbom.test.mjs`; GitHub's Insights → Dependency graph → Export SBOM gives a second view to compare |
