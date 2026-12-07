@@ -57,7 +57,7 @@ class Workflows(unittest.TestCase):
         if C.BOT_ACTOR:
             self.assertIn(C.BOT_ACTOR, y, "skip the bot's own pushes")
 
-    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files", "tests.test_dependencies"]
+    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files", "tests.test_dependencies", "tests.test_quarantine"]
 
     @staticmethod
     def missing_guard_runs(y, mods, command=r"^python3 -m unittest "):

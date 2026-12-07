@@ -20,3 +20,4 @@
 /scripts/risk_gate.py            @{{OWNER}}
 /scripts/risk-template-rows.json @{{OWNER}}
 /scripts/dependencies.py         @{{OWNER}}
+/scripts/run_tests.py            @{{OWNER}}

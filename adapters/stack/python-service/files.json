@@ -357,6 +357,16 @@
    "src": "docs/architecture/tech-stack.md",
    "dest": "docs/architecture/tech-stack.md",
    "mode": "seed"
+  },
+  {
+   "src": "scripts/run_tests.py",
+   "dest": "scripts/run_tests.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_quarantine.py",
+   "dest": "tests/test_quarantine.py",
+   "mode": "sync"
   }
  ]
 }

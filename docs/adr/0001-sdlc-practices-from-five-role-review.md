@@ -311,3 +311,9 @@ Rule 9 with D7 (a) and D8 (a): `scripts/risk-gate.mjs` (and `risk_gate.py`), Rel
 Rule 8 with D1: `scripts/dependencies.mjs` (and `dependencies.py`), `guard:dependencies`, `guard:dependency-age` as its own step of the required check job, `guard:sbom` recording ranges, `guard:workflows` failing an unlocked install, the browser tool locked in `tools/browser/`, Dependabot's 14-day cooldown, and the release steps' hotfix path.
 
 **Deviations:** the browser tool is locked in a synced `tools/browser/` lockfile, not the project's own `package.json`. The guard caught the playbook's own pin on its first run: Playwright 1.65.2 was 5 days old, so the lock holds 1.65.1. This release asks projects to regenerate their SBOM once by hand; `playbook-drift.mjs --apply` does it from now on.
+
+### Step 1, part A6 (2026-12-07)
+
+Rule 10: `guard:test-timeout` (new Node scaffolds' `check` with `--test-timeout`, Python's synced `scripts/run_tests.py`), `guard:quarantine` (the list in the project config, at most five, no guard tests), and the **independent-review** skill's diff-only prompt. W-1 and W-2 made true.
+
+**Deviation:** Node runs each test file in its own process, so a hang fails by its file's name, after the tests before it report. Python names the test itself.

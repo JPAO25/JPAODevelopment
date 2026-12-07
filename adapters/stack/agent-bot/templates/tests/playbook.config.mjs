@@ -27,4 +27,8 @@ export default {
   // ── Workflows (workflows.test.mjs) ────────────────────────────────────────────────────────────────────
   botActor: "{{BOT}}",
   heavyWorkflows: [],
+
+  // ── Flaky tests (tests/quarantine.mjs; guard:quarantine) ─────────────────────────────────────────────────
+  // At most five, each with an owner, a reason and an expiry; a playbook guard test can't be listed.
+  quarantine: [],
 };

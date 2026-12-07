@@ -109,6 +109,12 @@
     },
     "guard:dependency-age": {
       "file": "tests/dependencies.test.mjs"
+    },
+    "guard:quarantine": {
+      "file": "tests/quarantine.test.mjs"
+    },
+    "guard:test-timeout": {
+      "file": "tests/quarantine.test.mjs"
     }
   },
   "controlFiles": [
