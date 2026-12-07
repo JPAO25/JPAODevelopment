@@ -13,6 +13,9 @@ One section per playbook version. Each says what changed and what a project must
   - **Release no longer names an `allow_older_data` input it doesn't have.** Fixed in the CI adapter's table, the release skill's contract and the how-it-works example. `guard:wrong-claims` (W-10) now also reads the CI adapter's Release row.
   - **`core/README.md` and the project-playbook skill now list the two new standards:** data evolution, and backup and restore. `scripts/validate.py` now fails a standard missing from either.
   - **`SECURITY.md`** points to `core/security/security-baseline.md`.
+  - **`guard:upgrade` works right after a release:**
+    - Its conflict case now edits a line before a block this version inserts, in whichever synced file inserts one. It says so when no file does, which is the case just after a release; before, it assumed `ci.yml` changed and failed.
+    - Its fixture migrations follow the migration guards when the project from the last release is already under them.
 
   **After upgrading:** nothing.
 

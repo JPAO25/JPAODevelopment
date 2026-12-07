@@ -183,7 +183,14 @@ reg = "docs/security/risk-register.md"
 assert os.path.exists(reg), "the fixture needs the risk register"
 open(reg, "a").write("| R-99 | Upgrade fixture: an open High | A01:2021 | High | Open | 2099-01-01 | — | — | — | Fixture. |\n")
 open(".github/workflows/ci.yml", "a").write("# A project's own note at the end of its synced workflow (the upgrade merges it three ways).\n")
-if os.path.isdir("db/migrations"):
+if os.path.isdir("db/migrations") and "migrationGuardsFrom" in r.get("optIns", {}):
+    # A project already under the migration guards: an expand migration that follows them (RLS, its ledger line).
+    open("db/migrations/002_lock_new_table.sql", "w").write(
+        "create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n"
+        "do $$ begin if to_regclass('public.migration_ledger') is null then raise exception 'apply db/schema-fingerprint.sql first'; end if; end $$;\n"
+        "insert into public.migration_ledger (n, file, contract) values (2, '002_lock_new_table.sql', null)\n"
+        "  on conflict (n) do update set file = excluded.file, contract = excluded.contract;\n")
+elif os.path.isdir("db/migrations"):
     open("db/migrations/002_drop_old_column.sql", "w").write("alter table if exists public.settings drop column if exists old_note;\n")
     open("db/migrations/003_lock_new_table.sql", "w").write("create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n")
 FIX
@@ -205,22 +212,35 @@ FIX
   (
     set -euo pipefail
     cd "$C"
-    python3 - "$ROOT/$A/templates/github/workflows/ci.yml" <<'CONFLICT'
-import sys
-import difflib
-old, new = open(".github/workflows/ci.yml").read().split("\n"), open(sys.argv[1]).read().split("\n")
-# The template still has its {{placeholders}}, so compare where it inserts lines: edit the line just before the first
-# block this version inserts, which a three-way merge can't place without a conflict.
-op = next(o for o in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes() if o[0] == "insert")
-changed = max(op[1] - 1, 0)
-old[changed] = old[changed] + "  # the project's own edit on a line the upgrade changes"
-open(".github/workflows/ci.yml", "w").write("\n".join(old))
+    python3 - "$ROOT/$A" "$W/adapters/stack/$S" <<'CONFLICT'
+import difflib, json, os, sys
+# Find a synced file this version changes (released template against this one), and edit the project's copy of the
+# line just before a block this version inserts: a three-way merge can't place that without a conflict. Only a line
+# with no {{placeholder}}, found once in the project's file, is edited.
+pb, was = sys.argv[1], sys.argv[2]
+for e in json.load(open(os.path.join(pb, "files.json")))["files"]:
+    old_t, new_t = os.path.join(was, "templates", e["src"]), os.path.join(pb, "templates", e["src"])
+    if e.get("mode") != "sync" or not os.path.exists(e["dest"]) or not os.path.exists(old_t): continue
+    try: a, b, mine = (open(p).read().split("\n") for p in (old_t, new_t, e["dest"]))
+    except UnicodeDecodeError: continue
+    for o in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if o[0] != "insert" or o[1] == 0: continue
+        line = a[o[1] - 1]
+        if "{{" in line or not line.strip() or mine.count(line) != 1: continue
+        mine[mine.index(line)] = line + ("  # the project's own edit on a line the upgrade changes" if not e["dest"].endswith(".json") else " ")
+        open(e["dest"], "w").write("\n".join(mine))
+        open("../conflict-file", "w").write(e["dest"])
+        sys.exit(0)
+open("../conflict-file", "w").write("")
 CONFLICT
     git add -A
     git -c user.name=t -c user.email=t@example.invalid commit -qm "Same-line edit"
     limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../drift2.log 2>&1
-    node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if d['pending'] and '.github/workflows/ci.yml' in d['pending']['files'] else 'a same-line edit was not left pending')"
+    F="$(cat ../conflict-file)"
+    if [ -z "$F" ]; then echo "- guard:upgrade ($S): no synced file inserts lines since $LAST, so the conflict case has nothing to edit" > ../conflict-note; exit 0; fi
+    node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | F="$F" python3 -c "import json,os,sys; d=json.load(sys.stdin); sys.exit(0 if d['pending'] and os.environ['F'] in d['pending']['files'] else f'a same-line edit to {os.environ[\"F\"]} was not left pending')"
   ); rc=$?; set -e
   [ $rc = 0 ] || { echo "guard:upgrade ($S): the conflict case wasn't caught"; exit 1; }
-  echo "✓ guard:upgrade ($S) from $LAST: $(grep -E '^# pass|^Ran [0-9]+ tests' "$TMP/$S/check.log" | tr '\n' ' ')a same-line conflict is left pending"
+  if [ -s "$TMP/$S/conflict-note" ]; then cat "$TMP/$S/conflict-note"; NOTE="no conflict case (nothing inserted)"; else NOTE="a same-line conflict is left pending ($(cat "$TMP/$S/conflict-file"))"; fi
+  echo "✓ guard:upgrade ($S) from $LAST: $(grep -E '^# pass|^Ran [0-9]+ tests' "$TMP/$S/check.log" | tr '\n' ' ')$NOTE"
 done
