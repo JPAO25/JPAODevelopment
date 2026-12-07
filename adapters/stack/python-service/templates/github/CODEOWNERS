@@ -17,3 +17,5 @@
 /pyproject.toml                  @{{OWNER}}
 /pip.conf                        @{{OWNER}}
 /docs/security/risk-register.md  @{{OWNER}}
+/scripts/risk_gate.py            @{{OWNER}}
+/scripts/risk-template-rows.json @{{OWNER}}

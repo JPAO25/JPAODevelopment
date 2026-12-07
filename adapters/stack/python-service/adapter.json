@@ -101,6 +101,10 @@
     },
     "guard:health-fails-loud": {
       "none": "no health workflow"
+    },
+    "guard:risk-register": {
+      "file": "tests/test_risk_register.py",
+      "warnOnly": "no Health or Release"
     }
   },
   "controlFiles": [
@@ -114,7 +118,9 @@
     "tests/playbook_config.py",
     "pyproject.toml",
     "pip.conf",
-    "docs/security/risk-register.md"
+    "docs/security/risk-register.md",
+    "scripts/risk_gate.py",
+    "scripts/risk-template-rows.json"
   ],
   "optIns": {
     "controlFiles": true,

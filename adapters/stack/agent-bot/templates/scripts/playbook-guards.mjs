@@ -18,7 +18,7 @@ export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer"
 export const CONTROL_FILES = [
   "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check-scope.sh", "scripts/playbook-guards.mjs",
   ".playbook.json", "tests/playbook.config.mjs", "package.json", ".npmrc",
-  "docs/security/risk-register.md", "src/guard.mjs", "config/sources.json",
+  "docs/security/risk-register.md", "src/guard.mjs", "config/sources.json", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json",
 ];
 // An exception that lowers an opt-in lasts at most this long.
 export const OPT_IN_EXCEPTION_DAYS = 90;

@@ -201,3 +201,49 @@ test("guard:workflows: Release runs the dated guards with the commit being relea
   assert.match(s, /SHA:\s*\$\{\{\s*needs\.pick\.outputs\.sha\s*\}\}/);
   assert.doesNotMatch(s, /continue-on-error|\|\|/, "it can't be switched off");
 });
+
+// The risk-register gate (ADR-0001 rule 9; guard:risk-register): in the no-secrets pick job, on main's register, with
+// no way around it but the owner's rollback of a commit released before.
+const runOf = (step) => (/(?:^|\n)\s*(?:- )?run:\s*\|?[ \t]*\n?([\s\S]*?)(?=\n\s*[\w-]+:\s|(?![\s\S]))/.exec(step)?.[1] ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+export const GATE_RUN = [
+  'git show origin/main:docs/security/risk-register.md > "$RUNNER_TEMP/risk-register.md" || { echo "main has no docs/security/risk-register.md: the register can\'t be read."; exit 1; }',
+  'node scripts/risk-gate.mjs --release "$RUNNER_TEMP/risk-register.md" $ROLLBACK',
+];
+export function riskGateProblems(yaml) {
+  const pick = jobs(noComments(yaml)).pick ?? "", st = steps(pick.split(/^\s*steps:\s*$/m)[1] ?? ""), out = [];
+  const head = pick.split(/^\s*steps:\s*$/m)[0];
+  if (/\$\{\{[^}]*\bsecrets\b/.test(pick) || /^\s*environment:/m.test(pick)) out.push("the pick job reads secrets or an environment");
+  if (/^\s*(if|continue-on-error):/m.test(head) && !/^\s*if:\s*$/m.test(head)) out.push("the pick job itself may be skipped or fail and carry on");
+  const co = st.find((s) => /actions\/checkout@/.test(s)) ?? "";
+  if (!/persist-credentials:\s*false/.test(co)) out.push("the pick job's checkout keeps its credentials");
+  const gi = st.findIndex((s) => /node scripts\/risk-gate\.mjs --release/.test(s)), gateStep = st[gi] ?? "";
+  if (gi < 0) out.push("the pick job doesn't run scripts/risk-gate.mjs --release");
+  else {
+    if (JSON.stringify(runOf(gateStep)) !== JSON.stringify(GATE_RUN)) out.push(`the gate step must run exactly:\n${GATE_RUN.join("\n")}`);
+    if (/^\s*(?:- )?(if|continue-on-error):/m.test(gateStep)) out.push("the gate step can be skipped or carry on after failing");
+    if (!/^\s*ROLLBACK:\s*\$\{\{\s*inputs\.rollback && '--rollback' \|\| '' \}\}\s*$/m.test(gateStep)) out.push("the gate's ROLLBACK must be exactly ${{ inputs.rollback && '--rollback' || '' }}");
+  }
+  const ri = st.findIndex((s) => /ops-check\.mjs --released-before/.test(s));
+  if (ri < 0 || ri > gi) out.push("a rollback isn't checked to be of a commit released before, before the gate");
+  else {
+    if (!/^\s*(?:- )?if:\s*inputs\.rollback\s*$/m.test(st[ri]) || /continue-on-error/.test(st[ri])) out.push("the released-before step must run exactly when inputs.rollback is set");
+    if (JSON.stringify(runOf(st[ri])) !== JSON.stringify(["node scripts/ops-check.mjs --released-before"])) out.push("the released-before step must run only node scripts/ops-check.mjs --released-before");
+  }
+  return out;
+}
+
+test("guard:workflows: the risk-gate checker catches what it should", () => {
+  const gate = (run = GATE_RUN, env = "ROLLBACK: ${{ inputs.rollback && '--rollback' || '' }}", extra = "") => `jobs:\n  pick:\n    steps:\n      - uses: actions/checkout@x\n        with:\n          persist-credentials: false\n      - name: rb\n        if: inputs.rollback\n        run: node scripts/ops-check.mjs --released-before\n      - name: gate\n${extra}        env:\n          ${env}\n        run: |\n${run.map((l) => `          ${l}`).join("\n")}\n`;
+  assert.deepEqual(riskGateProblems(gate()), []);
+  assert.ok(riskGateProblems(gate(undefined, undefined, "        if: false\n")).length, "a skippable gate");
+  assert.ok(riskGateProblems(gate([GATE_RUN[0], `${GATE_RUN[1]} || exit 0`])).length, "|| exit 0");
+  assert.ok(riskGateProblems(gate(["set +e", ...GATE_RUN])).length, "set +e");
+  assert.ok(riskGateProblems(gate(["printf '## Register' > \"$RUNNER_TEMP/risk-register.md\"", GATE_RUN[1]])).length, "a register the step writes itself");
+  assert.ok(riskGateProblems(gate(undefined, "ROLLBACK: --rollback")).length, "a hard-coded rollback");
+  assert.ok(riskGateProblems(gate().replace("persist-credentials: false", "persist-credentials: false\n          token: ${{ secrets['X'] }}")).length, "secrets['X'] in the pick job");
+  assert.ok(riskGateProblems(gate().replace("        if: inputs.rollback\n", "        if: false\n")).length, "a released-before check that never runs");
+});
+
+test("guard:workflows: Release's pick job runs the risk-register gate", { skip: !FILES.includes("release.yml") }, () => {
+  assert.deepEqual(riskGateProblems(read("release.yml")), []);
+});

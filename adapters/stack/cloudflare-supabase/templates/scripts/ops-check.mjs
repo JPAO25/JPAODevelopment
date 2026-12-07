@@ -3,6 +3,7 @@
 //
 //   node scripts/ops-check.mjs --health     the Health workflow: past-due dated items fail, and so does a stale or
 //                                           missing dump time (it asks health() with HEALTH_URL, PUBLIC_KEY, HEALTH_TOKEN)
+//   node scripts/ops-check.mjs --released-before    exit 0 only when $SHA is a trusted release's commit (D8 rollback)
 //   node scripts/ops-check.mjs --release    the Release workflow: past-due dated items fail, except for a commit
 //                                           released before ($SHA is a trusted release's commit), where they warn in the
 //                                           run summary
@@ -96,6 +97,12 @@ async function lastDump() {
   return (await r.json()).lastDumpAt;
 }
 
+// Whether $SHA is the released commit of a trusted release (a v* tag on production, its merge's second parent).
+export function releasedBeforeSha(sha) {
+  const full = git(["rev-parse", `${sha}^{commit}`]).trim();
+  return trustedReleases(git).some((r) => releasedCommit(git, r) === full);
+}
+
 async function main(mode) {
   const record = read(".playbook.json") ? JSON.parse(read(".playbook.json")) : {};
   const today = new Date().toISOString().slice(0, 10);
@@ -103,10 +110,7 @@ async function main(mode) {
   if (mode === "release") {
     const sha = process.env.SHA;
     if (!sha) { console.error("SHA isn't set: the commit being released is needed"); process.exit(1); }
-    try {
-      const full = git(["rev-parse", `${sha}^{commit}`]).trim();
-      releasedBefore = trustedReleases(git).some((r) => releasedCommit(git, r) === full);
-    } catch (e) { console.error(`couldn't read the release tags (${e.message}): treating ${sha.slice(0, 7)} as new`); }
+    try { releasedBefore = releasedBeforeSha(sha); } catch (e) { console.error(`couldn't read the release tags (${e.message}): treating ${sha.slice(0, 7)} as new`); }
   }
   const r = evaluate(datedItems(record, read(DRILL_FILE), today), today, mode, releasedBefore);
   if (mode === "health") {
@@ -124,7 +128,15 @@ async function main(mode) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes("--released-before")) {
+    // D8 (a): a rollback may pass an open High only for a commit that ran in production before.
+    const sha = process.env.SHA;
+    let ok = false;
+    try { ok = !!sha && releasedBeforeSha(sha); } catch (e) { console.error(`couldn't read the release tags: ${e.message}`); }
+    console.log(ok ? `${sha.slice(0, 7)} was released before.` : `${(sha ?? "?").slice(0, 7)} isn't the released commit of any release on production: a rollback must be one.`);
+    process.exit(ok ? 0 : 1);
+  }
   const mode = process.argv.includes("--health") ? "health" : process.argv.includes("--release") ? "release" : null;
-  if (!mode) { console.error("Usage: node scripts/ops-check.mjs --health | --release"); process.exit(1); }
+  if (!mode) { console.error("Usage: node scripts/ops-check.mjs --health | --release | --released-before"); process.exit(1); }
   await main(mode);
 }

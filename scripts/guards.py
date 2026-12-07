@@ -57,9 +57,9 @@ START = re.compile(r"^(?:review\b|`" + GUARD_PATTERN + r"`)")
 NEVER_NULL = {"guard:secrets", "guard:workflows", "guard:opt-in", "guard:control-files", "guard:risk-register", "guard:dependencies"}
 # The only reasons a stack may give for having nothing to guard.
 NULL_REASONS = {"no database", "no site", "no public endpoint", "no outbound fetch", "no fetch pipeline", "nothing autonomous", "no health workflow"}
-# The only reason a shipped guard may only warn (ADR-0001 rule 12: a dated guard on a stack with neither Health nor Release).
+# The only reason a shipped guard may only warn: a stack with neither Health nor Release (ADR-0001 rules 9 and 12).
 WARN_ONLY_REASONS = {"no Health or Release"}
-WARN_ONLY_GUARDS = {"guard:dated"}
+WARN_ONLY_GUARDS = {"guard:dated", "guard:risk-register"}
 # A reason can't contradict a guard the same stack ships: "no outbound fetch" beside a shipped fetch allowlist.
 CONTRADICTS = {"no outbound fetch": "guard:fetch-allowlist", "no database": "guard:db-grants", "no site": "guard:html-escape"}
 

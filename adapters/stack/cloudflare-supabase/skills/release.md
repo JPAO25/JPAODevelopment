@@ -14,6 +14,12 @@ Staging is `staging.<domain>`, behind Cloudflare Access. The smoke test passes A
 |---|---|
 | **Fastest, the site only** | Cloudflare dashboard → Workers & Pages → the production Worker → Deployments → the previous one → **Rollback**. It lasts until the next deploy, including the nightly data publish |
 | **A feature misbehaving** | `select set_setting('<feature>_on','false')` on the affected database |
+| **Back to a release, for good** | **Release** with `commit` set to that release's commit on `main` (the release page's "Main" id). Production's ledger must fit it: a contract migration applied since then can't be rolled back past (a restore, `docs/runbooks/backup-and-restore.md`) |
+| **Back to a release, past an open High** | As above, and tick **rollback**. It works only for a commit released before, records the open High in the run summary and the tag's notes, and still refuses an open Critical. Record the incident's finding in the risk register afterwards |
+
+## The risk-register gate
+
+Release's `pick` job reads `main`'s `docs/security/risk-register.md` and stops on a Critical or High that isn't *Fixed*, *Fixed (verified)*, or a High *Accepted* for at most 30 days and not expired, and on any row it can't read (`scripts/risk-gate.mjs`). Every pull request's check prints the same findings as warnings first (`tests/risk-register.test.mjs`). To release past a finding you can't fix today, accept it in the register (a High only, at most 30 days, with a reason and a compensating control) in a pull request.
 
 ## One-time setup
 

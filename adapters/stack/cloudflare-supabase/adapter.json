@@ -100,6 +100,9 @@
     },
     "guard:health-fails-loud": {
       "file": "tests/dated.test.mjs"
+    },
+    "guard:risk-register": {
+      "file": "tests/risk-register.test.mjs"
     }
   },
   "controlFiles": [
@@ -117,7 +120,9 @@
     "db/schema-fingerprint.sql",
     "scripts/migration-rules.mjs",
     "scripts/release-check.mjs",
-    "scripts/ops-check.mjs"
+    "scripts/ops-check.mjs",
+    "scripts/risk-gate.mjs",
+    "scripts/risk-template-rows.json"
   ],
   "optIns": {
     "controlFiles": true,

@@ -327,6 +327,21 @@
    "src": "tests/test_control_files.py",
    "dest": "tests/test_control_files.py",
    "mode": "sync"
+  },
+  {
+   "src": "scripts/risk_gate.py",
+   "dest": "scripts/risk_gate.py",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/risk-template-rows.json",
+   "dest": "scripts/risk-template-rows.json",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_risk_register.py",
+   "dest": "tests/test_risk_register.py",
+   "mode": "sync"
   }
  ]
 }

@@ -17,3 +17,5 @@
 /docs/security/risk-register.md  @{{OWNER}}
 /src/guard.mjs                   @{{OWNER}}
 /config/sources.json             @{{OWNER}}
+/scripts/risk-gate.mjs           @{{OWNER}}
+/scripts/risk-template-rows.json @{{OWNER}}
