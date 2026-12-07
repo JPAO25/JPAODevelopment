@@ -1,12 +1,75 @@
 {
+  "$schema": "../../../schemas/adapter.schema.json",
   "id": "stack/agent-bot",
-  "about": "Read by scaffold.mjs and playbook-drift.mjs: what a project scaffolded or upgraded from this folder records in .playbook.json when it has no value of its own.",
+  "about": "Read by scaffold.mjs and playbook-drift.mjs (defaults: what a project records in .playbook.json when it has no value of its own) and by scripts/validate.py (guards: which guard tests this stack ships, core/validation.md).",
   "defaults": {
     "profile": "standard",
     "adapters": {
       "stack": "agent-bot",
       "ci": "github-actions",
       "ai": "claude"
+    }
+  },
+  "guards": {
+    "guard:secrets": {
+      "file": "tests/secrets.test.mjs"
+    },
+    "guard:workflows": {
+      "file": "tests/workflows.test.mjs"
+    },
+    "guard:sbom": {
+      "file": "tests/sbom.test.mjs"
+    },
+    "guard:docs": {
+      "file": "tests/docs.test.mjs"
+    },
+    "guard:adr-trace": {
+      "file": "tests/docs.test.mjs"
+    },
+    "guard:exceptions": {
+      "file": "tests/playbook.test.mjs"
+    },
+    "guard:names": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:console": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:config-parity": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:debt-register": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:page-budget": {
+      "none": "no site"
+    },
+    "guard:design": {
+      "none": "no site"
+    },
+    "guard:db-grants": {
+      "none": "no database"
+    },
+    "guard:rate-limit": {
+      "none": "no public endpoint"
+    },
+    "guard:client-address": {
+      "none": "no public endpoint"
+    },
+    "guard:html-escape": {
+      "none": "no site"
+    },
+    "guard:fetch-allowlist": {
+      "file": "tests/guard.test.mjs"
+    },
+    "guard:kill-switch": {
+      "file": "tests/guard.test.mjs"
+    },
+    "guard:fetch-budget": {
+      "file": "tests/guard.test.mjs"
+    },
+    "guard:untrusted-items": {
+      "file": "tests/guard.test.mjs"
     }
   }
 }

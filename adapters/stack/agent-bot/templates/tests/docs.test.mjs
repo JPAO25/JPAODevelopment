@@ -86,7 +86,7 @@ test("every Mermaid diagram starts with a known type and closes its blocks", () 
   assert.ok(count >= C.minDiagrams, `expected at least ${C.minDiagrams} Mermaid diagram(s), found ${count}`);
 });
 
-test("relative links in the docs lead to files that exist", () => {
+test("guard:docs: relative links in the docs lead to files that exist", () => {
   const broken = [];
   for (const file of markdownFiles()) {
     for (const m of withoutCode(readFileSync(file, "utf8")).matchAll(/\]\(([^)\s]+)\)/g)) {
@@ -114,7 +114,7 @@ test("file paths named in the current docs exist", () => {
   assert.deepEqual(missing, []);
 });
 
-test("docs/README.md lists every page in docs/", { skip: !existsSync(join(ROOT, "docs/README.md")) }, () => {
+test("guard:docs: docs/README.md lists every page in docs/", { skip: !existsSync(join(ROOT, "docs/README.md")) }, () => {
   const index = read("docs/README.md"), pages = [];
   for (const dir of C.indexedDocFolders) {
     const d = join(ROOT, "docs", dir);
@@ -219,7 +219,7 @@ test("the trace checker catches a rule with no requirement and a one-way link", 
   assert.equal(traceProblems([adr("Accepted (2027-01-01)", ok)], [req("Open"), extra], 2).length, 1, "a requirement the ADR doesn't list");
 });
 
-test("every accepted ADR's rules trace to acceptance criteria, and back", () => {
+test("guard:adr-trace: every accepted ADR's rules trace to acceptance criteria, and back", () => {
   const load = (dir, keep) => existsSync(join(ROOT, dir)) ? readdirSync(join(ROOT, dir)).filter(keep).map((f) => ({ file: `${dir}/${f}`, text: read(`${dir}/${f}`) })) : [];
   const adrs = load("docs/adr", (f) => f.endsWith(".md")), reqs = load("docs/requirements", (f) => /^REQ-\d+.*\.md$/.test(f));
   assert.deepEqual(traceProblems(adrs, reqs, C.adrTraceFrom), [], "map each rule to a requirement's criteria, or say why not");

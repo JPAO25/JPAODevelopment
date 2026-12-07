@@ -11,7 +11,7 @@ spec.loader.exec_module(sbom)
 
 
 class Sbom(unittest.TestCase):
-    def test_committed_sbom_is_current(self):
+    def test_guard_sbom_committed_sbom_is_current(self):
         p = os.path.join(ROOT, sbom.SBOM)
         self.assertTrue(os.path.exists(p), f"{sbom.SBOM} is missing: run python3 scripts/sbom.py and commit it")
         self.assertEqual(open(p).read(), sbom.render(sbom.generate()), f"{sbom.SBOM} is out of date: run python3 scripts/sbom.py and commit it")

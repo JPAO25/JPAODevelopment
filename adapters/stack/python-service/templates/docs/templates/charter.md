@@ -32,7 +32,7 @@ One page. Every requirement and ADR names the goal below that it serves. A chang
 | Budget | {{e.g. free plans only; any paid service is the owner's decision}} |
 | Deadline | {{e.g. live before YYYY-MM-DD}} |
 | Compliance and privacy | {{e.g. no cookies, no third-party analytics, data kept at most 13 months}} |
-| Security standard | {{OWASP ASVS Level 2 and the OWASP Top 10, per the security baseline}} |
+| Security standard | {{OWASP ASVS 5.0 Level 2 and the OWASP Top 10:2025, per the security baseline}} |
 
 ## Risks and assumptions at the start
 

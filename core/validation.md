@@ -23,7 +23,7 @@
 | **Deployed site works** | This exact commit is served, its pages, data, 404, a real flow | `scripts/smoke.mjs` (browser automation) | Staging at Release, production on every push to `production` |
 | **Live site up** | Each address answers with the real page (not an error or an Access page), the data parses, the DB `health()` | `scripts/health.mjs` | Hourly (Health workflow), and by hand after any live change |
 | **Visual** | Computed styles identical at 1440, 1024 and 390px in light and dark (for a style-only change) | a browser automation script | Before a style refactor merges |
-| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | an import-boundary test or linter, named in that ADR | The check, CI |
+| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | review, until the architecture ADR names an import-boundary test or linter; then that guard | The check, CI |
 | **Stated figures** (projects that state numbers) | Each figure quoted in a doc reproduces from the saved results; every number in force is in the register with its evidence | a quoted-figures script and a register test (`process/evidence-and-claims.md`) | The check, CI |
 | **Test datasets** | Every file matches its registered checksum before a test reads it | the project's dataset verifier (`runbooks/test-datasets.md`) | The first step of every test run |
 | **Outside systems** | What the tests replace with stand-ins (a model, the code host, a payment provider, a cloud account) works for real | a checklist per decision in `docs/adr/verify-by-hand.md`, run by the owner | After a decision's build merges (the **close-out** skill) |
@@ -37,7 +37,7 @@
 |---|---|---|
 | The one check | Runs every part below, in one command | CI runs this command and nothing different |
 | Lint | Style and obvious faults | Only where the stack needs it |
-| Layer guard | No import crosses a boundary the architecture ADR draws | A test or linter named in that ADR |
+| Layer guard | No import crosses a boundary the architecture ADR draws | Only where that ADR names a test or linter; otherwise review |
 | Tests | Guard tests and behaviour tests | Each has a time limit and fails by name |
 | Dependencies | A committed lock file, or none | Every dependency is a decision (security baseline rule 28) |
 | Built files | The committed build equals what the sources build | A check mode of the build |
@@ -78,7 +78,9 @@ A check is only worth its result if the result is honest. These rules keep it th
 
 ## Writing a new guard test
 
-- **Name it after the rule**, in words: `"rule 1: every SECURITY DEFINER function says who may call it"`.
+- **Give it a guard ID and name it after the rule**, in words: `"guard:db-grants: every SECURITY DEFINER function says who may call it"`. An ID is "guard:" then lowercase words joined by hyphens. A test's name starts with its ID, in the stack's naming form (a test named `test_guard_db_grants…` in a language where `:` and `-` can't appear in a name).
+- **Register it.** A guard that runs in projects goes in each stack adapter's guard registry: its ID, mapped to the playbook-owned file that holds its test, or to "none" with a reason from the fixed list (no database, no site, no public endpoint, no outbound fetch, no fetch pipeline, nothing autonomous). A guard that skips when its input is absent (no site, no debt register yet) enforces only where that input exists. A guard that runs only on the playbook itself goes in the index's guard list and prints its ID when it runs. Some guards can never be "none": every stack ships them.
+- **"Enforced by" starts with guard IDs or `review`**, in each of its three forms: a `## Enforced by` section's first line, a table column headed "Enforced by", and an inline paragraph that starts with it in bold. Text after the IDs may say more (`` `guard:secrets`; review: the full history before a push ``). A rule only some stacks carry out says so through the registries, never by naming a stack. The validator fails an unregistered or malformed ID, an ID no stack ships, a statement that starts any other way, and a registered file with no live, unskipped test named for its ID.
 - **The message tells the fix**: `use var(--brand) for #C2283F`, `describe these workflows in docs/architecture/ci-cd.md`.
 - **Test the checker itself** with a small bad input and a small good input, so a broken regex can't pass silently.
 - **"Docs name everything that exists" beats "docs exist"**: list the parts from the source of truth (folders, migrations), then check the doc.

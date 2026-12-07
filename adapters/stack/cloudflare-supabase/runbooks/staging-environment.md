@@ -30,6 +30,6 @@ The committed built file is always **production**. `SL_ENV` changes only the `di
 
 ## Keep it awake and honest
 
-- The daily Health job calls staging's `health()`, which also keeps a free database project from pausing.
+- The Health workflow checks production only. A free database project pauses after about a week without activity, so open staging (or call its `health()`) at least weekly, or keep it on a paid plan.
 - Release refuses unless the staging and production **schema fingerprints** match.
 - Staging is smoke-tested at Release, for the exact commit.

@@ -16,4 +16,4 @@ An API is a promise to everyone who calls it, including the project's own page, 
 
 ## Enforced by
 
-On the default stack the API is the database's public functions: the baseline guard checks that each is private unless listed as public, that public ones call the per-caller guard first, and the docs guard checks that the architecture pages name every function. Rules 4–8 are checked in the diff-only and design reviews, and each project adds contract tests for its own operations. A stack that serves an HTTP API adds a guard that the API description and the routes match.
+`guard:db-grants`, `guard:rate-limit`, `guard:docs`: where the API is a database's public functions, each is private unless listed as public, public ones call the per-caller guard first, and the architecture pages name every function. Rules 4–8 are review (the diff-only and design reviews), and each project adds contract tests for its own operations. Matching an HTTP API's description to its routes is review until a stack ships a guard for it.

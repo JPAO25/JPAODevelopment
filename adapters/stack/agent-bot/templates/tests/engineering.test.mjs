@@ -52,7 +52,7 @@ export function debtProblems(md, today = new Date().toISOString().slice(0, 10)) 
   return problems;
 }
 
-test("file names are lowercase words joined by hyphens (core/engineering/coding-and-naming.md)", () => {
+test("guard:names: file names are lowercase words joined by hyphens (core/engineering/coding-and-naming.md)", () => {
   const bad = E.nameFolders.flatMap(walk).filter((p) => !p.split("/").every((part, i, all) => (i < all.length - 1 ? goodName(part + ".d") : goodName(part) || E.nameAllow.includes(part))));
   assert.deepEqual(bad, [], "rename these, or add the file name to engineering.nameAllow with a reason");
 });
@@ -62,22 +62,22 @@ test("migrations are a three-digit number, an underscore, and words joined by un
   assert.deepEqual(bad, []);
 });
 
-test("shipped client code doesn't write to the browser console (core/engineering/logging.md, rule 5)", () => {
+test("guard:console: shipped client code doesn't write to the browser console (core/engineering/logging.md, rule 5)", () => {
   const bad = E.clientCode.flatMap(walk).filter((p) => /\.(m?js|html)$/.test(p) && /\bconsole\.(log|debug|info|warn|error|trace)\s*\(/.test(readFileSync(join(ROOT, p), "utf8")));
   assert.deepEqual(bad, [], "send errors to the project's error signal, or remove the call");
 });
 
-test("every environment has the same configuration keys (core/engineering/configuration.md, rule 2)", { skip: !existsSync(join(ROOT, E.environments)) }, () => {
+test("guard:config-parity: every environment has the same configuration keys (core/engineering/configuration.md, rule 2)", { skip: !existsSync(join(ROOT, E.environments)) }, () => {
   const envs = JSON.parse(readFileSync(join(ROOT, E.environments), "utf8"));
   const keys = Object.fromEntries(Object.entries(envs).map(([k, v]) => [k, Object.keys(v).sort().join(",")]));
   assert.equal(new Set(Object.values(keys)).size, 1, `environments differ in their keys: ${JSON.stringify(keys)}`);
 });
 
-test("every row of the debt register has an owner and a review date that hasn't passed", { skip: !existsSync(join(ROOT, E.techDebt)) }, () => {
+test("guard:debt-register: every row of the debt register has an owner and a review date that hasn't passed", { skip: !existsSync(join(ROOT, E.techDebt)) }, () => {
   assert.deepEqual(debtProblems(readFileSync(join(ROOT, E.techDebt), "utf8")), []);
 });
 
-test("the first page stays within its size budget (core/engineering/performance.md)", { skip: !existsSync(join(ROOT, E.firstPage)) }, () => {
+test("guard:page-budget: the first page stays within its size budget (core/engineering/performance.md)", { skip: !existsSync(join(ROOT, E.firstPage)) }, () => {
   const kb = statSync(join(ROOT, E.firstPage)).size / 1024;
   assert.ok(kb <= E.pageBudgetKB, `${E.firstPage} is ${kb.toFixed(1)} KB, over the ${E.pageBudgetKB} KB budget: make it smaller, or raise engineering.pageBudgetKB with a reason the owner accepts`);
 });

@@ -1,8 +1,75 @@
 {
+  "$schema": "../../../schemas/adapter.schema.json",
   "id": "stack/cloudflare-supabase",
-  "about": "Read by scaffold.mjs and playbook-drift.mjs: what a project scaffolded or upgraded from this folder records in .playbook.json when it has no value of its own.",
+  "about": "Read by scaffold.mjs and playbook-drift.mjs (defaults: what a project records in .playbook.json when it has no value of its own) and by scripts/validate.py (guards: which guard tests this stack ships, core/validation.md).",
   "defaults": {
     "profile": "standard",
-    "adapters": { "stack": "cloudflare-supabase", "ci": "github-actions", "ai": "claude" }
+    "adapters": {
+      "stack": "cloudflare-supabase",
+      "ci": "github-actions",
+      "ai": "claude"
+    }
+  },
+  "guards": {
+    "guard:secrets": {
+      "file": "tests/secrets.test.mjs"
+    },
+    "guard:workflows": {
+      "file": "tests/workflows.test.mjs"
+    },
+    "guard:sbom": {
+      "file": "tests/sbom.test.mjs"
+    },
+    "guard:docs": {
+      "file": "tests/docs.test.mjs"
+    },
+    "guard:adr-trace": {
+      "file": "tests/docs.test.mjs"
+    },
+    "guard:exceptions": {
+      "file": "tests/playbook.test.mjs"
+    },
+    "guard:names": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:console": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:config-parity": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:debt-register": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:page-budget": {
+      "file": "tests/engineering.test.mjs"
+    },
+    "guard:design": {
+      "file": "tests/design.test.mjs"
+    },
+    "guard:db-grants": {
+      "file": "tests/baseline.test.mjs"
+    },
+    "guard:rate-limit": {
+      "file": "tests/baseline.test.mjs"
+    },
+    "guard:client-address": {
+      "file": "tests/baseline.test.mjs"
+    },
+    "guard:html-escape": {
+      "file": "tests/safety.test.mjs"
+    },
+    "guard:fetch-allowlist": {
+      "file": "tests/safety.test.mjs"
+    },
+    "guard:kill-switch": {
+      "none": "nothing autonomous"
+    },
+    "guard:fetch-budget": {
+      "none": "no fetch pipeline"
+    },
+    "guard:untrusted-items": {
+      "none": "no fetch pipeline"
+    }
   }
 }

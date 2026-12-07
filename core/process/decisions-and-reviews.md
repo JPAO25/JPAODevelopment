@@ -51,7 +51,7 @@ Tests use stand-ins for outside systems (a model, the code host, a payment provi
 
 Every numbered rule in an ADR's Decision is carried by acceptance criteria, or says why not (`No requirement: <reason>`, for a rule an existing guard already enforces). The requirements are drafted while the ADR is Proposed (the **decompose-requirements** skill), so the owner approves the decision and what it creates together. The ADR's **Requirements** table maps Rule | Requirement | Acceptance criteria; each requirement's Trace names the ADR back. Build pull requests name their `REQ-NNN`, **validate-acceptance** computes each status, and the ADR becomes Implemented only when every requirement it lists is Done or Cancelled. A criterion that changes what a rule means is an amendment, not a quiet edit.
 
-**Enforced by** the docs guard, for ADRs from the project's starting number on (and any with a Requirements table): once Accepted, every rule has a row, every named requirement exists, names the ADR back and has the listed criteria, and an Implemented, Verified or Complete ADR has every listed requirement Done or Cancelled.
+**Enforced by** `guard:adr-trace`, for ADRs from the project's starting number on (and any with a Requirements table): once Accepted, every rule has a row, every named requirement exists, names the ADR back and has the listed criteria, and an Implemented, Verified or Complete ADR has every listed requirement Done or Cancelled.
 
 ## Independent reviews
 

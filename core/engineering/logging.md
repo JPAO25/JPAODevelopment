@@ -15,4 +15,4 @@ Logs exist to answer one question fast: what happened, to which request, and why
 
 ## Enforced by
 
-The stack adapter's engineering guard fails if shipped client code calls the console, and the baseline guard fails on secrets in the repository. Rules 1–3 and 6 are checked in review, and in the diff-only review's search for secrets or personal data in logs. A stack with a server adds a guard that its logger writes structured lines and redacts named fields.
+`guard:console`, `guard:secrets`: shipped client code doesn't call the console, and no secret is in the repository. Rules 1–3 and 6 are review, including the diff-only review's search for secrets or personal data in logs. A stack with a server adds a guard that its logger writes structured lines and redacts named fields.

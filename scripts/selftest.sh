@@ -20,7 +20,7 @@ grep -q "^## v$a\$" skills/project-playbook/CHANGELOG.md || { echo "CHANGELOG.md
 heads="$(grep -E '^## ' skills/project-playbook/CHANGELOG.md | head -2 | tr '\n' '|')"
 [ "$heads" = "## Unreleased|## v$a|" ] || { echo "CHANGELOG.md must start with '## Unreleased' then '## v$a' (found: $heads)"; exit 1; }
 grep -q "playbook v$a\|v$a" skills/project-playbook/SKILL.md || { echo "project-playbook SKILL.md doesn't name v$a"; exit 1; }
-echo "✓ version $a"
+echo "✓ guard:versions version $a"
 
 # 2. Every skill has a SKILL.md with a name that matches its folder, and a description.
 for d in skills/*/; do
@@ -63,14 +63,63 @@ for a in glob.glob('adapters/stack/*/'):
     for missing in sorted(tmpl - {e['src'] for e in fj}): bad.append(f'{a}files.json: template not listed: {missing}')
 if bad: print('\n'.join(bad)); sys.exit(1)
 PY2
-echo "✓ links, paths, files.json"
+echo "✓ guard:links links, paths, files.json"
 
 # 4. Contracts: skills, the index and workflows match their schemas; core/ and every SKILL.md are tool-free.
 python3 scripts/validate.py
 
 # 5. Project-independent: no names, handles or secrets in what gets packaged.
 if grep -rniE "sleigh ?list|jpao25|agent-program" skills core adapters index.json; then echo "a project name or handle is in the skills, core or adapters"; exit 1; fi
-echo "✓ project-independent"
+echo "✓ guard:project-independent"
+
+# 5b. The guard checks themselves catch what they should (scripts/guards.py, used by validate.py).
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py 2>&1 | tail -1 | grep -q '^OK' || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py; exit 1; }
+echo "✓ guard:guard-checks registries and the Enforced-by grammar catch their fixtures"
+
+# 5c. Wrong claims stay fixed (ADR-0001 rule 2, REQ-001's list W-1 to W-12): the old text of each fixed claim is absent,
+#     and no runbook or skill names a Release input the Release workflow doesn't have. Release A's later pull requests
+#     add W-1, W-2, W-5, W-11 and W-12 here as they make each claim true.
+python3 - <<'PYW'
+import glob, re, sys
+bad = []
+def absent(wid, pattern, files, flags=0):
+    for f in files:
+        for n, line in enumerate(open(f), 1):
+            if re.search(pattern, line, flags): bad.append(f"{wid} {f}:{n}: {line.strip()[:90]}")
+core = glob.glob("core/**/*.md", recursive=True)
+seeded_adrs = glob.glob("adapters/stack/*/templates/docs/adr/0001-*.md")
+everything = core + glob.glob("skills/*/SKILL.md") + glob.glob("adapters/**/*.md", recursive=True)
+absent("W-3", r"`baseline\.test\.mjs` rule 4", core)
+absent("W-4", r"\b(security|site)\.test\b", ["core/security/security-baseline.md"] + seeded_adrs)
+absent("W-6", r"import-boundary test or linter, named in that ADR|A layer guard \(`validation\.md`\) enforces", core)
+absent("W-7", r"CDN files without integrity hashes", ["core/security/supply-chain.md"])
+absent("W-8", r"keeps a free database project from pausing", everything)
+absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)", everything)
+# Lowercase snake_case names the release docs use that aren't workflow inputs (functions, settings, columns).
+RELEASE_NAMES_NOT_INPUTS = {"set_setting", "read_guard", "app_metadata", "event_drops"}
+inputs = {m for f in glob.glob("adapters/stack/*/templates/github/workflows/release.yml")
+          for m in re.findall(r"^      (\w+):\s*$", open(f).read(), re.M)}
+for f in ["skills/release/SKILL.md"] + glob.glob("adapters/stack/*/templates/docs/runbooks/release.md") + glob.glob("adapters/stack/*/skills/release.md"):
+    for n, line in enumerate(open(f), 1):
+        for name in re.findall(r"`([a-z]+(?:_[a-z]+)+)`", line):
+            if name not in inputs and name not in RELEASE_NAMES_NOT_INPUTS: bad.append(f"W-10 {f}:{n}: `{name}` looks like a Release input, and release.yml has none by that name")
+if bad: print("\n".join(bad)); sys.exit(1)
+PYW
+echo "✓ guard:wrong-claims"
+
+# 5d. This repository's own decisions trace to their requirements (the docs guard's ADR trace, run on docs/).
+if [ -d docs/adr ]; then
+  (cd adapters/stack/python-service/templates && PLAYBOOK_ROOT="$ROOT" PYTHONDONTWRITEBYTECODE=1 python3 -c "
+import os, sys; sys.path.insert(0, '.')
+from tests.test_docs import trace_problems
+R = os.path.join(os.environ['PLAYBOOK_ROOT'], 'docs')
+load = lambda d, keep: [(f'docs/{d}/{f}', open(os.path.join(R, d, f)).read()) for f in sorted(os.listdir(os.path.join(R, d))) if keep(f)] if os.path.isdir(os.path.join(R, d)) else []
+p = trace_problems(load('adr', lambda f: f.endswith('.md')), load('requirements', lambda f: f.startswith('REQ-')), 1)
+sys.exit('\n'.join(p) if p else 0)")
+  echo "✓ guard:trace docs/adr traces to docs/requirements"
+else
+  echo "- guard:trace skipped: no docs/adr yet, nothing to trace"
+fi
 
 # 6. A fresh scaffold from each stack adapter, on each profile, passes its own checks, records a valid .playbook.json, and drift reports it current.
 if [ "$QUICK" = 1 ]; then echo "- scaffold skipped (--quick)"; exit 0; fi
@@ -82,7 +131,7 @@ for A in adapters/stack/*/; do
     grep -E "^# (pass|fail)|^Ran [0-9]+ tests|^OK$" "$T.log" | tr '\n' ' ' || true
     python3 scripts/validate.py --project "$T" > /dev/null || python3 scripts/validate.py --project "$T"
     (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
-    echo "✓ scaffold ($(basename "$A"), $P)"
+    echo "✓ guard:scaffold ($(basename "$A"), $P)"
   done
   # Onboarding: --adopt brings in a repository the playbook didn't make, without overwriting its files.
   F="$(mktemp -d)/existing"; mkdir -p "$F/src"; echo "# Existing" > "$F/README.md"; echo "print('hi')" > "$F/src/main.py"

@@ -27,4 +27,4 @@ Abbreviations only when the domain uses them. A name that needs a comment to exp
 
 ## Enforced by
 
-The stack adapter's engineering guard checks file and migration names in the folders a project lists. The rest is reviewed: the diff-only review reads every changed line, and the design review checks module boundaries. A layer guard (`validation.md`) enforces the boundaries an architecture ADR draws.
+`guard:names`: file and migration names in the folders a project lists. The rest is review: the diff-only review reads every changed line, and the design review checks module boundaries. A layer guard runs only where an architecture ADR names one; until then, boundaries are review.

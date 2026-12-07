@@ -15,4 +15,4 @@ Everything the project runs but didn't write is part of the product: packages, C
 
 ## Enforced by
 
-The stack adapter's SBOM guard regenerates the SBOM and fails if the committed one differs; the workflow guard fails on an unpinned CI step; the baseline guard fails on secrets and on CDN files without integrity hashes. The CI adapter's dependency bot proposes updates, and its scan runs against the SBOM.
+`guard:sbom`, `guard:workflows`, `guard:secrets`: the SBOM is regenerated and fails if the committed one differs; an unpinned CI step fails; no secret is in the repository. Integrity hashes on CDN files are review. The CI adapter's dependency bot proposes updates, and its scan runs against the SBOM.

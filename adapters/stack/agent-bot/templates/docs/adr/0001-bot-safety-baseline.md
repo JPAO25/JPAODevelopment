@@ -10,13 +10,13 @@
 
 | Rule | Enforced by |
 |---|---|
-| Fetch only https URLs on allowlisted hosts, checked on every redirect hop | `tests/bot.test.mjs`: "only https on an allowlisted host", "every hop of a redirect" |
-| A budget of fetches and bytes per run; going over stops the run | `tests/bot.test.mjs`: "the budget stops a run" |
-| A kill switch that stops a run before anything is fetched, without a deploy | `tests/bot.test.mjs`: "the kill switch stops a run" |
-| Fetched items keep only known fields, with types and limits | `tests/bot.test.mjs`: "untrusted items keep only known fields" |
-| An empty run, or a redirect off the allowlist, fails loudly | `tests/bot.test.mjs`: "a run that redirects off the allowlist fails" |
-| Workflows read-only, pinned, with timeouts; nothing that can push runs on a pull request | `tests/workflows.test.mjs` |
-| A new host needs a supplier assessment and the owner's approval | The PR template's security checklist |
+| Fetch only https URLs on allowlisted hosts, checked on every redirect hop | `guard:fetch-allowlist` (`tests/guard.test.mjs`) |
+| A budget of fetches and bytes per run; going over stops the run | `guard:fetch-budget` |
+| A kill switch that stops a run before anything is fetched, without a deploy | `guard:kill-switch`; review: `tests/bot.test.mjs`, "the kill switch stops a run before anything is fetched" |
+| Fetched items keep only known fields, with types and limits | `guard:untrusted-items` |
+| An empty run, or a redirect off the allowlist, fails loudly | review: `tests/bot.test.mjs`, "a run that redirects off the allowlist fails" |
+| Workflows read-only, pinned, with timeouts; nothing that can push runs on a pull request | `guard:workflows` |
+| A new host needs a supplier assessment and the owner's approval | review: the PR template's security checklist |
 
 ## Security
 

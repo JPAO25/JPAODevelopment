@@ -14,4 +14,4 @@ Performance is a feature visitors feel before they read a word. It's kept with b
 
 ## Enforced by
 
-The stack adapter's engineering guard fails when the built first page exceeds the budget in the project's guard settings. The smoke test proves the deployed page loads; time budgets are measured and recorded in the pull request when a change could affect them.
+`guard:page-budget`: the built first page stays within the budget in the project's guard settings. The smoke test proves the deployed page loads; time budgets are measured and recorded in the pull request when a change could affect them.

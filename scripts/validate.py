@@ -17,46 +17,20 @@ const, pattern, minLength, minItems, maxItems, minimum, maximum, items and local
 """
 import glob, json, os, re, sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import guards  # noqa: E402  (the guard registries and the "Enforced by" grammar)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = os.path.abspath(sys.argv[sys.argv.index("--project") + 1]) if "--project" in sys.argv else None
 os.chdir(ROOT)
 errors = []
 
-# Names that tie text to one vendor, tool brand or AI platform. core/ and SKILL.md stay free of them.
-VENDORS = re.compile(r"\b(claude|anthropic|cloudflare|wrangler|supabase|github|dependabot|playwright|openai|codex|gemini|copilot|vercel|netlify|aws|azure)\b", re.I)
-
-TYPES = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool, "number": (int, float)}
+VENDORS = guards.VENDORS
 
 
 def check(value, schema, root, where):
-    if "$ref" in schema:
-        name = schema["$ref"].split("/")[-1]
-        return check(value, root["$defs"][name], root, where)
-    t = schema.get("type")
-    if t and not (isinstance(value, TYPES[t]) and not (t == "integer" and isinstance(value, bool))):
-        errors.append(f"{where}: expected {t}"); return
-    if "const" in schema and value != schema["const"]: errors.append(f"{where}: must be {schema['const']!r}")
-    if "enum" in schema and value not in schema["enum"]: errors.append(f"{where}: {value!r} not one of {schema['enum']}")
-    if isinstance(value, str):
-        if "pattern" in schema and not re.search(schema["pattern"], value): errors.append(f"{where}: {value!r} doesn't match {schema['pattern']}")
-        if len(value) < schema.get("minLength", 0): errors.append(f"{where}: too short")
-    if isinstance(value, int) and not isinstance(value, bool):
-        if "minimum" in schema and value < schema["minimum"]: errors.append(f"{where}: below {schema['minimum']}")
-        if "maximum" in schema and value > schema["maximum"]: errors.append(f"{where}: above {schema['maximum']}")
-    if isinstance(value, list):
-        if len(value) < schema.get("minItems", 0): errors.append(f"{where}: needs at least {schema['minItems']} item(s)")
-        if "maxItems" in schema and len(value) > schema["maxItems"]: errors.append(f"{where}: at most {schema['maxItems']} item(s)")
-        for i, v in enumerate(value):
-            if "items" in schema: check(v, schema["items"], root, f"{where}[{i}]")
-    if isinstance(value, dict):
-        for k in schema.get("required", []):
-            if k not in value: errors.append(f"{where}: missing {k}")
-        props = schema.get("properties", {})
-        extra = schema.get("additionalProperties", True)
-        for k, v in value.items():
-            if k in props: check(v, props[k], root, f"{where}.{k}")
-            elif extra is False: errors.append(f"{where}: unexpected field {k}")
-            elif isinstance(extra, dict): check(v, extra, root, f"{where}.{k}")
+    guards.schema_check(value, schema, root, where, errors)
 
 
 def load(path):
@@ -127,6 +101,31 @@ for a in sorted(glob.glob("adapters/stack/*/")):
         if ad.get("stack") != os.path.basename(a.rstrip("/")): errors.append(f"{a}adapter.json: defaults.adapters.stack must be {os.path.basename(a.rstrip('/'))!r}")
         for k in ("ci", "ai"):
             if not os.path.isdir(f"adapters/{k}/{ad.get(k)}"): errors.append(f"{a}adapter.json: defaults.adapters.{k} {ad.get(k)!r} has no folder in adapters/{k}/")
+
+# 2b'. Guard registries (core/validation.md, "Writing a new guard test"): each stack's adapter.json maps every guard ID to
+#      a sync file whose test is named for it, or to "none" with an allowed reason; index.json maps playbook guards to the
+#      script that prints them. Every "Enforced by" in core/ and in a stack's seeded ADRs starts with a registered ID or
+#      "review", and every ID it cites is registered.
+stacks = {}
+for a in sorted(glob.glob("adapters/stack/*/")):
+    s = os.path.basename(a.rstrip("/"))
+    aj = validate(os.path.join(a, "adapter.json"), "adapter") if os.path.exists(os.path.join(a, "adapter.json")) else None
+    fj = load(os.path.join(a, "files.json")) if os.path.exists(os.path.join(a, "files.json")) else None
+    stacks[s] = {"guards": (aj or {}).get("guards") or {}, "sync": {e["dest"]: e["src"] for e in (fj or {}).get("files", []) if e.get("mode") == "sync"}}
+def _read(stack, path):
+    f = f"adapters/stack/{stack}/templates/{path}" if stack else path
+    return open(f).read() if os.path.isfile(f) else None
+citations = []
+for f in sorted(glob.glob("core/**/*.md", recursive=True)):
+    md = open(f).read()
+    errors.extend(guards.grammar_problems(f, md))
+    citations += [(f"{f}:{n}", g, None) for n, g in guards.cited(md)]
+for s in stacks:
+    for f in sorted(glob.glob(f"adapters/stack/{s}/templates/docs/adr/*.md")):
+        md = open(f).read()
+        errors.extend(guards.grammar_problems(f, md))
+        citations += [(f"{f}:{n}", g, s) for n, g in guards.cited(md)]
+errors.extend(guards.registry_problems(stacks, (idx or {}).get("guards") or {}, citations, _read))
 
 # 2c. Adoption profiles: each matches its schema, names only real skills, and is in the index.
 profile_ids = []
@@ -199,4 +198,4 @@ if PROJECT:
 
 if errors:
     print("\n".join(errors)); sys.exit(1)
-print(f"✓ contracts: {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; context budgets met; core and procedures are tool-free")
+print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")

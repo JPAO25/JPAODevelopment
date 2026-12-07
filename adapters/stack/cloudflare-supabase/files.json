@@ -419,6 +419,11 @@
    "mode": "sync"
   },
   {
+   "src": "tests/secrets.test.mjs",
+   "dest": "tests/secrets.test.mjs",
+   "mode": "sync"
+  },
+  {
    "src": "docs/tech-debt.md",
    "dest": "docs/tech-debt.md",
    "mode": "seed"

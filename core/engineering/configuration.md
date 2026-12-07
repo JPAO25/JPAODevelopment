@@ -14,4 +14,4 @@ Configuration is everything that differs between environments, and nothing else.
 
 ## Enforced by
 
-The stack adapter's engineering guard checks that every environment in the configuration file has the same keys, and the baseline guard fails on secrets in the repository. Rules 4–7 are checked in review and by the live-site check after any setting changes.
+`guard:config-parity`, `guard:secrets`: every environment in the configuration file has the same keys, and no secret is in the repository. Rules 4–7: review, and the live-site check after any setting changes.
