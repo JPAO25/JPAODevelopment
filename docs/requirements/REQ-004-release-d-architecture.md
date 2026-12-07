@@ -2,7 +2,7 @@
 
 **Status:** Open (computed from the evidence below, never set by hand)
 **Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v2.8 (or later; any order after Release A)
-**From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v2, after round 1)
+**From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v3, after round 2)
 **Depends on:** Release A only (REQ-001: AC-1's guard registry, which P-7's layer guard registers in)
 
 ## Why
@@ -32,7 +32,7 @@ Release D's practices need their own decisions (platform settings as code, the a
 | P-10 | BP-27 | Platform settings in a seeded `config/platform.json` with a weekly drift check |
 | P-11 | BP-34 | DORA's five measures and unit cost computed by script; a supported-version window |
 
-**Carried findings:** DEV-13; ARCH-03 (P-1, P-2); ARCH-07 and ARCH-12 for these practices; ARCH-09 (one practice per criterion: P-9 and P-10/P-11 were bundled in draft v1); ARCH-10 (BP-23 removed from this scope); ARCH-11 (DORA measures are this release's, not Release C's).
+**Carried findings:** DEV-13; ARCH-03 **(blocking)** (P-1, P-2); ARCH-07 and ARCH-12 for these practices; ARCH-09 (one practice per criterion: P-9 and P-10/P-11 were bundled in draft v1); ARCH-10 (BP-23 removed from this scope); ARCH-11 (DORA measures are this release's, not Release C's). Findings marked **(blocking)** were blocking in ADR-0001's review: ADR-0004 must answer them, and AC-2 isn't Met until their reviewer agrees or the owner decides.
 
 ## Questions for ADR-0004
 

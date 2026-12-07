@@ -2,7 +2,7 @@
 
 **Status:** Open (computed from the evidence below, never set by hand)
 **Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v2.7 (or later; any order after Release A)
-**From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v2, after round 1)
+**From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v3, after round 2)
 **Depends on:** Release A only (REQ-001: AC-13's fail-loud Health, AC-14's SBOM fix for P-6)
 
 ## Why
@@ -28,7 +28,7 @@ Release C's practices need their own decisions (paging, SLOs, the incident pract
 | P-6 | BP-26 | A 30-minute watch period after each Release, ending early on the production smoke issue or the Health issue; the deploy tool pinned; builds promoted, not rebuilt |
 | P-7 | BP-33 | An operational readiness checklist for the first release of a service or outside dependency |
 
-**Carried findings:** DEV-12; SRE-13; SRE-E4 (the remainder: the Python stack's Health); ARCH-07 and ARCH-12 for these practices; ARCH-03 (P-5's placement).
+**Carried findings:** DEV-12; SRE-13; SRE-E4 (the remainder: the Python stack's Health); ARCH-07 and ARCH-12 for these practices; ARCH-03 **(blocking)** (P-5's placement). Findings marked **(blocking)** were blocking in ADR-0001's review: ADR-0003 must answer them, and AC-2 isn't Met until their reviewer agrees or the owner decides.
 
 ## Questions for ADR-0003
 

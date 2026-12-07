@@ -2,7 +2,7 @@
 
 **Status:** Open (computed from the evidence below, never set by hand)
 **Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v2.6 (or later; any order after Release A)
-**From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v2, after round 1)
+**From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v3, after round 2)
 **Depends on:** Release A only (REQ-001: AC-19's diff-only result feeds P-3; AC-20's code-host controls come before the sandbox config)
 
 ## Why
@@ -29,7 +29,7 @@ Release B's practices need their own decisions (the sandbox mechanism, how AI ad
 | P-7 | BP-20 | `workflows.test` fails on untrusted expressions in `run:`, requires `persist-credentials: false` where a job doesn't push, and limits `id-token: write`; the playbook's own `.github/workflows/` is checked by the same rules in the selftest, and `check-scope.sh` is taken from the base when a PR changes it |
 | P-8 | BP-21 | A read-only build job makes `dist/` and SHA-256 sums; a separate publish job attests the digests; immutable releases; the Claude adapter documents a verify step the owner runs before adding skills (a check by hand); v2.4 and v2.5 `.skill` files stay installable without provenance, so a rollback to them isn't blocked |
 
-**Carried findings:** DEV-05 and ARCH-05 (AI adapters ship files through `adapters/ai/<id>/files.json`, merged by the shared scaffold and drift engine by `.playbook.json`'s AI adapter; the selftest scaffolds every AI adapter once); SEC-05 (the `.skill` row's test); SEC-06; SEC-07; SEC-08; SEC-10; SEC-E4; SEC-E5; DEV-14; DEV-15; SRE-10 (mutation time limit); SRE-12; ARCH-07 and ARCH-12 for these practices; ARCH-E3.
+**Carried findings:** DEV-05 **(blocking)** and ARCH-05 **(blocking)** (AI adapters ship files through `adapters/ai/<id>/files.json`, merged by the shared scaffold and drift engine by `.playbook.json`'s AI adapter; the selftest scaffolds every AI adapter once); SEC-05 (the `.skill` row's test); SEC-06; SEC-07; SEC-08; SEC-10; SEC-E4; SEC-E5; DEV-14; DEV-15; SRE-10 (mutation time limit); SRE-12; ARCH-07 and ARCH-12 for these practices; ARCH-E3. Findings marked **(blocking)** were blocking in ADR-0001's review: ADR-0002 must answer them, and AC-2 isn't Met until their reviewer agrees or the owner decides.
 
 ## Questions for ADR-0002
 
