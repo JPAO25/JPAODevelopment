@@ -1,6 +1,6 @@
 # JPAODevelopment
 
-How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, nineteen skills with machine-readable contracts, eleven workflows that chain them, and adapters for each stack, CI system and AI platform, all versioned together (**v2.5.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
+How I take an idea to a tested, production-ready product, written down so other developers and AI agents can work the same way. It's a **development playbook**: a universal core of engineering standards, nineteen skills with machine-readable contracts, eleven workflows that chain them, and adapters for each stack, CI system and AI platform, all versioned together (**v3.0.0**). A scaffold gives every new project the same rules, checks and path to production from day one, so no project starts from zero.
 
 **New here? Read [How it works](docs/how-it-works.md).** It covers what you need, the one-time setup, what to say for each kind of work, and how to make the playbook your own.
 

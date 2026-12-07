@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "new-project-initialization",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Take a new idea to a scaffolded repository, a first thin requirement, and its first Release",
   "entry": [
     "the owner wants a new product or repository",

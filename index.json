@@ -1,7 +1,7 @@
 {
   "$schema": "schemas/index.schema.json",
   "playbook": "JPAODevelopment",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "contextLevels": [
     {"level": 0, "name": "Discovery", "loads": "index.json"},
     {"level": 1, "name": "Governance", "loads": "core/principles.md and the core standards the skill's context names"},

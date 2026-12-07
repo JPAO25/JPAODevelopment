@@ -4,6 +4,10 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v3.0.0
+
+Release A of ADR-0001: every claim the playbook makes is enforced by a guard that ships or marked as review. This release adds opt-in guards for control files, the database, backups, dependencies and tests, a release gate on the risk register, and Health that fails loud. Major, because two items below ask every project to act by hand (the risk register before the next Release, and the SBOM once).
+
 - **Release A, part 1 (ADR-0001 rules 1 and 2): every "Enforced by" names a guard that ships, or says review.**
   - **Guard IDs:** each guard test is named for its ID (`guard:secrets: …`; in Python, `test_guard_secrets…`).
   - **Two registries:**
@@ -164,6 +168,11 @@ One section per playbook version. Each says what changed and what a project must
   - **On Node, no test in a file the playbook syncs can be quarantined**, and an entry must name a test exactly. A guard test's name is matched in any case. On Python, the test's class is checked to hold the method.
   - **Node's limit is per file:** `--test-timeout` limits each test file, which is named when it hangs. The heading above and `core/validation.md` now say so.
   - **A `--test-timeout` that limits nothing now fails:** `0`, a later `0`, or a value that isn't a whole number. A check that calls another script warns that it can't be read. The hang fixture allows 5 seconds, so a slow runner doesn't flake.
+
+- **Release A's release pull request:**
+  - `core/process/playbook-versions.md` gives the rollback of a playbook release;
+  - the release skill says to tag a release whose tagging failed before anything else is released;
+  - the status report flags a `production` commit with no `v*` tag.
 
 **After upgrading** (`playbook-drift.mjs --apply`):
 1. **Before your next Release (cloudflare-supabase), the risk register must pass the new gate, which is on from the upgrade (D7):** every Critical or High in `docs/security/risk-register.md` *Fixed*, *Fixed (verified)*, or a High *Accepted* for at most 30 days and not expired, and every row readable: one `## Register` heading with one unbroken table under it. A register from before v2.0 has no Due or Expires column: add both, as in `docs/templates/risk-register.md`. Each pull request's check warns about what would stop it first. On agent-bot and python-service it only warns.

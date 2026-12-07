@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "ux-review",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Evaluate a page, flow or design for usability and WCAG 2.2 AA accessibility, with each finding evidenced, rated and given a fix",
   "triggers": [
     "before building a new page or flow",

@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "tech-debt-reduction",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "purpose": "Pay back the debt that costs most to keep, in small reviewed pieces",
   "entry": [
     "the debt register has items past review, or an area keeps slowing changes"
