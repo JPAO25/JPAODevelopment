@@ -317,3 +317,10 @@ Rule 8 with D1: `scripts/dependencies.mjs` (and `dependencies.py`), `guard:depen
 Rule 10: `guard:test-timeout` (new Node scaffolds' `check` with `--test-timeout`, Python's synced `scripts/run_tests.py`), `guard:quarantine` (the list in the project config, at most five, no guard tests), and the **independent-review** skill's diff-only prompt. W-1 and W-2 made true.
 
 **Deviation:** Node runs each test file in its own process, so a hang fails by its file's name, after the tests before it report. Python names the test itself.
+
+**Part A6's diff-only review** finished after the part merged (#25). Its 10 findings are fixed in a follow-up pull request, each with a test:
+- Python's time limit could be swallowed, ignored or dodged in a class fixture or a leftover thread;
+- the runner could skip a guard test;
+- `check.sh` options broke;
+- a quarantine had no cap on its length;
+- Node's reader could be fooled by a limit that limited nothing.
