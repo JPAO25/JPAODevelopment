@@ -45,7 +45,7 @@ class Workflows(unittest.TestCase):
                 for name, body in jobs(y).items():
                     self.assertRegex(body, r"timeout-minutes:\s*\d+", f"job {name} sets timeout-minutes")
                     if "pull_request" in y:
-                        self.assertNotRegex(body, r"contents:\s*write|\$\{\{[^}]*\bsecrets\.(?!GITHUB_TOKEN)", f"job {name} on a pull request can push or holds a secret")
+                        self.assertNotRegex(body, r"contents:\s*write|\$\{\{(?:(?!\}\}).)*\bsecrets\b|^\s*secrets:\s*inherit", f"job {name} on a pull request can push or holds a secret")
 
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
     def test_check_skips_drafts_and_cancels_superseded_runs(self):
@@ -60,24 +60,35 @@ class Workflows(unittest.TestCase):
     MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files"]
 
     @staticmethod
-    def missing_guard_runs(y, mods):
-        check = jobs(no_comments(y)).get("check", "")
-        runs = re.findall(r"^\s*(?:-\s*)?run:\s*(.+)$", check, re.M)
-        return [m for m in mods if not any(m in r.split() for r in runs)]
+    def missing_guard_runs(y, mods, command=r"^python3 -m unittest "):
+        """The guards no stack may drop run by name in one step of the check job that runs the test command itself:
+        no if:, no continue-on-error, nothing after ||."""
+        body = jobs(no_comments(y)).get("check", "")
+        for step in [s for s in re.split(r"\n(?=\s*- )", body) if re.match(r"^\s*- ", s)]:
+            m = re.search(r"^\s*(?:- )?run:\s*\|?\s*\n?([\s\S]*?)(?=\n\s*[\w-]+:|$)", step, re.M)
+            run = re.sub(r"\s*\n\s*", " ", m.group(1).strip()) if m else ""
+            if not all(x in run.split() for x in mods):
+                continue
+            if not re.match(command, run) or re.search(r"\|\||;|&", run) or re.search(r"^\s*(?:- )?(if|continue-on-error):", step, re.M):
+                return ["the step must run the test command itself, unconditionally"]
+            return []
+        return list(mods)
 
-    def test_the_guard_run_checker_reads_the_check_jobs_run_lines(self):
-        y = "on: push\njobs:\n  check:\n    steps:\n      - run: python3 -m unittest tests.a tests.b\n      # - run: python3 -m unittest tests.c\n"
-        self.assertEqual(self.missing_guard_runs(y, ["tests.a", "tests.b", "tests.c"]), ["tests.c"])
+    def test_the_guard_run_checker_wants_the_real_command_always_on(self):
+        job = lambda step: "on: push\njobs:\n  check:\n    steps:\n" + step
+        mods = ["tests.a", "tests.b"]
+        self.assertEqual(self.missing_guard_runs(job("      - name: x\n        run: python3 -m unittest tests.a tests.b\n"), mods), [])
+        self.assertEqual(self.missing_guard_runs(job("      - run: python3 -m unittest tests.a\n      # - run: python3 -m unittest tests.b\n"), mods), mods)
+        for bad in ("      - run: echo tests.a tests.b\n", "      - run: python3 -m unittest tests.a tests.b || true\n",
+                    "      - if: false\n        run: python3 -m unittest tests.a tests.b\n", "      - continue-on-error: true\n        run: python3 -m unittest tests.a tests.b\n"):
+            self.assertEqual(len(self.missing_guard_runs(job(bad), mods)), 1, bad)
+        self.assertEqual(self.missing_guard_runs(job("      - name: x\n        run: |\n          python3 -m unittest tests.a tests.b\n"), mods), [])
 
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
     def test_guard_workflows_the_required_job_runs_the_guards_no_check_script_can_drop(self):
-        missing = self.missing_guard_runs(open(os.path.join(D, "ci.yml")).read(), self.MUST_RUN)
-        p = os.path.join(ROOT, ".playbook.json")
-        pending = os.path.exists(p) and ".github/workflows/ci.yml" in ((__import__("json").load(open(p)).get("pending") or {}).get("files") or [])
-        if pending and missing:
-            print(f"guard:workflows (warning, ci.yml is pending an upgrade): the check job doesn't run {', '.join(missing)}")
-            return
-        self.assertEqual(missing, [], "run each of these by name in the check job (the playbook's ci.yml does)")
+        y = open(os.path.join(D, "ci.yml")).read()
+        self.assertEqual(self.missing_guard_runs(y, self.MUST_RUN), [], "run each of these by name in one unconditional step of the check job (the playbook's ci.yml does)")
+        self.assertRegex(jobs(no_comments(y)).get("check", ""), r"PLAYBOOK_BASE:\s*\$\{\{\s*github\.event_name == 'pull_request' && 'HEAD\^1' \|\| '' \}\}", "the check job gives the opt-in ratchet the pull request's base")
 
     def test_the_job_reader_finds_jobs(self):
         self.assertEqual(sorted(jobs("on: push\njobs:\n  a:\n    runs-on: x\n  b:\n    runs-on: y\n")), ["a", "b"])

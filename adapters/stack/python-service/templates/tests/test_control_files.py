@@ -4,6 +4,7 @@ record a gate reads needs the owner's review. It fails once optIns.controlFiles 
 import importlib.util
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 
@@ -14,29 +15,49 @@ _spec.loader.exec_module(G)
 
 
 class ControlFiles(unittest.TestCase):
-    def test_the_codeowners_reader_matches_the_patterns_projects_use(self):
-        self.assertFalse(G.covers("*", "tests/"), "a catch-all doesn't count")
+    def test_the_codeowners_reader_reads_comments_and_the_last_matching_line(self):
+        self.assertTrue(G.covers("/tests/", "tests/"))
         self.assertTrue(G.covers("/.github/", ".github/workflows/"))
         self.assertTrue(G.covers("docs/security/", "docs/security/risk-register.md"))
-        self.assertTrue(G.covers("*.toml", "pyproject.toml"))
         self.assertFalse(G.covers("/src/", "tests/"))
         self.assertFalse(G.covers("/tests/", "tests-old/"))
         with tempfile.TemporaryDirectory() as d:
-            os.makedirs(os.path.join(d, ".github"))
-            os.makedirs(os.path.join(d, "tests"))
-            open(os.path.join(d, "pyproject.toml"), "w").write("")
-            open(os.path.join(d, ".github/CODEOWNERS"), "w").write("/tests/ @owner\n# /pyproject.toml @owner\n/docs/\n")
-            self.assertEqual(G.uncovered(d, ["tests/", "pyproject.toml", "docs/"]), ["pyproject.toml"])
+            for sub in (".github", "tests", "docs", "db"):
+                os.makedirs(os.path.join(d, sub))
+            for f in ("pyproject.toml", "tests/test_opt_in.py", "pip.conf", "a.json"):
+                open(os.path.join(d, f), "w").write("")
+            open(os.path.join(d, ".github/CODEOWNERS"), "w").write("\n".join([
+                "*                     @owner", "/tests/               @owner", "/tests/test_opt_in.py",
+                "/docs/                # @owner", "/db/                  @someone-else", "/**                   @owner",
+                "/pip.conf             @owner"]) + "\n")
+            self.assertEqual(G.uncovered(d, ["tests/", "tests/test_opt_in.py", "docs/", "db/", "pyproject.toml", "pip.conf", "a.json"], "owner"),
+                             ["tests/", "tests/test_opt_in.py", "docs/", "db/", "pyproject.toml", "a.json"])
 
-    def test_guard_control_files_every_control_file_is_covered_by_codeowners(self):
+    def test_the_change_summary_names_a_control_file_moved_away_and_changed_opt_ins(self):
+        with tempfile.TemporaryDirectory() as d:
+            git = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True, text=True)
+            git("init", "-q")
+            os.makedirs(os.path.join(d, ".github/workflows"))
+            open(os.path.join(d, ".github/workflows/ci.yml"), "w").write("name: Check\n")
+            json.dump({"optIns": {"controlFiles": True}}, open(os.path.join(d, ".playbook.json"), "w"))
+            git("add", "-A"); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+            git("mv", ".github/workflows/ci.yml", ".github/ci.yml.bak")
+            json.dump({"optIns": {"controlFiles": False}}, open(os.path.join(d, ".playbook.json"), "w"))
+            git("add", "-A"); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "head")
+            out = G.summary(d, "HEAD^1")
+            self.assertIn("`.github/workflows/ci.yml`", out)
+            self.assertIn("`.playbook.json`", out)
+            self.assertIn("`controlFiles`: true → false", out)
+
+    def test_guard_control_files_every_control_file_is_owned_by_the_owner(self):
         p = os.path.join(ROOT, ".playbook.json")
-        on = os.path.exists(p) and (json.load(open(p)).get("optIns") or {}).get("controlFiles") is True
-        missing = G.uncovered(ROOT)
-        if not on:
+        record = json.load(open(p)) if os.path.exists(p) else {}
+        missing = G.uncovered(ROOT, None, (record.get("values") or {}).get("OWNER"))
+        if (record.get("optIns") or {}).get("controlFiles") is not True:
             if missing:
-                print(f"guard:control-files (warning, until optIns.controlFiles is true): CODEOWNERS doesn't cover {', '.join(missing)}")
+                print(f"guard:control-files (warning, until optIns.controlFiles is true): CODEOWNERS doesn't give the owner its own line for {', '.join(missing)}")
             return
-        self.assertEqual(missing, [], "add these paths to .github/CODEOWNERS with the owner, so a change to them needs the owner's review")
+        self.assertEqual(missing, [], "give each its own line in .github/CODEOWNERS naming the owner, after any broader line (the last matching line wins)")
 
 
 if __name__ == "__main__":

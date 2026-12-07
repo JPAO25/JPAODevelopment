@@ -2,7 +2,12 @@
 # "Opt-ins and control files") need the owner's review on every profile: guards, workflows, settings and the
 # records gates read. With "Protect main" requiring code-owner review, an agent can't approve its own change to them.
 # On a team, replace the handles with the people or teams who hold each role in docs/team/raci.md.
+# Broader lines come first: the last matching line wins, so each control file's own line below decides.
 *                                @{{OWNER}}
+/.github/                        @{{OWNER}}
+/db/                             @{{OWNER}}
+/src/styles/                     @{{OWNER}}
+/src/themes/                     @{{OWNER}}
 /tests/                          @{{OWNER}}
 /.github/workflows/              @{{OWNER}}
 /.github/CODEOWNERS              @{{OWNER}}
@@ -14,6 +19,3 @@
 /.npmrc                          @{{OWNER}}
 /docs/security/risk-register.md  @{{OWNER}}
 /db/migrations/                  @{{OWNER}}
-/db/                             @{{OWNER}}
-/.github/                        @{{OWNER}}
-/src/styles/ /src/themes/   @{{OWNER}}

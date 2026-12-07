@@ -35,11 +35,14 @@ One section per playbook version. Each says what changed and what a project must
     - `project.schema.json` now rejects unknown keys, at the top level too;
     - a guard a release adds stays off in an upgraded project until its key is set, and a new scaffold sets every key that applies to its stack.
   - **New guard `guard:opt-in`** (`tests/opt-in.test.mjs`; Python `tests/test_opt_in.py`; logic in the synced `scripts/playbook-guards.mjs` / `playbook_guards.py`). It fails on:
-    - an unknown or misspelled key, or a wrong type;
-    - an exception that lowers an opt-in and lasts more than 90 days;
-    - against the pull request's base: a key removed, turned off or its cutoff raised without such an exception;
-    - `optIns` or `.playbook.json` deleted.
-  - **New guard `guard:control-files`:** every control file the stack lists (guards, workflows, the record and guard settings, registry settings, the risk register, migrations, the check script; `package.json` on Node) has its own line in `.github/CODEOWNERS`. It fails once `optIns.controlFiles` is true and warns until then. A catch-all `*` doesn't count.
+    - an unknown or misspelled opt-in, or a wrong type;
+    - an unknown top-level key, once the project has `optIns` (before that, a warning, so no upgrade needs a hand fix);
+    - an opt-in left `false` without a live exception;
+    - an exception for an opt-in lasting more than 90 days;
+    - against the pull request's base: a key that was on, removed or turned off, without such an exception; `migrationGuardsFrom` raised; `optIns` or `.playbook.json` deleted.
+
+    A base that is set but can't be read fails, never passes.
+  - **New guard `guard:control-files`:** every control file the stack lists (guards, workflows, the record and guard settings, registry settings, the risk register, migrations, the check script; `package.json` on Node) is owned by the project's owner in `.github/CODEOWNERS`, read the way the code host reads it: comments stripped, and the last matching line wins. A catch-all line doesn't count, and neither does a later line with no owner. It fails once `optIns.controlFiles` is true and warns until then.
   - **CODEOWNERS on every profile**, listing the control files.
   - **The `new-project` steps** add:
     - the agent's own identity;
@@ -48,13 +51,13 @@ One section per playbook version. Each says what changed and what a project must
     - no production or bot secret in the agent's environment;
     - a dated hand check.
   - **The Check workflow:**
-    - runs the guards no stack may drop by name (`secrets`, `workflows`, `opt-in`, `control-files`), so a project's own check script can't leave them out (`guard:workflows` fails a `ci.yml` that doesn't, and only warns while an upgrade has it pending);
+    - runs the guards no stack may drop by name (`secrets`, `workflows`, `opt-in`, `control-files`), in one unconditional step, so a project's own check script can't leave them out (`guard:workflows` fails a `ci.yml` that doesn't, or that sets no `PLAYBOOK_BASE`);
     - writes the control files and opt-ins a pull request changes to the job summary;
     - gives the ratchet the pull request's base.
   - **The docs guard** accepts a page the playbook syncs before your docs index lists it.
-  - **`guard:workflows` no longer mistakes** a file named `secrets.test.mjs` for a workflow secret.
+  - **`guard:workflows`** reads a secret anywhere inside `${{ }}` (and `secrets: inherit`), and no longer mistakes a file named `secrets.test.mjs` for one.
   - **The status report** lists each guard a project still has off.
-  - **New selftest step `guard:upgrade`:** a project scaffolded from the last release tag, with an upgrade fixture, upgrades with its own drift script and passes its check with no edit by hand. Check now fetches tags.
+  - **New selftest step `guard:upgrade`:** a project scaffolded from the last release tag, with an upgrade fixture, upgrades with its own drift script and passes its check with no edit by hand. A project that edited the same line the upgrade changes must be left pending. Check now fetches tags.
 
 **After upgrading** (`playbook-drift.mjs --apply`):
 1. Nothing by hand for the guard IDs: `--apply` brings the renamed guard tests and the new secret test (`tests/secrets.test.mjs`, or `tests/test_baseline.py` on Python). On agent-bot it also adds `tests/guard.test.mjs`; your `tests/bot.test.mjs` keeps its old copies of those tests until you remove them.
@@ -62,7 +65,7 @@ One section per playbook version. Each says what changed and what a project must
 3. Turn on the new guards when you're ready, in `.playbook.json`'s `optIns` (each stays off until you do, and only goes up once set):
    - `controlFiles: true` once `.github/CODEOWNERS` lists your control files: copy the playbook's `templates/github/CODEOWNERS` for your stack, which lists them;
    - `dependencyGuard`, `migrationGuardsFrom`, `schemaFingerprint` and `productionData` do nothing yet. The later Release A parts that ship their guards say when to set each.
-4. Until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).
+4. Recommended, not required to upgrade: until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).
 
 ## v2.5.0
 

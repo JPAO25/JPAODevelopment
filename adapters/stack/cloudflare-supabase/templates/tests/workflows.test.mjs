@@ -54,7 +54,7 @@ for (const f of FILES) {
   test(`${f}: nothing that can push or holds a secret runs on a pull request`, () => {
     if (!/pull_request/.test(on)) return;
     for (const [name, body] of Object.entries(J)) {
-      const powerful = /contents:\s*write|environment:|\$\{\{[^}]*\bsecrets\.(?!GITHUB_TOKEN)/.test(body);
+      const powerful = /contents:\s*write|environment:|\$\{\{(?:(?!\}\}).)*\bsecrets\b|^\s*secrets:\s*inherit/m.test(body);
       if (powerful) assert.match(body, /if:[^\n]*(event_name\s*==\s*'push'|github\.ref\s*==)/, `job "${name}" has write access or secrets: limit it to pushes (if: github.event_name == 'push')`);
     }
   });
@@ -98,24 +98,36 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
   assert.match(y, /cancel-in-progress:\s*false/, "two Releases never run at once");
 });
 
-// The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, so a
-// project's own check script can't leave them out. While an upgrade has left ci.yml pending, this warns instead.
+// The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step
+// that runs the test command itself: no `if:`, no `continue-on-error`, nothing after `||`. A project's own check
+// script can't leave them out, and the step can't be switched off.
 export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs"];
-export function missingGuardRuns(yaml, files = MUST_RUN) {
-  const check = jobs(noComments(yaml)).check ?? "";
-  const runs = [...check.matchAll(/^\s*(?:-\s*)?run:\s*(.+)$/gm)].map((m) => m[1]);
-  return files.filter((f) => !runs.some((r) => r.split(/\s+/).includes(f)));
+export function steps(jobBody) {
+  return jobBody.split(/\n(?=\s*- )/).filter((s) => /^\s*- /.test(s));
+}
+export function missingGuardRuns(yaml, files = MUST_RUN, command = /^node --test /) {
+  for (const step of steps(jobs(noComments(yaml)).check ?? "")) {
+    const run = /^\s*(?:- )?run:\s*\|?\s*\n?([\s\S]*?)(?=\n\s*[\w-]+:|$)/m.exec(step)?.[1]?.trim().replace(/\s*\n\s*/g, " ") ?? "";
+    if (!files.every((f) => run.split(/\s+/).includes(f))) continue;
+    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step)) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
+    return [];
+  }
+  return files;
 }
 
-test("the guard-run checker reads the check job's run lines", () => {
-  const y = "jobs:\n  check:\n    steps:\n      - run: node --test tests/a.test.mjs tests/b.test.mjs\n      # - run: node --test tests/c.test.mjs\n";
-  assert.deepEqual(missingGuardRuns(y, ["tests/a.test.mjs", "tests/b.test.mjs", "tests/c.test.mjs"]), ["tests/c.test.mjs"]);
+test("the guard-run checker wants the real command, always on", () => {
+  const job = (step) => `jobs:\n  check:\n    steps:\n${step}`;
+  const all = "tests/a.test.mjs tests/b.test.mjs";
+  assert.deepEqual(missingGuardRuns(job(`      - name: x\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), []);
+  assert.deepEqual(missingGuardRuns(job(`      - run: node --test tests/a.test.mjs\n      # - run: node --test tests/b.test.mjs\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), ["tests/a.test.mjs", "tests/b.test.mjs"]);
+  for (const bad of [`      - run: echo ${all}\n`, `      - run: node --test ${all} || true\n`, `      - if: false\n        run: node --test ${all}\n`,
+    `      - continue-on-error: true\n        run: node --test ${all}\n`])
+    assert.equal(missingGuardRuns(job(bad), ["tests/a.test.mjs", "tests/b.test.mjs"]).length, 1, bad);
+  assert.deepEqual(missingGuardRuns(job(`      - name: x\n        run: |\n          node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "a multi-line run block");
 });
 
-test("guard:workflows: the required job runs the guards no check script can drop", { skip: !FILES.includes("ci.yml") }, () => {
-  const missing = missingGuardRuns(read("ci.yml"));
-  const P = join(ROOT, ".playbook.json");
-  const pending = existsSync(P) && (JSON.parse(readFileSync(P, "utf8")).pending?.files ?? []).includes(".github/workflows/ci.yml");
-  if (pending && missing.length) { console.log(`guard:workflows (warning, ci.yml is pending an upgrade): the check job doesn't run ${missing.join(", ")}`); return; }
-  assert.deepEqual(missing, [], "run each of these by name in the check job (the playbook's ci.yml does): a seed check script could otherwise drop them");
+test("guard:workflows: the required job runs the guards no check script can drop, with the ratchet's base", { skip: !FILES.includes("ci.yml") }, () => {
+  const y = read("ci.yml");
+  assert.deepEqual(missingGuardRuns(y), [], "run each of these by name in one unconditional step of the check job (the playbook's ci.yml does): a seed check script could otherwise drop them");
+  assert.match(jobs(noComments(y)).check ?? "", /PLAYBOOK_BASE:\s*\$\{\{\s*github\.event_name == 'pull_request' && 'HEAD\^1' \|\| '' \}\}/, "the check job gives the opt-in ratchet the pull request's base (PLAYBOOK_BASE)");
 });

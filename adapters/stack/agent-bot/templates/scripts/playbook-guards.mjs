@@ -27,69 +27,87 @@ const day = (d) => new Date(`${d}T00:00:00Z`).getTime();
 const addDays = (d, n) => new Date(day(d) + n * 86400000).toISOString().slice(0, 10);
 const typeOf = (v) => Number.isInteger(v) ? "integer" : typeof v;
 
-// The record's own problems: unknown keys at the top level or in optIns, wrong types, and opt-in exceptions that
-// last too long.
+// The record's own problems: unknown keys (failures once the project has opted in, warnings before, so an upgrade
+// never needs a hand fix), unknown or wrongly typed opt-ins, an opt-in left off without a live exception, and opt-in
+// exceptions that last too long. Returns { problems, warnings }.
 export function optInProblems(record, today = new Date().toISOString().slice(0, 10)) {
-  const problems = [];
-  for (const k of Object.keys(record)) if (!TOP_LEVEL.includes(k)) problems.push(`.playbook.json: unknown key "${k}" (allowed: ${TOP_LEVEL.join(", ")})`);
-  if (record.optIns === undefined) return problems;
-  if (typeof record.optIns !== "object" || record.optIns === null || Array.isArray(record.optIns)) return [...problems, "optIns is an object"];
+  const problems = [], warnings = [];
+  const unknown = Object.keys(record).filter((k) => !TOP_LEVEL.includes(k)).map((k) => `.playbook.json: unknown key "${k}" (allowed: ${TOP_LEVEL.join(", ")})`);
+  (record.optIns === undefined ? warnings : problems).push(...unknown);
+  if (record.optIns === undefined) return { problems, warnings };
+  if (typeof record.optIns !== "object" || record.optIns === null || Array.isArray(record.optIns)) return { problems: [...problems, "optIns is an object"], warnings };
+  const live = (k) => (record.exceptions ?? []).some((e) => e && typeof e === "object" && e.rule === `optIns.${k}` && typeof e.expires === "string" && e.expires >= today);
   for (const [k, v] of Object.entries(record.optIns)) {
     if (!(k in OPT_INS)) problems.push(`optIns: unknown key "${k}" (allowed: ${Object.keys(OPT_INS).join(", ")})`);
     else if (typeOf(v) !== OPT_INS[k] || (k === "migrationGuardsFrom" && v < 1)) problems.push(`optIns.${k} is ${OPT_INS[k] === "integer" ? "a whole number, 1 or more" : "true or false"}`);
+    else if (v === false && !live(k)) problems.push(`optIns.${k} is off with no live exception: turn it back on, or add an exception for optIns.${k} (owner, reason, an expiry within ${OPT_IN_EXCEPTION_DAYS} days)`);
   }
   for (const e of record.exceptions ?? []) {
     const key = /^optIns\.(\w+)$/.exec(e?.rule ?? "")?.[1];
     if (key && typeof e.expires === "string" && e.expires > addDays(today, OPT_IN_EXCEPTION_DAYS))
       problems.push(`exception ${e.id}: it lowers optIns.${key}, so it expires within ${OPT_IN_EXCEPTION_DAYS} days (by ${addDays(today, OPT_IN_EXCEPTION_DAYS)}), not ${e.expires}`);
   }
-  return problems;
+  for (const k of Object.keys(OPT_INS)) if (!(k in record.optIns)) warnings.push(`optIns.${k} isn't set: its guard is off`);
+  return { problems, warnings };
 }
 
 // Opt-ins only go up. base and head are the records at the pull request's base and head (null: no .playbook.json).
-// Removing a key, turning one off or raising migrationGuardsFrom needs an exception in head naming optIns.<key> that
-// hasn't expired; removing optIns or the whole record never passes.
+// Removing a key that was on, or turning one off, needs a live exception for optIns.<key> in head (and the key stays
+// excused only while one is live: optInProblems); raising migrationGuardsFrom never passes; removing optIns or the
+// whole record never passes.
 export function ratchetProblems(base, head, today = new Date().toISOString().slice(0, 10)) {
-  if (!base) return [];
+  if (base === null || base === undefined) return [];
   if (!head) return [".playbook.json was removed: the playbook record and its opt-ins can't be deleted"];
   if (base.optIns && !head.optIns) return ["optIns was removed: opt-ins only go up"];
   const problems = [];
-  const excused = (k) => (head.exceptions ?? []).some((e) => e?.rule === `optIns.${k}` && typeof e.expires === "string" && e.expires >= today);
+  const excused = (k) => (head.exceptions ?? []).some((e) => e && typeof e === "object" && e.rule === `optIns.${k}` && typeof e.expires === "string" && e.expires >= today);
   for (const [k, was] of Object.entries(base.optIns ?? {})) {
     const now = head.optIns[k];
-    const lowered = now === undefined ? "was removed" : was === true && now !== true ? "was turned off" : k === "migrationGuardsFrom" && Number.isInteger(was) && now > was ? `went up from ${was} to ${now}` : null;
+    if (k === "migrationGuardsFrom" && Number.isInteger(was) && Number.isInteger(now) && now > was) { problems.push(`optIns.migrationGuardsFrom went up from ${was} to ${now}: the cutoff never goes up (a migration the guards shouldn't read is excused in the migration, not by moving the cutoff)`); continue; }
+    const lowered = now === undefined && was !== false ? "was removed" : was === true && now !== true && now !== undefined ? "was turned off" : null;
     if (lowered && !excused(k)) problems.push(`optIns.${k} ${lowered}: opt-ins only go up, unless this pull request adds an exception for optIns.${k} (owner, reason, an expiry within ${OPT_IN_EXCEPTION_DAYS} days)`);
   }
   return problems;
 }
 
-// CODEOWNERS patterns (the subset projects use: "*", "/dir/", "dir/", "/file", "*.ext") that have owners.
+// CODEOWNERS read the way the code host reads it: comments stripped, and for each path the last matching line wins.
+// A control file is covered when that last line is its own (not a catch-all) and names the owner.
+const CATCH_ALL = /^\/?[*/]*$/;
 export function codeowners(text) {
-  return text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
-    .map((l) => l.split(/\s+/)).filter((p) => p.length > 1 && p.slice(1).some((o) => o.startsWith("@") || o.includes("@")))
-    .map(([pattern]) => pattern);
+  return text.split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trim()).filter(Boolean)
+    .map((l) => l.split(/\s+/)).map(([pattern, ...owners]) => ({ pattern, owners }));
 }
 const globRe = (p) => new RegExp("^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*"));
 export function covers(pattern, path) {
-  // A catch-all ("*") doesn't count: each control file needs its own line, so deleting one is caught.
-  if (pattern === "*" || pattern === "/*" || pattern === "**") return false;
+  if (CATCH_ALL.test(pattern)) return true;
   const anchored = pattern.startsWith("/"), p = pattern.replace(/^\//, "");
   const target = path.replace(/\/$/, "");
   const candidates = anchored ? [target] : target.split("/").map((_, i, a) => a.slice(i).join("/"));
   if (p.endsWith("/")) return candidates.some((c) => (c + "/").startsWith(p) || globRe(p).test(c + "/"));
   return candidates.some((c) => globRe(p + "$").test(c) || globRe(p + "/").test(c + "/"));
 }
-// The listed control files that exist in root and no CODEOWNERS pattern covers.
-export function uncovered(root, list = CONTROL_FILES) {
+export function ownerOf(lines, path) {
+  let last = null;
+  for (const l of lines) if (covers(l.pattern, path)) last = l;
+  return last;
+}
+// The listed control files that exist in root and whose last matching CODEOWNERS line is a catch-all, has no owner,
+// or doesn't name the owner (owner: the project's owner handle, from .playbook.json's values; any owner if unknown).
+export function uncovered(root, list = CONTROL_FILES, owner = null) {
   const f = join(root, ".github/CODEOWNERS");
-  const patterns = existsSync(f) ? codeowners(readFileSync(f, "utf8")) : [];
-  return list.filter((p) => existsSync(join(root, p))).filter((p) => !patterns.some((pat) => covers(pat, p)));
+  const lines = existsSync(f) ? codeowners(readFileSync(f, "utf8")) : [];
+  return list.filter((p) => existsSync(join(root, p))).filter((p) => {
+    const l = ownerOf(lines, p);
+    return !l || CATCH_ALL.test(l.pattern) || !l.owners.length || (owner ? !l.owners.some((o) => o.toLowerCase() === `@${owner}`.toLowerCase()) : !l.owners.some((o) => o.includes("@")));
+  });
 }
 
 // What a change touches, for the Check workflow's summary: control files, and opt-in keys added or changed.
 export function summary(root, baseRef) {
-  const changed = execFileSync("git", ["diff", "--name-only", baseRef, "HEAD"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
-  const touched = changed.filter((f) => CONTROL_FILES.some((c) => c.endsWith("/") ? f.startsWith(c) : f === c));
+  // Both sides of every change (no rename detection), so moving a control file away still shows.
+  const changed = execFileSync("git", ["diff", "--name-status", "--no-renames", baseRef, "HEAD"], { cwd: root, encoding: "utf8" })
+    .split("\n").filter(Boolean).map((l) => l.split("\t").slice(1)).flat();
+  const touched = [...new Set(changed.filter((f) => CONTROL_FILES.some((c) => c.endsWith("/") ? f.startsWith(c) : f === c)))];
   let base = null;
   try { base = JSON.parse(execFileSync("git", ["show", `${baseRef}:.playbook.json`], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch { base = null; }
   const head = existsSync(join(root, ".playbook.json")) ? JSON.parse(readFileSync(join(root, ".playbook.json"), "utf8")) : null;

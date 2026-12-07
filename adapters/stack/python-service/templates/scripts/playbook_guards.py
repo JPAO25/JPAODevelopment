@@ -36,60 +36,80 @@ def _add_days(d, n):
 
 
 def _type_of(v):
-    return "boolean" if isinstance(v, bool) else "integer" if isinstance(v, int) else type(v).__name__
+    if isinstance(v, bool):
+        return "boolean"
+    if isinstance(v, int) or (isinstance(v, float) and v.is_integer()):
+        return "integer"  # JSON 2.0 is 2 to a JavaScript reader too
+    return type(v).__name__
+
+
+def _live(record, key, today):
+    return any(isinstance(e, dict) and e.get("rule") == f"optIns.{key}" and isinstance(e.get("expires"), str) and e["expires"] >= today
+               for e in record.get("exceptions") or [])
 
 
 def opt_in_problems(record, today=None):
-    """The record's own problems: unknown keys at the top level or in optIns, wrong types, long opt-in exceptions."""
+    """The record's own problems: unknown keys (failures once the project has opted in, warnings before, so an upgrade
+    never needs a hand fix), unknown or wrongly typed opt-ins, an opt-in left off without a live exception, and opt-in
+    exceptions that last too long. Returns (problems, warnings)."""
     today = today or _today()
-    problems = [f'.playbook.json: unknown key "{k}" (allowed: {", ".join(TOP_LEVEL)})' for k in record if k not in TOP_LEVEL]
+    problems, warnings = [], []
+    unknown = [f'.playbook.json: unknown key "{k}" (allowed: {", ".join(TOP_LEVEL)})' for k in record if k not in TOP_LEVEL]
     opt = record.get("optIns")
+    (warnings if opt is None else problems).extend(unknown)
     if opt is None:
-        return problems
+        return problems, warnings
     if not isinstance(opt, dict):
-        return problems + ["optIns is an object"]
+        return problems + ["optIns is an object"], warnings
     for k, v in opt.items():
         if k not in OPT_INS:
             problems.append(f'optIns: unknown key "{k}" (allowed: {", ".join(OPT_INS)})')
         elif _type_of(v) != OPT_INS[k] or (k == "migrationGuardsFrom" and v < 1):
             problems.append(f"optIns.{k} is " + ("a whole number, 1 or more" if OPT_INS[k] == "integer" else "true or false"))
+        elif v is False and not _live(record, k, today):
+            problems.append(f"optIns.{k} is off with no live exception: turn it back on, or add an exception for optIns.{k} (owner, reason, an expiry within {OPT_IN_EXCEPTION_DAYS} days)")
     limit = _add_days(today, OPT_IN_EXCEPTION_DAYS)
     for e in record.get("exceptions") or []:
-        m = re.fullmatch(r"optIns\.(\w+)", (e or {}).get("rule", ""))
+        m = re.fullmatch(r"optIns\.(\w+)", e.get("rule", "") if isinstance(e, dict) else "")
         if m and isinstance(e.get("expires"), str) and e["expires"] > limit:
             problems.append(f"exception {e.get('id')}: it lowers optIns.{m.group(1)}, so it expires within {OPT_IN_EXCEPTION_DAYS} days (by {limit}), not {e['expires']}")
-    return problems
+    warnings += [f"optIns.{k} isn't set: its guard is off" for k in OPT_INS if k not in opt]
+    return problems, warnings
 
 
 def ratchet_problems(base, head, today=None):
-    """Opt-ins only go up. base and head are the records at the pull request's base and head (None: no .playbook.json)."""
+    """Opt-ins only go up. base and head are the records at the pull request's base and head (None: no .playbook.json).
+    Removing a key that was on, or turning one off, needs a live exception in head; raising migrationGuardsFrom never
+    passes; removing optIns or the whole record never passes."""
     today = today or _today()
-    if not base:
+    if base is None:
         return []
-    if not head:
+    if head is None:
         return [".playbook.json was removed: the playbook record and its opt-ins can't be deleted"]
     if base.get("optIns") is not None and head.get("optIns") is None:
         return ["optIns was removed: opt-ins only go up"]
-
-    def excused(k):
-        return any(e.get("rule") == f"optIns.{k}" and isinstance(e.get("expires"), str) and e["expires"] >= today for e in head.get("exceptions") or [])
     problems = []
     for k, was in (base.get("optIns") or {}).items():
         now = head["optIns"].get(k)
-        lowered = ("was removed" if k not in head["optIns"] else "was turned off" if was is True and now is not True
-                   else f"went up from {was} to {now}" if k == "migrationGuardsFrom" and isinstance(was, int) and isinstance(now, int) and now > was else None)
-        if lowered and not excused(k):
+        if k == "migrationGuardsFrom" and _type_of(was) == "integer" and _type_of(now) == "integer" and now > was:
+            problems.append(f"optIns.migrationGuardsFrom went up from {was} to {now}: the cutoff never goes up (a migration the guards shouldn't read is excused in the migration, not by moving the cutoff)")
+            continue
+        lowered = "was removed" if k not in head["optIns"] and was is not False else "was turned off" if was is True and k in head["optIns"] and now is not True else None
+        if lowered and not _live(head, k, today):
             problems.append(f"optIns.{k} {lowered}: opt-ins only go up, unless this pull request adds an exception for optIns.{k} (owner, reason, an expiry within {OPT_IN_EXCEPTION_DAYS} days)")
     return problems
 
 
+CATCH_ALL = re.compile(r"^/?[*/]*$")
+
+
 def codeowners(text):
-    """CODEOWNERS patterns that have owners."""
+    """CODEOWNERS lines as (pattern, owners), comments stripped, read the way the code host reads them."""
     out = []
     for line in text.split("\n"):
-        parts = line.strip().split()
-        if parts and not parts[0].startswith("#") and len(parts) > 1 and any("@" in o for o in parts[1:]):
-            out.append(parts[0])
+        parts = re.sub(r"(^|\s)#.*$", "", line).split()
+        if parts:
+            out.append((parts[0], parts[1:]))
     return out
 
 
@@ -98,8 +118,8 @@ def _glob(p):
 
 
 def covers(pattern, path):
-    if pattern in ("*", "/*", "**"):
-        return False  # a catch-all doesn't count: each control file needs its own line, so deleting one is caught
+    if CATCH_ALL.match(pattern):
+        return True
     anchored, p = pattern.startswith("/"), pattern.lstrip("/")
     target = path.rstrip("/")
     parts = target.split("/")
@@ -109,17 +129,32 @@ def covers(pattern, path):
     return any(re.match(_glob(p) + "$", c) or re.match(_glob(p) + "/", c + "/") for c in candidates)
 
 
-def uncovered(root, items=None):
-    """The listed control files that exist in root and no CODEOWNERS pattern covers."""
+def uncovered(root, items=None, owner=None):
+    """The listed control files that exist in root and whose last matching CODEOWNERS line is a catch-all, has no owner,
+    or doesn't name the owner (any owner if the owner isn't known)."""
     f = os.path.join(root, ".github/CODEOWNERS")
-    patterns = codeowners(open(f).read()) if os.path.exists(f) else []
-    return [p for p in (items or CONTROL_FILES) if os.path.exists(os.path.join(root, p)) and not any(covers(x, p) for x in patterns)]
+    lines = codeowners(open(f).read()) if os.path.exists(f) else []
+    bad = []
+    for p in items or CONTROL_FILES:
+        if not os.path.exists(os.path.join(root, p)):
+            continue
+        last = None
+        for pattern, owners in lines:
+            if covers(pattern, p):
+                last = (pattern, owners)
+        if (not last or CATCH_ALL.match(last[0]) or not last[1]
+                or (owner and not any(o.lower() == f"@{owner}".lower() for o in last[1]))
+                or (not owner and not any("@" in o for o in last[1]))):
+            bad.append(p)
+    return bad
 
 
 def summary(root, base_ref):
     """What a change touches, for the Check workflow's summary: control files, and opt-in keys added or changed."""
-    changed = subprocess.run(["git", "diff", "--name-only", base_ref, "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
-    touched = [f for f in changed if any(f.startswith(c) if c.endswith("/") else f == c for c in CONTROL_FILES)]
+    # Both sides of every change (no rename detection), so moving a control file away still shows.
+    out = subprocess.run(["git", "diff", "--name-status", "--no-renames", base_ref, "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout
+    changed = [f for line in out.split("\n") if line for f in line.split("\t")[1:]]
+    touched = sorted({f for f in changed if any(f.startswith(c) if c.endswith("/") else f == c for c in CONTROL_FILES)})
     try:
         base = json.loads(subprocess.run(["git", "show", f"{base_ref}:.playbook.json"], cwd=root, capture_output=True, text=True, check=True).stdout)
     except (subprocess.CalledProcessError, ValueError):
