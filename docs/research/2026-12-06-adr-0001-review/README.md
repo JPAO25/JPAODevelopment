@@ -10,4 +10,5 @@
 
 | Round | Sessions | Model | Outcome |
 |---|---|---|---|
-| 1 | developer, security, SRE, database, architect (blind) | Opus | |
+| 1 | developer, security, SRE, database, architect (blind) | Opus | All five: go with conditions. 91 findings; resolved in `round1-resolution.md` (87 accepted, 4 owner decisions: D7, D8, D9). Draft v1 kept as `draft-v1.md`; draft v2 is the ADR in place |
+| 1, resolve | resolver | Opus | Draft v2: ADR-0001 decides Release A; ADR-0002 to ADR-0004 named for Releases B to D. Round 2 re-review pending |
