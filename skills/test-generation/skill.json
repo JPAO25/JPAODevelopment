@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "test-generation",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Write the tests that prove a requirement or a fix, and prove each test fails before the change and passes after for the right reason",
   "triggers": [
     "acceptance criteria name a test that doesn't exist",

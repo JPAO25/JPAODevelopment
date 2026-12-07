@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "existing-project-onboarding",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Bring an existing repository onto the playbook: assess it, adopt the playbook's files for a chosen profile, and work through what fails",
   "entry": [
     "a repository without .playbook.json",

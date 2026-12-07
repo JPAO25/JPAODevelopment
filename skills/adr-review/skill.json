@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "adr-review",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Take a drafted ADR through blind reviews in separate sessions and resolution rounds to one revised ADR, with its requirements drafted, that the owner can approve",
   "triggers": [
     "an ADR is drafted and before the owner accepts it",

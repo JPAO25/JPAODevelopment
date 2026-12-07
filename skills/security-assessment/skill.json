@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "security-assessment",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Assess a project's security against the baseline and its threat model, with every finding evidenced, rated and given a deadline, and the risk register brought up to date",
   "triggers": [
     "before each busy season",
