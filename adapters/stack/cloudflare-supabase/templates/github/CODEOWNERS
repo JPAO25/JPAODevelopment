@@ -23,3 +23,5 @@
 /scripts/migration-rules.mjs     @{{OWNER}}
 /scripts/release-check.mjs       @{{OWNER}}
 /scripts/ops-check.mjs          @{{OWNER}}
+/scripts/risk-gate.mjs           @{{OWNER}}
+/scripts/risk-template-rows.json @{{OWNER}}

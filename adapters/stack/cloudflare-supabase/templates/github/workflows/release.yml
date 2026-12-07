@@ -9,7 +9,9 @@ name: Release
 #   * the commit is on main and its staging smoke test passed. If it hasn't been tested, Release tests it first in
 #     its own job (staging runs only main's newest commit, so an untested older commit can't be released);
 #   * staging's and production's databases have the same schema fingerprint (scripts/release-check.mjs);
-#   * no dated guard is past due, unless the commit was released before (scripts/ops-check.mjs).
+#   * no dated guard is past due, unless the commit was released before (scripts/ops-check.mjs);
+#   * main's risk register has no open Critical or High (scripts/risk-gate.mjs). The owner's "rollback" input lets a
+#     commit released before pass an open High, recorded in the run summary and the tag's notes; a Critical still blocks.
 # Then it makes production's tree exactly the commit's tree in a merge commit, pushed by the bot (the only identity
 # the "Protect production" ruleset lets push), and tags the version.
 on:
@@ -26,6 +28,10 @@ on:
         type: choice
         options: [patch, minor, major]
         default: patch
+      rollback:
+        description: "Rollback: release a commit released before, past an open High in the risk register (recorded; a Critical still blocks)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,6 +50,7 @@ jobs:
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
       smoked: ${{ steps.smoked.outputs.smoked }}
+      risk_skipped: ${{ steps.risk.outputs.skipped }}
     steps:
       - name: Only the owner, from main, with the word typed
         env:
@@ -58,19 +65,36 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 0              # every branch and tag: production and the releases, for the rollback check
+          persist-credentials: false  # no secrets and no token in this job (the risk gate runs here)
       - name: Which commit
         id: pick
         env:
           COMMIT: ${{ inputs.commit }}
         run: |
-          git fetch --quiet origin main production
           if [ -n "$COMMIT" ]; then
             [[ "$COMMIT" =~ ^[0-9a-f]{7,40}$ ]] || { echo "commit must be a commit id"; exit 1; }
             sha=$(git rev-parse --verify "$COMMIT^{commit}")
           else sha=$(git rev-parse origin/main); fi
           git merge-base --is-ancestor "$sha" origin/main || { echo "$sha is not on main."; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: A rollback is of a commit released before
+        if: inputs.rollback
+        timeout-minutes: 2
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: node scripts/ops-check.mjs --released-before
+      - name: The risk register has no open Critical or High
+        id: risk
+        timeout-minutes: 2
+        env:
+          ROLLBACK: ${{ inputs.rollback && '--rollback' || '' }}
+        run: |
+          git show origin/main:docs/security/risk-register.md > "$RUNNER_TEMP/risk-register.md" || { echo "main has no docs/security/risk-register.md: the register can't be read."; exit 1; }
+          node scripts/risk-gate.mjs --release "$RUNNER_TEMP/risk-register.md" $ROLLBACK
       - name: Has staging already passed it
         id: smoked
         env:
@@ -172,6 +196,7 @@ jobs:
           SHA: ${{ needs.pick.outputs.sha }}
           MERGE: ${{ steps.publish.outputs.merge }}
           BUMP: ${{ inputs.bump }}
+          RISK_SKIPPED: ${{ needs.pick.outputs.risk_skipped }}
         run: |
           set -eu
           git fetch --quiet --tags origin
@@ -180,6 +205,7 @@ jobs:
           git show "$SHA:CHANGELOG.md" > "$RUNNER_TEMP/released.md" 2>/dev/null || : > "$RUNNER_TEMP/released.md"
           notes=$(node scripts/changelog.mjs notes "$RUNNER_TEMP/released.md")
           printf '%s\n\nMain `%s`, production `%s`.\n' "${notes:-No listed changes.}" "${SHA:0:7}" "${MERGE:0:7}" > "$RUNNER_TEMP/notes.md"
+          [ -z "$RISK_SKIPPED" ] || printf '\nRollback past open risks (owner, recorded): %s.\n' "$RISK_SKIPPED" >> "$RUNNER_TEMP/notes.md"
           git tag -a "$tag" "$MERGE" -m "{{PROJECT}} $tag"
           git push --quiet origin "refs/tags/$tag"
           gh release create "$tag" --verify-tag --title "{{PROJECT}} $tag" --notes-file "$RUNNER_TEMP/notes.md"

@@ -300,3 +300,9 @@ Rules 4 to 8: `core/engineering/data-evolution.md`; cloudflare-supabase's `db/sc
 Rules 7 and 12, and AC-7's dump clause: `core/runbooks/backup-and-restore.md`; cloudflare-supabase's Dump workflow, `scripts/ops-check.mjs`, a Health workflow that fails loud, Release's dated step, and `--pre-apply --dump-at --session-start`; `guard:dated`, `guard:drill-date`, `guard:dump-freshness` and `guard:health-fails-loud`. W-11 made true for Health.
 
 **Deviations from REQ-001:** the dump time's one place is the production database's `settings.last_dump_at`, read through `health()` with the token (Health already reaches it; nothing new to grant). An exception without an expiry is failed by `guard:exceptions`, which already required one, rather than `guard:docs`. The dump goes to an S3-compatible bucket with `curl --aws-sigv4`, so the workflow adds no package. Still to check by hand: one real Dump run and one restore drill (§13's hand check).
+
+### Step 1, part A5a (2026-12-07)
+
+Rule 9 with D7 (a) and D8 (a): `scripts/risk-gate.mjs` (and `risk_gate.py`), Release's pick-job gate on `origin/main`'s register, the owner-only `rollback` input for a commit released before, and `guard:risk-register` with AC-16's fixtures and D8's five. W-5 made true. Rule 8 (dependencies) follows as part A5b, a separate pull request.
+
+**Deviation:** the gate's "released before" check for a rollback is `scripts/ops-check.mjs --released-before`, the same trusted-tag reading the dated guards use (AC-26).

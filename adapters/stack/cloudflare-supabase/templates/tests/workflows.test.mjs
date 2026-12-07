@@ -201,3 +201,32 @@ test("guard:workflows: Release runs the dated guards with the commit being relea
   assert.match(s, /SHA:\s*\$\{\{\s*needs\.pick\.outputs\.sha\s*\}\}/);
   assert.doesNotMatch(s, /continue-on-error|\|\|/, "it can't be switched off");
 });
+
+// The risk-register gate (ADR-0001 rule 9; guard:risk-register): in the no-secrets pick job, on main's register, with
+// no way around it but the owner's rollback of a commit released before.
+export function riskGateProblems(yaml) {
+  const pick = jobs(noComments(yaml)).pick ?? "", st = steps(pick.split(/^\s*steps:\s*$/m)[1] ?? ""), out = [];
+  if (/\$\{\{\s*secrets\./.test(pick) || /^\s*environment:/m.test(pick)) out.push("the pick job reads secrets or an environment");
+  const co = st.find((s) => /actions\/checkout@/.test(s)) ?? "";
+  if (!/persist-credentials:\s*false/.test(co)) out.push("the pick job's checkout keeps its credentials");
+  const gateStep = st.find((s) => /node scripts\/risk-gate\.mjs --release/.test(s)) ?? "";
+  if (!gateStep) out.push("the pick job doesn't run scripts/risk-gate.mjs --release");
+  if (!/git show origin\/main:docs\/security\/risk-register\.md/.test(gateStep)) out.push("the gate doesn't read origin/main's register");
+  if (/^\s*(?:- )?(if|continue-on-error):/m.test(gateStep) || /\|\|\s*(true|:)\b/.test(gateStep)) out.push("the gate step can be skipped or carry on after failing");
+  if (/--rollback/.test(yaml)) {
+    const rb = st.find((s) => /ops-check\.mjs --released-before/.test(s)) ?? "";
+    if (!rb || st.indexOf(rb) > st.indexOf(gateStep)) out.push("a rollback isn't checked to be of a commit released before, before the gate");
+  }
+  return out;
+}
+
+test("guard:workflows: the risk-gate checker catches what it should", () => {
+  const y = (gateIf = "", pickExtra = "") => `jobs:\n  pick:\n${pickExtra}    steps:\n      - uses: actions/checkout@x\n        with:\n          persist-credentials: false\n      - run: node scripts/ops-check.mjs --released-before\n      - ${gateIf}run: |\n          git show origin/main:docs/security/risk-register.md > f\n          node scripts/risk-gate.mjs --release f $ROLLBACK --rollback\n`;
+  assert.deepEqual(riskGateProblems(y()), []);
+  assert.equal(riskGateProblems(y("if: false\n        ")).length, 1, "a skippable gate");
+  assert.equal(riskGateProblems(y("", "    environment: publish\n")).length, 1, "secrets in the pick job");
+});
+
+test("guard:workflows: Release's pick job runs the risk-register gate", { skip: !FILES.includes("release.yml") }, () => {
+  assert.deepEqual(riskGateProblems(read("release.yml")), []);
+});

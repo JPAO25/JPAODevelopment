@@ -336,6 +336,21 @@
    "src": "docs/adr/0001-bot-safety-baseline.md",
    "dest": "docs/adr/0001-bot-safety-baseline.md",
    "mode": "seed"
+  },
+  {
+   "src": "scripts/risk-gate.mjs",
+   "dest": "scripts/risk-gate.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/risk-template-rows.json",
+   "dest": "scripts/risk-template-rows.json",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/risk-register.test.mjs",
+   "dest": "tests/risk-register.test.mjs",
+   "mode": "sync"
   }
  ]
 }

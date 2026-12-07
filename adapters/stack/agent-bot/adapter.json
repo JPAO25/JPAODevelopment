@@ -101,6 +101,10 @@
     },
     "guard:health-fails-loud": {
       "none": "no health workflow"
+    },
+    "guard:risk-register": {
+      "file": "tests/risk-register.test.mjs",
+      "warnOnly": "no Health or Release"
     }
   },
   "controlFiles": [
@@ -115,7 +119,9 @@
     ".npmrc",
     "docs/security/risk-register.md",
     "src/guard.mjs",
-    "config/sources.json"
+    "config/sources.json",
+    "scripts/risk-gate.mjs",
+    "scripts/risk-template-rows.json"
   ],
   "optIns": {
     "controlFiles": true,
