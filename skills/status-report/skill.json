@@ -32,7 +32,8 @@
   "validation": [
     "every figure links to where it came from",
     "anything stuck five working days or past a deadline is flagged",
-    "requirement statuses come from validate-acceptance"
+    "requirement statuses come from validate-acceptance",
+    "each playbook guard still off is listed with the opt-in key that turns it on"
   ],
   "guardrails": {
     "tier": "T0",

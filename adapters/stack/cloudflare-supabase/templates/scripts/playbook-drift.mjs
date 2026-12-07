@@ -37,12 +37,13 @@ export const valuesOf = (manifest) => ({ ...manifest.values, PROFILE: manifest.p
 export const filesFor = (pb, profile = "standard") => pb.files.filter((f) => !f.profiles || f.profiles.includes(profile));
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 
-// The playbook's file list: [{ src, dest, mode }] from <adapter>/files.json, its version, and the adapter's defaults.
+// The playbook's file list: [{ src, dest, mode }] from <adapter>/files.json, its version, the adapter's defaults, and
+// the opt-ins a new scaffold sets (an upgrade never sets one: core/process/playbook-versions.md, "Opt-ins and control files").
 export function loadPlaybook(dir) {
   const files = readJson(join(dir, "files.json")).files;
   const version = readFileSync(join(dir, "VERSION"), "utf8").trim();
-  const defaults = existsSync(join(dir, "adapter.json")) ? readJson(join(dir, "adapter.json")).defaults : null;
-  return { dir, version, files, defaults };
+  const adapter = existsSync(join(dir, "adapter.json")) ? readJson(join(dir, "adapter.json")) : {};
+  return { dir, version, files, defaults: adapter.defaults ?? null, optIns: adapter.optIns ?? {} };
 }
 
 // Fill in what a v1 record lacks (profile, adapters) from the adapter's defaults, keeping the record's field order.

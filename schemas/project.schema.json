@@ -12,6 +12,9 @@
     "files"
   ],
   "properties": {
+    "$schema": {
+      "type": "string"
+    },
     "playbook": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$"
@@ -134,6 +137,30 @@
           }
         }
       }
+    },
+    "optIns": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opt-ins (core/process/playbook-versions.md, \"Opt-ins and control files\"): a new guard stays off in an upgraded project until its key is set, and keys only go up (tests/opt-in.test.mjs, guard:opt-in).",
+      "properties": {
+        "controlFiles": {
+          "type": "boolean"
+        },
+        "migrationGuardsFrom": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "schemaFingerprint": {
+          "type": "boolean"
+        },
+        "productionData": {
+          "type": "boolean"
+        },
+        "dependencyGuard": {
+          "type": "boolean"
+        }
+      }
     }
-  }
+  },
+  "additionalProperties": false
 }

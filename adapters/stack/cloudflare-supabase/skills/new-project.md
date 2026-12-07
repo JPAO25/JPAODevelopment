@@ -48,8 +48,14 @@ What it creates:
 1. **Create the repo** (private if needed) and push `main`.
 2. **The bot:** create a GitHub App `<project>-bot` with Contents: read and write, installed on this repo only. Add variable `BOT_APP_ID` and secret `BOT_PRIVATE_KEY` to an **environment `publish`** with deployment branches set to `main` only.
 3. **The ruleset "Protect main":** require a PR and the status `check`, block force pushes, and let the bot bypass.
-4. **Settings → Actions:** workflow permissions read-only. Leave "Allow GitHub Actions to create and approve pull requests" unchecked.
-5. **Environments `staging` and `health`**, with deployment branches set to `main` only, for their secrets (later).
+4. **Agents can't approve their own gates** (the playbook's playbook-versions standard, "Opt-ins and control files"):
+   - the agent works as its own GitHub account or App, with write access but not admin, and no bypass on any ruleset;
+   - "Protect main" also requires review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
+   - a ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the bot bypass;
+   - the agent's environment holds no production key, no `BOT_PRIVATE_KEY` and no publish secret;
+   - check by hand once, and record the date in `docs/decisions.md`: the agent's identity is refused a merge with no approval, refused after pushing one commit past the owner's approval, and refused a `v*` tag push.
+5. **Settings → Actions:** workflow permissions read-only. Leave "Allow GitHub Actions to create and approve pull requests" unchecked.
+6. **Environments `staging` and `health`**, with deployment branches set to `main` only, for their secrets (later).
 
 ## Day 1: Supabase (owner + agent)
 

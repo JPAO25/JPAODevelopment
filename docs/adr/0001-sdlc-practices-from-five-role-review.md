@@ -276,8 +276,15 @@ Three rounds, five roles (developer, security, SRE, database, architect), every 
 
 | Date | Change | Carried out in |
 |---|---|---|
-| | | |
+| 2026-12-06 | Release A ships as **v2.6.0**, not 2.5.0: the owner released v2.5.0 for the adr-review work (#18) before Release A's first part merged. D2's decision (minor, no hand steps) is unchanged; only the number moved | The Release A release pull request |
 
 ## 16. Implementation notes
 
-(None yet.)
+### Step 1, part A1 (2026-12-06, #19)
+
+Rules 1 and 2: guard registries in each stack's `adapter.json` and in `index.json`, the "Enforced by" grammar checked by `scripts/validate.py` (`scripts/guards.py`), `guard:secrets` in all three stacks, and W-3, W-4, W-6, W-7, W-8, W-9 and W-10 fixed, kept fixed by `guard:wrong-claims`. W-1, W-2, W-5, W-11 and W-12 follow in later parts.
+
+**Diff-only review:** 17 findings (2 blocking, 8 should fix, 7 minor), all fixed with tests except two left with reasons in #19: the schema `$id` keeps the repository URL like every other schema, and two `none` entries stand because their rule is database-only or their test skips without a site.
+
+**Known limits:** a guard test that skips when its input is absent still counts as registered (`core/validation.md` now says so).
+

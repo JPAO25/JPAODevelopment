@@ -199,10 +199,7 @@
   {
    "src": "github/CODEOWNERS",
    "dest": ".github/CODEOWNERS",
-   "mode": "seed",
-   "profiles": [
-    "advanced"
-   ]
+   "mode": "seed"
   },
   {
    "src": "github/dependabot.yml",
@@ -247,6 +244,11 @@
   {
    "src": "scripts/sbom.py",
    "dest": "scripts/sbom.py",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/playbook_guards.py",
+   "dest": "scripts/playbook_guards.py",
    "mode": "sync"
   },
   {
@@ -314,6 +316,16 @@
   {
    "src": "tests/test_baseline.py",
    "dest": "tests/test_baseline.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_opt_in.py",
+   "dest": "tests/test_opt_in.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_control_files.py",
+   "dest": "tests/test_control_files.py",
    "mode": "sync"
   }
  ]

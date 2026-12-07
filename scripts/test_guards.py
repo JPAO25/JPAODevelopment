@@ -46,11 +46,11 @@ class Registries(unittest.TestCase):
         schema = json.load(open(os.path.join(ROOT, "schemas/adapter.schema.json")))
         errors = []
         guards.schema_check({"id": "stack/x", "about": "x", "defaults": {"profile": "standard", "adapters": {"stack": "x", "ci": "c", "ai": "a"}},
-                             "guards": {"guard:secrets": 5}}, schema, schema, "adapter.json", errors)
+                             "guards": {"guard:secrets": 5}, "controlFiles": ["tests/"], "optIns": {}}, schema, schema, "adapter.json", errors)
         self.assertTrue(any("guard:secrets" in e and "expected object" in e for e in errors), errors)
         errors = []
         guards.schema_check({"id": "stack/x", "about": "x", "defaults": {"profile": "standard", "adapters": {"stack": "x", "ci": "c", "ai": "a"}},
-                             "guards": {"guard:secrets": {"file": "tests/x.test.mjs"}}}, schema, schema, "adapter.json", errors)
+                             "guards": {"guard:secrets": {"file": "tests/x.test.mjs"}}, "controlFiles": ["tests/"], "optIns": {}}, schema, schema, "adapter.json", errors)
         self.assertEqual(errors, [])
 
     def test_never_null_guards_and_reasons_off_the_list_fail(self):

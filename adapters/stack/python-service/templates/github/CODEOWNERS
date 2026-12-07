@@ -1,7 +1,19 @@
-# Review by path (Advanced profile). Every pull request still needs the owner's merge; these add required reviewers.
-# Replace the handles with the people or teams who hold each role in docs/team/raci.md.
-*                       @{{OWNER}}
-/pyproject.toml         @{{OWNER}}
-/.github/               @{{OWNER}}
-/tests/                 @{{OWNER}}
-/src/service/logic.py   @{{OWNER}}
+# Review by path. The control files below (ADR-0001 rule 11; the playbook's playbook-versions standard,
+# "Opt-ins and control files") need the owner's review on every profile: guards, workflows, settings and the
+# records gates read. With "Protect main" requiring code-owner review, an agent can't approve its own change to them.
+# On a team, replace the handles with the people or teams who hold each role in docs/team/raci.md.
+# Broader lines come first: the last matching line wins, so each control file's own line below decides.
+*                                @{{OWNER}}
+/.github/                        @{{OWNER}}
+/src/service/logic.py            @{{OWNER}}
+/tests/                          @{{OWNER}}
+/.github/workflows/              @{{OWNER}}
+/.github/CODEOWNERS              @{{OWNER}}
+/scripts/check.sh                @{{OWNER}}
+/scripts/check-scope.sh          @{{OWNER}}
+/scripts/playbook_guards.py      @{{OWNER}}
+/.playbook.json                  @{{OWNER}}
+/tests/playbook_config.py        @{{OWNER}}
+/pyproject.toml                  @{{OWNER}}
+/pip.conf                        @{{OWNER}}
+/docs/security/risk-register.md  @{{OWNER}}

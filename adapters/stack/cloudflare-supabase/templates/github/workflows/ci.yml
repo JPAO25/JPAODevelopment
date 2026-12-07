@@ -34,6 +34,9 @@ jobs:
       (github.event_name != 'pull_request' || !github.event.pull_request.draft)
       && (github.event_name != 'push' || github.actor != '{{BOT_LOGIN}}[bot]')
     runs-on: ubuntu-slim
+    env:
+      # The opt-in ratchet's base (guard:opt-in). A pull request's checkout is a merge whose first parent is the base.
+      PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +53,11 @@ jobs:
           if [ "$EVENT" = "workflow_dispatch" ]; then s=full; else s="$(bash scripts/check-scope.sh HEAD^1 HEAD)"; fi
           echo "scope=$s" >> "$GITHUB_OUTPUT"
           echo "Checks: $s"
+      - name: Playbook guards no check script can drop
+        run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs
+      - name: Control files and opt-ins in this change
+        if: github.event_name == 'pull_request'
+        run: node scripts/playbook-guards.mjs summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"
       - name: Docs-only change, docs and playbook guards
         if: steps.scope.outputs.scope == 'docs'
         run: node --test tests/docs.test.mjs tests/playbook.test.mjs
