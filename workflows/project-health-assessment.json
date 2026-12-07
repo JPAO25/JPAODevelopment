@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "project-health-assessment",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Check how healthy a project is across code, security, performance, UX, debt and delivery, and agree what to do next",
   "entry": [
     "before planning a quarter or a busy season",

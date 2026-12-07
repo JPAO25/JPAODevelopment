@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/workflow.schema.json",
   "id": "lessons-learned-integration",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Turn what a piece of work taught into a guard, a template or a standard, and promote only what holds across projects",
   "entry": [
     "a decision closed out, an incident's postmortem written, or a release shipped"

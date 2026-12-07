@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/profile.schema.json",
   "id": "advanced",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Everything in Standard, plus agent-team roles, independent verification of every merge, evidence for stated figures and cost per accepted task",
   "suits": [
     "multi-agent builds",

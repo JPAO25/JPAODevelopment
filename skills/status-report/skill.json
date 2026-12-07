@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "status-report",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "purpose": "Report a project's status from the tracker, the repository and CI: shipped, in progress, blocked, risks, numbers, and the decisions waiting on the owner",
   "triggers": [
     "a weekly or on-request status",

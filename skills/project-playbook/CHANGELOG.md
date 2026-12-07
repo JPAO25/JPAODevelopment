@@ -4,6 +4,12 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v2.5.0
+
+Released when the owner runs Release after this version merges.
+
+An ADR is now challenged by blind reviewers before the owner approves it, and every rule it decides is traced to requirements and their acceptance criteria, with a guard that keeps the trace true.
+
 - **New skill `adr-review`:** an ADR is challenged before the owner approves it.
   - Reviewers work blind, each in its own session.
   - A resolver settles every finding (accepted, rejected with evidence, or an owner decision) and revises the draft. The reviewers then check the revision.
