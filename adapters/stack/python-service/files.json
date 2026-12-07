@@ -342,6 +342,21 @@
    "src": "tests/test_risk_register.py",
    "dest": "tests/test_risk_register.py",
    "mode": "sync"
+  },
+  {
+   "src": "scripts/dependencies.py",
+   "dest": "scripts/dependencies.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_dependencies.py",
+   "dest": "tests/test_dependencies.py",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/architecture/tech-stack.md",
+   "dest": "docs/architecture/tech-stack.md",
+   "mode": "seed"
   }
  ]
 }

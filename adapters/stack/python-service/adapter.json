@@ -105,6 +105,12 @@
     "guard:risk-register": {
       "file": "tests/test_risk_register.py",
       "warnOnly": "no Health or Release"
+    },
+    "guard:dependencies": {
+      "file": "tests/test_dependencies.py"
+    },
+    "guard:dependency-age": {
+      "file": "tests/test_dependencies.py"
     }
   },
   "controlFiles": [
@@ -120,7 +126,8 @@
     "pip.conf",
     "docs/security/risk-register.md",
     "scripts/risk_gate.py",
-    "scripts/risk-template-rows.json"
+    "scripts/risk-template-rows.json",
+    "scripts/dependencies.py"
   ],
   "optIns": {
     "controlFiles": true,

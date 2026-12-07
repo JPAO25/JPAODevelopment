@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// Dependencies are exact, locked, from the registry, and old enough (playbook: core/security/supply-chain.md;
+// ADR-0001 rule 8 and D1). Everything here waits for optIns.dependencyGuard.
+//
+//   guard:dependencies (offline, tests/dependencies.test.mjs):
+//     - every direct dependency in package.json is an exact version from the registry (no range, tag, URL, git,
+//       file, link, alias or workspace);
+//     - package-lock.json holds every installed entry with an integrity hash and a "resolved" URL on REGISTRY;
+//     - the same for each tool the workflows install from its own lockfile (tools/<name>/package.json and lock);
+//     - with docs/architecture/tech-stack.md (a seed file), every direct dependency has a row whose first cell is its name.
+//   guard:dependency-age (CI, a step of the required check job):
+//     node scripts/dependencies.mjs --age
+//     reads, from REGISTRY whatever .npmrc says, the publish time of every lockfile entry that's new against
+//     $PLAYBOOK_BASE, and fails when it's younger than MIN_DAYS (MIN_DAYS_INSTALL_SCRIPT for a package with an
+//     install script). A network error fails it. A security patch that can't wait gets an expiring exception in
+//     .playbook.json: { "rule": "dependency-age:<name>@<version>", ... } (the release runbook's hotfix path).
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+export const REGISTRY = "https://registry.npmjs.org";
+export const MIN_DAYS = 14, MIN_DAYS_INSTALL_SCRIPT = 30;
+const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const SECTIONS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+
+// The registry's tarball URL for one version of a package ("@scope/name" keeps its slash).
+export const tarball = (name, version) => `${REGISTRY}/${name}/-/${name.split("/").pop()}-${version}.tgz`;
+
+// A dependency-age exception is a hotfix path, not a standing waiver: it expires within 30 days of today.
+export function exceptionProblems(record, today = new Date().toISOString().slice(0, 10)) {
+  const limit = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10);
+  return (record?.exceptions ?? []).filter((e) => typeof e?.rule === "string" && e.rule.startsWith("dependency-age:") && !(typeof e.expires === "string" && e.expires <= limit))
+    .map((e) => `exception ${e.id ?? "?"} (${e.rule}) must expire within 30 days (by ${limit}): it's for one security patch that can't wait`);
+}
+
+// Offline problems. pkg: package.json; lock: package-lock.json (or null); techStack: the tech-stack page (or null).
+export function offlineProblems({ pkg, lock, techStack }) {
+  const out = [], direct = [];
+  for (const s of SECTIONS) for (const [name, spec] of Object.entries(pkg?.[s] ?? {})) {
+    if (s !== "peerDependencies") direct.push(name);
+    if (typeof spec !== "string" || !EXACT.test(spec)) out.push(`${s}.${name}: "${spec}" isn't an exact version from the registry (write X.Y.Z)`);
+  }
+  if (pkg?.bundleDependencies || pkg?.bundledDependencies) out.push("bundled dependencies skip the registry");
+  if (direct.length || lock) {
+    if (!lock) out.push("package-lock.json is missing: run npm install, and commit it");
+    else {
+      if (!(lock.lockfileVersion >= 2) || typeof lock.packages !== "object") out.push("package-lock.json needs lockfileVersion 2 or 3 (npm 7 or later)");
+      for (const [path, e] of Object.entries(lock.packages ?? {})) {
+        if (path === "") continue;
+        // A bundled package comes inside its parent's tarball, which the parent's hash covers.
+        if (e.inBundle === true) continue;
+        const name = e.name ?? path.replace(/^.*node_modules\//, "");
+        if (e.link) { out.push(`${path}: a linked package isn't from the registry`); continue; }
+        // The tarball must be this entry's own: a swapped URL with that tarball's hash would install another package.
+        const want = tarball(name, e.version);
+        if (e.resolved !== want) out.push(`${name}@${e.version}: resolved from ${e.resolved ?? "nowhere"}, not ${want}`);
+        if (typeof e.integrity !== "string" || !/^sha512-[A-Za-z0-9+/=]+$/.test(e.integrity)) out.push(`${name}@${e.version}: no sha512 integrity hash in package-lock.json`);
+      }
+      for (const name of direct) if (!lock.packages?.[`node_modules/${name}`]) out.push(`${name}: in package.json but not in package-lock.json (run npm install)`);
+    }
+  }
+  if (techStack != null) for (const name of direct) if (!new RegExp(`^\\|\\s*\`?${name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\`?\\s*\\|`, "m").test(techStack)) out.push(`${name}: no row in docs/architecture/tech-stack.md (what it is for, and who maintains it)`);
+  return out;
+}
+
+// The lockfile entries an install would fetch: [{ name, version, script }].
+export function entries(lock) {
+  return Object.entries(lock?.packages ?? {}).filter(([p, e]) => p && !e.link && !e.inBundle && e.version)
+    .map(([p, e]) => ({ name: e.name ?? p.replace(/^.*node_modules\//, ""), version: e.version, integrity: e.integrity ?? "", script: e.hasInstallScript === true }));
+}
+// New against the base: a version not there before, or the same version with another hash (another tarball).
+const key = (e) => `${e.name}@${e.version}#${e.integrity}`;
+export const newEntries = (lock, base) => { const had = new Set(entries(base).map(key)); return entries(lock).filter((e) => !had.has(key(e))); };
+
+// Age problems. meta(name): the registry's packument ({ time: { [version]: iso }, versions: { [version]: manifest } }),
+// throwing on a network error. allowed: "name@version" strings with a live exception.
+export async function ageProblems(list, { meta, now = Date.now(), allowed = [] }) {
+  const out = [];
+  for (const e of list) {
+    const id = `${e.name}@${e.version}`;
+    let doc;
+    try { doc = await meta(e.name); } catch (err) { out.push(`${id}: couldn't read its publish time from ${REGISTRY} (${err.message}): a check that didn't run isn't a pass`); continue; }
+    const when = Date.parse(doc?.time?.[e.version] ?? "");
+    if (Number.isNaN(when)) { out.push(`${id}: ${REGISTRY} has no publish time for it`); continue; }
+    const s = doc?.versions?.[e.version]?.scripts ?? {};
+    const script = e.script || ["preinstall", "install", "postinstall"].some((k) => s[k]);
+    const need = script ? MIN_DAYS_INSTALL_SCRIPT : MIN_DAYS, days = (now - when) / 86400000;
+    if (days < need && !allowed.includes(id)) out.push(`${id}: published ${days.toFixed(1)} days ago, under ${need}${script ? " (it has an install script)" : ""}. Wait, or add an expiring exception "dependency-age:${id}" (a security patch only)`);
+  }
+  return out;
+}
+
+const read = (f) => (existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f), "utf8") : null);
+const json = (f) => (read(f) ? JSON.parse(read(f)) : null);
+// The project's own package, and each tool the workflows install from its own lockfile (tools/<name>/).
+export function packagesHere() {
+  const tools = existsSync(join(ROOT, "tools")) ? readdirSync(join(ROOT, "tools")).sort().filter((d) => existsSync(join(ROOT, "tools", d, "package.json"))) : [];
+  return [{ dir: "", pkg: json("package.json") ?? {}, lock: json("package-lock.json") }, ...tools.map((d) => ({ dir: `tools/${d}/`, pkg: json(`tools/${d}/package.json`), lock: json(`tools/${d}/package-lock.json`) }))];
+}
+export function project() {
+  const record = json(".playbook.json") ?? {};
+  return { record, on: record.optIns?.dependencyGuard === true, packages: packagesHere(), techStack: read("docs/architecture/tech-stack.md") };
+}
+// Every package's offline problems (a tool's direct dependencies need no tech-stack row: the playbook owns them).
+export const allOfflineProblems = (p) => [...exceptionProblems(p.record), ...p.packages.flatMap((x) => offlineProblems({ pkg: x.pkg, lock: x.lock, techStack: x.dir ? null : p.techStack }).map((m) => `${x.dir}${m}`))];
+
+async function registryMeta(name) {
+  // The fixed registry, never the project's settings: an .npmrc pointing elsewhere is ignored here.
+  const r = await fetch(`${REGISTRY}/${name.replace("/", "%2F")}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--age")) {
+  const { record, on, packages } = project();
+  if (!on) { console.log("- guard:dependency-age did not run: optIns.dependencyGuard isn't true"); process.exit(0); }
+  const base = process.env.PLAYBOOK_BASE, event = process.env.GITHUB_EVENT_NAME;
+  // In CI, only a pull request has a base to compare with; its check already read every new entry before the merge.
+  if (!base && event && event !== "pull_request") { console.log(`- guard:dependency-age did not run on ${event}: the pull request that brought each entry checked it`); process.exit(0); }
+  const baseLock = (dir) => {
+    if (!base) return null;
+    try { return JSON.parse(execFileSync("git", ["show", `${base}:${dir}package-lock.json`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); }
+    catch { return null; /* no lockfile at the base: every entry is new */ }
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const allowed = exceptionProblems(record, today).length ? [] : (record.exceptions ?? []).filter((e) => typeof e?.rule === "string" && e.rule.startsWith("dependency-age:") && e.expires >= today).map((e) => e.rule.slice("dependency-age:".length));
+  const seen = new Set(), list = [];
+  for (const x of packages) for (const e of newEntries(x.lock, baseLock(x.dir))) if (!seen.has(`${e.name}@${e.version}`)) { seen.add(`${e.name}@${e.version}`); list.push(e); }
+  const problems = await ageProblems(list, { meta: registryMeta, allowed });
+  for (const p of problems) console.error(`guard:dependency-age: ${p}`);
+  console.log(`guard:dependency-age: ${list.length} new lockfile entr${list.length === 1 ? "y" : "ies"} against ${base ?? "no base"}, ${problems.length} too young or unreadable`);
+  process.exit(problems.length ? 1 : 0);
+}

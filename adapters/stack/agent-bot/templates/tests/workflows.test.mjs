@@ -101,7 +101,7 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step
 // that runs the test command itself: no `if:`, no `continue-on-error`, nothing after `||`. A project's own check
 // script can't leave them out, and the step can't be switched off.
-export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs"];
+export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/dependencies.test.mjs"];
 export function steps(jobBody) {
   return jobBody.split(/\n(?=\s*- )/).filter((s) => /^\s*- /.test(s));
 }
@@ -129,5 +129,31 @@ test("the guard-run checker wants the real command, always on", () => {
 test("guard:workflows: the required job runs the guards no check script can drop, with the ratchet's base", { skip: !FILES.includes("ci.yml") }, () => {
   const y = read("ci.yml");
   assert.deepEqual(missingGuardRuns(y), [], "run each of these by name in one unconditional step of the check job (the playbook's ci.yml does): a seed check script could otherwise drop them");
+  assert.deepEqual(missingGuardRuns(y, ["scripts/dependencies.mjs", "--age"], /^node scripts\/dependencies\.mjs --age$/), [], "guard:dependency-age runs as its own unconditional step of the required check job");
   assert.match(jobs(noComments(y)).check ?? "", /PLAYBOOK_BASE:\s*\$\{\{\s*github\.event_name == 'pull_request' && 'HEAD\^1' \|\| '' \}\}/, "the check job gives the opt-in ratchet the pull request's base (PLAYBOOK_BASE)");
+});
+
+// Supply chain (ADR-0001 rule 8): a workflow installs only from a lockfile, with install scripts off.
+export function unlockedInstalls(yaml) {
+  const out = [], NPM_FETCH = /\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(install|i|in|ins|inst|insta|instal|isnt|isntall|add|update|up|upgrade|exec|x|rebuild|rb|it|install-test|cit|clean-install-test|install-ci-test)\b/;
+  for (const raw of noComments(yaml).replace(/\\\s*\n\s*/g, " ").split("\n")) {
+    const l = raw.trim().replace(/\s+/g, " ");
+    if (NPM_FETCH.test(l)) out.push(`npm installs without a lockfile, or runs install scripts: ${l}`);
+    for (const m of l.matchAll(/\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(ci|clean-install)\b[^;&|]*/g)) if (!/(^|\s)--ignore-scripts(\s|$)/.test(m[0]) || /--ignore-scripts=(false|0)/.test(m[0])) out.push(`npm ci with install scripts on: ${l}`);
+    if (/\bnpx\b/.test(l) && !/\bnpx --no-install\b/.test(l)) out.push(`npx may fetch a package: ${l}`);
+    if (/(^|[\s;&|])(yarn|pnpm|bun|bunx|pipx|uvx|corepack)(\s|$)/.test(l)) out.push(`another installer: ${l}`);
+    if (/\b(pip3?|python3? -m pip|uv pip) install\b/.test(l) && !/--require-hashes\b/.test(l)) out.push(`pip installs without hashes: ${l}`);
+  }
+  return out;
+}
+
+test("guard:workflows: the install checker catches what it should", () => {
+  for (const ok of ["npm ci --ignore-scripts", "npm ci --prefix tools/browser --ignore-scripts --no-audit", "npx --no-install playwright install chromium", "pip install --require-hashes -r requirements.txt", "npm init -y", "npm run -s check"]) assert.deepEqual(unlockedInstalls(`run: ${ok}`), [], ok);
+  for (const bad of ["npm install --no-save playwright@1.65.2", "npm ci", "npx playwright install", "npm exec x", "pip install requests==2.32.3", "pnpm dlx x", "yarn add x",
+    "npm \\\n  install foo", "npm --prefix x install foo", "npm  install foo", "npm ci --ignore-scripts=false", "npm ci --ignore-scripts && npm rebuild", "npm it", "yarn", "pnpm i", "pipx install x", "uvx foo"])
+    assert.ok(unlockedInstalls(`run: ${bad}`).length >= 1, bad);
+});
+
+test("guard:workflows: every workflow installs only from a lockfile, with scripts off", () => {
+  assert.deepEqual(FILES.flatMap((f) => unlockedInstalls(read(f)).map((p) => `${f}: ${p}`)), []);
 });

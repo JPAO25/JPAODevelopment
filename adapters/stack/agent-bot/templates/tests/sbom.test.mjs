@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SBOM, cdnFiles, ciSteps, generate, packages, render } from "../scripts/sbom.mjs";
+import { SBOM, cdnFiles, ciSteps, generate, packages, render, toolLock } from "../scripts/sbom.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -23,6 +23,10 @@ test("the SBOM lists every pinned CI step", () => {
 
 test("the SBOM finders read what they should", () => {
   assert.deepEqual(packages({ dependencies: { "left-pad": "^1.3.0" } }).map((c) => c.purl), ["pkg:npm/left-pad@1.3.0"]);
+  const r = packages({ dependencies: { "left-pad": "^1.3.0", exact: "2.0.0" } }, { ranges: true });
+  assert.deepEqual(r.map((c) => [c.purl, c.version]), [["pkg:npm/left-pad", "^1.3.0"], ["pkg:npm/exact@2.0.0", "2.0.0"]], "guard:sbom: with dependencyGuard, a range is recorded as a range");
+  const t = toolLock({ packages: { "": {}, "node_modules/x": { version: "1.0.0", integrity: "sha512-AAAA" } } });
+  assert.deepEqual([t[0].purl, t[0].hashes[0].alg], ["pkg:npm/x@1.0.0", "SHA-512"], "a tool's lockfile entries, with their hashes");
   const steps = ciSteps("- uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v4\n  run: npm install --no-save tool@2.1.0");
   assert.deepEqual(steps.map((c) => [c.purl, c.version]), [["pkg:github/actions/checkout@0123456789abcdef0123456789abcdef01234567", "v4"], ["pkg:npm/tool@2.1.0", "2.1.0"]]);
   assert.equal(ciSteps("uses: actions/checkout@v4").length, 0, "an unpinned step isn't listed as pinned (the workflow guard fails it)");

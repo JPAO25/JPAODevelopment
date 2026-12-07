@@ -18,6 +18,10 @@ class Sbom(unittest.TestCase):
 
     def test_finders(self):
         self.assertEqual([c["purl"] for c in sbom.packages({"dependencies": ["requests==2.32.3"]})], ["pkg:pypi/requests@2.32.3"])
+
+    def test_guard_sbom_records_a_range_as_a_range_once_opted_in(self):
+        r = sbom.packages({"dependencies": ["requests>=2.30", "idna==3.7"]}, ranges=True)
+        self.assertEqual([(c["purl"], c["version"]) for c in r], [("pkg:pypi/requests", ">=2.30"), ("pkg:pypi/idna@3.7", "3.7")])
         steps = sbom.ci_steps("uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v4\nrun: pip install tool==1.0")
         self.assertEqual([c["version"] for c in steps], ["v4", "1.0"])
         self.assertEqual(sbom.ci_steps("uses: actions/checkout@v4"), [])

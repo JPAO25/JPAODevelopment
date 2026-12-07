@@ -3,7 +3,7 @@
 // skills/new-project.md says how).
 //
 //   node scaffold.mjs <target-dir> --name "Acme" --domain acme.app --owner <github-owner> --bot acme-bot
-//        [--data-path /data/index.json] [--timezone America/Chicago] [--playwright 1.65.2] [--description "One line."]
+//        [--data-path /data/index.json] [--timezone America/Chicago] [--description "One line."]
 //
 // Copies every file in files.json, fills in the {{PLACEHOLDERS}} it was given, and writes .playbook.json: the playbook
 // version, the values used, and each file's mode and base hash, so scripts/playbook-drift.mjs can tell later what the
@@ -37,7 +37,7 @@ const values = {
   PROJECT: name, DOMAIN: domain, OWNER: owner, BOT: bot, BOT_LOGIN: bot,
   PACKAGE: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
   TODAY: new Date().toLocaleDateString("en-CA"), TIMEZONE: opt("--timezone", "America/Chicago"),
-  DATA_PATH: opt("--data-path", "/data/index.json"), PLAYWRIGHT_VERSION: opt("--playwright", "1.65.2"),
+  DATA_PATH: opt("--data-path", "/data/index.json"),
   ...(opt("--description") ? { ONE_LINE_DESCRIPTION: opt("--description") } : {}),
 };
 

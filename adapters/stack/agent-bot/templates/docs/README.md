@@ -8,6 +8,7 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 |---|---|
 | [Overview](architecture/overview.md) | The run, the guard, the sources and the data |
 | [CI and runs](architecture/ci-cd.md) | Every workflow, when it runs and what it can write |
+| [Tech stack](architecture/tech-stack.md) | Every direct dependency, what it's for and who decided it |
 
 ## Guides
 

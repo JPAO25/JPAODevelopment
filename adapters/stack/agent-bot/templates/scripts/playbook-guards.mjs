@@ -17,8 +17,9 @@ export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer"
 // What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 export const CONTROL_FILES = [
   "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check-scope.sh", "scripts/playbook-guards.mjs",
-  ".playbook.json", "tests/playbook.config.mjs", "package.json", ".npmrc",
-  "docs/security/risk-register.md", "src/guard.mjs", "config/sources.json", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json",
+  ".playbook.json", "tests/playbook.config.mjs", "package.json", ".npmrc", "docs/security/risk-register.md",
+  "src/guard.mjs", "config/sources.json", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json",
+  "scripts/dependencies.mjs",
 ];
 // An exception that lowers an opt-in lasts at most this long.
 export const OPT_IN_EXCEPTION_DAYS = 90;

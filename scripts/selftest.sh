@@ -184,6 +184,9 @@ FIX
     git add -A
     git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgrade fixture"
     limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../drift.log 2>&1
+    # The changelog's "After upgrading" step for a release whose synced workflows change the SBOM; a project's drift from
+    # v2.6.0 on regenerates it itself.
+    if [ -f scripts/sbom.mjs ]; then node scripts/sbom.mjs > /dev/null; elif [ -f scripts/sbom.py ]; then python3 scripts/sbom.py > /dev/null; fi
     if [ -f package.json ]; then limit npm run -s check > ../check.log 2>&1; else limit bash scripts/check.sh > ../check.log 2>&1; fi
     node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(f'still pending after --apply: {d[\"pending\"]}' if d['pending'] else 0)"
     grep -q "A project's own note" .github/workflows/ci.yml

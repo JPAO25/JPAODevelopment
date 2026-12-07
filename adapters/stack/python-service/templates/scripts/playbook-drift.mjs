@@ -169,7 +169,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const pb = pbDir ? loadPlaybook(resolve(pbDir)) : null;
   if (args.includes("--merge")) { if (!pb) { console.error("--merge needs --playbook <dir>"); process.exit(2); } const d = opt("--merge"); console.log(mergeInto(repo, pb, d) ? `${d} merged cleanly: check it, then --accept it` : `${d} has conflict markers: resolve them, then --accept it`); }
   if (args.includes("--accept")) { accept(repo, pb, args.slice(args.indexOf("--accept") + 1).filter((a) => !a.startsWith("--"))); }
-  if (args.includes("--apply")) { if (!pb) { console.error("--apply needs --playbook <dir>"); process.exit(2); } const done = apply(repo, pb); console.log(`Applied ${done.length}: ${done.join(", ") || "nothing"}`); }
+  if (args.includes("--apply")) {
+    if (!pb) { console.error("--apply needs --playbook <dir>"); process.exit(2); }
+    const done = apply(repo, pb); console.log(`Applied ${done.length}: ${done.join(", ") || "nothing"}`);
+    // A synced workflow or tool lockfile changes what the bill of materials lists: regenerate it, so guard:sbom passes.
+    if (done.some((d) => d.startsWith(".github/workflows/") || d.startsWith("tools/") || /^scripts\/sbom\./.test(d))) {
+      const [cmd, script] = existsSync(join(repo, "scripts/sbom.mjs")) ? [process.execPath, "scripts/sbom.mjs"] : existsSync(join(repo, "scripts/sbom.py")) ? ["python3", "scripts/sbom.py"] : [];
+      if (cmd) { execFileSync(cmd, [script], { cwd: repo, stdio: "inherit" }); console.log(`Regenerated the SBOM (${script}): commit it with the upgrade.`); }
+    }
+  }
   const { manifest, rows } = drift(repo, pb);
   if (args.includes("--json")) { console.log(JSON.stringify({ repo: manifest.playbook, playbook: pb?.version ?? null, pending: manifest.pending ?? null, rows }, null, 2)); process.exit(0); }
   console.log(`Repo on playbook ${manifest.playbook}${pb ? `; comparing with ${pb.version}` : ""}${manifest.pending ? ` (pending ${manifest.pending.version}: ${manifest.pending.files.length} file(s))` : ""}`);

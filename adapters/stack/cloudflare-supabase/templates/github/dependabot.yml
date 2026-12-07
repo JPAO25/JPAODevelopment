@@ -1,6 +1,7 @@
-# Keeps the workflows' pinned actions current (security baseline rule 15). The workflows pin each
+# Keeps the workflows' pinned actions and the project's packages current (tools/browser is the playbook's, upgraded with it) (security baseline rule 15). Package updates wait
+# 14 days after a release (cooldown), the same age the dependency-age guard asks for (supply-chain rule 9). The workflows pin each
 # action to a full commit SHA with the version in a comment; Dependabot opens a pull request that moves
-# both when a new release comes out. The site itself has no package dependencies.
+# both when a new release comes out.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,4 +10,13 @@ updates:
       interval: weekly
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      packages:
         patterns: ["*"]

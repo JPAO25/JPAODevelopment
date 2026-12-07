@@ -25,3 +25,5 @@
 /scripts/ops-check.mjs          @{{OWNER}}
 /scripts/risk-gate.mjs           @{{OWNER}}
 /scripts/risk-template-rows.json @{{OWNER}}
+/scripts/dependencies.mjs        @{{OWNER}}
+/tools/                          @{{OWNER}}

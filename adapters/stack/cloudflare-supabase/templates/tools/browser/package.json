@@ -1,0 +1,6 @@
+{
+  "name": "browser-tools",
+  "private": true,
+  "description": "The browser the smoke test drives, locked: CI installs it with npm ci --ignore-scripts (playbook: supply-chain rule 4)",
+  "devDependencies": { "playwright": "1.65.1" }
+}

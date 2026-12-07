@@ -9,6 +9,7 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 | [Overview](architecture/overview.md) | The stack, the parts and the outside services |
 | [CI and deploys](architecture/ci-cd.md) | Workflows, the bot, how a change reaches the site |
 | [Database](architecture/database.md) | Who can reach what, tables, scheduled jobs |
+| [Tech stack](architecture/tech-stack.md) | Every direct dependency, what it's for and who decided it |
 
 ## Guides
 

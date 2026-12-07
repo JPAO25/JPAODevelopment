@@ -11,7 +11,7 @@ Run from this adapter's folder (in a packaged skill: `adapters/stack/cloudflare-
 ```sh
 ./new-project.sh <target-dir> "<Project Name>" <domain> <github-owner> <bot-login> \
   [--profile lightweight|standard|advanced] [--description "One line."] [--data-path /data/index.json] \
-  [--timezone America/Chicago] [--playwright 1.65.2]
+  [--timezone America/Chicago]
 ```
 
 It scaffolds, builds the page, writes the SBOM (`sbom.cdx.json`), runs `npm run check` (every check passes on a fresh scaffold), and lists the placeholders left to fill: database refs and publishable keys in `config/environments.json`, and the description if you didn't pass one. Ask the owner for the name, domain, GitHub owner and bot name before running it. Don't guess them.

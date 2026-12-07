@@ -19,9 +19,10 @@ TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values
 OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean"}
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [
-    "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check.sh", "scripts/check-scope.sh", "scripts/playbook_guards.py",
-    ".playbook.json", "tests/playbook_config.py", "pyproject.toml", "pip.conf",
+    "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check.sh", "scripts/check-scope.sh",
+    "scripts/playbook_guards.py", ".playbook.json", "tests/playbook_config.py", "pyproject.toml", "pip.conf",
     "docs/security/risk-register.md", "scripts/risk_gate.py", "scripts/risk-template-rows.json",
+    "scripts/dependencies.py",
 ]
 # An exception that lowers an opt-in lasts at most this long.
 OPT_IN_EXCEPTION_DAYS = 90
