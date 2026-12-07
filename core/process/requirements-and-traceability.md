@@ -20,7 +20,7 @@ One file per requirement, `docs/requirements/REQ-NNN-<slug>.md`, from `docs/temp
 - **Acceptance criteria are numbered, checkable statements** (`AC-1: a search for "Mar 12" shows only events on that date`). "Works well" isn't a criterion.
 - **Each criterion names its proof**: the test, the check by hand, or the review that shows it's met.
 - **Status is computed, not set.** A requirement is *Done* when every criterion has passing evidence on `main`; *Partial* when some do; *Open* otherwise. Hand-set statuses drift into "partial" forever.
-- **Trace forward and back.** The requirement lists the ADR, PRs and tests that carry it. A PR links the requirement (its title or body names `REQ-NNN`).
+- **Trace forward and back.** The requirement lists the ADR, PRs and tests that carry it. An ADR maps each of its rules to the criteria that carry it (`process/decisions-and-reviews.md`, "From decision to requirements"). A PR links the requirement (its title or body names `REQ-NNN`).
 - **Non-functional requirements are requirements**: performance budgets, accessibility, privacy and security get criteria and proof like anything else.
 
 ## The Definition of Ready (the mirror of Done)

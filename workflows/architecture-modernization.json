@@ -31,7 +31,7 @@
       "decision": "an ADR with independent reviews, then the steps"
     },
     {
-      "skill": "independent-review",
+      "skill": "adr-review",
       "dependsOn": [
         3
       ]

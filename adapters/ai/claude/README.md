@@ -1,6 +1,6 @@
 # AI adapter: Claude
 
-How Claude uses the playbook: as eighteen skills added in Claude's skills settings, with Claude Code sessions doing the work and a Claude Project keeping status notes between sessions.
+How Claude uses the playbook: as nineteen skills added in Claude's skills settings, with Claude Code sessions doing the work and a Claude Project keeping status notes between sessions.
 
 ## Skills
 
@@ -20,6 +20,7 @@ Add the `.skill` files from the playbook repository's latest GitHub Release in C
 | Status notes | `claude/<topic>-status.md` in the Claude Project attached to the repo |
 | A draft PR | Opened through the GitHub REST API (or the GitHub connector), then marked ready |
 | The scheduled agent run | A scheduled Claude task, with the untrusted-data-pipeline runbook's fetch guard |
+| ADR reviews | The **adr-review** skill's reviewers and resolver are separate sessions; models per `skills/adr-review.md` |
 | ADR deciders line | "<owner> (owner). Written with Claude." |
 
 ## Connectors

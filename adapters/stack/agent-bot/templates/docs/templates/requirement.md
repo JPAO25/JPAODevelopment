@@ -38,7 +38,7 @@ Fill this in if the requirement touches access, data, input, secrets, outside se
 
 | Kind | Link |
 |---|---|
-| Decision | ADR-… |
+| Decision | ADR-…, rule(s) … (the ADR's Requirements table lists this requirement back) |
 | Pull requests | #… |
 | Tests | `tests/…` |
 | Depends on | REQ-… |

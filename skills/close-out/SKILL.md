@@ -31,6 +31,7 @@ Check each item and report it as done, missing, or not applicable:
 - [ ] Every pull request that changed behaviour, security, data or a workflow had a diff-only review (the **independent-review** skill), its findings fixed with tests or left with a reason
 - [ ] The full check and every CI job that applies passed on `main` after the merge
 - [ ] Every review condition in the ADR has a resolution
+- [ ] Before the status becomes Implemented, every requirement in the ADR's Requirements table is Done or Cancelled (the **validate-acceptance** skill); the docs guard fails otherwise
 - [ ] Docs, diagrams, the docs index, the changelog line and the risk register were updated where they apply
 - [ ] Manual steps on staging were done and recorded (the **apply-migration** skill)
 - [ ] The ADR has a dated implementation note for this step, ending with its diff-only review and known limits

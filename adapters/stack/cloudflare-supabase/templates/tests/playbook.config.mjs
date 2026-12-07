@@ -20,6 +20,9 @@ export default {
   migrationsDir: "db/migrations",
   databasePage: "docs/architecture/database.md",         // names every pg_cron job the migrations schedule
   minDiagrams: 1,                                        // fail if fewer Mermaid diagrams are found
+  // ADRs numbered from here on must map every rule of their Decision to a requirement's acceptance criteria once
+  // accepted (ADR-0001, the baseline, is enforced by guards). Leave it out to check only ADRs that have the table.
+  adrTraceFrom: 2,
 
   // ── Design system (design.test.mjs) ───────────────────────────────────────────────────────────────────
   themeFiles: ["src/themes/default.css"],  // each defines the palette once in :root
