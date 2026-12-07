@@ -14,7 +14,7 @@
     ],
     "optional": [
       "a specific commit",
-      "allow older data"
+      "rollback: a commit released before, past an open High (owner only)"
     ]
   },
   "prerequisites": [

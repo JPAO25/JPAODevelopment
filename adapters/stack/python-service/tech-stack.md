@@ -11,7 +11,7 @@
 
 ## The one check
 
-`bash scripts/check.sh` runs `python3 -m unittest discover` over `tests/`: the service's tests and the playbook's guards (the record, docs, workflows, engineering, SBOM). CI runs exactly that.
+`bash scripts/check.sh` runs every test under `tests/` through `scripts/run_tests.py`: the service's tests and the playbook's guards (the record, docs, workflows, engineering, SBOM, dependencies, risk register, quarantine). Each test has a time limit and fails by name, and quarantined tests are skipped until their entry expires. CI runs exactly that.
 
 ## Declined, and why
 

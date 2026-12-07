@@ -96,6 +96,8 @@ They rest on thirteen principles, each with what enforces it: `core/principles.m
 | Tracking work: labels, closing on evidence, the decision log, the "What's left" block, what a session can't do | `core/process/work-tracking.md` |
 | The product states a number people act on (a probability, a forecast, a score) | `core/process/evidence-and-claims.md` |
 | Test data: the registry, checksums, the mirror, where data lives | `core/runbooks/test-datasets.md` |
+| A migration that drops, renames or narrows; the schema fingerprint; row-level security | `core/engineering/data-evolution.md` |
+| Backups, a restore drill, RPO and RTO | `core/runbooks/backup-and-restore.md` |
 | What runs where on this project's stack; staging; rotating a secret | The stack adapter: `adapters/stack/<stack>/tech-stack.md` and its `runbooks/` |
 | How this AI platform loads skills, commits and keeps notes | The AI adapter: `adapters/ai/<ai>/README.md` |
 | Playbook versions, upgrades, changing the playbook | `core/process/playbook-versions.md`, `CHANGELOG.md` |

@@ -39,8 +39,10 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`engineering/configuration.md`](engineering/configuration.md) | Per-environment config with the same keys, secrets in stores, safe defaults |
 | [`engineering/technical-debt.md`](engineering/technical-debt.md) | The debt register: recorded when taken on, owned, reviewed by a date |
 | [`engineering/performance.md`](engineering/performance.md) | Budgets the check enforces; measure before and after |
+| [`engineering/data-evolution.md`](engineering/data-evolution.md) | Expand then contract, the migration ledger, whole-schema fingerprints, row-level security, trusted release tags |
 | [`runbooks/untrusted-data-pipeline.md`](runbooks/untrusted-data-pipeline.md) | Scheduled AI or scraping jobs: guard, gate, kill switches |
 | [`runbooks/test-datasets.md`](runbooks/test-datasets.md) | Test data: one job per store, the registry, checksums, the mirror, verify before use |
+| [`runbooks/backup-and-restore.md`](runbooks/backup-and-restore.md) | RPO and RTO, the platform's backups first, an encrypted nightly dump as an exception, the restore drill |
 
 ## Where the rules come from
 

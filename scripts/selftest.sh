@@ -104,6 +104,12 @@ for f in ["skills/release/SKILL.md"] + glob.glob("adapters/stack/*/templates/doc
     for n, line in enumerate(open(f), 1):
         for name in re.findall(r"`([a-z]+(?:_[a-z]+)+)`", line):
             if name not in inputs and name not in RELEASE_NAMES_NOT_INPUTS: bad.append(f"W-10 {f}:{n}: `{name}` looks like a Release input, and release.yml has none by that name")
+# The CI adapter's table row for Release names its inputs too.
+for f in glob.glob("adapters/ci/*/*.md"):
+    for n, line in enumerate(open(f), 1):
+        if line.startswith("| **Release**"):
+            for name in re.findall(r"`([a-z]+(?:_[a-z]+)+)`", line):
+                if name not in inputs and name not in RELEASE_NAMES_NOT_INPUTS: bad.append(f"W-10 {f}:{n}: `{name}` looks like a Release input, and release.yml has none by that name")
 if bad: print("\n".join(bad)); sys.exit(1)
 PYW
 echo "✓ guard:wrong-claims"
@@ -185,7 +191,7 @@ FIX
     git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgrade fixture"
     limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../drift.log 2>&1
     # The changelog's "After upgrading" step for a release whose synced workflows change the SBOM; a project's drift from
-    # v2.6.0 on regenerates it itself.
+    # v3.0.0 on regenerates it itself.
     if [ -f scripts/sbom.mjs ]; then node scripts/sbom.mjs > /dev/null; elif [ -f scripts/sbom.py ]; then python3 scripts/sbom.py > /dev/null; fi
     if [ -f package.json ]; then limit npm run -s check > ../check.log 2>&1; else limit bash scripts/check.sh > ../check.log 2>&1; fi
     node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(f'still pending after --apply: {d[\"pending\"]}' if d['pending'] else 0)"

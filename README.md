@@ -8,7 +8,7 @@ How I take an idea to a tested, production-ready product, written down so other 
 
 - **You decide; the agent does the work.** It branches, codes, tests, documents and opens pull requests. You merge, look at staging, and press Release.
 - **Rules are tests.** Security, supply chain (a checked SBOM), engineering, design system, docs and CI rules are checked by the project's one check command on every change.
-- **Staging before users.** Every merge deploys a private staging copy. Release refuses unless staging passed its browser test and the databases match.
+- **Staging before users.** Every merge deploys a private staging copy. Release refuses unless staging passed its browser test, the databases match, and the risk register has no open Critical or High.
 - **Merged isn't proven.** A decision that depends on an outside system is Verified only when its check by hand passes, and each project's delivery record shows which decisions are proven.
 - **Every change has a reason on file.** A one-page charter, requirements with checkable acceptance criteria, and status computed from evidence, never set by hand.
 - **Fail loud inside, fail safe outside.** Errors aren't swallowed, stalls are detected, and a check that didn't run never counts as passed.

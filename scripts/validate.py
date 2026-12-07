@@ -85,6 +85,15 @@ if isinstance(idx, dict):
     std_paths = {e.get("path") for e in idx.get("standards", []) if isinstance(e, dict)}
     for f in sorted(glob.glob("core/**/*.md", recursive=True)):
         if not f.endswith("README.md") and f not in std_paths: errors.append(f"index.json: standard {f} isn't listed")
+    # Every standard is also in core/README.md's table, and in the project-playbook skill's "read this for that" table.
+    core_index = open("core/README.md").read() if os.path.exists("core/README.md") else ""
+    router = open("skills/project-playbook/SKILL.md").read() if os.path.exists("skills/project-playbook/SKILL.md") else ""
+    for f in sorted(glob.glob("core/**/*.md", recursive=True)):
+        if f.endswith("README.md"): continue
+        rel = f[len("core/"):]
+        if f"]({rel})" not in core_index: errors.append(f"core/README.md: standard {rel} isn't in its table")
+        folder = os.path.dirname(f) + "/"
+        if f not in router and f"`{folder}`" not in router and f"{os.path.basename(f)}" not in router: errors.append(f"skills/project-playbook/SKILL.md: nothing routes to {f}")
     for a in glob.glob("adapters/*/*/"):
         aid = "/".join(a.rstrip("/").split("/")[1:3])
         if aid not in {e.get("id") for e in idx.get("adapters", []) if isinstance(e, dict)}: errors.append(f"index.json: adapter {aid} isn't listed")

@@ -1,7 +1,7 @@
-# REQ-001: Release A (v2.5): every rule the playbook claims to enforce is enforced, upgrades stay hands-free, and data can be rolled back and restored
+# REQ-001: Release A (v3.0.0): every rule the playbook claims to enforce is enforced, upgrades stay hands-free, and data can be rolled back and restored
 
 **Status:** Open (computed from the evidence below, never set by hand)
-**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v2.5
+**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v3.0.0 (planned as v2.5, then v2.6; ADR-0001 §15)
 **From:** ADR-0001, from the five-role SDLC review of v2.4.0 (after its third and final review round)
 **Depends on:** nothing. Releases B, C and D depend on this one.
 
