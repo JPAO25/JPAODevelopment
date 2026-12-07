@@ -71,7 +71,8 @@ for (const f of FILES) {
       if (/^\s{4}uses:/m.test(body)) continue;   // a called workflow sets its own
       assert.match(body, /timeout-minutes:\s*\d+/, `job "${name}" sets timeout-minutes`);
       // ubuntu-latest only for browser or heavy jobs: a job that installs Playwright, or a workflow listed in heavyWorkflows.
-      if (/runs-on:\s*ubuntu-latest/.test(body)) assert.ok(/playwright/i.test(body) || C.heavyWorkflows.includes(f), `job "${name}" uses ubuntu-latest: short jobs use ubuntu-slim (or add ${f} to heavyWorkflows)`);
+      // dump.yml is the playbook's own long job: ubuntu-slim stops every job at 15 minutes, too short for a dump.
+      if (/runs-on:\s*ubuntu-(latest|\d)/.test(body)) assert.ok(/playwright/i.test(body) || C.heavyWorkflows.includes(f) || f === "dump.yml", `job "${name}" uses a full runner: short jobs use ubuntu-slim (or add ${f} to heavyWorkflows)`);
     }
   });
 }
@@ -142,30 +143,37 @@ export function healthProblems(yaml) {
   const st = steps(job.split(/^\s*steps:\s*$/m)[1] ?? "");
   if (!(limit > 0)) out.push("the Health job has no timeout-minutes");
   for (const s of st.filter((s) => /\brun:/.test(s))) if (!(minutes(s) < limit)) out.push(`a step has no time limit below the job's ${limit} minutes: ${s.trim().split("\n")[0]}`);
+  for (const s of st.filter((s) => /node scripts\//.test(s))) {
+    if (!/\btimeout \d+ node scripts\//.test(s)) out.push(`a check runs without its own timeout: ${s.trim().split("\n")[0]}`);
+    if (!/timed out after/.test(s)) out.push(`a check doesn't report that it timed out: ${s.trim().split("\n")[0]}`);
+  }
   if (!st.some((s) => /node scripts\/ops-check\.mjs --health/.test(s))) out.push("Health doesn't run scripts/ops-check.mjs --health (dated guards and the backup)");
   const issue = st.find((s) => /gh issue create/.test(s)) ?? "";
   if (!/^\s*if:\s*always\(\)\s*$/m.test(issue)) out.push("the issue step doesn't run if: always()");
-  if (!/timed out after/.test(yaml)) out.push("a check that timed out isn't reported as timed out");
   return out;
 }
 // The dump (ADR-0001 rule 7; AC-11): encrypted in the pipe, only the encrypted file uploaded, and the time recorded
-// after the upload is confirmed.
+// after the upload is confirmed, with no step up to the record that may fail and carry on.
 export function dumpProblemsIn(yaml) {
   const st = steps((jobs(noComments(yaml)).dump ?? "").split(/^\s*steps:\s*$/m)[1] ?? ""), out = [];
   const at = (re) => st.findIndex((s) => re.test(s));
   const dump = st[at(/\bpg_dump\b/)] ?? "";
-  if (!/pg_dump[^\n]*(\\\n[^\n]*)*\|\s*gzip\s*\|\s*gpg\b[^\n]*--encrypt/.test(dump)) out.push("the dump isn't piped straight into gpg --encrypt");
-  if (/pg_dump[^|\n]*>\s*\S/.test(dump) || /gunzip|--decrypt/.test(yaml)) out.push("an unencrypted dump is written or read back");
+  const run = (/run:\s*\|?\s*\n?([\s\S]*)$/.exec(dump)?.[1] ?? "").replace(/\\\n/g, " ");
+  const beforeGpg = run.split(/\|\s*gpg\b/)[0] ?? "";
+  if (!/pg_dump[\s\S]*\|\s*gzip\s*\|\s*gpg\b[^\n]*--encrypt/.test(run)) out.push("the dump isn't piped straight into gpg --encrypt");
+  if (/\btee\b|>|\s-f\s|--file\b/.test(beforeGpg.replace(/2>&1|>\s*"\$RUNNER_TEMP\/dump\/key\.asc"|>>\s*"\$GITHUB_OUTPUT"/g, "")) || /gunzip|--decrypt/.test(yaml)) out.push("an unencrypted dump is written or read back");
   const up = at(/--upload-file/), confirm = at(/content-length/i), rec = at(/last_dump_at/);
   if (up < 0 || !/--upload-file\s+"[^"]*\.gpg"/.test(st[up])) out.push("the upload sends something other than the encrypted .gpg file");
   if (confirm < 0 || !(confirm > up)) out.push("the upload isn't confirmed (object size) after it's sent");
-  if (rec < 0 || !(rec > confirm) || /^\s*if:/m.test(st[rec] ?? "")) out.push("the dump time is recorded before the upload is confirmed, or conditionally");
+  if (rec < 0 || !(rec > confirm)) out.push("the dump time is recorded before the upload is confirmed");
+  for (const s of st.slice(0, rec + 1)) if (/^\s*(?:- )?(if|continue-on-error):/m.test(s)) out.push(`a step up to the record may be skipped or fail and carry on: ${s.trim().split("\n")[0]}`);
   return out;
 }
 
 test("guard:workflows: the fail-loud and dump checkers catch what they should", () => {
-  const h = (job, issueIf = "if: always()") => `jobs:\n  check:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: timeout 1 node scripts/ops-check.mjs --health || echo "timed out after 1"\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create\n`;
+  const h = (job, issueIf = "if: always()", cmd = "timeout 1 node scripts/ops-check.mjs --health; echo timed out after 1") => `jobs:\n  check:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: ${cmd}\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create\n`;
   assert.deepEqual(healthProblems(h(4)), []);
+  assert.ok(healthProblems(h(4, "if: always()", "node scripts/ops-check.mjs --health")).length, "a check without its own timeout");
   assert.equal(healthProblems(h(10)).length, 1, "a step limit equal to the job's");
   assert.equal(healthProblems(h(4, "if: failure()")).length, 1, "an issue step that doesn't always run");
   const d = (dump, order = ["up", "ok", "rec"]) => {
@@ -175,6 +183,9 @@ test("guard:workflows: the fail-loud and dump checkers catch what they should", 
   assert.deepEqual(dumpProblemsIn(d("pg_dump -d x | gzip | gpg --recipient-file k --encrypt --output f.gpg")), []);
   assert.ok(dumpProblemsIn(d("pg_dump -d x > plain.sql")).length, "an unencrypted file");
   assert.ok(dumpProblemsIn(d("pg_dump -d x | gzip | gpg --recipient-file k --encrypt --output f.gpg", ["up", "rec", "ok"])).length, "recorded before it's confirmed");
+  assert.ok(dumpProblemsIn(d("pg_dump -d x | tee plain.sql | gzip | gpg --recipient-file k --encrypt --output f.gpg")).length, "a plaintext copy through tee");
+  const carryOn = d("pg_dump -d x | gzip | gpg --recipient-file k --encrypt --output f.gpg").replace("      - run: curl --head", "      - continue-on-error: true\n        run: curl --head");
+  assert.ok(dumpProblemsIn(carryOn).length, "a confirm step that may fail and carry on");
 });
 
 test("guard:workflows: Health fails loud, and runs the dated guards and the backup check", { skip: !FILES.includes("health.yml") }, () => {

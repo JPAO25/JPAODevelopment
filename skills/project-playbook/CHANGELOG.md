@@ -92,10 +92,11 @@ One section per playbook version. Each says what changed and what a project must
       - dumps the roles, schema and data, piped straight into `gpg --encrypt` to an offline key's public half;
       - uploads to one S3-compatible bucket with `curl --aws-sigv4`, so no new dependency;
       - confirms the object's size, then writes `settings.last_dump_at`;
-      - opens a `health` issue if it fails.
+      - runs on `ubuntu-24.04` (ubuntu-slim stops jobs at 15 minutes);
+      - opens, or comments on, a `backup` issue if it fails. Health closes only `health` issues, so a failed backup stays open.
     - **A new seeded runbook `docs/runbooks/backup-and-restore.md`** covers the setup, the drill and the `Last restore drill:` line.
     - **New synced `scripts/ops-check.mjs`**, run by Health (`--health`) and Release (`--release`):
-      - dated items: each exception's expiry, and the restore drill under `optIns.productionData`, due 92 days after the last one or after the scaffold date;
+      - dated items: each exception's expiry, and the restore drill under `optIns.productionData`, due 92 days after the last one or after the scaffold date (with neither, it's due now; a date that isn't one, or is in the future, fails Health);
       - the dump's freshness, read through `health()` with the token.
     - **Health fails loud:**
       - every step has a limit below the job's;
@@ -122,7 +123,7 @@ One section per playbook version. Each says what changed and what a project must
    - cloudflare-supabase, `schemaFingerprint: true`: apply `db/schema-fingerprint.sql` to both databases, point `health()` at it (return `public.playbook_schema()` under `schema` when the token matches, as the new `001_foundation.sql` does), then set the key. Until then Release compares functions only, as before, and says so;
    - cloudflare-supabase, `migrationGuardsFrom: <your next migration's number>`: migrations from that number on follow the contract, row-level security and ledger rules (`tests/migrations.test.mjs` prints the ledger line a file needs). Earlier ones aren't read, and the number never goes up;
    - `controlFiles`: also add the new control files' CODEOWNERS lines (`db/schema-fingerprint.sql`, `scripts/migration-rules.mjs`, `scripts/release-check.mjs`);
-   - cloudflare-supabase, `productionData: true`: once production holds real data. Record the last restore drill in `docs/runbooks/backup-and-restore.md` (take the file from `--apply`'s optional seed files), and on the free plan add the `backup.nightly-dump` exception and set up the Dump workflow (the runbook's steps). For Health to see the dump time, `health()` must return `lastDumpAt` with the token, as the new `001_foundation.sql` does;
+   - cloudflare-supabase, `productionData: true`: once production holds real data. Do a restore drill and record it in `docs/runbooks/backup-and-restore.md` (take the file from `--apply`'s optional seed files) before you set the key: without a recorded drill, the first one counts from your scaffold date, so an older project is due at once and Health opens an issue until it's done, and on the free plan add the `backup.nightly-dump` exception and set up the Dump workflow (the runbook's steps). For Health to see the dump time, `health()` must return `lastDumpAt` with the token, as the new `001_foundation.sql` does;
    - `dependencyGuard` does nothing yet. Part 5 says when to set it.
 4. Health now fetches the tags (`fetch-depth: 0`) and runs `scripts/ops-check.mjs`: nothing to do. Its new warnings appear in the run log and summary.
 5. Recommended, not required to upgrade: until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).

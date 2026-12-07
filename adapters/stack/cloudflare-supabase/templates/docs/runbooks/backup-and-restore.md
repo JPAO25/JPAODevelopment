@@ -7,7 +7,7 @@ How {{PROJECT}}'s production data is backed up, and how a restore is proved (the
 
 Last restore drill: none yet
 
-Update that line after every drill (`Last restore drill: YYYY-MM-DD, restore took N minutes against the 60-minute RTO`). The Health workflow reads it (`scripts/ops-check.mjs`); with `optIns.productionData` a drill is due every 92 days.
+Update that line after every drill (a real past date: a date in the future or one that isn't a date fails Health) (`Last restore drill: YYYY-MM-DD, restore took N minutes against the 60-minute RTO`). The Health workflow reads it (`scripts/ops-check.mjs`); with `optIns.productionData` a drill is due every 92 days.
 
 ## Which backup
 
@@ -26,7 +26,7 @@ Update that line after every drill (`Last restore drill: YYYY-MM-DD, restore too
    - variables: `DUMP_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `DUMP_BUCKET`, `PG_MAJOR` (the database's Postgres major version, 17 by default).
 4. Run **Actions → Dump → Run workflow** and read the log: it ends by recording the time in `settings.last_dump_at`. Then the hourly Health run shows nothing past due.
 
-The dump records its time only after the store confirms an object of the file's size. Health opens an issue when that time is more than 26 hours old, or when the exception is in force and no time is recorded.
+The dump records its time only after the store confirms an object of the file's size. A failed dump opens (or comments on) a `backup` issue, which stays open until you close it. Health opens a `health` issue when that time is more than 26 hours old, or when the exception is in force and no time is recorded.
 
 ## The restore drill (every 92 days at most)
 

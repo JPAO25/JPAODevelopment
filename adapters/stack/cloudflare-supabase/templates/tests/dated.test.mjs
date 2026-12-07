@@ -50,6 +50,13 @@ test("guard:drill-date: absent, fresh, nearly due and stale", () => {
   assert.equal(at("2026-10-01").problems.length, 1, "over 92 days fails in Health");
   assert.deepEqual(evaluate(datedItems(on("2027-01-01"), "Last restore drill: none yet", TODAY), TODAY, "health").problems, [], "a new project has 92 days from its scaffold date");
   assert.equal(evaluate(datedItems(on("2026-09-01"), "Last restore drill: none yet", TODAY), TODAY, "health").problems.length, 1, "and then the first drill is due");
+  assert.equal(evaluate(datedItems({ optIns: { productionData: true } }, "", TODAY), TODAY, "health").problems.length, 1, "no drill and no scaffold date is due now, not never");
+  for (const bad of ["2026-13-01", "2026-02-30", "2099-01-01"]) {
+    const r = (mode) => evaluate(datedItems(on(), `Last restore drill: ${bad}`, TODAY), TODAY, mode);
+    assert.equal(r("health").problems.length, 1, `${bad} fails in Health`);
+    assert.deepEqual(r("check").problems, [], `${bad} only warns in the check`);
+    assert.equal(r("check").warnings.length, 1);
+  }
 });
 
 test("guard:dump-freshness: stale, fresh, missing under the exception, and unreadable", () => {
@@ -60,6 +67,7 @@ test("guard:dump-freshness: stale, fresh, missing under the exception, and unrea
   assert.equal(dumpProblems({ lastDumpAt: undefined, now, exception: true, productionData: true }).length, 1, "none recorded under the exception fails");
   assert.deepEqual(dumpProblems({ lastDumpAt: undefined, now, exception: false, productionData: true }), [], "with the platform's backups, none is expected");
   assert.equal(dumpProblems({ lastDumpAt: "yesterday", now }).length, 1, "a time that isn't one fails");
+  assert.equal(dumpProblems({ lastDumpAt: "2099-01-01T00:00:00Z", now }).length, 1, "a time in the future fails");
 });
 
 // Dry runs: a scratch copy of the scripts against a local server, as the Health workflow runs them.

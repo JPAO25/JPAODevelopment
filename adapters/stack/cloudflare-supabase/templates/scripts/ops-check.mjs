@@ -29,16 +29,25 @@ export const DRILL_DAYS = 92, WARN_DAYS = 14, DUMP_HOURS = 26;
 
 const day = (d) => Date.parse(`${d}T00:00:00Z`);
 const addDays = (d, n) => new Date(day(d) + n * 86400000).toISOString().slice(0, 10);
+// A real calendar date: YYYY-MM-DD that survives a round trip (no 2025-02-30, no 2025-13-01).
+export const isDate = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(day(d)) && new Date(day(d)).toISOString().slice(0, 10) === d;
 
-// The dated items: [{ what, due, blocks }]. due: the last day it's fine (YYYY-MM-DD); blocks: whether Health and
-// Release fail after it.
+// The dated items: [{ what, due, blocks }] or [{ what, bad, blocks }] for a date that can't be read. due: the last day
+// it's fine (YYYY-MM-DD); blocks: whether Health and Release fail after it.
 export function datedItems(record, drillText, today) {
   const items = [];
-  for (const e of record.exceptions ?? []) if (e && typeof e.expires === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.expires)) items.push({ what: `exception ${e.id ?? "?"} (${e.rule ?? "?"}) expires`, due: e.expires, blocks: false });
+  for (const e of record.exceptions ?? []) if (e && typeof e.expires === "string" && isDate(e.expires)) items.push({ what: `exception ${e.id ?? "?"} (${e.rule ?? "?"}) expires`, due: e.expires, blocks: false });
   if (record.optIns?.productionData === true) {
-    const last = DRILL_LINE.exec(drillText ?? "")?.[1];
-    const from = last ?? (typeof record.scaffolded === "string" ? record.scaffolded.slice(0, 10) : today);
-    items.push({ what: last ? `the restore drill (last ${last}) is due` : `the first restore drill is due (${DRILL_FILE} records none)`, due: addDays(from, DRILL_DAYS), blocks: true });
+    const raw = DRILL_LINE.exec(drillText ?? "")?.[1], scaffolded = typeof record.scaffolded === "string" ? record.scaffolded.slice(0, 10) : null;
+    if (raw !== undefined) {
+      if (!isDate(raw)) items.push({ what: `the restore drill's date in ${DRILL_FILE}`, bad: `"${raw}" isn't a date`, blocks: true });
+      else if (raw > today) items.push({ what: `the restore drill's date in ${DRILL_FILE}`, bad: `${raw} is in the future`, blocks: true });
+      else items.push({ what: `the restore drill (last ${raw}) is due`, due: addDays(raw, DRILL_DAYS), blocks: true });
+    } else if (scaffolded && isDate(scaffolded) && scaffolded <= today) {
+      items.push({ what: `the first restore drill is due (${DRILL_FILE} records none; counted from the scaffold date)`, due: addDays(scaffolded, DRILL_DAYS), blocks: true });
+    } else {
+      items.push({ what: "the first restore drill", bad: `${DRILL_FILE} records none, and .playbook.json has no scaffold date to count from: do a drill and record it`, blocks: true });
+    }
   }
   return items;
 }
@@ -47,6 +56,11 @@ export function datedItems(record, drillText, today) {
 export function evaluate(items, today, mode, releasedBefore = false) {
   const problems = [], warnings = [];
   for (const it of items) {
+    if (it.bad) {
+      const line = `${it.what}: ${it.bad}`;
+      if (it.blocks && (mode === "health" || (mode === "release" && !releasedBefore))) problems.push(line); else warnings.push(line);
+      continue;
+    }
     const left = Math.round((day(it.due) - day(today)) / 86400000);
     if (left < 0) {
       const line = `${it.what} on ${it.due} (${-left} days ago)`;
@@ -65,6 +79,7 @@ export function dumpProblems({ lastDumpAt, now = Date.now(), exception, producti
   const t = Date.parse(lastDumpAt);
   if (Number.isNaN(t)) return [`the recorded dump time "${String(lastDumpAt).slice(0, 40)}" isn't a time`];
   const hours = (now - t) / 3600000;
+  if (hours < -0.25) return [`the recorded dump time ${lastDumpAt} is in the future: check the clock and the Dump workflow`];
   return hours > DUMP_HOURS ? [`the last dump was ${hours.toFixed(1)} hours ago (${lastDumpAt}), more than ${DUMP_HOURS}: check the Dump workflow`] : [];
 }
 
@@ -95,7 +110,8 @@ async function main(mode) {
   }
   const r = evaluate(datedItems(record, read(DRILL_FILE), today), today, mode, releasedBefore);
   if (mode === "health") {
-    const exception = (record.exceptions ?? []).some((e) => e?.rule === DUMP_EXCEPTION && e.expires >= today);
+    // The rule alone says a dump is expected: an expired exception is guard:exceptions' failure, not a reason to stop watching.
+    const exception = (record.exceptions ?? []).some((e) => e?.rule === DUMP_EXCEPTION);
     const productionData = record.optIns?.productionData === true;
     try { r.problems.push(...dumpProblems({ lastDumpAt: await lastDump(), exception, productionData })); }
     catch (e) { if (exception && productionData) r.problems.push(`couldn't read the dump time: ${e.message}`); else r.warnings.push(`the dump time wasn't read (${e.message})`); }

@@ -59,6 +59,7 @@ NEVER_NULL = {"guard:secrets", "guard:workflows", "guard:opt-in", "guard:control
 NULL_REASONS = {"no database", "no site", "no public endpoint", "no outbound fetch", "no fetch pipeline", "nothing autonomous", "no health workflow"}
 # The only reason a shipped guard may only warn (ADR-0001 rule 12: a dated guard on a stack with neither Health nor Release).
 WARN_ONLY_REASONS = {"no Health or Release"}
+WARN_ONLY_GUARDS = {"guard:dated"}
 # A reason can't contradict a guard the same stack ships: "no outbound fetch" beside a shipped fetch allowlist.
 CONTRADICTS = {"no outbound fetch": "guard:fetch-allowlist", "no database": "guard:db-grants", "no site": "guard:html-escape"}
 
@@ -165,6 +166,9 @@ def registry_problems(stacks, playbook, citations, read):
                 continue
             if not isinstance(entry, dict) or len({"file", "none"} & set(entry)) != 1 or set(entry) - {"file", "none", "warnOnly"} or ("warnOnly" in entry and "file" not in entry):
                 errors.append(f"adapters/stack/{s}/adapter.json: {gid} needs exactly one of \"file\" or \"none\" (and \"warnOnly\" only beside \"file\")")
+                continue
+            if "warnOnly" in entry and gid not in WARN_ONLY_GUARDS:
+                errors.append(f"adapters/stack/{s}/adapter.json: {gid} can't be warnOnly: only {sorted(WARN_ONLY_GUARDS)} may")
                 continue
             if "warnOnly" in entry and entry["warnOnly"] not in WARN_ONLY_REASONS:
                 errors.append(f"adapters/stack/{s}/adapter.json: {gid}: warnOnly {entry['warnOnly']!r} isn't one of {sorted(WARN_ONLY_REASONS)}")
