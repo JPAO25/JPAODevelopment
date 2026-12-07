@@ -125,6 +125,30 @@ for s in stacks:
         md = open(f).read()
         errors.extend(guards.grammar_problems(f, md))
         citations += [(f"{f}:{n}", g, s) for n, g in guards.cited(md)]
+# 2b''. Opt-ins and control files (core/process/playbook-versions.md): each stack's playbook-guards script carries the
+#       same top-level keys and opt-ins as project.schema.json, and the same control files as its adapter.json; a Node
+#       stack lists package.json (its check script); a new scaffold's opt-ins are valid project opt-ins.
+pschema = load("schemas/project.schema.json") or {}
+want_top = sorted(pschema.get("properties", {}))
+want_opt = {k: ("boolean" if v.get("type") == "boolean" else "integer") for k, v in pschema.get("properties", {}).get("optIns", {}).get("properties", {}).items()}
+if pschema.get("additionalProperties") is not False: errors.append("schemas/project.schema.json: the top level needs additionalProperties: false (an unknown key fails)")
+for s in stacks:
+    a = f"adapters/stack/{s}"
+    aj = load(f"{a}/adapter.json") or {}
+    mods = [m for m in (f"{a}/templates/scripts/playbook-guards.mjs", f"{a}/templates/scripts/playbook_guards.py") if os.path.exists(m)]
+    if len(mods) != 1: errors.append(f"{a}: needs exactly one playbook-guards script in templates/scripts/"); continue
+    src = open(mods[0]).read()
+    lst = lambda name: re.findall(r'"([^"]+)"', (re.search(name + r"\s*=\s*\[(.*?)\]", src, re.S) or re.search("x(y)", "xy")).group(1))
+    if sorted(lst("TOP_LEVEL")) != want_top: errors.append(f"{mods[0]}: TOP_LEVEL {sorted(lst('TOP_LEVEL'))} isn't project.schema.json's top-level keys {want_top}")
+    got_opt = dict(re.findall(r'"?(\w+)"?\s*:\s*"(boolean|integer)"', (re.search(r"OPT_INS\s*=\s*\{(.*?)\}", src, re.S) or re.search("x(y)", "xy")).group(1)))
+    if got_opt != want_opt: errors.append(f"{mods[0]}: OPT_INS {got_opt} isn't project.schema.json's optIns {want_opt}")
+    if lst("CONTROL_FILES") != aj.get("controlFiles"): errors.append(f"{mods[0]}: CONTROL_FILES differs from {a}/adapter.json controlFiles")
+    if mods[0].endswith(".mjs") and "package.json" not in (aj.get("controlFiles") or []): errors.append(f"{a}/adapter.json: a Node stack's control files include package.json (its check script)")
+    for k, v in (aj.get("optIns") or {}).items():
+        if k not in want_opt or (want_opt[k] == "boolean") != isinstance(v, bool) or (want_opt[k] == "integer" and not (isinstance(v, int) and not isinstance(v, bool) and v >= 1)):
+            errors.append(f"{a}/adapter.json: optIns.{k}={v!r} isn't a valid opt-in ({want_opt})")
+    if not all(k in (aj.get("optIns") or {}) for k in ("controlFiles", "dependencyGuard")): errors.append(f"{a}/adapter.json: a new scaffold opts into controlFiles and dependencyGuard")
+
 errors.extend(guards.registry_problems(stacks, (idx or {}).get("guards") or {}, citations, _read))
 
 # 2c. Adoption profiles: each matches its schema, names only real skills, and is in the index.

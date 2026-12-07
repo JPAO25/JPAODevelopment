@@ -1,7 +1,7 @@
 {
   "$schema": "../../../schemas/adapter.schema.json",
   "id": "stack/agent-bot",
-  "about": "Read by scaffold.mjs and playbook-drift.mjs (defaults: what a project records in .playbook.json when it has no value of its own) and by scripts/validate.py (guards: which guard tests this stack ships, core/validation.md).",
+  "about": "Read by scaffold.mjs and playbook-drift.mjs (defaults: what a project records in .playbook.json when it has no value of its own; optIns: what a new scaffold opts into) and by scripts/validate.py (guards: which guard tests this stack ships; controlFiles: what needs the owner's review, core/validation.md and core/process/playbook-versions.md).",
   "defaults": {
     "profile": "standard",
     "adapters": {
@@ -70,6 +70,30 @@
     },
     "guard:untrusted-items": {
       "file": "tests/guard.test.mjs"
+    },
+    "guard:opt-in": {
+      "file": "tests/opt-in.test.mjs"
+    },
+    "guard:control-files": {
+      "file": "tests/control-files.test.mjs"
     }
+  },
+  "controlFiles": [
+    "tests/",
+    ".github/workflows/",
+    ".github/CODEOWNERS",
+    "scripts/check-scope.sh",
+    "scripts/playbook-guards.mjs",
+    ".playbook.json",
+    "tests/playbook.config.mjs",
+    "package.json",
+    ".npmrc",
+    "docs/security/risk-register.md",
+    "src/guard.mjs",
+    "config/sources.json"
+  ],
+  "optIns": {
+    "controlFiles": true,
+    "dependencyGuard": true
   }
 }

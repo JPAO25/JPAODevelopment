@@ -54,7 +54,7 @@ for (const f of FILES) {
   test(`${f}: nothing that can push or holds a secret runs on a pull request`, () => {
     if (!/pull_request/.test(on)) return;
     for (const [name, body] of Object.entries(J)) {
-      const powerful = /contents:\s*write|environment:|secrets\.(?!GITHUB_TOKEN)/.test(body);
+      const powerful = /contents:\s*write|environment:|\$\{\{[^}]*\bsecrets\.(?!GITHUB_TOKEN)/.test(body);
       if (powerful) assert.match(body, /if:[^\n]*(event_name\s*==\s*'push'|github\.ref\s*==)/, `job "${name}" has write access or secrets: limit it to pushes (if: github.event_name == 'push')`);
     }
   });
@@ -96,4 +96,26 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
   assert.match(y, /refs\/heads\/main/);
   assert.match(y, /inputs\.confirm/);
   assert.match(y, /cancel-in-progress:\s*false/, "two Releases never run at once");
+});
+
+// The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, so a
+// project's own check script can't leave them out. While an upgrade has left ci.yml pending, this warns instead.
+export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs"];
+export function missingGuardRuns(yaml, files = MUST_RUN) {
+  const check = jobs(noComments(yaml)).check ?? "";
+  const runs = [...check.matchAll(/^\s*(?:-\s*)?run:\s*(.+)$/gm)].map((m) => m[1]);
+  return files.filter((f) => !runs.some((r) => r.split(/\s+/).includes(f)));
+}
+
+test("the guard-run checker reads the check job's run lines", () => {
+  const y = "jobs:\n  check:\n    steps:\n      - run: node --test tests/a.test.mjs tests/b.test.mjs\n      # - run: node --test tests/c.test.mjs\n";
+  assert.deepEqual(missingGuardRuns(y, ["tests/a.test.mjs", "tests/b.test.mjs", "tests/c.test.mjs"]), ["tests/c.test.mjs"]);
+});
+
+test("guard:workflows: the required job runs the guards no check script can drop", { skip: !FILES.includes("ci.yml") }, () => {
+  const missing = missingGuardRuns(read("ci.yml"));
+  const P = join(ROOT, ".playbook.json");
+  const pending = existsSync(P) && (JSON.parse(readFileSync(P, "utf8")).pending?.files ?? []).includes(".github/workflows/ci.yml");
+  if (pending && missing.length) { console.log(`guard:workflows (warning, ci.yml is pending an upgrade): the check job doesn't run ${missing.join(", ")}`); return; }
+  assert.deepEqual(missing, [], "run each of these by name in the check job (the playbook's ci.yml does): a seed check script could otherwise drop them");
 });

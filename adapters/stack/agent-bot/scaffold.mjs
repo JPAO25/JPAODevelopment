@@ -44,7 +44,8 @@ const values = {
 const profile = opt("--profile", pb.defaults.profile);
 if (!["lightweight", "standard", "advanced"].includes(profile)) { console.error(`--profile is lightweight, standard or advanced, not ${profile}`); process.exit(2); }
 const files = filesFor(pb, profile);
-const manifest = { playbook: pb.version, scaffolded: values.TODAY, profile, adapters: pb.defaults.adapters, values, exceptions: [], files: {} };
+// A new project opts into every new guard; an adopted one opts into nothing until its owner chooses (D2: no hand steps).
+const manifest = { playbook: pb.version, scaffolded: values.TODAY, profile, adapters: pb.defaults.adapters, values, exceptions: [], ...(adopt ? {} : { optIns: { ...pb.optIns } }), files: {} };
 const written = [], kept = [], offered = [];
 for (const f of files) {
   const text = renderFrom(pb, f, { ...values, PROFILE: profile }), p = join(target, f.dest);

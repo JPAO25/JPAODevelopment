@@ -45,7 +45,7 @@ class Workflows(unittest.TestCase):
                 for name, body in jobs(y).items():
                     self.assertRegex(body, r"timeout-minutes:\s*\d+", f"job {name} sets timeout-minutes")
                     if "pull_request" in y:
-                        self.assertNotRegex(body, r"contents:\s*write|secrets\.(?!GITHUB_TOKEN)", f"job {name} on a pull request can push or holds a secret")
+                        self.assertNotRegex(body, r"contents:\s*write|\$\{\{[^}]*\bsecrets\.(?!GITHUB_TOKEN)", f"job {name} on a pull request can push or holds a secret")
 
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
     def test_check_skips_drafts_and_cancels_superseded_runs(self):
@@ -56,6 +56,28 @@ class Workflows(unittest.TestCase):
         self.assertNotRegex(y.split("\npermissions:")[0], r"\bpaths(-ignore)?\s*:", "never filter Check by path")
         if C.BOT_ACTOR:
             self.assertIn(C.BOT_ACTOR, y, "skip the bot's own pushes")
+
+    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files"]
+
+    @staticmethod
+    def missing_guard_runs(y, mods):
+        check = jobs(no_comments(y)).get("check", "")
+        runs = re.findall(r"^\s*(?:-\s*)?run:\s*(.+)$", check, re.M)
+        return [m for m in mods if not any(m in r.split() for r in runs)]
+
+    def test_the_guard_run_checker_reads_the_check_jobs_run_lines(self):
+        y = "on: push\njobs:\n  check:\n    steps:\n      - run: python3 -m unittest tests.a tests.b\n      # - run: python3 -m unittest tests.c\n"
+        self.assertEqual(self.missing_guard_runs(y, ["tests.a", "tests.b", "tests.c"]), ["tests.c"])
+
+    @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
+    def test_guard_workflows_the_required_job_runs_the_guards_no_check_script_can_drop(self):
+        missing = self.missing_guard_runs(open(os.path.join(D, "ci.yml")).read(), self.MUST_RUN)
+        p = os.path.join(ROOT, ".playbook.json")
+        pending = os.path.exists(p) and ".github/workflows/ci.yml" in ((__import__("json").load(open(p)).get("pending") or {}).get("files") or [])
+        if pending and missing:
+            print(f"guard:workflows (warning, ci.yml is pending an upgrade): the check job doesn't run {', '.join(missing)}")
+            return
+        self.assertEqual(missing, [], "run each of these by name in the check job (the playbook's ci.yml does)")
 
     def test_the_job_reader_finds_jobs(self):
         self.assertEqual(sorted(jobs("on: push\njobs:\n  a:\n    runs-on: x\n  b:\n    runs-on: y\n")), ["a", "b"])

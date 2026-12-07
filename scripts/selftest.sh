@@ -141,3 +141,41 @@ for A in adapters/stack/*/; do
   (cd "$F" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; r=json.load(sys.stdin)['rows']; bad=[x['dest'] for x in r if x['status'] in ('upgrade','new','conflict','merges cleanly','missing')]; sys.exit(f'adopted repo has pending playbook files: {bad}' if bad else 0)")
   echo "✓ adopt ($(basename "$A")): $(head -1 "$F.log" | sed 's/.*: //')"
 done
+
+# 7. An upgrade stays hands-free (ADR-0001 rule 3, REQ-001 AC-5): for each stack, a project scaffolded from the last
+#    release tag, with an upgrade fixture (an exception, an open High, a sync workflow the project edited, older
+#    migrations), upgrades with its own drift script and passes its check with no edit by hand. A missing tag fails
+#    the step (Check fetches tags); a run past its time limit is reported "did not run", never a pass.
+LAST="$(git tag -l 'v*' --sort=-v:refname | head -1)"
+[ -n "$LAST" ] || { echo "guard:upgrade: no release tag in this checkout (fetch tags: git fetch --tags)"; exit 1; }
+W="$(mktemp -d)/released"
+git worktree add -q --detach "$W" "$LAST"
+trap 'git worktree remove --force "$W" >/dev/null 2>&1 || true' EXIT
+for A in adapters/stack/*/; do
+  S="$(basename "$A")"
+  if [ ! -d "$W/adapters/stack/$S" ]; then echo "- guard:upgrade ($S) skipped: the stack is new since $LAST"; continue; fi
+  U="$(mktemp -d)/upgraded"
+  "$W/adapters/stack/$S/new-project.sh" "$U" "Acme" acme.example me acme-bot --description "Upgrade test." > "$U.log" 2>&1 || { tail -20 "$U.log"; echo "guard:upgrade ($S): the $LAST scaffold failed"; exit 1; }
+  (
+    cd "$U"
+    python3 - <<'FIX'
+import json, os
+r = json.load(open(".playbook.json"))
+r.setdefault("exceptions", []).append({"id": "EX-1", "rule": "security baseline 15", "owner": "me", "reason": "upgrade fixture", "expires": "2099-01-01"})
+json.dump(r, open(".playbook.json", "w"), indent=2)
+reg = "docs/security/risk-register.md"
+if os.path.exists(reg):
+    open(reg, "a").write("| R-99 | Upgrade fixture: an open High | A01:2021 | High | Open | 2099-01-01 | — | — | — | Fixture. |\n")
+open(".github/workflows/ci.yml", "a").write("# A project's own note at the end of its synced workflow (the upgrade merges it three ways).\n")
+if os.path.isdir("db/migrations"):
+    open("db/migrations/002_drop_old_column.sql", "w").write("alter table if exists public.settings drop column if exists old_note;\n")
+    open("db/migrations/003_lock_new_table.sql", "w").write("create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n")
+FIX
+    git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgrade fixture"
+    timeout 300 node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../drift.log 2>&1 || { r=$?; [ $r = 124 ] && echo "guard:upgrade ($S): did not run (time limit)"; cat ../drift.log; exit 1; }
+    if [ -f package.json ]; then timeout 300 npm run -s check > ../check.log 2>&1; else timeout 300 bash scripts/check.sh > ../check.log 2>&1; fi || { r=$?; [ $r = 124 ] && echo "guard:upgrade ($S): did not run (time limit)"; tail -40 ../check.log; echo "guard:upgrade ($S): the upgraded project's check failed"; exit 1; }
+    node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(f'still pending after --apply: {d[\"pending\"]}' if d['pending'] else 0)"
+    grep -q "A project's own note" .github/workflows/ci.yml || { echo "guard:upgrade ($S): the project's edit to its workflow was lost"; exit 1; }
+  ) || exit 1
+  echo "✓ guard:upgrade ($S) from $LAST: $(grep -E '^# pass|^Ran [0-9]+ tests' "$(dirname "$U")/check.log" | tr '\n' ' ')"
+done

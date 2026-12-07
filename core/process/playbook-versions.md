@@ -14,6 +14,12 @@ The playbook is a family of skills with **one version number**, `major.minor.pat
 - **sync**: owned by the playbook. Covers the guard tests, the shared scripts (changelog, fingerprint, release check, safety, drift), the workflows, the PR template, the dependency-update config, the repo runbooks, the doc templates, `AGENTS.md` and the AI adapter's pointer file. Drift is reported and upgrades are offered.
 - **seed**: copied once, then the project's own. Covers `src/`, `build.mjs`, config, the hosting and package files, the first migration, ADR-0001 (an ADR is historical), the risk register, the docs index and architecture pages, `playbook.config.mjs`, and the health and smoke scripts. Never reported.
 
+## Opt-ins and control files
+
+**Upgrades stay hands-free.** A guard a release adds stays off in an upgraded project until the project sets its key in `.playbook.json`'s `optIns`; a new scaffold sets every key. An absent key skips the guard and names the key; an unknown or misspelled key, at the top level too, fails. **Opt-ins only go up:** removing a key, turning one off or raising a cutoff fails against the pull request's base, unless the same change adds an exception for that key that expires within 90 days; removing `optIns` or the record itself always fails. The next major release turns every opt-in on, and until then the status report lists what a project still has off. What a seed file would need ships in a sync file it already runs. *Enforced by* `guard:opt-in`.
+
+**Control files** are what an agent must not change without the owner: the guards and tests, the workflows, the project record and guard settings, the package registry settings, the records a gate reads (the risk register, migrations), and the check script. Each stack adapter lists them; the project's code-owners file names the owner for each one on every profile, and the required job runs the guards no stack may drop by name, so a project's own check script can't leave them out. *Enforced by* `guard:control-files`, `guard:workflows`.
+
 ## Upgrading a project (part of every consistency sweep)
 
 ```sh

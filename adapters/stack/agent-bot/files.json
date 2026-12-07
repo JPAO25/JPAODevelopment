@@ -204,10 +204,7 @@
   {
    "src": "github/CODEOWNERS",
    "dest": ".github/CODEOWNERS",
-   "mode": "seed",
-   "profiles": [
-    "advanced"
-   ]
+   "mode": "seed"
   },
   {
    "src": "github/dependabot.yml",
@@ -257,6 +254,11 @@
   {
    "src": "scripts/sbom.mjs",
    "dest": "scripts/sbom.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/playbook-guards.mjs",
+   "dest": "scripts/playbook-guards.mjs",
    "mode": "sync"
   },
   {
@@ -318,6 +320,16 @@
   {
    "src": "tests/secrets.test.mjs",
    "dest": "tests/secrets.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/opt-in.test.mjs",
+   "dest": "tests/opt-in.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/control-files.test.mjs",
+   "dest": "tests/control-files.test.mjs",
    "mode": "sync"
   },
   {

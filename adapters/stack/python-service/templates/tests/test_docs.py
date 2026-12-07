@@ -1,6 +1,7 @@
 """Docs guard (core/process/documentation-standard.md): links that lead somewhere, an index that lists every page,
 paths in current docs that exist, Mermaid diagrams that start with a known type, a CI page naming every workflow, and
 every accepted ADR's rules traced to acceptance criteria (core/process/decisions-and-reviews.md)."""
+import json
 import os
 import re
 import unittest
@@ -147,12 +148,15 @@ class Docs(unittest.TestCase):
 
     def test_guard_docs_the_index_lists_every_page(self):
         index = open(os.path.join(ROOT, "docs/README.md")).read()
+        # A page the playbook syncs may arrive with an upgrade before the project's own index (a seed file) lists it.
+        rec = os.path.join(ROOT, ".playbook.json")
+        synced = {d for d, f in (json.load(open(rec)).get("files") or {}).items() if f.get("mode") == "sync"} if os.path.exists(rec) else set()
         missing = []
         for folder in C.INDEXED_DOC_FOLDERS:
             d = os.path.join(ROOT, "docs", folder)
             for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
                 rel = f if not folder else f"{folder}/{f}"
-                if f.endswith(".md") and rel != "README.md" and f"({rel})" not in index:
+                if f.endswith(".md") and rel != "README.md" and f"({rel})" not in index and f"docs/{rel}" not in synced:
                     missing.append(rel)
         self.assertEqual(missing, [], "link these from docs/README.md")
 

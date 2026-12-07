@@ -17,7 +17,7 @@ Where the project stands, built from evidence read in this session, never from m
    - **health**: the check on `main`, the last production smoke test, open health issues;
    - **risks**: open findings with their deadlines, accepted risks near expiry, exceptions near expiry, debt rows past review;
    - **requirements**: status computed from evidence (the **validate-acceptance** skill), not from a field.
-3. **Flag what's stuck**: anything with no movement in five working days, every blocked item without a named next step, and any deadline already passed.
+3. **Flag what's stuck**: anything with no movement in five working days, every blocked item without a named next step, and any deadline already passed. List each playbook guard the project still has off (an opt-in key not set in `.playbook.json`), with the key that turns it on.
 4. **Measure against the baseline** the project tracks (`core/process/scaling-and-measurement.md`): lead time, rework, failed releases, cost per accepted task where the project measures it.
 5. **Write it for the owner**: the outcome first, in plain words, with every figure linked to where it came from.
 

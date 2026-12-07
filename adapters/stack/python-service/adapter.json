@@ -1,7 +1,7 @@
 {
   "$schema": "../../../schemas/adapter.schema.json",
   "id": "stack/python-service",
-  "about": "Read by scaffold.mjs and playbook-drift.mjs (defaults: what a project records in .playbook.json when it has no value of its own) and by scripts/validate.py (guards: which guard tests this stack ships, core/validation.md).",
+  "about": "Read by scaffold.mjs and playbook-drift.mjs (defaults: what a project records in .playbook.json when it has no value of its own; optIns: what a new scaffold opts into) and by scripts/validate.py (guards: which guard tests this stack ships; controlFiles: what needs the owner's review, core/validation.md and core/process/playbook-versions.md).",
   "defaults": {
     "profile": "standard",
     "adapters": {
@@ -70,6 +70,29 @@
     },
     "guard:untrusted-items": {
       "none": "no outbound fetch"
+    },
+    "guard:opt-in": {
+      "file": "tests/test_opt_in.py"
+    },
+    "guard:control-files": {
+      "file": "tests/test_control_files.py"
     }
+  },
+  "controlFiles": [
+    "tests/",
+    ".github/workflows/",
+    ".github/CODEOWNERS",
+    "scripts/check.sh",
+    "scripts/check-scope.sh",
+    "scripts/playbook_guards.py",
+    ".playbook.json",
+    "tests/playbook_config.py",
+    "pyproject.toml",
+    "pip.conf",
+    "docs/security/risk-register.md"
+  ],
+  "optIns": {
+    "controlFiles": true,
+    "dependencyGuard": true
   }
 }

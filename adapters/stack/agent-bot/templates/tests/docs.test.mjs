@@ -121,7 +121,9 @@ test("guard:docs: docs/README.md lists every page in docs/", { skip: !existsSync
     if (!existsSync(d)) continue;
     for (const name of readdirSync(d)) if (name.endsWith(".md") && !(dir === "" && name === "README.md")) pages.push(dir ? `${dir}/${name}` : name);
   }
-  assert.deepEqual(pages.filter((p) => !index.includes(`(${p})`)), [], "add these to docs/README.md");
+  // A page the playbook syncs may arrive with an upgrade before the project's own index (a seed file) lists it.
+  const P = join(ROOT, ".playbook.json"), synced = new Set(existsSync(P) ? Object.entries(JSON.parse(readFileSync(P, "utf8")).files ?? {}).filter(([, f]) => f.mode === "sync").map(([d]) => d) : []);
+  assert.deepEqual(pages.filter((p) => !index.includes(`(${p})`) && !synced.has(`docs/${p}`)), [], "add these to docs/README.md");
 });
 
 test("the CI page names every workflow", { skip: !C.ciPage || !existsSync(join(ROOT, ".github/workflows")) }, () => {

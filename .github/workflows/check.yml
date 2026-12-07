@@ -25,11 +25,12 @@ jobs:
   selftest:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-slim
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2   # the pull request's merge commit and its base, to see what changed
+          fetch-tags: true # the last release tag, for the upgrade test (guard:upgrade)
           persist-credentials: false
       - name: Which checks this change needs
         id: scope
