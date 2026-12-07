@@ -195,9 +195,9 @@ To be filled by the **adr-review** skill.
 
 | # | Question | Options | Recommended | Decision |
 |---|---|---|---|---|
-| D1 | Minimum age for a new dependency? | (a) 14 days (b) 30 days (c) 14 days, and 30 for packages with install scripts | (c): cheap protection against worm-style releases without stalling normal work | |
-| D2 | Version of Release A? | (a) minor, 2.5.0, with every new guard defaulting to pass on existing projects (b) major, 3.0.0, with hand steps | (a): the guards ship with defaults, so no project must change anything by hand | |
-| D3 | Production databases on a free plan? | (a) require a plan with backups (b) allow a nightly dump off the platform, recorded as an expiring exception | (b) for small projects, (a) once there are paying users | |
+| D1 | Minimum age for a new dependency? | (a) 14 days (b) 30 days (c) 14 days, and 30 for packages with install scripts | (c): cheap protection against worm-style releases without stalling normal work | (c), accepted as recommended on 2026-12-06 |
+| D2 | Version of Release A? | (a) minor, 2.5.0, with every new guard defaulting to pass on existing projects (b) major, 3.0.0, with hand steps | (a): the guards ship with defaults, so no project must change anything by hand | (a), accepted as recommended on 2026-12-06 |
+| D3 | Production databases on a free plan? | (a) require a plan with backups (b) allow a nightly dump off the platform, recorded as an expiring exception | (b) for small projects, (a) once there are paying users | (b), accepted as recommended on 2026-12-06 |
 | D4 | How is the agent sandbox enforced? | (a) a config file each AI adapter ships, checked by a guard (b) prose only | (a): "a prompt is a suggestion; code is a rule" | |
 | D5 | Platform settings as code? | (a) JSON plus a weekly read-only drift check (b) infrastructure-as-code | (a) by default, (b) as an ADR option on the Advanced profile | |
 | D6 | Paging: which channel, and which hours are covered? | The owner's phone, by push or SMS; hours to be named | Phone push, with covered hours stated in `AGENTS.md`; needed before Release C | |
