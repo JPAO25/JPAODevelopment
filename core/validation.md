@@ -38,7 +38,7 @@
 | The one check | Runs every part below, in one command | CI runs this command and nothing different |
 | Lint | Style and obvious faults | Only where the stack needs it |
 | Layer guard | No import crosses a boundary the architecture ADR draws | Only where that ADR names a test or linter; otherwise review |
-| Tests | Guard tests and behaviour tests | Each has a time limit and fails by name |
+| Tests | Guard tests and behaviour tests | Each has a time limit (or each file does, where the runner limits files) and fails by name |
 | Dependencies | A committed lock file, or none | Every dependency is a decision (security baseline rule 28) |
 | Built files | The committed build equals what the sources build | A check mode of the build |
 
@@ -59,7 +59,7 @@ A check is only worth its result if the result is honest. These rules keep it th
 | **"Did not run" is not passed.** A skipped or unreported check counts as not passed | Required checks always report (no `paths` filter, `process/ci-standard.md`) |
 | **A fake passes what the real thing fails.** Every safety control has at least one test through the real path, and stand-ins never stand in for proof of a control | The check by hand (the **close-out** skill) covers outside systems |
 | **Tests can't reach paid or live systems by accident.** A test that could start a paid service or write production is refused by the test setup, not by luck | A guard in the test helpers |
-| **Each test has a time limit and fails by name**, so one hang can't stall the suite | `guard:test-timeout`: the check runs every test under a time limit (a project's own older check command warns until it adds one) |
+| **Each test has a time limit and fails by name**, so one hang can't stall the suite. Where the test runner limits a whole file at a time, the file is named, and the tests before the hang still report | `guard:test-timeout`: the check runs every test, or every test file, under a time limit, and the limit can't be caught, ignored or set to zero (a project's own older check command warns until it adds one) |
 | **Pin the environment**: runner image, tool versions, actions by SHA, a committed lock file where there are dependencies | `workflows.test.mjs`; `.node-version` |
 | **Test on a clean machine.** CI starts from a fresh checkout; local state hides missing setup | The Check workflow |
 | **Measure the suite before speeding it up.** A few slow tests usually cost most of the time | A durations report; on a past project 3% of tests took 53% of the time |

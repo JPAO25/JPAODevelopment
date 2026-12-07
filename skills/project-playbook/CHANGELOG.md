@@ -144,7 +144,7 @@ One section per playbook version. Each says what changed and what a project must
   - **Control files** add `scripts/dependencies.*` and, on cloudflare-supabase, `tools/`.
 
 - **Release A, part 6 (ADR-0001 rule 10): tests tell the truth, and review looks for an agent's mistakes.**
-  - **Every test has a time limit and fails by name** (`guard:test-timeout`):
+  - **Every test (on Node, every test file) has a time limit and fails by name** (`guard:test-timeout`):
     - New Node scaffolds' `npm run check` and `npm test` run `node --test --test-timeout=60000`. In an existing project's own `check`, the guard warns with the one-line change instead: Node won't take the flag from `NODE_OPTIONS`, so the CI workflow can't add it.
     - Python's synced `scripts/check.sh` now runs the new synced `scripts/run_tests.py`, which gives each test `TEST_TIMEOUT` seconds (60) and names the test that hung.
     - A fixture proves that a hang fails, in each stack.
@@ -155,6 +155,15 @@ One section per playbook version. Each says what changed and what a project must
   - **The required job also runs the new guard files by name** (`tests/quarantine.test.mjs`, `tests.test_quarantine`).
   - **The independent-review skill's diff-only prompt** now asks for invented imports or APIs, deleted, skipped or loosened tests, and new mocks where the real path ran.
   - **W-1 and W-2 are made true:** `core/validation.md` cites the two guards.
+
+- **Release A, part 6, fixes from its diff-only review** (part 6 merged before the review finished):
+  - **Python's time limit can't be dodged.** The alarm is no longer an `Exception`, so `except Exception` can't swallow it. A watchdog outside Python's signal handling stops the run, with every thread's stack, when the alarm is ignored, a class or module fixture hangs, or a leftover thread holds the exit. `TEST_TIMEOUT` must be 1 to 300.
+  - **The runner never skips a guard test.** It checks each quarantine entry with `guard:quarantine` first, and refuses any test in a module the playbook syncs.
+  - **`scripts/check.sh` takes `-v`, `-f` and `-k` again**, as it did before the runner.
+  - **A quarantine lasts at most 7 days** (five working days).
+  - **On Node, no test in a file the playbook syncs can be quarantined**, and an entry must name a test exactly. A guard test's name is matched in any case. On Python, the test's class is checked to hold the method.
+  - **Node's limit is per file:** `--test-timeout` limits each test file, which is named when it hangs. The heading above and `core/validation.md` now say so.
+  - **A `--test-timeout` that limits nothing now fails:** `0`, a later `0`, or a value that isn't a whole number. A check that calls another script warns that it can't be read. The hang fixture allows 5 seconds, so a slow runner doesn't flake.
 
 **After upgrading** (`playbook-drift.mjs --apply`):
 1. **Before your next Release (cloudflare-supabase), the risk register must pass the new gate, which is on from the upgrade (D7):** every Critical or High in `docs/security/risk-register.md` *Fixed*, *Fixed (verified)*, or a High *Accepted* for at most 30 days and not expired, and every row readable: one `## Register` heading with one unbroken table under it. A register from before v2.0 has no Due or Expires column: add both, as in `docs/templates/risk-register.md`. Each pull request's check warns about what would stop it first. On agent-bot and python-service it only warns.
