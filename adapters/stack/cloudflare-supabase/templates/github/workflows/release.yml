@@ -143,6 +143,7 @@ jobs:
         env:
           HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
           STAGING_HEALTH_TOKEN: ${{ secrets.STAGING_HEALTH_TOKEN }}
+          SHA: ${{ needs.pick.outputs.sha }}
         run: node scripts/release-check.mjs
       - name: Publish to production
         id: publish

@@ -439,6 +439,26 @@
    "src": "docs/tech-debt.md",
    "dest": "docs/tech-debt.md",
    "mode": "seed"
+  },
+  {
+   "src": "db/schema-fingerprint.sql",
+   "dest": "db/schema-fingerprint.sql",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/migration-rules.mjs",
+   "dest": "scripts/migration-rules.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/migrations.test.mjs",
+   "dest": "tests/migrations.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/release-check.test.mjs",
+   "dest": "tests/release-check.test.mjs",
+   "mode": "sync"
   }
  ]
 }

@@ -12,7 +12,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 |---|---|---|
 | 1 | **Nothing is public by default.** Every `SECURITY DEFINER` function is revoked from `anon` and `authenticated` in the migration that creates it, unless it's meant to be public. (Some hosted databases grant new functions to both automatically; the stack adapter says if yours does.) | `guard:db-grants` |
 | 2 | **The public list is short and deliberate.** There's an allowlist of functions callable with the public key, and another for signed-in users. Adding a name is a security decision, made in the PR | `guard:db-grants`: the allowlists |
-| 3 | **Tables keep row-level security on with no policies.** All access goes through functions that act only on the caller's own data, or that check for an admin themselves (e.g. `aal2` + an app_metadata flag) | review |
+| 3 | **Tables keep row-level security on with no policies.** All access goes through functions that act only on the caller's own data, or that check for an admin themselves (e.g. `aal2` + an app_metadata flag) | `guard:rls` |
 | 4 | **Every public function limits each caller**: a per-address limit first (a `read_guard()` helper), then a shared cap, plus a daily cap for anything that writes. Over a limit, answer **HTTP 429** and let the page fall back | `guard:rate-limit` |
 | 5 | **A visitor's address comes from the edge**: `cf-connecting-ip` (or `x-real-ip`), **never `x-forwarded-for`**, whose first entry the caller chooses. Store only a salted hash, for under an hour (two days for day-long counters) | `guard:client-address` |
 | 6 | **Secrets live in a vault**, generated inside the database where possible, and compared by digest. Settings that aren't secret go in a `settings` table | review |

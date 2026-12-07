@@ -60,8 +60,8 @@ What it creates:
 ## Day 1: Supabase (owner + agent)
 
 1. **(owner)** Create two projects, `<project>` and `<project>-staging`. Disable email sign-ups unless they're needed.
-2. **(agent)** Apply `001_foundation.sql` to both through the connector, then prove it with the **apply-migration** skill: fingerprints, grants, and a rolled-back `anon` test.
-3. **(agent)** Put a random `hash_salt` in `settings`, and a `health_token` in **Vault**, for each database.
+2. **(agent)** Apply `db/schema-fingerprint.sql`, then `001_foundation.sql`, to both through the connector, then prove it with the **apply-migration** skill: fingerprints, grants, and a rolled-back `anon` test.
+3. **(agent)** Put a random `hash_salt` in `settings` for each database, and make each one a health token: keep the token in the GitHub `health` and `publish` environments, and put only its digest in `settings` (`insert into public.settings (key, value) values ('health_token_sha256', encode(sha256(convert_to('<token>', 'UTF8')), 'hex'))`). `health()` shows the schema fingerprint only to a caller with the token.
 4. Fill in `config/environments.json` (the publishable key and URL are public).
 
 ## Day 1: Cloudflare (owner, with a live-site check after every step)
@@ -76,6 +76,6 @@ What it creates:
 
 1. Create the `production` branch from `main`, with the ruleset **"Protect production"**: restrict creation, update and deletion, block force pushes, and let the bot bypass (always).
 2. **(owner)** Switch the production Worker's build branch from `main` to `production`.
-3. Add a schema-fingerprint migration (`release-check.mjs` explains the function), apply it to both databases, and put each database's health token in `publish` and `health`.
+3. Check that `health()` answers the schema fingerprint on both databases with their tokens (`node scripts/release-check.mjs` from `main` compares them, as Release will).
 4. Fill in `ENVS` and `NAME` in `scripts/smoke.mjs` (the scaffold already pinned Playwright in the workflows).
 5. **(owner) The first Release:** follow the **release** skill. Bump `patch` → `v1.0.0`, then check the live site.

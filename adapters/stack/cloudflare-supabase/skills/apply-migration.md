@@ -7,7 +7,18 @@ How the **apply-migration** skill is carried out on Supabase (Postgres 16): the 
 - Make it safe to run more than once: `if not exists`, `create or replace`, `do $$ … $$` guards.
 - A new `SECURITY DEFINER` function: `revoke execute … from public; revoke … from anon, authenticated;` in the **same** file, or grant it on purpose and add it to the test allowlist. Supabase grants EXECUTE on new functions in `public` to `anon` and `authenticated` automatically.
 - **Replacing a function:** keep the **exact signature**. A new argument, even one with a default, creates a second overload with the default public grant. Restate the grants at the end.
+- **From `optIns.migrationGuardsFrom` on** (the data-evolution standard): a migration that drops, renames, narrows a type, adds `NOT NULL` or a constraint, revokes from a public role, changes a function's arguments, uses `CASCADE` or runs DDL through `EXECUTE` starts with `-- contract: NNN after vX.Y.Z` (its expand migration and the release that shipped it). Every table gets `enable row level security` in the file that creates it; views use `with (security_invoker = true)`. The file ends with its ledger line, which `tests/migrations.test.mjs` prints when it's missing:
+  ```sql
+  do $$ begin if to_regclass('public.migration_ledger') is null then raise exception 'apply db/schema-fingerprint.sql first'; end if; end $$;
+  insert into public.migration_ledger (n, file, contract) values (7, '007_items_note.sql', null)
+    on conflict (n) do update set file = excluded.file, contract = excluded.contract;
+  ```
 - Behaviour tests: a local runner (for example `db/test/run.sh`) applies every migration twice against a local Postgres 16 and runs the behaviour files.
+
+## Before applying to production
+
+1. **The fingerprint file first.** `db/schema-fingerprint.sql` is safe to run again; apply it before the migrations whenever it changed or the database's `playbook_schema()->>'version'` is older than the file's. Then the migrations, in order.
+2. **The contract check:** `node scripts/release-check.mjs --pre-apply db/migrations/NNN_name.sql --db-version <version>` stops a contract migration whose named release production hasn't moved past yet, and a fingerprint file the database hasn't caught up with.
 
 ## Fingerprint before applying
 
@@ -32,4 +43,4 @@ If the md5s differ, find out why before going on. An older body may have been ap
 
 ## The schema fingerprint
 
-Release compares a private function on each database that returns a hash of every function body and grant (`scripts/release-check.mjs` explains it). It proves staging and production match each other; the md5 check above proves they match the repo.
+`db/schema-fingerprint.sql` defines `playbook_schema()` and the `migration_ledger` table, both closed to `anon` and `authenticated`. `health(p_token)` returns the fingerprint only to a caller with that database's health token (the `health_token_sha256` setting holds its digest). Release compares the two databases section by section (functions, tables, row-level security, grants, extensions, ledger) and checks production's ledger against the commit it ships (`scripts/release-check.mjs` explains it). It proves staging and production match each other; the md5 check above proves they match the repo.

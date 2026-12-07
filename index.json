@@ -9,7 +9,7 @@
     {"level": 3, "name": "Project", "loads": "the project's .playbook.json, AGENTS.md, and the project: files the skill's context names"},
     {"level": 4, "name": "Implementation", "loads": "the files the change touches and their direct dependents"}
   ],
-  "guards": {"guard:contracts": "scripts/validate.py", "guard:enforced-by": "scripts/validate.py", "guard:budgets": "scripts/validate.py", "guard:tool-free": "scripts/validate.py", "guard:versions": "scripts/selftest.sh", "guard:links": "scripts/selftest.sh", "guard:project-independent": "scripts/selftest.sh", "guard:wrong-claims": "scripts/selftest.sh", "guard:trace": "scripts/selftest.sh", "guard:guard-checks": "scripts/selftest.sh", "guard:scaffold": "scripts/selftest.sh", "guard:upgrade": "scripts/selftest.sh"},
+  "guards": {"guard:contracts": "scripts/validate.py", "guard:enforced-by": "scripts/validate.py", "guard:budgets": "scripts/validate.py", "guard:tool-free": "scripts/validate.py", "guard:versions": "scripts/selftest.sh", "guard:links": "scripts/selftest.sh", "guard:project-independent": "scripts/selftest.sh", "guard:wrong-claims": "scripts/selftest.sh", "guard:trace": "scripts/selftest.sh", "guard:guard-checks": "scripts/selftest.sh", "guard:scaffold": "scripts/selftest.sh", "guard:upgrade": "scripts/selftest.sh", "guard:fingerprint-sql": "scripts/test-fingerprint-sql.sh"},
   "skills": [
     {"id": "adr-review", "path": "skills/adr-review/", "purpose": "Take a drafted ADR through blind reviews in separate sessions and resolution rounds to one revised ADR, with its requirements drafted, that the owner can approve"},
     {"id": "apply-migration", "path": "skills/apply-migration/", "purpose": "Apply a database migration to staging or production and prove the database matches the repo"},
@@ -74,6 +74,7 @@
     {"id": "ux-and-accessibility", "path": "core/design/ux-and-accessibility.md", "purpose": "UX rules, accessibility, mockups and the UI review"},
     {"id": "coding-and-naming", "path": "core/engineering/coding-and-naming.md", "purpose": "Module boundaries, small functions, no dead code, and naming conventions"},
     {"id": "api-design", "path": "core/engineering/api-design.md", "purpose": "Contract first, private by default, validated input, stable errors, retries, versioning"},
+    {"id": "data-evolution", "path": "core/engineering/data-evolution.md", "purpose": "Expand then contract, a migration ledger, whole-schema fingerprints, row-level security on every table, and trusted release tags"},
     {"id": "logging", "path": "core/engineering/logging.md", "purpose": "Structured logs with correlation IDs, levels, and no secrets or personal data"},
     {"id": "configuration", "path": "core/engineering/configuration.md", "purpose": "Public config per environment with the same keys, secrets in stores, safe defaults"},
     {"id": "technical-debt", "path": "core/engineering/technical-debt.md", "purpose": "The debt register: recorded when taken on, owned, reviewed by a date"},

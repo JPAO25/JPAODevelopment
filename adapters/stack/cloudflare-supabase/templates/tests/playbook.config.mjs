@@ -39,12 +39,15 @@ export default {
 
   // ── Security baseline (baseline.test.mjs) ─────────────────────────────────────────────────────────────
   // Functions the public key (anon) may call. Adding one is a security decision: say why in the PR.
-  publicFunctions: [],
+  publicFunctions: ["health"],
   // Functions a signed-in user may call beyond those. Each acts only on the caller's data or checks for an admin.
   signedInFunctions: [],
   // A public function must call one of these first (a per-address limit). Functions in readGuardExempt may skip it.
   readGuards: ["read_guard(", "client_bucket("],
   readGuardExempt: ["health"],
+  // Row-level security policies allowed anyway, as "policy on table" (guard:rls; tables keep RLS with no policies).
+  // Adding one is a security decision: say why in the PR.
+  allowedPolicies: [],
   // Folders whose code must never read x-forwarded-for.
   edgeCodeFolders: ["supabase/functions", "worker"],
 

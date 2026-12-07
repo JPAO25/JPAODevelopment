@@ -96,6 +96,8 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
   assert.match(y, /refs\/heads\/main/);
   assert.match(y, /inputs\.confirm/);
   assert.match(y, /cancel-in-progress:\s*false/, "two Releases never run at once");
+  const check = steps(jobs(noComments(y)).release ?? "").find((s) => /scripts\/release-check\.mjs/.test(s)) ?? "";
+  assert.match(check, /SHA:\s*\$\{\{\s*needs\.pick\.outputs\.sha\s*\}\}/, "the database check reads the ledger against the commit being released");
 });
 
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step

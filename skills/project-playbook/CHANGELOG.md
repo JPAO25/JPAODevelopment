@@ -59,12 +59,36 @@ One section per playbook version. Each says what changed and what a project must
   - **The status report** lists each guard a project still has off.
   - **New selftest step `guard:upgrade`:** a project scaffolded from the last release tag, with an upgrade fixture, upgrades with its own drift script and passes its check with no edit by hand. A project that edited the same line the upgrade changes must be left pending. Check now fetches tags.
 
+- **Release A, part 3 (ADR-0001 rules 4 to 8): the database changes safely, and Release compares the whole schema.**
+  - **New standard `core/engineering/data-evolution.md`:** expand, then contract; a contract waits for a later release; undoing one takes a restore; every migration records itself in a ledger; staging and production are compared section by section; only release tags production holds are trusted.
+  - **cloudflare-supabase: `db/schema-fingerprint.sql`** (synced, safe to run again) defines `migration_ledger` and `playbook_schema()`, both closed to `anon` and `authenticated`. The fingerprint has sections for functions, tables, row-level security, grants, extensions and the ledger. New scaffolds apply it before `001_foundation.sql`, whose `health(p_token)` returns it only with the database's token (compared by digest).
+  - **`scripts/release-check.mjs`:**
+    - compares the two databases section by section and names what differs;
+    - checks production's ledger against the commit being released (`SHA`): behind fails, and so does a contract migration whose release the commit doesn't contain;
+    - trusts a tag only when its commit is on `production`;
+    - gains `--pre-apply <file> --db-version N`, which stops a contract applied too early and a fingerprint file the database hasn't caught up with.
+
+    A project with the old one-line fingerprint still passes, and is told the step to opt in. The migration guards read SQL as the database does (strings, comments and dollar-quoted bodies), and count statements inside DO blocks and inside functions a migration creates and then calls.
+  - **New guards:**
+    - `guard:migration-contract` (`tests/migrations.test.mjs`, rules in the synced `scripts/migration-rules.mjs`): from `optIns.migrationGuardsFrom` on, a migration that may break the previous release needs `-- contract: NNN after vX.Y.Z`, naming an earlier migration that shipped in that release, and every migration ends with its ledger line;
+    - `guard:rls`: tables get row-level security in the file that makes them; no policy off `allowedPolicies` in `tests/playbook.config.mjs`; views run as the caller; materialized views are revoked from the public roles. Baseline rule 3 now cites it;
+    - `guard:fingerprint` and `guard:ledger` (`tests/release-check.test.mjs`): the comparison and the ledger rules, proved on fixtures;
+    - `guard:fingerprint-sql` (a selftest step): the file on a real Postgres 16, twice, with its grants checked. Check installs Postgres and requires the step when the database templates change.
+
+    The other stacks map these guards to `none: "no database"`.
+  - **Release passes `SHA` to the database check**, and `guard:workflows` fails a `release.yml` that doesn't.
+  - **The apply-migration and new-project steps:** apply the fingerprint file first, run the pre-apply check, and keep only the health token's digest in the database. W-12, the old fingerprint formula, is gone (`guard:wrong-claims`).
+  - **Control files** add `db/schema-fingerprint.sql`, `scripts/migration-rules.mjs` and `scripts/release-check.mjs` (and their CODEOWNERS lines).
+
 **After upgrading** (`playbook-drift.mjs --apply`):
 1. Nothing by hand for the guard IDs: `--apply` brings the renamed guard tests and the new secret test (`tests/secrets.test.mjs`, or `tests/test_baseline.py` on Python). On agent-bot it also adds `tests/guard.test.mjs`; your `tests/bot.test.mjs` keeps its old copies of those tests until you remove them.
 2. Your seeded files keep their wording until you edit them: the security ADR's "Enforced by" column, and the risk register's OWASP column. Keep 2021 IDs marked `:2021`, or retag a row as `A0n:2025` when you next touch it.
 3. Turn on the new guards when you're ready, in `.playbook.json`'s `optIns` (each stays off until you do, and only goes up once set):
    - `controlFiles: true` once `.github/CODEOWNERS` lists your control files: copy the playbook's `templates/github/CODEOWNERS` for your stack, which lists them;
-   - `dependencyGuard`, `migrationGuardsFrom`, `schemaFingerprint` and `productionData` do nothing yet. The later Release A parts that ship their guards say when to set each.
+   - cloudflare-supabase, `schemaFingerprint: true`: apply `db/schema-fingerprint.sql` to both databases, point `health()` at it (return `public.playbook_schema()` under `schema` when the token matches, as the new `001_foundation.sql` does), then set the key. Until then Release compares functions only, as before, and says so;
+   - cloudflare-supabase, `migrationGuardsFrom: <your next migration's number>`: migrations from that number on follow the contract, row-level security and ledger rules (`tests/migrations.test.mjs` prints the ledger line a file needs). Earlier ones aren't read, and the number never goes up;
+   - `controlFiles`: also add the new control files' CODEOWNERS lines (`db/schema-fingerprint.sql`, `scripts/migration-rules.mjs`, `scripts/release-check.mjs`);
+   - `dependencyGuard` and `productionData` do nothing yet. The later Release A parts that ship their guards say when to set each.
 4. Recommended, not required to upgrade: until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).
 
 ## v2.5.0

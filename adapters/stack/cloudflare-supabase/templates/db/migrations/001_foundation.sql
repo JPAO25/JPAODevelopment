@@ -32,3 +32,21 @@ begin
 end $$;
 revoke execute on function public.read_guard(text, int) from public;
 revoke execute on function public.read_guard(text, int) from anon, authenticated;
+
+-- health(): public, limited per address, and answers only "ok" unless the caller has this database's health token
+-- (compared by digest: settings.health_token_sha256 holds sha256 of the token, never the token). With the token it
+-- adds the schema fingerprint (db/schema-fingerprint.sql, applied before this file), which Release compares between
+-- staging and production (scripts/release-check.mjs).
+create or replace function public.health(p_token text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare want text := (select value from public.settings where key = 'health_token_sha256');
+begin
+  if not public.read_guard('health', 30) then
+    return jsonb_build_object('ok', false, 'error', 'rate_limited');
+  end if;
+  if p_token is null or want is null or encode(sha256(convert_to(p_token, 'UTF8')), 'hex') <> want then
+    return jsonb_build_object('ok', true);
+  end if;
+  return jsonb_build_object('ok', true, 'schema', public.playbook_schema());
+end $$;
+revoke execute on function public.health(text) from public;
+grant execute on function public.health(text) to anon, authenticated;

@@ -76,6 +76,18 @@
     },
     "guard:control-files": {
       "file": "tests/test_control_files.py"
+    },
+    "guard:migration-contract": {
+      "none": "no database"
+    },
+    "guard:rls": {
+      "none": "no database"
+    },
+    "guard:fingerprint": {
+      "none": "no database"
+    },
+    "guard:ledger": {
+      "none": "no database"
     }
   },
   "controlFiles": [

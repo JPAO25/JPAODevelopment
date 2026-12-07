@@ -39,6 +39,9 @@ jobs:
         run: |
           if [ "$EVENT" = "pull_request" ]; then s="$(scripts/check-scope.sh HEAD^1 HEAD)"; else s=full; fi
           echo "scope=$s" >> "$GITHUB_OUTPUT"
+          # The database templates changed: guard:fingerprint-sql needs a real Postgres, so install one and require it.
+          if [ "$EVENT" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(adapters/stack/cloudflare-supabase/templates/db/|scripts/test-fingerprint-sql\.sh$)'; then db=yes; else db=no; fi
+          echo "db=$db" >> "$GITHUB_OUTPUT"
           echo "Self-test: $s"
           git diff --name-only HEAD^1 HEAD 2>/dev/null | sed 's/^/  /' || true
       - name: Quick checks (versions, skills, links, nothing project-specific)
@@ -48,8 +51,15 @@ jobs:
         if: steps.scope.outputs.scope == 'full'
         with:
           node-version: "22"
+      - name: Postgres 16 for guard:fingerprint-sql (only when the database templates change)
+        if: steps.scope.outputs.scope == 'full' && steps.scope.outputs.db == 'yes'
+        run: |
+          S=""; [ "$(id -u)" = 0 ] || S=sudo
+          $S apt-get update -qq && $S apt-get install -y -qq postgresql-16 > /dev/null
       - name: Full self-test (with a fresh scaffold)
         if: steps.scope.outputs.scope == 'full'
+        env:
+          PLAYBOOK_REQUIRE_PG: ${{ steps.scope.outputs.db == 'yes' && '1' || '' }}
         run: |
           git config --global user.email "ci@example.invalid"
           git config --global user.name "ci"
