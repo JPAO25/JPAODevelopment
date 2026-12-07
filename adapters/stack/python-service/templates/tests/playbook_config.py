@@ -19,3 +19,8 @@ TECH_DEBT = "docs/tech-debt.md"
 
 # Workflows (test_workflows.py)
 BOT_ACTOR = "{{BOT}}"
+
+# Flaky tests (scripts/run_tests.py skips them; guard:quarantine checks the list): at most five, each
+# {"test": "tests.<module>.<Class>.<test_method>", "owner": ..., "reason": ..., "expires": "YYYY-MM-DD"}.
+# A playbook guard test can't be listed.
+QUARANTINE = []

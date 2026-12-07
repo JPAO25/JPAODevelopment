@@ -111,6 +111,12 @@
     },
     "guard:dependency-age": {
       "file": "tests/test_dependencies.py"
+    },
+    "guard:quarantine": {
+      "file": "tests/test_quarantine.py"
+    },
+    "guard:test-timeout": {
+      "file": "tests/test_quarantine.py"
     }
   },
   "controlFiles": [
@@ -127,7 +133,8 @@
     "docs/security/risk-register.md",
     "scripts/risk_gate.py",
     "scripts/risk-template-rows.json",
-    "scripts/dependencies.py"
+    "scripts/dependencies.py",
+    "scripts/run_tests.py"
   ],
   "optIns": {
     "controlFiles": true,

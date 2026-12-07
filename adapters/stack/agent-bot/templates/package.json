@@ -4,8 +4,8 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node --test",
-    "check": "node --test",
+    "test": "node --test --test-timeout=60000",
+    "check": "node --test --test-timeout=60000",
     "run": "node src/bot.mjs",
     "sbom": "node scripts/sbom.mjs"
   }

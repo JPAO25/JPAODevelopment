@@ -366,6 +366,16 @@
    "src": "docs/architecture/tech-stack.md",
    "dest": "docs/architecture/tech-stack.md",
    "mode": "seed"
+  },
+  {
+   "src": "tests/quarantine.mjs",
+   "dest": "tests/quarantine.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/quarantine.test.mjs",
+   "dest": "tests/quarantine.test.mjs",
+   "mode": "sync"
   }
  ]
 }

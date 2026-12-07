@@ -43,7 +43,7 @@ jobs:
           if [ "$EVENT" = "workflow_dispatch" ]; then s=full; else s="$(bash scripts/check-scope.sh HEAD^1 HEAD)"; fi
           echo "scope=$s" >> "$GITHUB_OUTPUT"
       - name: Playbook guards no check script can drop
-        run: python3 -m unittest tests.test_baseline tests.test_workflows tests.test_opt_in tests.test_control_files tests.test_dependencies
+        run: python3 -m unittest tests.test_baseline tests.test_workflows tests.test_opt_in tests.test_control_files tests.test_dependencies tests.test_quarantine
       - name: Dependency age (guard:dependency-age; waits for optIns.dependencyGuard)
         timeout-minutes: 5
         run: python3 scripts/dependencies.py --age

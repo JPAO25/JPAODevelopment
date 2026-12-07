@@ -143,6 +143,19 @@ One section per playbook version. Each says what changed and what a project must
   - **`playbook-drift.mjs --apply` regenerates the SBOM** when a synced workflow or tool lockfile changed.
   - **Control files** add `scripts/dependencies.*` and, on cloudflare-supabase, `tools/`.
 
+- **Release A, part 6 (ADR-0001 rule 10): tests tell the truth, and review looks for an agent's mistakes.**
+  - **Every test has a time limit and fails by name** (`guard:test-timeout`):
+    - New Node scaffolds' `npm run check` and `npm test` run `node --test --test-timeout=60000`. In an existing project's own `check`, the guard warns with the one-line change instead: Node won't take the flag from `NODE_OPTIONS`, so the CI workflow can't add it.
+    - Python's synced `scripts/check.sh` now runs the new synced `scripts/run_tests.py`, which gives each test `TEST_TIMEOUT` seconds (60) and names the test that hung.
+    - A fixture proves that a hang fails, in each stack.
+  - **A quarantine list for flaky tests** (`guard:quarantine`): `quarantine` in `tests/playbook.config.mjs` (Node), `QUARANTINE` in `tests/playbook_config.py` (Python).
+    - The list holds at most five tests, each with an owner, a reason and an expiry. It warns from 14 days before an expiry and fails after it.
+    - An entry must name a test that exists, and no playbook guard test can be listed.
+    - Python's runner skips listed tests by itself. A Node test asks `quarantined(file, name)` from the synced `tests/quarantine.mjs`.
+  - **The required job also runs the new guard files by name** (`tests/quarantine.test.mjs`, `tests.test_quarantine`).
+  - **The independent-review skill's diff-only prompt** now asks for invented imports or APIs, deleted, skipped or loosened tests, and new mocks where the real path ran.
+  - **W-1 and W-2 are made true:** `core/validation.md` cites the two guards.
+
 **After upgrading** (`playbook-drift.mjs --apply`):
 1. **Before your next Release (cloudflare-supabase), the risk register must pass the new gate, which is on from the upgrade (D7):** every Critical or High in `docs/security/risk-register.md` *Fixed*, *Fixed (verified)*, or a High *Accepted* for at most 30 days and not expired, and every row readable: one `## Register` heading with one unbroken table under it. A register from before v2.0 has no Due or Expires column: add both, as in `docs/templates/risk-register.md`. Each pull request's check warns about what would stop it first. On agent-bot and python-service it only warns.
 2. Nothing by hand for the guard IDs: `--apply` brings the renamed guard tests and the new secret test (`tests/secrets.test.mjs`, or `tests/test_baseline.py` on Python). On agent-bot it also adds `tests/guard.test.mjs`; your `tests/bot.test.mjs` keeps its old copies of those tests until you remove them.
@@ -156,8 +169,9 @@ One section per playbook version. Each says what changed and what a project must
    - cloudflare-supabase, `productionData: true`: once production holds real data. Do a restore drill and record it in `docs/runbooks/backup-and-restore.md` (take the file from `--apply`'s optional seed files) before you set the key: without a recorded drill, the first one counts from your scaffold date, so an older project is due at once and Health opens an issue until it's done, and on the free plan add the `backup.nightly-dump` exception and set up the Dump workflow (the runbook's steps). For Health to see the dump time, `health()` must return `lastDumpAt` with the token, as the new `001_foundation.sql` does;
    - `dependencyGuard: true` once your dependencies are exact and locked (`npm install`, then commit `package-lock.json`; on Python, `pip-compile --generate-hashes` into `requirements.txt`) and, if you keep `docs/architecture/tech-stack.md`, each direct dependency has a row. From then on, a pull request bringing a version younger than 14 days (30 with an install script) fails the required check;
    - `controlFiles`: also add the CODEOWNERS lines for `scripts/dependencies.*` and, on cloudflare-supabase, `tools/`;
-6. Health now runs `scripts/ops-check.mjs`: nothing to do. Its new warnings appear in the run log and summary.
-7. Recommended, not required to upgrade: until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).
+6. Node projects: add `--test-timeout=60000` after each `node --test` in `package.json`'s `check` (the check prints the exact line until you do). To quarantine a flaky test, add `quarantine: []` to `tests/playbook.config.mjs` (or `QUARANTINE = []` to `tests/playbook_config.py`) first. Python projects need nothing: `scripts/check.sh` now runs the timed runner.
+7. Health now runs `scripts/ops-check.mjs`: nothing to do. Its new warnings appear in the run log and summary.
+8. Recommended, not required to upgrade: until your repository has the code-host controls (the agent's own identity, code-owner review with stale approvals dismissed and the last push approved, and the `v*` tag ruleset: your stack's `new-project` steps), record the gap in `docs/security/risk-register.md` as a High, *Accepted* for 30 days, and renew it monthly until it's done (ADR-0001, D9).
 
 ## v2.5.0
 

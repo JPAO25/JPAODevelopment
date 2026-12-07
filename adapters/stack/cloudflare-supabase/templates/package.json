@@ -5,9 +5,9 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test",
+    "test": "node --test --test-timeout=60000",
     "validate": "node scripts/validate-data.mjs",
-    "check": "node scripts/validate-data.mjs && node --test && node scripts/build.mjs --check",
+    "check": "node scripts/validate-data.mjs && node --test --test-timeout=60000 && node scripts/build.mjs --check",
     "site": "node scripts/build.mjs --site",
     "sbom": "node scripts/sbom.mjs"
   }
