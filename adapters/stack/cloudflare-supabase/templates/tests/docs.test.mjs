@@ -128,8 +128,12 @@ test("guard:docs: docs/README.md lists every page in docs/", { skip: !existsSync
 
 test("the CI page names every workflow", { skip: !C.ciPage || !existsSync(join(ROOT, ".github/workflows")) }, () => {
   const page = read(C.ciPage);
+  // A workflow the playbook syncs may arrive with an upgrade before the project's CI page (a seed file) describes it:
+  // that one only warns.
+  const P = join(ROOT, ".playbook.json"), synced = new Set(existsSync(P) ? Object.entries(JSON.parse(readFileSync(P, "utf8")).files ?? {}).filter(([, f]) => f.mode === "sync").map(([d]) => d) : []);
   const missing = readdirSync(join(ROOT, ".github/workflows")).filter((f) => /\.ya?ml$/.test(f) && !page.includes(f));
-  assert.deepEqual(missing, [], `describe these workflows in ${C.ciPage}`);
+  for (const f of missing.filter((f) => synced.has(`.github/workflows/${f}`))) console.log(`- guard:docs warning: ${C.ciPage} doesn't describe ${f} yet (the playbook syncs it)`);
+  assert.deepEqual(missing.filter((f) => !synced.has(`.github/workflows/${f}`)), [], `describe these workflows in ${C.ciPage}`);
 });
 
 test("the edge functions page names every function", { skip: !C.functionsPage || !existsSync(join(ROOT, C.functionsDir || "-")) }, () => {

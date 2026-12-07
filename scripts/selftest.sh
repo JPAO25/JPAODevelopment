@@ -78,7 +78,7 @@ echo "✓ guard:guard-checks registries and the Enforced-by grammar catch their 
 
 # 5c. Wrong claims stay fixed (ADR-0001 rule 2, REQ-001's list W-1 to W-12): the old text of each fixed claim is absent,
 #     and no runbook or skill names a Release input the Release workflow doesn't have. Release A's later pull requests
-#     add W-1, W-2, W-5 and W-11 here as they make each claim true.
+#     add W-1, W-2 and W-5 here (W-11 is made true by guard:health-fails-loud) as they make each claim true.
 python3 - <<'PYW'
 import glob, re, sys
 bad = []

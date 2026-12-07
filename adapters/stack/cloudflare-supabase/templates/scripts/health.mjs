@@ -15,6 +15,9 @@ const DATA_PATH = process.env.DATA_PATH || "";             // e.g. /data/index.j
 const HEALTH_URL = process.env.HEALTH_URL || "";          // e.g. https://<ref>.supabase.co/rest/v1/rpc/health
 const PUBLIC_KEY = process.env.PUBLIC_KEY || "";          // the publishable key (public by design)
 const TOKEN = process.env.HEALTH_TOKEN || "";
+// Every fetch has a time limit (fail loud: a hanging server is a failure, not a wait).
+const LIMIT = Number(process.env.FETCH_TIMEOUT_MS) || 20000;
+const timed = (opts = {}) => ({ ...opts, signal: AbortSignal.timeout(LIMIT) });
 
 const www = SITE.replace("://", "://www.");
 export const isAccessPage = (html) => /cloudflareaccess\.com|Sign in ・ Cloudflare Access|Sign in · Cloudflare Access|cf-access/i.test(html);
@@ -22,7 +25,7 @@ export const titleOf = (html) => (/<title[^>]*>([^<]*)<\/title>/i.exec(html) || 
 
 async function page(url) {
   try {
-    const r = await fetch(url, { redirect: "follow", headers: { "user-agent": "health-check" } });
+    const r = await fetch(url, timed({ redirect: "follow", headers: { "user-agent": "health-check" } }));
     const body = await r.text();
     if (isAccessPage(body)) return `${url}: shows a Cloudflare Access sign-in page. An Access app is on the live domain: delete it or fix its Subdomain`;
     if (!r.ok) return `${url}: HTTP ${r.status}`;
@@ -33,7 +36,7 @@ async function page(url) {
 
 async function data(url) {
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, timed());
     const body = await r.text();
     if (isAccessPage(body)) return `${url}: shows a Cloudflare Access sign-in page`;
     if (!r.ok) return `${url}: HTTP ${r.status}`;
@@ -45,7 +48,7 @@ async function data(url) {
 async function database() {
   if (!HEALTH_URL) return [];
   try {
-    const r = await fetch(HEALTH_URL, { method: "POST", headers: { apikey: PUBLIC_KEY, authorization: `Bearer ${PUBLIC_KEY}`, "content-type": "application/json" }, body: JSON.stringify(TOKEN ? { p_token: TOKEN } : {}) });
+    const r = await fetch(HEALTH_URL, timed({ method: "POST", headers: { apikey: PUBLIC_KEY, authorization: `Bearer ${PUBLIC_KEY}`, "content-type": "application/json" }, body: JSON.stringify(TOKEN ? { p_token: TOKEN } : {}) }));
     const j = await r.json();
     if (!r.ok) return [`database health(): HTTP ${r.status}`];
     return j.ok ? [] : (j.problems || ["database health() is not ok"]).map((p) => `database: ${p}`);

@@ -63,7 +63,7 @@
     },
     "guards": {
       "type": "object",
-      "description": "Guard ID \u2192 {\"file\": a sync file holding a test or step named for the ID} or {\"none\": why this stack has nothing to guard}.",
+      "description": "Guard ID → {\"file\": a sync file holding a test or step named for the ID} or {\"none\": why this stack has nothing to guard}. A file entry may add {\"warnOnly\": why it only warns on this stack} (a dated guard on a stack with neither Health nor Release, ADR-0001 rule 12).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -79,7 +79,13 @@
               "no public endpoint",
               "no outbound fetch",
               "no fetch pipeline",
-              "nothing autonomous"
+              "nothing autonomous",
+              "no health workflow"
+            ]
+          },
+          "warnOnly": {
+            "enum": [
+              "no Health or Release"
             ]
           }
         }

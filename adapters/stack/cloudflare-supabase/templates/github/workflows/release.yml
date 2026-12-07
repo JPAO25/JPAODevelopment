@@ -8,7 +8,8 @@ name: Release
 #     these checks are the approval: record that as an accepted risk);
 #   * the commit is on main and its staging smoke test passed. If it hasn't been tested, Release tests it first in
 #     its own job (staging runs only main's newest commit, so an untested older commit can't be released);
-#   * staging's and production's databases have the same schema fingerprint (scripts/release-check.mjs).
+#   * staging's and production's databases have the same schema fingerprint (scripts/release-check.mjs);
+#   * no dated guard is past due, unless the commit was released before (scripts/ops-check.mjs).
 # Then it makes production's tree exactly the commit's tree in a merge commit, pushed by the bot (the only identity
 # the "Protect production" ruleset lets push), and tags the version.
 on:
@@ -145,6 +146,11 @@ jobs:
           STAGING_HEALTH_TOKEN: ${{ secrets.STAGING_HEALTH_TOKEN }}
           SHA: ${{ needs.pick.outputs.sha }}
         run: node scripts/release-check.mjs
+      - name: Dated guards (warn only for a commit released before)
+        timeout-minutes: 3
+        env:
+          SHA: ${{ needs.pick.outputs.sha }}
+        run: node scripts/ops-check.mjs --release
       - name: Publish to production
         id: publish
         env:

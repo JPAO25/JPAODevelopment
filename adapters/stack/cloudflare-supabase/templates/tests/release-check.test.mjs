@@ -91,3 +91,12 @@ test("guard:ledger: before applying, an older fingerprint on the database stops 
   assert.equal(preApplyProblems({ fileVersion: 1 }).length, 1, "no version given stops");
   assert.equal(preApplyProblems({ dbVersion: 1, fileVersion: 1, header: { expand: "002", release: "1.4.0" }, trusted: ["1.4.0"] }).length, 1, "a contract too early stops");
 });
+
+test("guard:ledger: under the nightly-dump exception, a contract needs a dump newer than the apply session", () => {
+  const base = { dbVersion: 1, fileVersion: 1, header: { expand: "002", release: "1.4.0" }, trusted: ["1.4.0", "1.5.0"], after: () => true, dumpException: true };
+  assert.deepEqual(preApplyProblems({ ...base, dumpAt: "2027-01-10T10:05:00Z", sessionStart: "2027-01-10T10:00:00Z" }), []);
+  assert.equal(preApplyProblems({ ...base, dumpAt: "2027-01-09T07:17:00Z", sessionStart: "2027-01-10T10:00:00Z" }).length, 1, "an older dump stops");
+  assert.equal(preApplyProblems({ ...base }).length, 1, "no dump time stops");
+  assert.deepEqual(preApplyProblems({ ...base, dumpException: false }), [], "with the platform's backups, no dump is needed");
+  assert.deepEqual(preApplyProblems({ ...base, header: null }), [], "an expand migration needs none");
+});

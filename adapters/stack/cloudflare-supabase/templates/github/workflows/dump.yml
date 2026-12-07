@@ -1,0 +1,116 @@
+name: Dump
+
+# The nightly backup for a production database without the platform's own backups: only under the exception
+# backup.nightly-dump in .playbook.json (ADR-0001 D3(b); docs/runbooks/backup-and-restore.md). It runs only when the
+# DUMP_BUCKET variable is set.
+#
+#   1. dumps the roles (without passwords), the schema and the data, and encrypts them on the runner to the offline
+#      key's public half (vars.DUMP_PUBLIC_KEY), in one pipe: nothing unencrypted is written to disk;
+#   2. uploads the encrypted file to the one private store (an S3-compatible bucket; its lifecycle rule is the
+#      retention period);
+#   3. confirms the upload: the object exists and its size is the file's;
+#   4. only then records the dump's start time in the production database's settings row last_dump_at, the one
+#      place Health reads it from (scripts/ops-check.mjs), through health().
+# A failure opens (or comments on) a "backup" issue, which stays open until closed by hand; Health also opens one when the recorded time is more than 26 hours old.
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dump
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    if: vars.DUMP_BUCKET != ''
+    runs-on: ubuntu-24.04   # not ubuntu-slim, which stops every job at 15 minutes
+    timeout-minutes: 30
+    environment:
+      name: dump
+      deployment: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Postgres client and gpg
+        timeout-minutes: 5
+        env:
+          PG_MAJOR: ${{ vars.PG_MAJOR || '17' }}
+        run: |
+          S=""; [ "$(id -u)" = 0 ] || S=sudo
+          $S apt-get update -qq
+          $S apt-get install -y -qq postgresql-common gnupg curl > /dev/null
+          $S /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          $S apt-get install -y -qq "postgresql-client-$PG_MAJOR" > /dev/null
+          echo "/usr/lib/postgresql/$PG_MAJOR/bin" >> "$GITHUB_PATH"
+      - name: Dump, encrypted on the runner
+        id: dump
+        timeout-minutes: 15
+        env:
+          DB_URL: ${{ secrets.DUMP_DB_URL }}
+          DUMP_PUBLIC_KEY: ${{ vars.DUMP_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/dump"
+          printf '%s\n' "$DUMP_PUBLIC_KEY" > "$RUNNER_TEMP/dump/key.asc"
+          now=$(date -u +%s)
+          echo "at=$(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"   # recorded in the database
+          echo "name=dump-$(date -u -d "@$now" +%Y%m%dT%H%M%SZ).sql.gz.gpg" >> "$GITHUB_OUTPUT"   # the object (no colons to sign)
+          { pg_dumpall --roles-only --no-role-passwords -d "$DB_URL"; pg_dump --no-owner --no-privileges -d "$DB_URL"; } \
+            | gzip | gpg --batch --yes --trust-model always --recipient-file "$RUNNER_TEMP/dump/key.asc" --encrypt --output "$RUNNER_TEMP/dump/latest.sql.gz.gpg"
+          [ -s "$RUNNER_TEMP/dump/latest.sql.gz.gpg" ]
+      - name: Upload to the private store
+        timeout-minutes: 5
+        env:
+          ENDPOINT: ${{ vars.DUMP_ENDPOINT }}
+          BUCKET: ${{ vars.DUMP_BUCKET }}
+          REGION: ${{ vars.DUMP_REGION || 'auto' }}
+          KEY_ID: ${{ secrets.DUMP_ACCESS_KEY_ID }}
+          SECRET: ${{ secrets.DUMP_SECRET_ACCESS_KEY }}
+          NAME: ${{ steps.dump.outputs.name }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 240 --aws-sigv4 "aws:amz:$REGION:s3" --user "$KEY_ID:$SECRET" \
+            --upload-file "$RUNNER_TEMP/dump/latest.sql.gz.gpg" "$ENDPOINT/$BUCKET/$NAME"
+      - name: Confirm the upload
+        timeout-minutes: 2
+        env:
+          ENDPOINT: ${{ vars.DUMP_ENDPOINT }}
+          BUCKET: ${{ vars.DUMP_BUCKET }}
+          REGION: ${{ vars.DUMP_REGION || 'auto' }}
+          KEY_ID: ${{ secrets.DUMP_ACCESS_KEY_ID }}
+          SECRET: ${{ secrets.DUMP_SECRET_ACCESS_KEY }}
+          NAME: ${{ steps.dump.outputs.name }}
+        run: |
+          set -euo pipefail
+          want=$(stat -c %s "$RUNNER_TEMP/dump/latest.sql.gz.gpg")
+          got=$(curl --fail --silent --show-error --max-time 60 --head --aws-sigv4 "aws:amz:$REGION:s3" --user "$KEY_ID:$SECRET" \
+            "$ENDPOINT/$BUCKET/$NAME" | tr -d '\r' | awk 'tolower($1) == "content-length:" { print $2 }')
+          [ -n "$got" ] && [ "$got" -gt 0 ] && [ "$got" = "$want" ] || { echo "The store has ${got:-no} bytes for $NAME, the file $want."; exit 1; }
+          echo "Stored $NAME ($got bytes)."
+      - name: Record the dump time
+        timeout-minutes: 2
+        env:
+          DB_URL: ${{ secrets.DUMP_DB_URL }}
+          AT: ${{ steps.dump.outputs.at }}
+        run: |
+          echo "insert into public.settings (key, value) values ('last_dump_at', :'at') on conflict (key) do update set value = excluded.value;" \
+            | psql "$DB_URL" -v ON_ERROR_STOP=1 -v at="$AT" -q
+      - name: Open or update the backup issue when the dump failed
+        if: failure()
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Its own label: Health closes only "health" issues, so a failed dump stays open until someone closes it.
+          gh label create backup --color B60205 --description "The nightly dump failed" 2>/dev/null || true
+          n=$(gh issue list --label backup --state open --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "Failed again: $RUN"
+          else gh issue create --title "The nightly dump failed" --label backup --body "No backup was recorded: $RUN"; fi

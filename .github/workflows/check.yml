@@ -17,13 +17,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: check-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   selftest:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # At the job, not the workflow: a run skipped as a draft (a push just before "Ready for review") must not cancel
+    # the ready run.
+    concurrency:
+      group: check-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-slim
     timeout-minutes: 25
     steps:

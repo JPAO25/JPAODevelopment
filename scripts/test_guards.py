@@ -29,6 +29,18 @@ GOOD = {"a": stack({"guard:secrets": {"file": "tests/secrets.test.mjs"}}, {"test
 
 
 class Registries(unittest.TestCase):
+    def test_warn_only_is_allowed_only_beside_a_file_with_a_known_reason(self):
+        sync, files = {"tests/secrets.test.mjs": "tests/secrets.test.mjs"}, {"tests/secrets.test.mjs": NODE_TEST}
+        dated = 'test("guard:dated: x", () => {});\n'
+        ok = {"a": stack({"guard:dated": {"file": "tests/d.test.mjs", "warnOnly": "no Health or Release"}}, {"tests/d.test.mjs": "tests/d.test.mjs"}, {"tests/d.test.mjs": dated})}
+        self.assertEqual(run(ok), [])
+        bad = {"a": stack({"guard:dated": {"file": "tests/d.test.mjs", "warnOnly": "too busy"}}, {"tests/d.test.mjs": "tests/d.test.mjs"}, {"tests/d.test.mjs": dated})}
+        self.assertEqual(len(run(bad)), 1)
+        other = {"a": stack({"guard:secrets": {"file": "tests/secrets.test.mjs", "warnOnly": "no Health or Release"}}, sync, files)}
+        self.assertEqual(len(run(other)), 1, "only dated guards may only warn")
+        alone = {"a": stack({"guard:x": {"none": "no database", "warnOnly": "no Health or Release"}})}
+        self.assertEqual(len(run(alone)), 1)
+
     def test_a_good_registry_passes(self):
         self.assertEqual(run(GOOD, citations=[("core/x.md:3", "guard:secrets", None)]), [])
 

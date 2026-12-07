@@ -1,6 +1,7 @@
 name: Health
 
-# Every hour: is the site up and the database healthy (scripts/health.mjs)? Opens one issue labelled "health" while
+# Every hour: is the site up and the database healthy (scripts/health.mjs), is any dated guard past due, and is the
+# backup fresh (scripts/ops-check.mjs)? Opens one issue labelled "health" while
 # something is wrong, keeps it up to date, and closes it when the check passes again.
 # GitHub's own schedule drifts or skips runs; have the database's pg_cron dispatch this workflow too (a "workflow
 # clock": a fine-grained token in Vault with actions:write on this repository only).
@@ -17,9 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Fail loud: every step has a time limit below the job's, a check that hangs reports "timed out after N minutes",
+  # and the issue step always runs (guard:health-fails-loud).
   check:
     runs-on: ubuntu-slim
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment:
       name: health
       deployment: false
@@ -36,21 +39,47 @@ jobs:
       - name: Check
         id: check
         continue-on-error: true
+        timeout-minutes: 4
         env:
           SITE: https://{{DOMAIN}}
           NAME: "{{PROJECT}}"
           HEALTH_URL: ${{ vars.HEALTH_URL }}
           PUBLIC_KEY: ${{ vars.PUBLIC_KEY }}
           HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
-        run: node scripts/health.mjs | tee "$RUNNER_TEMP/report.txt"
+        run: |
+          set +e
+          timeout 180 node scripts/health.mjs > "$RUNNER_TEMP/site.txt" 2>&1; rc=$?
+          [ $rc = 124 ] && echo "The site check timed out after 3 minutes." >> "$RUNNER_TEMP/site.txt"
+          cat "$RUNNER_TEMP/site.txt"; exit $rc
+      - name: Dated guards and the backup
+        id: ops
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+          PUBLIC_KEY: ${{ vars.PUBLIC_KEY }}
+          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+        run: |
+          set +e
+          timeout 120 node scripts/ops-check.mjs --health > "$RUNNER_TEMP/ops.txt" 2>&1; rc=$?
+          [ $rc = 124 ] && echo "The dated-guard and backup check timed out after 2 minutes." >> "$RUNNER_TEMP/ops.txt"
+          cat "$RUNNER_TEMP/ops.txt"; exit $rc
       - name: Open, update or close the health issue
+        if: always()
+        timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          OUTCOME: ${{ steps.check.outcome }}
+          CHECK: ${{ steps.check.outcome }}
+          OPS: ${{ steps.ops.outcome }}
         run: |
+          # A step that never wrote its report was stopped by its step limit: say so.
+          [ -s "$RUNNER_TEMP/site.txt" ] || echo "The site check timed out after 4 minutes (its step limit), or didn't run." > "$RUNNER_TEMP/site.txt"
+          [ -s "$RUNNER_TEMP/ops.txt" ] || echo "The dated-guard and backup check timed out after 3 minutes (its step limit), or didn't run." > "$RUNNER_TEMP/ops.txt"
+          cat "$RUNNER_TEMP/site.txt" "$RUNNER_TEMP/ops.txt" > "$RUNNER_TEMP/report.txt"
+          gh label create health --color D93F0B --description "The hourly health check failed" 2>/dev/null || true
           n=$(gh issue list --label health --state open --json number --jq '.[0].number')
-          if [ "$OUTCOME" = "success" ]; then
+          if [ "$CHECK" = "success" ] && [ "$OPS" = "success" ]; then
             [ -n "$n" ] && gh issue close "$n" --comment "Recovered: $(date -u +%FT%TZ)"
             exit 0
           fi

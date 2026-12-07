@@ -63,6 +63,7 @@ What it creates:
 2. **(agent)** Apply `db/schema-fingerprint.sql`, then `001_foundation.sql`, to both through the connector, then prove it with the **apply-migration** skill: fingerprints, grants, and a rolled-back `anon` test.
 3. **(agent)** Put a random `hash_salt` in `settings` for each database, and make each one a health token: keep the token in the GitHub `health` and `publish` environments, and put only its digest in `settings` (`insert into public.settings (key, value) values ('health_token_sha256', encode(sha256(convert_to('<token>', 'UTF8')), 'hex'))`). `health()` shows the schema fingerprint only to a caller with the token.
 4. Fill in `config/environments.json` (the publishable key and URL are public).
+5. **(owner) Backups.** On a paid database plan, note its backups in `docs/runbooks/backup-and-restore.md`. On the free plan, add the `backup.nightly-dump` exception and set up the Dump workflow (the runbook's "Setting up the nightly dump": an offline key pair, one private bucket with a retention rule, the `dump` environment). Either way, set the RPO and RTO there.
 
 ## Day 1: Cloudflare (owner, with a live-site check after every step)
 

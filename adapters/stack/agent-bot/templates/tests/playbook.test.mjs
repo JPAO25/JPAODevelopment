@@ -49,6 +49,22 @@ test("guard:exceptions: every exception to a playbook rule has an owner, a reaso
   assert.deepEqual(exceptionProblems(JSON.parse(readFileSync(P, "utf8")).exceptions), []);
 });
 
+// An exception coming up on its expiry warns from 14 days ahead (ADR-0001 rule 12); its failure after expiry is above.
+export function exceptionWarnings(list, today = new Date().toISOString().slice(0, 10)) {
+  const day = (d) => Date.parse(`${d}T00:00:00Z`);
+  return (Array.isArray(list) ? list : []).filter((e) => typeof e?.expires === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.expires))
+    .map((e) => ({ e, left: Math.round((day(e.expires) - day(today)) / 86400000) })).filter(({ left }) => left >= 0 && left <= 14)
+    .map(({ e, left }) => `exception ${e.id} (${e.rule}) expires on ${e.expires}, in ${left} days: renew it with a new reason, or follow the rule`);
+}
+
+test("guard:dated: an exception expiring within 14 days warns (this stack has no Health or Release, so dated guards only warn)", () => {
+  const ok = { id: "EX-1", rule: "r", owner: "o", reason: "r" };
+  assert.equal(exceptionWarnings([{ ...ok, expires: "2027-01-11" }], "2027-01-10").length, 1, "tomorrow warns");
+  assert.deepEqual(exceptionWarnings([{ ...ok, expires: "2027-03-01" }], "2027-01-10"), [], "later is quiet");
+  assert.deepEqual(exceptionWarnings([{ ...ok, expires: "2027-01-09" }], "2027-01-10"), [], "expired is guard:exceptions' failure");
+  if (existsSync(P)) for (const w of exceptionWarnings(JSON.parse(readFileSync(P, "utf8")).exceptions)) console.log(`- guard:dated warning: ${w}`);
+});
+
 test("the exception checker itself catches what it should", () => {
   const ok = { id: "EX-1", rule: "security baseline 15", owner: "owner", reason: "r", expires: "2999-01-01" };
   assert.deepEqual(exceptionProblems([ok]), []);

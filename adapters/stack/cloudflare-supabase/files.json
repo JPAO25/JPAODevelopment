@@ -459,6 +459,26 @@
    "src": "tests/release-check.test.mjs",
    "dest": "tests/release-check.test.mjs",
    "mode": "sync"
+  },
+  {
+   "src": "scripts/ops-check.mjs",
+   "dest": "scripts/ops-check.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/dated.test.mjs",
+   "dest": "tests/dated.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "github/workflows/dump.yml",
+   "dest": ".github/workflows/dump.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/runbooks/backup-and-restore.md",
+   "dest": "docs/runbooks/backup-and-restore.md",
+   "mode": "seed"
   }
  ]
 }

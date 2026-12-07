@@ -18,7 +18,7 @@ How the **apply-migration** skill is carried out on Supabase (Postgres 16): the 
 ## Before applying to production
 
 1. **The fingerprint file first.** `db/schema-fingerprint.sql` is safe to run again; apply it before the migrations whenever it changed or the database's `playbook_schema()->>'version'` is older than the file's. Then the migrations, in order.
-2. **The contract check:** `node scripts/release-check.mjs --pre-apply db/migrations/NNN_name.sql --db-version <version>` stops a contract migration whose named release production hasn't moved past yet, and a fingerprint file the database hasn't caught up with.
+2. **The contract check:** `node scripts/release-check.mjs --pre-apply db/migrations/NNN_name.sql --db-version <version>` stops a contract migration whose named release production hasn't moved past yet, and a fingerprint file the database hasn't caught up with. Under the nightly-dump exception, run the Dump workflow first and add `--dump-at <settings.last_dump_at> --session-start <when you started>`: a contract whose dump is older than the session stops (`docs/runbooks/backup-and-restore.md`).
 
 ## Fingerprint before applying
 

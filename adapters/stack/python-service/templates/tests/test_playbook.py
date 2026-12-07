@@ -27,6 +27,19 @@ def exception_problems(items, today=None):
     return problems
 
 
+def exception_warnings(items, today=None):
+    """An exception coming up on its expiry warns from 14 days ahead (ADR-0001 rule 12)."""
+    today = datetime.date.fromisoformat(today or datetime.date.today().isoformat())
+    out = []
+    for e in items or []:
+        exp = e.get("expires", "") if isinstance(e, dict) else ""
+        if isinstance(exp, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", exp):
+            left = (datetime.date.fromisoformat(exp) - today).days
+            if 0 <= left <= 14:
+                out.append(f"exception {e.get('id')} ({e.get('rule')}) expires on {exp}, in {left} days: renew it with a new reason, or follow the rule")
+    return out
+
+
 @unittest.skipUnless(os.path.exists(P), "no .playbook.json")
 class PlaybookRecord(unittest.TestCase):
     def setUp(self):
@@ -55,6 +68,18 @@ class PlaybookRecord(unittest.TestCase):
     def test_agents_names_the_same_version(self):
         said = re.search(r"project playbook v(\d+\.\d+\.\d+)", open(os.path.join(ROOT, "AGENTS.md")).read())
         self.assertEqual(said and said.group(1), self.m["playbook"], "AGENTS.md and .playbook.json agree")
+
+
+class Dated(unittest.TestCase):
+    def test_guard_dated_exceptions_expiring_within_14_days_warn(self):
+        """This stack has no Health or Release, so dated guards only warn."""
+        ok = {"id": "EX-1", "rule": "r", "owner": "o", "reason": "r"}
+        self.assertEqual(len(exception_warnings([{**ok, "expires": "2027-01-11"}], "2027-01-10")), 1)
+        self.assertEqual(exception_warnings([{**ok, "expires": "2027-03-01"}], "2027-01-10"), [])
+        self.assertEqual(exception_warnings([{**ok, "expires": "2027-01-09"}], "2027-01-10"), [])
+        if os.path.exists(P):
+            for w in exception_warnings(json.load(open(P)).get("exceptions")):
+                print(f"- guard:dated warning: {w}")
 
 
 class Checker(unittest.TestCase):
