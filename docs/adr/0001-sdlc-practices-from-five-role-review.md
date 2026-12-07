@@ -1,6 +1,6 @@
 # ADR-0001: Close the gaps the five-role SDLC review found: decide Release A now, and give Releases B to D their own ADRs
 
-**Status:** Accepted (approved by the owner 2026-12-06). Reviewed in 3 rounds.
+**Status:** Accepted (approved by the owner 2026-12-06). Reviewed in 3 rounds. Release A built and released as v3.0.0 (2026-12-07); not yet checked by hand ([delivery record](delivery-record.md), [checklists A to C](verify-by-hand.md)).
 **Date:** 2026-12-06
 **Deciders:** the owner. Written with Claude.
 **Builds on:** the five-role review of v2.4.0 (software developer, cybersecurity, SRE, software architect, cloud), its synthesis *SDLC Best Practices: Five-Role Review of the Playbook (v2.4.0)*, and the batched-release rule in `AGENTS.md`
@@ -217,7 +217,7 @@ No change.
 | 1 | Release A, v2.5: rules 1–14 (BP-08, 13, 18, 19, 23, 24, 25, 28, and the code-host half of BP-07), plus the adr-review work under `## Unreleased` | On acceptance | REQ-001 Done; `guard:upgrade` passes from v2.4.0 | Agent builds; owner merges and releases |
 | 2 | ADR-0002 (Release B), ADR-0003 (Release C), ADR-0004 (Release D): each drafted, reviewed and accepted | Within four weeks of Release A; the status report flags one that isn't | REQ-002 AC-1, REQ-003 AC-1, REQ-004 AC-1 | Agent drafts; owner accepts |
 | 3 | Releases B, C and D, in any order, each depending on A only | Within four weeks of its ADR's acceptance; the status report flags one that hasn't started | That ADR's own requirements Done | Same as phase 1 |
-| Check by hand | The agent's identity is refused a merge, with no approval and after pushing past one, and a `v*` tag push (rule 11); a restore drill on a real database (rule 7) | Before Release A is Verified | Both recorded with dates in §16 | Owner |
+| Check by hand | The agent's identity is refused a merge, with no approval and after pushing past one, and a `v*` tag push (rule 11); a restore drill on a real database (rule 7); the database checks and a rollback on the real platform. [Checklists A, B and C](verify-by-hand.md) | Before Release A is Verified | All three recorded with dates in §16 and the [delivery record](delivery-record.md) | Owner |
 
 ## 11. Requirements
 
@@ -325,3 +325,13 @@ Rule 10: `guard:test-timeout` (new Node scaffolds' `check` with `--test-timeout`
 - `check.sh` options broke;
 - a quarantine had no cap on its length;
 - Node's reader could be fooled by a limit that limited nothing.
+
+### Close-out of Release A (2026-12-07)
+
+- **Built and released** as v3.0.0 (#19 to #27), followed by a consistency sweep (#28).
+- **REQ-001 is Partial:** 27 of its 29 criteria are Met. AC-20 and AC-26 wait on [checklist A](verify-by-hand.md#a-adr-0001-the-agent-cant-approve-its-own-gates).
+- **Not yet checked by hand:** the rule 7 restore drill and the real-platform database checks are written up as checklists B and C. The ADR stays Accepted until REQ-001 is Done (`guard:adr-trace`), then becomes Implemented, and Verified when the owner reports A to C passed.
+- **The record:** [delivery-record.md](delivery-record.md) holds the evidence, the known limits carried forward and two open questions.
+- **Phases 2 and 3 haven't started:** ADR-0002 to ADR-0004, then Releases B to D. The plan asks for each ADR within four weeks of Release A.
+- **Housekeeping:** the 25 merged branches are still on GitHub. This session's proxy refuses branch deletion, so the owner deletes them.
+
