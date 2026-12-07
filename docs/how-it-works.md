@@ -10,7 +10,7 @@ Three ideas run through everything:
 
 1. **You decide; Claude prepares.** Claude branches, builds, tests, writes the docs and opens draft pull requests. You merge, you press Release, and you say "go" before anything touches production.
 2. **Rules are enforced by tests, not memory.** Every rule that can be checked is a test in `npm run check`: the security baseline, the design system, the docs, the workflows. A rule written only in a doc gets skipped; a failing test doesn't.
-3. **Nothing reaches users without passing staging first.** Every merge deploys a private staging copy. Visitors see a change only when you press Release, and Release refuses unless staging passed its browser test and the two databases match.
+3. **Nothing reaches users without passing staging first.** Every merge deploys a private staging copy. Visitors see a change only when you press Release, and Release refuses unless staging passed its browser test, the two databases match, the risk register has no open Critical or High, and no dated check (a restore drill, say) is overdue.
 
 ## Who does what
 
@@ -91,7 +91,7 @@ adapters/stack/cloudflare-supabase/new-project.sh ~/dev/acme "Acme" acme.app my-
 Within a few minutes you have a repository that already passes all its checks. It holds:
 - `AGENTS.md` (the rules);
 - the guard tests;
-- the Check, Release, Smoke and Health workflows;
+- the Check, Release, Smoke and Health workflows, and a nightly Dump for when the database plan has no backups of its own;
 - the runbooks;
 - a starter page;
 - a first database migration;
@@ -172,7 +172,7 @@ The contract files are JSON, so the playbook needs no parser or package. The sam
   "version": "2.0.0",
   "purpose": "Release a staged, smoke-tested commit to production with a version, a changelog section and a rollback ready",
   "triggers": ["the owner says he's releasing", "how to release or roll back", "a Release fails"],
-  "inputs": { "required": ["the bump: patch, minor or major"], "optional": ["a specific commit", "allow older data"] },
+  "inputs": { "required": ["the bump: patch, minor or major"], "optional": ["a specific commit", "rollback past an open High"] },
   "prerequisites": ["staging passed its smoke test for the commit", "every merged migration is on production"],
   "context": ["core/process/sop-versioning-and-changelog.md", "core/process/sdlc.md", "project:docs/runbooks/release.md"],
   "procedure": "SKILL.md",
@@ -197,7 +197,7 @@ purpose: Release a staged, smoke-tested commit to production with a version, a c
 triggers: ["the owner says he's releasing", "how to release or roll back", "a Release fails"]
 inputs:
   required: ["the bump: patch, minor or major"]
-  optional: ["a specific commit", "allow older data"]
+  optional: ["a specific commit", "rollback past an open High"]
 prerequisites: ["staging passed its smoke test for the commit", "every merged migration is on production"]
 context: [core/process/sop-versioning-and-changelog.md, core/process/sdlc.md, "project:docs/runbooks/release.md"]
 procedure: SKILL.md
@@ -337,6 +337,6 @@ One Claude session doing the work is the default. When several agents work as a 
 | Claude can't create a tag, a release or a repo setting | Some Claude sessions can't write those through GitHub's API. Use the Release workflow for versions, and your browser (Claude can drive it) for settings |
 | GitHub asks for your 2FA code | Only you can type it. Bring up the browser pane, enter it, and Claude carries on |
 | `npm run check` fails | Read the message: each guard says what's wrong and how to fix it. Don't skip the test; fix the code, or the test's allowlist with a reason |
-| Release refuses | It lists why: staging untested, databases differ, or older data. The release skill has a table of every message and its fix |
+| Release refuses | It lists why: staging untested, databases differ, an open Critical or High in the risk register, or an overdue dated check. The release skill has a table of every message and its fix |
 | An upgrade conflicts | `--merge <file>`, resolve the markers keeping both intents, then `--accept <file>` |
 | The site is down | Say so. The production-incident skill starts with the live-site check and the smallest undo |

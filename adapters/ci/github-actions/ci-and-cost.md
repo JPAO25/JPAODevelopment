@@ -18,10 +18,11 @@ How this adapter carries out the playbook's CI standard (`core/process/ci-standa
 
 | Workflow | Trigger | Job outline | Template |
 |---|---|---|---|
-| **Check** | PR (opened, synchronize, reopened, ready_for_review), push to `main` (not the bot's), manual | `check`: validate data, `node --test`, `build --check`. `publish` (main only, bot): rebuild the built file and commit it if stale | `.github/workflows/ci.yml` |
-| **Release** | Manual only, with inputs `confirm`, `commit`, `bump`, `allow_older_data` | `pick` (no secrets): guards, pick the commit, find an earlier smoke pass. `smoke` (staging env): test it if not yet passed. `release` (publish env): DB fingerprint match, data not older, push `production`, tag, changelog | `.github/workflows/release.yml` |
+| **Check** | PR (opened, synchronize, reopened, ready_for_review), push to `main` (not the bot's), manual | `check`: validate data, `node --test --test-timeout`, `build --check`, then the guards no check script can drop, by name, and the dependency age. `publish` (main only, bot): rebuild the built file and commit it if stale | `.github/workflows/ci.yml` |
+| **Release** | Manual only, with inputs `confirm`, `commit`, `bump`, `rollback` | `pick` (no secrets): guards, pick the commit, find an earlier smoke pass, the risk-register gate (with `rollback`, a commit released before may pass an open High). `smoke` (staging env): test it if not yet passed. `release` (publish env): DB fingerprints match section by section, production's migration ledger fits the commit, no dated check overdue, push `production`, tag, changelog | `.github/workflows/release.yml` |
 | **Smoke test** | Push to `production`; manual for staging | Wait until the site serves *this commit's* build revision, then Playwright: main pages, data, a detail page, 404, robots, a save/remove round trip | `.github/workflows/smoke.yml` |
-| **Health** | Hourly, started by the database clock or by GitHub; manual | `health()` with a token, plus the live addresses answering with the real page. Opens, updates and closes one `health` issue | `.github/workflows/health.yml` |
+| **Health** | Hourly, started by the database clock or by GitHub; manual | `health()` with a token, plus the live addresses answering with the real page, then the dated checks and the last dump's age. Every step has a time limit below the job's. Opens, updates and closes one `health` issue | `.github/workflows/health.yml` |
+| **Dump** | Nightly (GitHub's schedule: a late or skipped night shows up as a stale dump in Health); manual. Runs only when `DUMP_BUCKET` is set | On a full runner: dump, encrypt on the runner, upload, confirm the size, then record the time. A failure opens or comments on one `backup` issue | `.github/workflows/dump.yml` |
 | **Data gate** | `workflow_run` after the data-branch signal | Validate, assign ids, rebuild, test, publish data to `main` and `production` | (project-specific) |
 
 ## Saving Actions minutes (private repo)
@@ -34,8 +35,8 @@ Measured on a real project, the minutes went on checking PRs (about 65%) and smo
 - **Open PRs as drafts.** Check skips drafts, and `concurrency` with `cancel-in-progress` on PRs drops the older run.
 - **Check once per change:** run it on PRs and on pushes to `main`, but not on branch pushes, and not on the bot's own pushes (they build on a commit that already passed).
 - **Smoke-test staging at Release, not after every merge.**
-- **Choose the runner on purpose.** Short jobs (no browser, under 15 minutes) use `runs-on: ubuntu-slim` plus `timeout-minutes`. Only Playwright and heavy jobs use `ubuntu-latest`.
-- **Don't add schedules to GitHub.** Its cron drifts by hours or skips runs. Have the database's `pg_cron` dispatch workflows (the "workflow clock") instead.
+- **Choose the runner on purpose.** Short jobs (no browser, under 15 minutes) use `runs-on: ubuntu-slim` plus `timeout-minutes`. Only Playwright, the nightly Dump and other heavy jobs use a full runner (`ubuntu-slim` stops every job at 15 minutes).
+- **Don't add schedules to GitHub.** Its cron drifts by hours or skips runs. Have the database's `pg_cron` dispatch workflows (the "workflow clock") instead. The nightly Dump is the exception: it can't depend on the database it backs up, and Health catches a missed night.
 - **Don't re-run a failed workflow to see if it passes.** Read the log.
 - **Tests must not depend on the runner's speed.** Measure work done (draws, iterations), not wall-clock time, or loosen the clock budget on slim runners.
 

@@ -4,6 +4,21 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **A consistency sweep after v3.0.0 (wording, and one new check):**
+  - **Brought up to date with v3.0.0:**
+    - each stack's tech-stack page: the browser lockfile, backups, monitoring, the runner, the test time limit;
+    - the CI adapter's workflow table: Release's inputs, `pick`'s gate, Health's checks, the new Dump row and why Dump is the one GitHub schedule;
+    - the release skill's run and its messages: the gate, the ledger, overdue checks;
+    - the README and how-it-works: what Release refuses, and the Dump workflow.
+  - **Release no longer names an `allow_older_data` input it doesn't have.** Fixed in the CI adapter's table, the release skill's contract and the how-it-works example. `guard:wrong-claims` (W-10) now also reads the CI adapter's Release row.
+  - **`core/README.md` and the project-playbook skill now list the two new standards:** data evolution, and backup and restore. `scripts/validate.py` now fails a standard missing from either.
+  - **`SECURITY.md`** points to `core/security/security-baseline.md`.
+  - **`guard:upgrade` works right after a release:**
+    - Its conflict case now edits a line before a block this version inserts, in whichever synced file inserts one. It says so when no file does, which is the case just after a release; before, it assumed `ci.yml` changed and failed.
+    - Its fixture migrations follow the migration guards when the project from the last release is already under them.
+
+  **After upgrading:** nothing.
+
 ## v3.0.0
 
 Release A of ADR-0001: every claim the playbook makes is enforced by a guard that ships or marked as review. This release adds opt-in guards for control files, the database, backups, dependencies and tests, a release gate on the risk register, and Health that fails loud. Major, because two items below ask every project to act by hand (the risk register before the next Release, and the SBOM once).

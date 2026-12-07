@@ -17,9 +17,9 @@ Scheduled data, if the project has any, goes to both environments through its ow
 2. **Database and function changes first:** tell the agent "I'm releasing". That's the go-ahead to apply migrations and function deploys to production (the **apply-migration** skill). Release refuses while the two databases differ, and lists what differs.
 3. **Start the Release workflow** from `main`: confirm `release`, commit empty (the newest commit on `main`), bump **patch**, **minor** or **major** (the Unreleased lines in `CHANGELOG.md` show what's going out).
 4. **The run:**
-   - `pick`: the guards (owner, `main`, the word typed), the commit, an earlier staging smoke pass;
+   - `pick`: the guards (owner, `main`, the word typed), the commit, an earlier staging smoke pass, and `main`'s risk register (no open Critical or High);
    - `smoke`: if there was no pass, wait until staging serves this exact build, then the browser test;
-   - `release`: the DB fingerprints match, and then `production`'s tree is made exactly the commit's tree in a merge commit, pushed by the bot;
+   - `release`: the DB fingerprints match section by section, production's migration ledger fits the commit, no dated check is overdue, and then `production`'s tree is made exactly the commit's tree in a merge commit, pushed by the bot;
    - the hosting platform deploys in 1–3 minutes;
    - the production smoke test runs on the push;
    - tag `vX.Y.Z`, the release page, and the changelog stamped on `main`.
@@ -44,6 +44,9 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | Staging "shows an access sign-in page" or "token not set" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
+| "Blocks Release" with a risk-register row | Fix it, or accept a High for at most 30 days with a reason, in a pull request. A rollback to a commit released before can pass an open High with the **rollback** input; a Critical never passes |
+| "production is behind" (the ledger) | Apply the migration it names to production, then release again |
+| A dated check is past due (a restore drill, say) | Do it and record it, then release again. A rollback to a commit released before only warns |
 | Tagging failed after the push | Production is out. Tag its commit before anything else is released (the bot's identity where the tag ruleset requires it): `git tag -a vX.Y.Z <commit> -m "…"`, push it, and create the release page from the changelog. Until then, rollbacks and dated guards can't see that release |
 | A `production` smoke issue | Look at the live site first. Roll back if visitors are affected |
 

@@ -5,7 +5,7 @@
 **Deciders:** the owner. Written with Claude.
 **Builds on:** the five-role review of v2.4.0 (software developer, cybersecurity, SRE, software architect, cloud), its synthesis *SDLC Best Practices: Five-Role Review of the Playbook (v2.4.0)*, and the batched-release rule in `AGENTS.md`
 **Serves:** the Definition of Success (`docs/definition-of-success.md`), items 1, 6 and 9; REQ-001 to REQ-004
-**Amended by:** (none yet; dated rows in §15)
+**Amended by:** the dated rows in §15 (the release number, twice)
 **Tracked in:** this pull request
 
 ## 1. Context
