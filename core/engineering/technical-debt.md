@@ -26,4 +26,4 @@ Each project keeps `docs/tech-debt.md`, one row per item:
 
 ## Enforced by
 
-The stack adapter's engineering guard checks every row of `docs/tech-debt.md` has an owner and a review date that hasn't passed. Recording debt when it's taken on is checked in review.
+`guard:debt-register`: every row of `docs/tech-debt.md` has an owner and a review date that hasn't passed. Recording debt when it's taken on is review.

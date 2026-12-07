@@ -24,10 +24,37 @@ One section per playbook version. Each says what changed and what a project must
 
   The guard tests itself.
 
+- **Release A, part 1 (ADR-0001 rules 1 and 2): every "Enforced by" names a guard that ships, or says review.**
+  - **Guard IDs:** each guard test is named for its ID (`guard:secrets: …`; in Python, `test_guard_secrets…`).
+  - **Two registries:**
+    - each stack's `adapter.json` maps every ID to the synced file that runs it, or to `none` with a reason from a fixed list; the new `schemas/adapter.schema.json` checks it;
+    - `index.json` lists the playbook's own guards, and each prints its ID when it runs.
+  - **`scripts/validate.py` fails when:**
+    - an "Enforced by" in `core/` or in a stack's seeded ADR starts any other way;
+    - a statement cites an unregistered ID;
+    - a registered file has no test named for its ID;
+    - a never-`none` guard is set to `none`.
+
+    The grammar is in `core/validation.md`, "Writing a new guard test". `scripts/test_guards.py` holds its fixtures.
+  - **The secret guard ships in every stack:** `tests/secrets.test.mjs` on the Node stacks, `tests/test_baseline.py` on Python. It skips `.venv` and is tested with a planted key. It moved out of `baseline.test.mjs`.
+  - **The agent-bot's safety guards** move into a synced `tests/guard.test.mjs`. `tests/bot.test.mjs` (the project's) keeps the run tests.
+  - **Wrong claims fixed:**
+    - W-3 and W-4: the secret guard is cited by ID, and the `security.test` / `site.test` references are gone;
+    - W-6: the layer guard runs only where an architecture ADR names one;
+    - W-7: CDN integrity is review;
+    - W-8: Health doesn't keep staging awake;
+    - W-9: OWASP Top 10:2025 and ASVS 5.0, with the edition named on every risk-register ID;
+    - W-10: the Release input `allow_older_data`, which never existed, is gone from the release runbook and skill.
+
+    `guard:wrong-claims` keeps them fixed.
+  - **New selftest steps:** `guard:guard-checks`, `guard:wrong-claims` and `guard:trace` (this repository's ADRs trace to their requirements), all in `--quick` too.
+
 **After upgrading** (`playbook-drift.mjs --apply`):
 1. Nothing is required: without `adrTraceFrom` in your `tests/playbook.config.mjs` (or `ADR_TRACE_FROM` in `tests/playbook_config.py`), only ADRs that already have a Requirements table are checked.
 2. To hold new ADRs to the trace, set it to your next ADR number, for example `adrTraceFrom: 12,`.
 3. Add the **adr-review** skill from the release, and re-add **decompose-requirements**, **close-out** and **project-playbook**.
+4. Nothing by hand for the guard IDs: `--apply` brings the renamed guard tests and the new secret test (`tests/secrets.test.mjs`, or `tests/test_baseline.py` on Python). On agent-bot it also adds `tests/guard.test.mjs`; your `tests/bot.test.mjs` keeps its old copies of those tests until you remove them.
+5. Your seeded files keep their wording until you edit them: the security ADR's "Enforced by" column, and the risk register's OWASP column. Keep 2021 IDs marked `:2021`, or retag a row as `A0n:2025` when you next touch it.
 
 ## v2.4.0
 

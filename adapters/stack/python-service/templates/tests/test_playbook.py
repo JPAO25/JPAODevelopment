@@ -44,7 +44,7 @@ class PlaybookRecord(unittest.TestCase):
         for k in ("stack", "ci", "ai"):
             self.assertRegex((self.m.get("adapters") or {}).get(k, ""), r"^[a-z0-9-]+$", fix)
 
-    def test_exceptions_have_owner_reason_and_unexpired_date(self):
+    def test_guard_exceptions_have_owner_reason_and_unexpired_date(self):
         self.assertEqual(exception_problems(self.m.get("exceptions")), [])
 
     def test_advanced_has_its_team_files(self):

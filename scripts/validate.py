@@ -17,6 +17,9 @@ const, pattern, minLength, minItems, maxItems, minimum, maximum, items and local
 """
 import glob, json, os, re, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import guards  # noqa: E402  (the guard registries and the "Enforced by" grammar)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = os.path.abspath(sys.argv[sys.argv.index("--project") + 1]) if "--project" in sys.argv else None
 os.chdir(ROOT)
@@ -128,6 +131,31 @@ for a in sorted(glob.glob("adapters/stack/*/")):
         for k in ("ci", "ai"):
             if not os.path.isdir(f"adapters/{k}/{ad.get(k)}"): errors.append(f"{a}adapter.json: defaults.adapters.{k} {ad.get(k)!r} has no folder in adapters/{k}/")
 
+# 2b'. Guard registries (core/validation.md, "Writing a new guard test"): each stack's adapter.json maps every guard ID to
+#      a sync file whose test is named for it, or to "none" with an allowed reason; index.json maps playbook guards to the
+#      script that prints them. Every "Enforced by" in core/ and in a stack's seeded ADRs starts with a registered ID or
+#      "review", and every ID it cites is registered.
+stacks = {}
+for a in sorted(glob.glob("adapters/stack/*/")):
+    s = os.path.basename(a.rstrip("/"))
+    aj = validate(os.path.join(a, "adapter.json"), "adapter") if os.path.exists(os.path.join(a, "adapter.json")) else None
+    fj = load(os.path.join(a, "files.json")) if os.path.exists(os.path.join(a, "files.json")) else None
+    stacks[s] = {"guards": (aj or {}).get("guards") or {}, "sync": {e["dest"]: e["src"] for e in (fj or {}).get("files", []) if e.get("mode") == "sync"}}
+def _read(stack, path):
+    f = f"adapters/stack/{stack}/templates/{path}" if stack else path
+    return open(f).read() if os.path.isfile(f) else None
+citations = []
+for f in sorted(glob.glob("core/**/*.md", recursive=True)):
+    md = open(f).read()
+    errors.extend(guards.grammar_problems(f, md))
+    citations += [(f"{f}:{n}", g, None) for n, g in guards.cited(md)]
+for s in stacks:
+    for f in sorted(glob.glob(f"adapters/stack/{s}/templates/docs/adr/*.md")):
+        md = open(f).read()
+        errors.extend(guards.grammar_problems(f, md))
+        citations += [(f"{f}:{n}", g, s) for n, g in guards.cited(md)]
+errors.extend(guards.registry_problems(stacks, (idx or {}).get("guards") or {}, citations, _read))
+
 # 2c. Adoption profiles: each matches its schema, names only real skills, and is in the index.
 profile_ids = []
 for p in sorted(glob.glob("profiles/*.json")):
@@ -199,4 +227,4 @@ if PROJECT:
 
 if errors:
     print("\n".join(errors)); sys.exit(1)
-print(f"✓ contracts: {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; context budgets met; core and procedures are tool-free")
+print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")

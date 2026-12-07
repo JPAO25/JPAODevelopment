@@ -101,7 +101,7 @@ for (const theme of C.themeFiles.filter((f) => existsSync(join(ROOT, f)))) {
   }
 }
 
-test("base.css types no brand colour: it reads them from the theme", { skip: !C.baseCss || !existsSync(join(ROOT, C.baseCss)) }, () => {
+test("guard:design: base.css types no brand colour: it reads them from the theme", { skip: !C.baseCss || !existsSync(join(ROOT, C.baseCss)) }, () => {
   const body = noComments(read(C.baseCss));
   const hits = Object.values(C.palette).filter((hex) => new RegExp(`${esc(hex)}\\b`, "i").test(body));
   assert.deepEqual(hits, [], "use var(--…) in base.css");

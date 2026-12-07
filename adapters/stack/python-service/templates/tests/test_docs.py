@@ -125,7 +125,7 @@ class Docs(unittest.TestCase):
         extra = ("docs/requirements/REQ-002-y.md", "# REQ-002: y\n\n**Status:** Open\n\n| Kind | Link |\n|---|---|\n| Decision | ADR-0002, rule 2 |\n")
         self.assertEqual(len(trace_problems([_adr(acc, ok)], [_req("Open"), extra], 2)), 1, "a requirement the ADR doesn't list")
 
-    def test_every_accepted_adr_traces_to_acceptance_criteria(self):
+    def test_guard_adr_trace_every_accepted_adr_traces_to_criteria(self):
         def load(folder, keep):
             d = os.path.join(ROOT, folder)
             return [(f"{folder}/{f}", open(os.path.join(d, f)).read()) for f in sorted(os.listdir(d)) if keep(f)] if os.path.isdir(d) else []
@@ -133,7 +133,7 @@ class Docs(unittest.TestCase):
         reqs = load("docs/requirements", lambda f: re.match(r"REQ-\d+.*\.md$", f))
         self.assertEqual(trace_problems(adrs, reqs, getattr(C, "ADR_TRACE_FROM", None)), [], "map each rule to a requirement's criteria, or say why not")
 
-    def test_relative_links_lead_to_files_that_exist(self):
+    def test_guard_docs_relative_links_lead_to_files_that_exist(self):
         bad = []
         for f in md_files():
             if "/docs/templates/" in f:

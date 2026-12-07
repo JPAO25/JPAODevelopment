@@ -1,12 +1,75 @@
 {
+  "$schema": "../../../schemas/adapter.schema.json",
   "id": "stack/python-service",
-  "about": "Read by scaffold.mjs and playbook-drift.mjs: what a project scaffolded or upgraded from this folder records in .playbook.json when it has no value of its own.",
+  "about": "Read by scaffold.mjs and playbook-drift.mjs (defaults: what a project records in .playbook.json when it has no value of its own) and by scripts/validate.py (guards: which guard tests this stack ships, core/validation.md).",
   "defaults": {
     "profile": "standard",
     "adapters": {
       "stack": "python-service",
       "ci": "github-actions",
       "ai": "claude"
+    }
+  },
+  "guards": {
+    "guard:secrets": {
+      "file": "tests/test_baseline.py"
+    },
+    "guard:workflows": {
+      "file": "tests/test_workflows.py"
+    },
+    "guard:sbom": {
+      "file": "tests/test_sbom.py"
+    },
+    "guard:docs": {
+      "file": "tests/test_docs.py"
+    },
+    "guard:adr-trace": {
+      "file": "tests/test_docs.py"
+    },
+    "guard:exceptions": {
+      "file": "tests/test_playbook.py"
+    },
+    "guard:names": {
+      "file": "tests/test_engineering.py"
+    },
+    "guard:console": {
+      "file": "tests/test_engineering.py"
+    },
+    "guard:config-parity": {
+      "file": "tests/test_engineering.py"
+    },
+    "guard:debt-register": {
+      "file": "tests/test_engineering.py"
+    },
+    "guard:page-budget": {
+      "none": "no site"
+    },
+    "guard:design": {
+      "none": "no site"
+    },
+    "guard:db-grants": {
+      "none": "no database"
+    },
+    "guard:rate-limit": {
+      "none": "no database"
+    },
+    "guard:client-address": {
+      "file": "tests/test_baseline.py"
+    },
+    "guard:html-escape": {
+      "none": "no site"
+    },
+    "guard:fetch-allowlist": {
+      "none": "no outbound fetch"
+    },
+    "guard:kill-switch": {
+      "none": "nothing autonomous"
+    },
+    "guard:fetch-budget": {
+      "none": "no outbound fetch"
+    },
+    "guard:untrusted-items": {
+      "none": "no outbound fetch"
     }
   }
 }

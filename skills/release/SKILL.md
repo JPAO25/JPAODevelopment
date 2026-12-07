@@ -19,7 +19,7 @@ Scheduled data, if the project has any, goes to both environments through its ow
 4. **The run:**
    - `pick`: the guards (owner, `main`, the word typed), the commit, an earlier staging smoke pass;
    - `smoke`: if there was no pass, wait until staging serves this exact build, then the browser test;
-   - `release`: the DB fingerprints match, data isn't older than production's (unless `allow_older_data`), and then `production`'s tree is made exactly the commit's tree in a merge commit, pushed by the bot;
+   - `release`: the DB fingerprints match, and then `production`'s tree is made exactly the commit's tree in a merge commit, pushed by the bot;
    - the hosting platform deploys in 1–3 minutes;
    - the production smoke test runs on the push;
    - tag `vX.Y.Z`, the release page, and the changelog stamped on `main`.
@@ -32,7 +32,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | Need | Do |
 |---|---|
 | **Fastest, the site only** | The hosting platform's rollback to the previous production deployment (the stack adapter shows where). It lasts until the next deploy (including the nightly data publish) |
-| **Properly** | Run **Release** with `commit` set to the last good commit on `main` (normally the previous release). Tick `allow_older_data` if that commit's data is older. Release won't smoke-test an older commit, because staging runs only `main`'s newest, so use one that was released before |
+| **Properly** | Run **Release** with `commit` set to the last good commit on `main` (normally the previous release). Release won't smoke-test an older commit, because staging runs only `main`'s newest, so use one that was released before |
 | **A feature misbehaving** | Its **kill switch** in settings (the stack adapter shows the command), on the affected environment. It needs no deploy and survives redeploys. Don't use the platform rollback for this, because the nightly publish brings the feature back |
 | **A database change** | A new migration that undoes it, staging first |
 
@@ -44,7 +44,6 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | Staging "shows an access sign-in page" or "token not set" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
-| "would take production's data back" | Release a newer commit, or tick `allow_older_data` on purpose |
 | Tagging failed after the push | Production is out. Tag by hand: `git tag -a vX.Y.Z <commit> -m "…"`, push it, and create the release page from the changelog |
 | A `production` smoke issue | Look at the live site first. Roll back if visitors are affected |
 

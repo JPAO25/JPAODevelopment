@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JPAO25/JPAODevelopment/schemas/adapter.schema.json",
+  "title": "Stack adapter",
+  "description": "adapters/stack/<name>/adapter.json: the defaults a scaffolded project records, and the registry of guard tests the stack ships (core/validation.md, \"Writing a new guard test\").",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "about",
+    "defaults",
+    "guards"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^stack/[a-z0-9-]+$"
+    },
+    "about": {
+      "type": "string"
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "adapters"
+      ],
+      "properties": {
+        "profile": {
+          "enum": [
+            "lightweight",
+            "standard",
+            "advanced"
+          ]
+        },
+        "adapters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "stack",
+            "ci",
+            "ai"
+          ],
+          "properties": {
+            "stack": {
+              "type": "string"
+            },
+            "ci": {
+              "type": "string"
+            },
+            "ai": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "guards": {
+      "type": "object",
+      "description": "Guard ID \u2192 {\"file\": a sync file holding a test or step named for the ID} or {\"none\": why this stack has nothing to guard}.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^[\\w./-]+$"
+          },
+          "none": {
+            "enum": [
+              "no database",
+              "no site",
+              "no public endpoint",
+              "no outbound fetch",
+              "nothing autonomous"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

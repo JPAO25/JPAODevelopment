@@ -311,6 +311,16 @@
    "mode": "sync"
   },
   {
+   "src": "tests/guard.test.mjs",
+   "dest": "tests/guard.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/secrets.test.mjs",
+   "dest": "tests/secrets.test.mjs",
+   "mode": "sync"
+  },
+  {
    "src": "docs/adr/0001-bot-safety-baseline.md",
    "dest": "docs/adr/0001-bot-safety-baseline.md",
    "mode": "seed"

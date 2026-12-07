@@ -13,7 +13,8 @@
     "workflows",
     "standards",
     "adapters",
-    "profiles"
+    "profiles",
+    "guards"
   ],
   "properties": {
     "$schema": {
@@ -109,6 +110,14 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/entry"
+      }
+    },
+    "guards": {
+      "type": "object",
+      "description": "Playbook guards: guard ID → the script that runs it and prints the ID (core/validation.md, \"Writing a new guard test\"). Project guards are in each stack's adapter.json.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^scripts/[\\w.-]+$"
       }
     }
   },

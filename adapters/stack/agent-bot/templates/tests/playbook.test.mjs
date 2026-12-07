@@ -45,7 +45,7 @@ export function exceptionProblems(list, today = new Date().toISOString().slice(0
   return problems;
 }
 
-test("every exception to a playbook rule has an owner, a reason and an expiry that hasn't passed", { skip: !existsSync(P) }, () => {
+test("guard:exceptions: every exception to a playbook rule has an owner, a reason and an expiry that hasn't passed", { skip: !existsSync(P) }, () => {
   assert.deepEqual(exceptionProblems(JSON.parse(readFileSync(P, "utf8")).exceptions), []);
 });
 

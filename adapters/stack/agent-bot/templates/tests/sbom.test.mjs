@@ -10,7 +10,7 @@ import { SBOM, cdnFiles, ciSteps, generate, packages, render } from "../scripts/
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("sbom.cdx.json is current: what scripts/sbom.mjs gives for this repository", () => {
+test("guard:sbom: sbom.cdx.json is current: what scripts/sbom.mjs gives for this repository", () => {
   const p = join(ROOT, SBOM);
   assert.ok(existsSync(p), `${SBOM} is missing: run node scripts/sbom.mjs and commit it`);
   assert.equal(readFileSync(p, "utf8"), render(generate()), `${SBOM} is out of date: run node scripts/sbom.mjs and commit it`);

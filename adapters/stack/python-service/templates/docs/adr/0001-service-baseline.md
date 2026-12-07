@@ -6,12 +6,12 @@
 
 | Rule | Enforced by |
 |---|---|
-| Input validated at the edge, with stable error codes and nothing internal returned | `tests/test_service.py`: "errors have stable codes and no internals" |
-| Each caller limited; lists paged with a maximum | `tests/test_service.py`: "one caller is limited", `page_size` |
-| Only a salted hash of a caller's address is kept | `src/service/app.py` `caller_of`, reviewed |
-| Logs through the logging module, never print | `tests/test_engineering.py` |
-| Workflows read-only, pinned, with timeouts | `tests/test_workflows.py` |
-| A current SBOM | `tests/test_sbom.py` |
+| Input validated at the edge, with stable error codes and nothing internal returned | review: `tests/test_service.py`, "errors have stable codes and no internals" |
+| Each caller limited; lists paged with a maximum | review: `tests/test_service.py`, "one caller is limited", `page_size` |
+| Only a salted hash of a caller's address is kept | `guard:client-address`; review: `src/service/app.py` `caller_of` |
+| Logs through the logging module, never print | `guard:console` |
+| Workflows read-only, pinned, with timeouts | `guard:workflows` |
+| A current SBOM | `guard:sbom` |
 
 ## Security
 

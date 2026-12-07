@@ -9,7 +9,7 @@ A risk-based review of one project, against the security baseline (`core/securit
 
 ## Steps (keep a task list)
 
-1. **Set the scope**: the parts in and out, the environments (production first, read-only), and the standard (OWASP ASVS Level 2 by default, or what a customer or law requires).
+1. **Set the scope**: the parts in and out, the environments (production first, read-only), and the standard (OWASP ASVS 5.0 Level 2 and the OWASP Top 10:2025 by default, or what a customer or law requires).
 2. **Model the threats.** List the assets (data, money, accounts, the ability to act), the entry points, the trust boundaries, and who might attack each (a visitor, a bot, a compromised dependency, an insider, an agent reading untrusted text). For each threat, name the control that's meant to stop it.
 3. **Check each baseline rule**, one row each, as Holds, Fails or Unverified, with evidence: a test that passes, a query's result, a setting read back, a file and line.
 4. **Attack the controls that matter most**: forge or replay input, exceed a limit, reach a host or file you shouldn't, leak a secret into a log or an error, escape a sandbox. Use stand-ins or staging; production only read-only. Record each attempt and whether it worked.

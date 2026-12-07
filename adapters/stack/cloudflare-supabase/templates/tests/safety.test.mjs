@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { esc, safeUrl, jsonForHtml, cleanText, allowedFetch } from "../scripts/safety.mjs";
 
-test("esc escapes every HTML-special character", () => {
+test("guard:html-escape: esc escapes every HTML-special character", () => {
   assert.equal(esc(`<a href="x" onclick='y'>&</a>`), "&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;");
   assert.equal(esc(null), "");
 });
@@ -24,7 +24,7 @@ test("cleanText leaves no line breaks that could start a new field", () => {
   assert.equal(cleanText("a\rSUMMARY:evil\nb\r\nc"), "a SUMMARY:evil b c");
 });
 
-test("allowedFetch: https, allowlisted hosts and their subdomains only", () => {
+test("guard:fetch-allowlist: allowedFetch: https, allowlisted hosts and their subdomains only", () => {
   const allow = ["example.org", "api.partner.com"];
   assert.ok(allowedFetch("https://example.org/x", allow));
   assert.ok(allowedFetch("https://www.example.org/x", allow));

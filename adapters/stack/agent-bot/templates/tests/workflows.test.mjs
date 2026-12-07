@@ -84,7 +84,7 @@ test("Check skips draft pull requests and cancels superseded runs", { skip: !FIL
   if (C.botActor) assert.ok(y.includes(C.botActor), "skip the bot's own pushes");
 });
 
-test("Check never filters by path: the required status must always report", { skip: !FILES.includes("ci.yml") }, () => {
+test("guard:workflows: Check never filters by path: the required status must always report", { skip: !FILES.includes("ci.yml") }, () => {
   const on = triggers(noComments(read("ci.yml")));
   assert.ok(!/\bpaths(-ignore)?\s*:/.test(on), "a paths filter leaves docs-only pull requests waiting forever for the required check; narrow the steps inside the job instead (scripts/check-scope.sh)");
 });

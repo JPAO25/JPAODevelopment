@@ -32,7 +32,7 @@ def jobs(y):
 
 
 class Workflows(unittest.TestCase):
-    def test_each_workflow(self):
+    def test_guard_workflows_each_workflow(self):
         for f in FILES:
             raw = open(os.path.join(D, f)).read()
             y = no_comments(raw)

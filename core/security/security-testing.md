@@ -29,4 +29,4 @@ Every requirement that touches access, data, input, secrets, outside services or
 
 ## Enforced by
 
-The requirement template has a security acceptance criteria section, and a requirement isn't Ready without it when it touches any of the areas above (`process/requirements-and-traceability.md`). The guard tests, hostile-input tests and behaviour tests run as listed; the diff-only review records its attack in the pull request.
+review: the requirement template has a security acceptance criteria section, and a requirement isn't Ready without it when it touches any of the areas above (`process/requirements-and-traceability.md`). The guard tests, hostile-input tests and behaviour tests run as listed; the diff-only review records its attack in the pull request.

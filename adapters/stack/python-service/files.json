@@ -310,6 +310,11 @@
    "src": "tests/test_workflows.py",
    "dest": "tests/test_workflows.py",
    "mode": "sync"
+  },
+  {
+   "src": "tests/test_baseline.py",
+   "dest": "tests/test_baseline.py",
+   "mode": "sync"
   }
  ]
 }

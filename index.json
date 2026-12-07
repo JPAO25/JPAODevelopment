@@ -9,6 +9,7 @@
     {"level": 3, "name": "Project", "loads": "the project's .playbook.json, AGENTS.md, and the project: files the skill's context names"},
     {"level": 4, "name": "Implementation", "loads": "the files the change touches and their direct dependents"}
   ],
+  "guards": {"guard:contracts": "scripts/validate.py", "guard:enforced-by": "scripts/validate.py", "guard:budgets": "scripts/validate.py", "guard:tool-free": "scripts/validate.py", "guard:versions": "scripts/selftest.sh", "guard:links": "scripts/selftest.sh", "guard:project-independent": "scripts/selftest.sh", "guard:wrong-claims": "scripts/selftest.sh", "guard:trace": "scripts/selftest.sh", "guard:guard-checks": "scripts/selftest.sh", "guard:scaffold": "scripts/selftest.sh"},
   "skills": [
     {"id": "adr-review", "path": "skills/adr-review/", "purpose": "Take a drafted ADR through blind reviews in separate sessions and resolution rounds to one revised ADR, with its requirements drafted, that the owner can approve"},
     {"id": "apply-migration", "path": "skills/apply-migration/", "purpose": "Apply a database migration to staging or production and prove the database matches the repo"},
