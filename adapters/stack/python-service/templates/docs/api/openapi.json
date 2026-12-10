@@ -1,0 +1,81 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "{{PROJECT}} interfaces",
+    "version": "0.1.0",
+    "description": "Every interface {{PROJECT}} has, external and internal (playbook: api-design, \"One contract for every interface\"). Render it locally with `node scripts/api-docs.mjs`. `tests/test_openapi.py` fails when this document and `src/service/app.py` disagree. Every error has the shape `{\"error\": {\"code\", \"message\"}}`, with a stable code."
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:8000", "description": "Local: PYTHONPATH=src python3 -m service" }
+  ],
+  "tags": [
+    { "name": "external", "description": "Anyone who can reach the service may call it. Each limits every caller to 60 calls a minute." },
+    { "name": "internal", "description": "Only this system's own parts may call it, with a service credential. The template has none." }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Is the service up",
+        "tags": ["external"],
+        "security": [],
+        "responses": {
+          "200": { "description": "Up", "content": { "application/json": { "schema": { "type": "object", "required": ["ok"], "properties": { "ok": { "const": true } } } } } },
+          "500": { "$ref": "#/components/responses/Internal" }
+        }
+      }
+    },
+    "/api/items": {
+      "get": {
+        "operationId": "listItems",
+        "summary": "The newest items, one page",
+        "tags": ["external"],
+        "security": [],
+        "parameters": [
+          { "name": "limit", "in": "query", "required": false, "description": "Items per page: 1 to 50, 20 by default", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "One page", "content": { "application/json": { "schema": { "type": "object", "required": ["items"], "properties": { "items": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/Item" } } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "429": { "$ref": "#/components/responses/TooMany" },
+          "500": { "$ref": "#/components/responses/Internal" }
+        }
+      },
+      "post": {
+        "operationId": "createItem",
+        "summary": "Add an item",
+        "tags": ["external"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "description": "At most 4096 bytes",
+          "content": { "application/json": { "schema": { "type": "object", "required": ["title"], "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Normalised (NFC) and trimmed; no control characters" } } } } }
+        },
+        "responses": {
+          "201": { "description": "Added", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "413": { "description": "The body is over 4096 bytes (code too_large)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "$ref": "#/components/responses/TooMany" },
+          "500": { "$ref": "#/components/responses/Internal" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {},
+    "schemas": {
+      "Item": { "type": "object", "required": ["id", "title"], "properties": { "id": { "type": "string" }, "title": { "type": "string" } } },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "object", "required": ["code", "message"], "properties": { "code": { "type": "string", "description": "Stable: bad_json, bad_title, bad_limit, too_large, too_many_requests, method_not_allowed, not_found, internal" }, "message": { "type": "string", "description": "Safe to show" } } } }
+      }
+    },
+    "responses": {
+      "BadRequest": { "description": "The input isn't valid (bad_json, bad_title, bad_limit)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "TooMany": { "description": "Over the per-caller limit (too_many_requests)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Internal": { "description": "Something went wrong; it was logged with the request ID (internal)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    }
+  },
+  "x-outbound": []
+}

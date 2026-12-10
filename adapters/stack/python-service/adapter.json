@@ -117,6 +117,9 @@
     },
     "guard:test-timeout": {
       "file": "tests/test_quarantine.py"
+    },
+    "guard:openapi": {
+      "file": "tests/test_openapi.py"
     }
   },
   "controlFiles": [
@@ -138,6 +141,7 @@
   ],
   "optIns": {
     "controlFiles": true,
-    "dependencyGuard": true
+    "dependencyGuard": true,
+    "openApi": true
   }
 }

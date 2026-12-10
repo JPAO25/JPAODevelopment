@@ -9,6 +9,7 @@
     "validate": "node scripts/validate-data.mjs",
     "check": "node scripts/validate-data.mjs && node --test --test-timeout=60000 && node scripts/build.mjs --check",
     "site": "node scripts/build.mjs --site",
-    "sbom": "node scripts/sbom.mjs"
+    "sbom": "node scripts/sbom.mjs",
+    "api-docs": "node scripts/api-docs.mjs"
   }
 }

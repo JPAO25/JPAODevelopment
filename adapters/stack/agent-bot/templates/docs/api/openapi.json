@@ -1,0 +1,17 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "{{PROJECT}} interfaces",
+    "version": "0.1.0",
+    "description": "Every interface {{PROJECT}} has (playbook: api-design, \"One contract for every interface\"). The bot serves nothing, so there are no operations; x-outbound lists every outside API it calls, which config/sources.json allowlists. Render it locally with `node scripts/api-docs.mjs`. `tests/openapi.test.mjs` fails when this document and the code disagree."
+  },
+  "tags": [
+    { "name": "external", "description": "Anyone outside may call it. The bot has none." },
+    { "name": "internal", "description": "Only this system's own parts may call it. The bot has none." }
+  ],
+  "paths": {},
+  "components": { "securitySchemes": {} },
+  "x-outbound": [
+    { "host": "api.example.org", "purpose": "The example events feed the bot reads (config/sources.json)", "docs": "https://api.example.org/docs" }
+  ]
+}

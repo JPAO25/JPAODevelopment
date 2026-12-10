@@ -13,7 +13,15 @@ An API is a promise to everyone who calls it, including the project's own page, 
 7. **Version by addition.** Add fields and operations; don't change the meaning or type of an existing one. A change a caller must adapt to is a new version alongside the old, with a date the old one ends, announced in the changelog.
 8. **Times are UTC with an offset, money is integer minor units with a currency, IDs are opaque strings.** A caller never parses meaning out of an ID.
 9. **Document every operation** with an example request and response, and list it where the docs guard can check that every operation is named.
+10. **One contract for every interface.** Every interface the project has is described in one machine-readable document in the open interface-description standard (version 3.1): each operation the project serves, and each outside service it calls.
+    - **Each operation says who may call it:**
+      - *external* means anyone outside may call it: visitors, signed-in users, partners;
+      - *internal* means only the system's own parts may: a scheduled job, another service, a workflow with a service credential;
+      - an internal operation always requires a credential, and an external one says so when it's open.
+    - **Each operation names its errors**, as well as its success.
+    - **Each outside service it calls is listed** with its host, why the project calls it, and where that service's own documentation lives.
+    - **The document lives with the code and changes with it.** A local page renders it for people. That page listens on the developer's own machine only, because it describes internal interfaces, and is never deployed.
 
 ## Enforced by
 
-`guard:db-grants`, `guard:rate-limit`, `guard:docs`: where the API is a database's public functions, each is private unless listed as public, public ones call the per-caller guard first, and the architecture pages name every function. Rules 4–8 are review (the diff-only and design reviews), and each project adds contract tests for its own operations. Matching an HTTP API's description to its routes is review until a stack ships a guard for it.
+`guard:db-grants`, `guard:rate-limit`, `guard:docs`: where the API is a database's public functions, each is private unless listed as public, public ones call the per-caller guard first, and the architecture pages name every function. Rules 4–8 are review (the diff-only and design reviews), and each project adds contract tests for its own operations. `guard:openapi` (from the project's `openApi` opt-in): rule 10, matching the interface document to what the code serves and calls, both ways, so an undocumented interface and a documented one that no longer exists both fail.

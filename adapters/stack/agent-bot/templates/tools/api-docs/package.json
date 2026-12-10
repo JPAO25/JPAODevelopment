@@ -1,0 +1,6 @@
+{
+  "name": "api-docs-tools",
+  "private": true,
+  "description": "The page that renders docs/api/openapi.json locally (scripts/api-docs.mjs), locked: install with npm ci --prefix tools/api-docs --ignore-scripts (supply-chain rule 4)",
+  "devDependencies": { "swagger-ui-dist": "5.35.1" }
+}

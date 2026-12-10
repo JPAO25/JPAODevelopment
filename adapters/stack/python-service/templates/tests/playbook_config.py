@@ -24,3 +24,6 @@ BOT_ACTOR = "{{BOT}}"
 # {"test": "tests.<module>.<Class>.<test_method>", "owner": ..., "reason": ..., "expires": "YYYY-MM-DD"}.
 # A playbook guard test can't be listed.
 QUARANTINE = []
+
+# Routes only this system calls, with a service credential (guard:openapi tags them internal in docs/api/openapi.json).
+INTERNAL_ROUTES = []

@@ -9,6 +9,7 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 | [Overview](architecture/overview.md) | The run, the guard, the sources and the data |
 | [CI and runs](architecture/ci-cd.md) | Every workflow, when it runs and what it can write |
 | [Tech stack](architecture/tech-stack.md) | Every direct dependency, what it's for and who decided it |
+| [Interfaces](api/openapi.json) | Every interface, external and internal, and every outside API called (OpenAPI 3.1). See it locally: `npm ci --prefix tools/api-docs --ignore-scripts` once, then `node scripts/api-docs.mjs` |
 
 ## Guides
 

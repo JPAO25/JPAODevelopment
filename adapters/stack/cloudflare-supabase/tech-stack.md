@@ -22,6 +22,7 @@ The default stack, why each part is there, and what was declined. It's a small-t
 | **Environments** | **staging** (built from `main`, behind Cloudflare Access, its own database) and **production** (built from the `production` branch) | Every merge is seen on staging before visitors see it | Per-environment public settings live in `config/environments.json`, selected with `SL_ENV=staging` |
 | **Browser tests** | Playwright, installed only in the workflow from the synced lockfile in `tools/browser/` (`npm ci --ignore-scripts`) | Smoke tests the deployed site, tied to one exact build revision | Its helpers are unit-tested without Playwright. The playbook upgrades its version |
 | **Monitoring** | An hourly Health workflow plus a `health()` database function behind a token | Checks the database's own report and that the live addresses answer with the real page (not an error, and not an Access sign-in page), the dated guards, and the last dump's age | Every step has a time limit; it opens, updates and closes one issue per problem |
+| **Interface docs** | `docs/api/openapi.json` (OpenAPI 3.1), read locally through Swagger UI (`npm run api-docs`, from the `tools/api-docs/` lockfile) | One document for every interface: the RPC functions, external or internal, each edge function, and every outside host | `guard:openapi` keeps it matched to the code; the page listens on 127.0.0.1 only and is never deployed |
 | **Backups** | The database plan's own backups, or, on the free plan, a nightly Dump workflow under an exception: encrypted on the runner to an offline key, kept in one private bucket | A restore drill at least every 92 days proves them (`docs/runbooks/backup-and-restore.md` in a project) | A failed dump opens a `backup` issue |
 | **Analytics** | First-party: a counting function and an `events` table. No cookies, no IPs, no third parties | Privacy by design. Global Privacy Control and Do Not Track are honoured | Coarse buckets only, deleted after 13 months |
 | **Scheduled AI work** | A Claude scheduled task with skills (one per data "lane"), a fetch guard hook, writing only to a data branch | Untrusted web data never reaches `main` without a gate | See `core/runbooks/untrusted-data-pipeline.md` |
@@ -40,6 +41,7 @@ supabase/functions/<name>/   index.ts plus pure .mjs helpers that tests can impo
 worker/         index.js (one path)
 config/         environments.json
 tools/browser/  the browser the smoke test drives, locked (package.json + package-lock.json)
+tools/api-docs/ Swagger UI for the local interface page, locked the same way
 data/           data files plus their JSON schema
 docs/           README.md (index), development.md, design-system.md, architecture/, runbooks/, adr/, research/, security/
 .github/        workflows/, pull_request_template.md, dependabot.yml, CODEOWNERS

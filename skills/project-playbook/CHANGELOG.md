@@ -4,6 +4,21 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **One OpenAPI document for every interface, with a local page to read it** (api-design rule 10, new):
+  - **New seeded `docs/api/openapi.json`** (OpenAPI 3.1) in every stack: each operation the project serves, tagged `external` (anyone outside may call it) or `internal` (only the system's own parts, with a credential), with its errors; and `x-outbound`, each outside API the project calls, with its purpose and its own docs. The templates describe what they ship:
+    - cloudflare-supabase: `health()`;
+    - python-service: `/health` and `/api/items`;
+    - agent-bot: its allowlisted feed.
+  - **`guard:openapi`** (`tests/openapi.test.mjs`, `tests/test_openapi.py`), from the new `optIns.openApi`, checks the document both ways against the code, so an interface missing from it fails, and so does one it lists that the code no longer has.
+    - It reads, on cloudflare-supabase: `publicFunctions` and `signedInFunctions` as external RPC, the new `internalFunctions` as internal, each edge function, and the https hosts the edge code calls.
+    - On python-service: every route in `src/service/app.py`, with the new `INTERNAL_ROUTES`.
+    - On agent-bot: the allowlist in `config/sources.json`.
+    - The document's own rules (`scripts/openapi.mjs`): 3.1, a unique `operationId` and a summary, exactly one audience tag, a success and an error response, an internal operation always behind a security scheme, `x-outbound` hosts with https docs.
+  - **New synced `scripts/api-docs.mjs`:** `npm run api-docs` (or `node scripts/api-docs.mjs`) serves the document with Swagger UI at `http://127.0.0.1:8088`.
+    - It listens on 127.0.0.1 only, under a strict Content-Security-Policy, with no CDN.
+    - "Try it out" is off unless `--try`, which allows only the document's own https servers.
+    - Swagger UI comes from the synced lockfile `tools/api-docs/` (`swagger-ui-dist` 5.35.1, installed with `npm ci --prefix tools/api-docs --ignore-scripts`). Its dependency `@scarf/scarf` has an install script (usage reporting) that `--ignore-scripts` never runs.
+
 - **A consistency sweep after v3.0.0 (wording, and one new check):**
   - **Brought up to date with v3.0.0:**
     - each stack's tech-stack page: the browser lockfile, backups, monitoring, the runner, the test time limit;
@@ -17,7 +32,10 @@ One section per playbook version. Each says what changed and what a project must
     - Its conflict case now edits a line before a block this version inserts, in whichever synced file inserts one. It says so when no file does, which is the case just after a release; before, it assumed `ci.yml` changed and failed.
     - Its fixture migrations follow the migration guards when the project from the last release is already under them.
 
-  **After upgrading:** nothing.
+  **After upgrading:** nothing is required. `playbook-drift.mjs --apply` regenerates the SBOM, which now lists `tools/api-docs/`. To turn the new guard on:
+  1. take `docs/api/openapi.json` from `--apply`'s optional seed files;
+  2. describe every interface in it. Run `npm test`: it names any interface the document is missing. On cloudflare-supabase, list the functions only your own jobs call in `internalFunctions` (`tests/playbook.config.mjs`); on python-service, the internal routes in `INTERNAL_ROUTES` (`tests/playbook_config.py`);
+  3. set `optIns.openApi: true` in `.playbook.json`.
 
 ## v3.0.0
 
