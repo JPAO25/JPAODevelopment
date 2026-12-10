@@ -27,3 +27,7 @@ QUARANTINE = []
 
 # Routes only this system calls, with a service credential (guard:openapi tags them internal in docs/api/openapi.json).
 INTERNAL_ROUTES = []
+
+# Outside hosts the code reaches by a name it builds at run time (from a setting), which no scan of the code can see.
+# docs/api/openapi.json lists them under x-outbound like any other (guard:openapi).
+OUTBOUND_HOSTS = []

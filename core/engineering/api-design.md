@@ -20,7 +20,8 @@ An API is a promise to everyone who calls it, including the project's own page, 
       - an internal operation always requires a credential, and an external one says so when it's open.
     - **Each operation names its errors**, as well as its success.
     - **Each outside service it calls is listed** with its host, why the project calls it, and where that service's own documentation lives.
-    - **The document lives with the code and changes with it.** A local page renders it for people. That page listens on the developer's own machine only, because it describes internal interfaces, and is never deployed.
+      A host the code builds at run time, which reading the code can't find, is declared by hand in the project's configuration.
+    - **The document lives with the code and changes with it.** A local page renders it for people. That page listens on the developer's own machine only and answers only requests addressed to it, because it describes internal interfaces; it never lets the browser call production, and is never deployed.
 
 ## Enforced by
 

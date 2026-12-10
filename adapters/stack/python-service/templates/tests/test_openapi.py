@@ -1,8 +1,18 @@
 """guard:openapi (core/engineering/api-design.md, "One contract for every interface"). From optIns.openApi on,
 docs/api/openapi.json describes every route src/service/app.py serves, and nothing else; each operation is tagged
 external or internal, says who may call it, and lists a success and an error response. Internal routes are the ones
-named in INTERNAL_ROUTES in tests/playbook_config.py. `node scripts/api-docs.mjs` renders the document locally."""
+named in INTERNAL_ROUTES in tests/playbook_config.py.
+
+Routes are read from the app's syntax tree: comparisons of `path` and `method` with a string, in either order,
+`path in ("/a", "/b")` and `method in ("PUT", "PATCH")`, joined by and/or. Anything else done with `path` (startswith,
+a regex, a different name) fails the guard with its line, so a route is never missed in silence: write it as one of
+those, or keep the route table elsewhere and have this test read it. Outside hosts are the https hosts in the code's
+strings (comments and docstrings aside), plus OUTBOUND_HOSTS for names the code builds at run time.
+`node scripts/api-docs.mjs` renders the document locally."""
+import ast
 import json
+import shutil
+import subprocess
 import os
 import re
 import sys
@@ -55,9 +65,9 @@ def spec_problems(spec):
         if len(aud) != 1:
             out.append(f"{at}: tag it exactly one of external or internal")
         codes = [str(c) for c in (op.get("responses") or {})]
-        if not any(re.fullmatch(r"2\d\d", c) for c in codes):
+        if not any(re.fullmatch(r"2(\d\d|XX)", c) for c in codes):
             out.append(f"{at}: no success (2xx) response")
-        if not any(re.fullmatch(r"[45]\d\d", c) or c == "default" for c in codes):
+        if not any(re.fullmatch(r"[45](\d\d|XX)", c) or c == "default" for c in codes):
             out.append(f"{at}: no error response: errors are part of the contract")
         sec = op.get("security", spec.get("security"))
         if sec is None:
@@ -69,15 +79,21 @@ def spec_problems(spec):
                 for name in (req or {}):
                     if name not in schemes:
                         out.append(f"{at}: security names {name}, which components.securitySchemes doesn't define")
-            if aud == ["internal"] and not any(req for req in sec):
-                out.append(f"{at}: an internal operation must require a security scheme")
+            # An empty requirement ({}) means "no credential", so one of them leaves the whole operation open.
+            if aud == ["internal"] and not (sec and all(req for req in sec)):
+                out.append(f"{at}: an internal operation must require a security scheme in every requirement ({{}} means anyone)")
     outbound = spec.get("x-outbound")
     if outbound is not None and not isinstance(outbound, list):
         out.append("x-outbound is a list of { host, purpose, docs }")
+    seen = set()
     for i, o in enumerate(outbound if isinstance(outbound, list) else []):
         o = o if isinstance(o, dict) else {}
-        if not re.fullmatch(r"[a-z0-9.-]+", str(o.get("host", ""))):
-            out.append(f"x-outbound[{i}]: host is a bare host name")
+        if not re.fullmatch(r"(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+", str(o.get("host", ""))):
+            out.append(f"x-outbound[{i}]: host is a bare host name (a leading *. for its subdomains)")
+        elif o["host"] in seen:
+            out.append(f"x-outbound[{i}]: {o['host']} is listed twice")
+        else:
+            seen.add(o["host"])
         if not str(o.get("purpose", "")).strip():
             out.append(f"x-outbound[{i}] ({o.get('host')}): purpose is missing")
         if not str(o.get("docs", "")).startswith("https://"):
@@ -85,10 +101,70 @@ def spec_problems(spec):
     return out
 
 
-def routes(app_source, internal=()):
-    """[(method, path, audience)] from the app's `path == "..."` checks. A path checked without a method is a GET,
-    unless method-specific checks for it exist (then the bare check is its 405 fallback)."""
-    found = re.findall(r'path\s*==\s*"(/[^"]*)"(?:\s+and\s+method\s*==\s*"([A-Z]+)")?', app_source)
+class Unreadable(Exception):
+    pass
+
+
+def _strings(node):
+    """The set of strings a comparison's other side holds: "x", or ("x", "y") as a tuple, list or set."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return {node.value}
+    if isinstance(node, (ast.Tuple, ast.List, ast.Set)) and node.elts and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in node.elts):
+        return {e.value for e in node.elts}
+    return None
+
+
+def _names(node):
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} & {"path", "method"}
+
+
+def _conditions(test):
+    """[(paths or None, methods or None)]: the alternatives an if-test allows. Raises Unreadable for a use of path or
+    method this reader can't turn into routes."""
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or):
+        return [c for v in test.values for c in _conditions(v)]
+    parts = test.values if isinstance(test, ast.BoolOp) else [test]
+    paths = methods = None
+    for part in parts:
+        if not _names(part):
+            continue
+        if isinstance(part, ast.BoolOp):
+            alts = _conditions(part)
+            if len(alts) != 1:
+                raise Unreadable(part)
+            p, m = alts[0]
+        elif isinstance(part, ast.Compare) and len(part.ops) == 1:
+            left, op, right = part.left, part.ops[0], part.comparators[0]
+            if isinstance(right, ast.Name) and isinstance(op, ast.Eq):
+                left, right = right, left
+            if not (isinstance(left, ast.Name) and left.id in ("path", "method") and isinstance(op, (ast.Eq, ast.In))):
+                raise Unreadable(part)
+            vals = _strings(right)
+            if vals is None or (isinstance(op, ast.Eq) and len(vals) != 1) or (isinstance(op, ast.In) and isinstance(right, ast.Constant)):
+                raise Unreadable(part)
+            p, m = (vals, None) if left.id == "path" else (None, vals)
+        else:
+            raise Unreadable(part)
+        if p is not None:
+            paths = p if paths is None else paths & p
+        if m is not None:
+            methods = m if methods is None else methods & m
+    return [(paths, methods)]
+
+
+def read_routes(app_source, internal=()):
+    """([(method, path, audience)], [problems]) from the app's if-tests. A path checked without a method is a GET,
+    unless method-specific checks exist for it (then the bare check is its 405 fallback)."""
+    found, problems = [], []
+    for node in ast.walk(ast.parse(app_source or "")):
+        if not isinstance(node, (ast.If, ast.IfExp, ast.While)):
+            continue
+        try:
+            for paths, methods in _conditions(node.test):
+                for p in sorted(paths or ()):
+                    found += [(p, m.upper()) for m in sorted(methods)] if methods else [(p, None)]
+        except Unreadable as e:
+            problems.append(f"src/service/app.py line {e.args[0].lineno}: the guard can't read this route check ({ast.unparse(e.args[0])}): compare path and method with strings")
     with_method = {p for p, m in found if m}
     out = []
     for p, m in found:
@@ -97,7 +173,13 @@ def routes(app_source, internal=()):
         r = ((m or "GET").lower(), p, "internal" if p in internal else "external")
         if r not in out:
             out.append(r)
-    return out
+    paths = {p for _, p, _ in out}
+    problems += [f"INTERNAL_ROUTES names {p}, which src/service/app.py doesn't serve" for p in internal if p not in paths]
+    return out, problems
+
+
+def routes(app_source, internal=()):
+    return read_routes(app_source, internal)[0]
 
 
 def coverage_problems(spec, have, hosts=()):
@@ -119,14 +201,19 @@ def coverage_problems(spec, have, hosts=()):
 
 
 def outbound_hosts(source):
-    return sorted({h.lower() for h in re.findall(r"https://([a-z0-9.-]+\.[a-z]{2,})", source or "", re.I)})
+    """The https hosts in the code's strings: comments aren't in the tree, and docstrings are left out."""
+    tree = ast.parse(source or "")
+    docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and n.body and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+    text = " ".join(n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs)
+    return sorted({h.lower() for h in re.findall(r"https://([a-z0-9.-]+\.[a-z]{2,})", text, re.I)})
 
 
-def internal_routes():
+def config(name):
     sys.path.insert(0, os.path.join(ROOT, "tests"))
     try:
         import playbook_config
-        return tuple(getattr(playbook_config, "INTERNAL_ROUTES", ()) or ())
+        return tuple(getattr(playbook_config, name, ()) or ())
     except ImportError:
         return ()
     finally:
@@ -141,9 +228,14 @@ class OpenApi(unittest.TestCase):
         self.assertTrue(os.path.exists(SPEC), "docs/api/openapi.json is missing: start it from the playbook's template")
         with open(SPEC, encoding="utf-8") as f:
             spec = json.load(f)
-        src = "".join(read(os.path.join("src", "service", f)) or "" for f in sorted(os.listdir(os.path.join(ROOT, "src", "service"))) if f.endswith(".py"))
-        have = routes(read("src/service/app.py") or "", internal_routes())
-        self.assertEqual(spec_problems(spec) + coverage_problems(spec, have, outbound_hosts(src)), [])
+        hosts = {h.lower() for h in config("OUTBOUND_HOSTS")}
+        for d, _, files in os.walk(os.path.join(ROOT, "src")):
+            for f in sorted(files):
+                if f.endswith(".py"):
+                    with open(os.path.join(d, f), encoding="utf-8") as fh:
+                        hosts |= set(outbound_hosts(fh.read()))
+        have, unread = read_routes(read("src/service/app.py") or "", config("INTERNAL_ROUTES"))
+        self.assertEqual(unread + spec_problems(spec) + coverage_problems(spec, have, sorted(hosts)), [])
 
     def base(self):
         return {"openapi": "3.1.0", "info": {"title": "x", "version": "1"},
@@ -172,8 +264,52 @@ class OpenApi(unittest.TestCase):
         self.assertTrue(coverage_problems(self.base(), have, ["api.example.org"]), "an outbound host not listed")
 
     def test_guard_openapi_routes_are_read_from_the_app(self):
-        src = 'if path == "/health":\nif path == "/api/items" and method == "GET":\nif path == "/api/items" and method == "POST":\nif path == "/api/items":\nif path == "/admin/purge" and method == "POST":\n'
+        src = "".join(f"if {t}:\n    pass\n" for t in ('path == "/health"', 'path == "/api/items" and method == "GET"', 'path == "/api/items" and method == "POST"', 'path == "/api/items"', 'path == "/admin/purge" and method == "POST"'))
         self.assertEqual(routes(src, ("/admin/purge",)), [("get", "/health", "external"), ("get", "/api/items", "external"), ("post", "/api/items", "external"), ("post", "/admin/purge", "internal")])
+
+    def test_guard_openapi_route_forms_the_review_found(self):
+        src = """
+def app(path, method):
+    # if path == "/old":
+    if method == "POST" and path == '/admin/purge':
+        pass
+    elif "/v2/items" == path and method in ("PUT", "PATCH"):
+        pass
+    if path in ("/a", "/b"):
+        pass
+"""
+        have, problems = read_routes(src, ("/admin/purge",))
+        self.assertEqual(problems, [])
+        self.assertEqual(sorted(have), [("get", "/a", "external"), ("get", "/b", "external"), ("patch", "/v2/items", "external"), ("post", "/admin/purge", "internal"), ("put", "/v2/items", "external")])
+        for bad in ('if path.startswith("/admin/"):\n    pass\n', 'if re.match("/x", path):\n    pass\n', 'if path != "/x":\n    pass\n'):
+            self.assertTrue(read_routes(bad)[1], f"silently skipped: {bad!r}")
+        self.assertEqual(read_routes('if path == "/x":\n    pass\n', ("/typo",))[1], ["INTERNAL_ROUTES names /typo, which src/service/app.py doesn't serve"])
+
+    def test_guard_openapi_hosts_in_code_not_comments_or_docstrings(self):
+        src = '''"""See https://docs.example.com/guide."""
+URL = "https://api.example.org/v1"  # https://nope.example.com
+def f(host):
+    """https://doc.example.net"""
+    return f"https://{host}/x"
+'''
+        self.assertEqual(outbound_hosts(src), ["api.example.org"])
+
+    def test_guard_openapi_review_rules(self):
+        s = self.base(); s["paths"]["/admin/purge"]["post"]["security"] = [{}, {"svc": []}]
+        self.assertTrue(spec_problems(s), "{} lets anyone call an internal operation")
+        s = self.base(); s["x-outbound"] = [{"host": "a.example.org", "purpose": "x", "docs": "https://x"}] * 2
+        self.assertTrue(spec_problems(s), "a host listed twice")
+        s = self.base(); s["x-outbound"] = [{"host": "*.example.org", "purpose": "x", "docs": "https://x"}]
+        s["paths"]["/health"]["get"]["responses"] = {"2XX": {}, "4XX": {}}
+        self.assertEqual(spec_problems(s), [], "a wildcard host and range codes are fine")
+
+    @unittest.skipUnless(shutil.which("node"), "node isn't installed")
+    def test_guard_openapi_local_page_answers_only_this_machine(self):
+        js = ("const m = await import(process.argv[1]);"
+              "console.log(JSON.stringify([m.hostAllowed('127.0.0.1:8088', 8088), m.hostAllowed('evil.example:8088', 8088),"
+              "m.tryOrigins({servers: [{url: 'http://127.0.0.1:8000'}, {url: 'https://p.example', 'x-production': true}]})]))")
+        out = subprocess.run(["node", "--input-type=module", "-e", js, "file://" + os.path.join(ROOT, "scripts", "api-docs.mjs")], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out), [True, False, ["http://127.0.0.1:8000"]])
 
 
 if __name__ == "__main__":

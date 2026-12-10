@@ -9,7 +9,7 @@
     { "url": "http://127.0.0.1:8000", "description": "Local: PYTHONPATH=src python3 -m service" }
   ],
   "tags": [
-    { "name": "external", "description": "Anyone who can reach the service may call it. Each limits every caller to 60 calls a minute." },
+    { "name": "external", "description": "Anyone who can reach the service may call it. Every route but /health limits each caller to 60 calls a minute; an unknown path is 404 and a wrong method 405." },
     { "name": "internal", "description": "Only this system's own parts may call it, with a service credential. The template has none." }
   ],
   "paths": {

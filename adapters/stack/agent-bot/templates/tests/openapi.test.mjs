@@ -72,3 +72,20 @@ test("guard:openapi: missing, stale and mis-tagged interfaces fail", () => {
 test("guard:openapi: the outside hosts are read from the allowlist", () => {
   assert.deepEqual(interfaces(join(ROOT, "no-such-folder")), { have: [], hosts: [] });
 });
+
+test("guard:openapi: the document's rules close the gaps found in review", () => {
+  const ok = (f, why) => { const s = base(); f(s); assert.deepEqual(specProblems(s), [], why); };
+  const bad = (f, why) => { const s = base(); f(s); assert.ok(specProblems(s).length, why); };
+  bad((s) => { s.paths["/rest/v1/rpc/purge"].post.security = [{}, { serviceKey: [] }]; }, "{} lets anyone call an internal operation");
+  bad((s) => { s["x-outbound"].push({ ...s["x-outbound"][0] }); }, "a host listed twice");
+  ok((s) => { s["x-outbound"][0].host = "*.example.org"; }, "a wildcard for subdomains, as the allowlist writes it");
+  ok((s) => { s.paths["/rest/v1/rpc/health"].post.responses = { "2XX": {}, "4XX": {} }; }, "range codes are OpenAPI");
+});
+test("guard:openapi: the local page answers only this machine, and never lets the browser reach production", async () => {
+  const { hostAllowed, tryOrigins } = await import("../scripts/api-docs.mjs");
+  assert.ok(hostAllowed("127.0.0.1:8088", 8088) && hostAllowed("LOCALHOST:8088", 8088));
+  for (const h of ["attacker.example:8088", "127.0.0.1:9999", "127.0.0.1", "", undefined]) assert.equal(hostAllowed(h, 8088), false, `Host ${h}`);
+  const spec = { servers: [{ url: "https://stg.supabase.co" }, { url: "https://prd.supabase.co", "x-production": true }] };
+  assert.deepEqual(tryOrigins(spec), ["https://stg.supabase.co"], "staging, never a server marked x-production");
+  assert.deepEqual(tryOrigins({ servers: [{ url: "http://127.0.0.1:8000/" }, { url: "http://evil.example" }, { url: "https://{ref}.x.co" }] }), ["http://127.0.0.1:8000"]);
+});

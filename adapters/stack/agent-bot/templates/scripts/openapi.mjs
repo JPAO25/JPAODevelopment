@@ -34,38 +34,44 @@ export function specProblems(spec) {
     const aud = (op.tags ?? []).filter((t) => AUDIENCES.includes(t));
     if (aud.length !== 1) out.push(`${at}: tag it exactly one of ${AUDIENCES.join(" or ")}`);
     const codes = Object.keys(op.responses ?? {});
-    if (!codes.some((c) => /^2\d\d$/.test(c))) out.push(`${at}: no success (2xx) response`);
-    if (!codes.some((c) => /^[45]\d\d$/.test(c) || c === "default")) out.push(`${at}: no error response: errors are part of the contract`);
+    if (!codes.some((c) => /^2(\d\d|XX)$/.test(c))) out.push(`${at}: no success (2xx) response`);
+    if (!codes.some((c) => /^[45](\d\d|XX)$/.test(c) || c === "default")) out.push(`${at}: no error response: errors are part of the contract`);
     const sec = op.security ?? spec.security;
     if (sec === undefined) out.push(`${at}: say who may call it: a security requirement, or security: [] for an open external operation`);
     else if (!Array.isArray(sec)) out.push(`${at}: security is a list`);
     else {
       for (const req of sec) for (const name of Object.keys(req ?? {})) if (!schemes.includes(name)) out.push(`${at}: security names ${name}, which components.securitySchemes doesn't define`);
-      if (aud[0] === "internal" && !sec.some((r) => Object.keys(r ?? {}).length)) out.push(`${at}: an internal operation must require a security scheme`);
+      // An empty requirement ({}) means "no credential", so one of them leaves the whole operation open.
+      if (aud[0] === "internal" && !(sec.length && sec.every((r) => Object.keys(r ?? {}).length))) out.push(`${at}: an internal operation must require a security scheme in every requirement ({} means anyone)`);
     }
   }
   const outbound = spec["x-outbound"];
   if (outbound !== undefined && !Array.isArray(outbound)) out.push("x-outbound is a list of { host, purpose, docs }");
+  const hostsSeen = new Set();
   for (const [i, o] of (Array.isArray(outbound) ? outbound : []).entries()) {
-    if (typeof o?.host !== "string" || !/^[a-z0-9.-]+$/.test(o.host)) out.push(`x-outbound[${i}]: host is a bare host name`);
+    if (typeof o?.host !== "string" || !/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(o.host)) out.push(`x-outbound[${i}]: host is a bare host name (a leading *. for its subdomains)`);
+    else if (hostsSeen.has(o.host)) out.push(`x-outbound[${i}]: ${o.host} is listed twice`);
+    else hostsSeen.add(o.host);
     if (typeof o?.purpose !== "string" || !o.purpose.trim()) out.push(`x-outbound[${i}] (${o?.host}): purpose is missing`);
     if (typeof o?.docs !== "string" || !/^https:\/\//.test(o.docs)) out.push(`x-outbound[${i}] (${o?.host}): docs is the https link to that API's own documentation`);
   }
   return out;
 }
 
-// The document against the code. have: [{ method, path, audience }] the code serves; hosts: outside hosts it calls.
+// The document against the code. have: [{ method, path, audience, kind }] the code serves; hosts: outside hosts it calls.
+// method "*" with kind "an edge function" stands for a whole folder: any operation on the path or under it
+// (/functions/v1/<name> and /functions/v1/<name>/...) belongs to it, with whatever methods the function answers.
 export function coverageProblems(spec, have, hosts = []) {
   const out = [], ops = operations(spec);
-  const key = (m, p) => `${m.toLowerCase()} ${p}`;
-  const documented = new Map(ops.map(({ method, path, op }) => [key(method, path), (op.tags ?? []).find((t) => AUDIENCES.includes(t))]));
+  const matches = (h, method, path) => (h.method === "*" ? path === h.path || path.startsWith(`${h.path}/`) : h.method.toLowerCase() === method && h.path === path);
+  const audienceOf = (op) => (op.tags ?? []).find((t) => AUDIENCES.includes(t));
   for (const h of have) {
-    const k = key(h.method, h.path);
-    if (!documented.has(k)) out.push(`${h.method.toUpperCase()} ${h.path} isn't in docs/api/openapi.json (an ${h.audience} interface)`);
-    else if (h.audience && documented.get(k) !== h.audience) out.push(`${h.method.toUpperCase()} ${h.path} is tagged ${documented.get(k)}, and the code makes it ${h.audience}`);
+    const at = `${h.method === "*" ? "" : `${h.method.toUpperCase()} `}${h.path}`;
+    const found = ops.filter((o) => matches(h, o.method, o.path));
+    if (!found.length) out.push(`${at} isn't in docs/api/openapi.json (${h.kind ?? `an ${h.audience} interface`})`);
+    else if (h.audience) for (const o of found) if (audienceOf(o.op) !== h.audience) out.push(`${o.method.toUpperCase()} ${o.path} is tagged ${audienceOf(o.op)}, and the code makes it ${h.audience}`);
   }
-  const served = new Set(have.map((h) => key(h.method, h.path)));
-  for (const { method, path } of ops) if (!served.has(key(method, path))) out.push(`${method.toUpperCase()} ${path} is in docs/api/openapi.json, and the code has no such interface (remove it, or build it)`);
+  for (const { method, path } of ops) if (!have.some((h) => matches(h, method, path))) out.push(`${method.toUpperCase()} ${path} is in docs/api/openapi.json, and the code has no such interface (remove it, or build it)`);
   const listed = new Set((Array.isArray(spec?.["x-outbound"]) ? spec["x-outbound"] : []).map((o) => o?.host));
   for (const h of hosts) if (!listed.has(h)) out.push(`the code calls ${h}, which x-outbound doesn't list`);
   for (const h of listed) if (!hosts.includes(h)) out.push(`x-outbound lists ${h}, which the code doesn't call`);

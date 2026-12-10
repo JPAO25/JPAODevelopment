@@ -379,6 +379,11 @@
    "mode": "sync"
   },
   {
+   "src": "tools/api-docs/.npmrc",
+   "dest": "tools/api-docs/.npmrc",
+   "mode": "sync"
+  },
+  {
    "src": "tools/api-docs/package.json",
    "dest": "tools/api-docs/package.json",
    "mode": "sync"

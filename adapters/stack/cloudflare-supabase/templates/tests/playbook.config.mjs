@@ -45,6 +45,9 @@ export default {
   // Functions only this system calls, with the service key (a scheduled job, an edge function). docs/api/openapi.json
   // lists them as internal (guard:openapi).
   internalFunctions: [],
+  // Outside hosts the edge code reaches by a name it builds at run time (from a setting or a variable), which no scan of
+  // the code can see. docs/api/openapi.json lists them under x-outbound like any other (guard:openapi).
+  outboundHosts: [],
   // A public function must call one of these first (a per-address limit). Functions in readGuardExempt may skip it.
   readGuards: ["read_guard(", "client_bucket("],
   readGuardExempt: ["health"],

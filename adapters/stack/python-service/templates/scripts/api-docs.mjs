@@ -5,15 +5,23 @@
 //   npm ci --prefix tools/api-docs --ignore-scripts      once: the page's files, from their lockfile, scripts off
 //   node scripts/api-docs.mjs [--port 8088] [--try]      then open http://127.0.0.1:8088
 //
-// - It listens on 127.0.0.1 alone: internal interfaces are described here, and the page isn't for the internet.
+// - It listens on 127.0.0.1 alone, and answers only requests addressed to 127.0.0.1 or localhost: internal interfaces
+//   are described here, and a web page elsewhere mustn't read them through a name that resolves to this machine.
 // - It serves only the document and Swagger UI's own files, under a strict Content-Security-Policy, with no CDN.
-// - "Try it out" is off. --try turns it on for the document's servers: the calls go from your browser with whatever key
-//   you type in, so use staging and the publishable key, never a service key.
+// - "Try it out" is off. --try turns it on for the document's servers, except any marked "x-production": true, which
+//   the page can't reach at all: the calls go from your browser with whatever key you type in, so use staging and the
+//   publishable key, never a service key.
 // The document is reloaded on every request, so edits show on refresh.
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+// The Host header a request may carry: this machine by its loopback names, on this port.
+export const hostAllowed = (host, port) => [`127.0.0.1:${port}`, `localhost:${port}`].includes(String(host ?? "").toLowerCase());
+// The origins "Try it out" may call: the document's https servers and a service running on this machine, production
+// left out.
+export const tryOrigins = (spec) => (spec?.servers ?? []).filter((s) => s?.["x-production"] !== true && /^(https:\/\/[^/{}]+|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$))/.test(s?.url ?? "")).map((s) => new URL(s.url).origin);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SPEC = join(ROOT, "docs/api/openapi.json");
@@ -21,6 +29,9 @@ const UI = join(ROOT, "tools/api-docs/node_modules/swagger-ui-dist");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = Number(arg("--port", "8088")), TRY = process.argv.includes("--try");
 
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+
+function main() {
 if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) { console.error(`--port ${arg("--port")}: a port from 1024 to 65535`); process.exit(1); }
 if (!existsSync(join(UI, "swagger-ui-bundle.js"))) {
   console.error("The page's files aren't installed. Run, once:\n  npm ci --prefix tools/api-docs --ignore-scripts");
@@ -44,11 +55,12 @@ const FILES = {
   "/favicon-32x32.png": [() => readFileSync(join(UI, "favicon-32x32.png")), "image/png"],
 };
 // With --try, the browser may call the document's https servers, and nothing else.
-const servers = () => { try { return (JSON.parse(readFileSync(SPEC, "utf8")).servers ?? []).map((s) => s.url).filter((u) => /^https:\/\/[^/{}]+/.test(u)).map((u) => new URL(u).origin); } catch { return []; } };
+const servers = () => { try { return tryOrigins(JSON.parse(readFileSync(SPEC, "utf8"))); } catch { return []; } };
 const csp = () => ["default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "font-src 'self'",
   `connect-src 'self'${TRY ? " " + servers().join(" ") : ""}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"].join("; ");
 
 const server = createServer((req, res) => {
+  if (!hostAllowed(req.headers.host, PORT)) { res.writeHead(421, { "content-type": "text/plain" }); res.end("open it as http://127.0.0.1:" + PORT); return; }
   const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
   const f = FILES[path];
   if (req.method !== "GET" || !f) { res.writeHead(req.method === "GET" ? 404 : 405, { "content-type": "text/plain" }); res.end("not here"); return; }
@@ -63,3 +75,4 @@ const server = createServer((req, res) => {
   }
 });
 server.listen(PORT, "127.0.0.1", () => console.log(`Interfaces: http://127.0.0.1:${PORT}  (docs/api/openapi.json; "Try it out" ${TRY ? "on, for the document's servers" : "off"}; Ctrl+C to stop)`));
+}

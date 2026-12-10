@@ -6,7 +6,9 @@ guard:dependencies (offline, tests/test_dependencies.py):
   - requirements.txt (the lock: pip-compile --generate-hashes, or uv export) pins every package with ==, carries a
     --hash=sha256 for each, and names no index but INDEX (no other --index-url, --extra-index-url, --find-links, URL,
     path or -e line);
-  - with docs/architecture/tech-stack.md (a seed file), every direct dependency has a row whose first cell is its name.
+  - with docs/architecture/tech-stack.md (a seed file), every direct dependency has a row whose first cell is its name;
+  - each tool installed from its own npm lockfile (tools/<name>/package.json and package-lock.json, the playbook's):
+    exact versions, and every lock entry resolved from NPM_REGISTRY with a sha512 integrity hash.
 guard:dependency-age (CI, a step of the required check job):
   python3 scripts/dependencies.py --age
   reads, from INDEX whatever pip.conf or requirements.txt say, the upload time of every requirements.txt pin that's new
@@ -26,6 +28,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = "https://pypi.org/simple"
+NPM_REGISTRY = "https://registry.npmjs.org"
 PYPI_JSON = "https://pypi.org/pypi"
 MIN_DAYS, MIN_DAYS_INSTALL_SCRIPT = 14, 30
 NAME = r"[A-Za-z0-9][A-Za-z0-9._-]*"
@@ -145,6 +148,38 @@ def age_problems(entries, meta, now, allowed=()):
     return out
 
 
+def tool_problems(tools):
+    """tools: [(dir, package.json, package-lock.json)] as parsed JSON (None when missing)."""
+    out = []
+    for d, pkg, lock in tools:
+        for name, ver in ((pkg or {}).get("dependencies") or {}).items():
+            if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", str(ver)):
+                out.append(f"{d}package.json: {name} {ver} isn't one exact version")
+        if lock is None:
+            out.append(f"{d}package-lock.json is missing")
+            continue
+        for path, e in (lock.get("packages") or {}).items():
+            if not path or not isinstance(e, dict) or e.get("link"):
+                continue
+            name = e.get("name") or path.split("node_modules/")[-1]
+            want = f"{NPM_REGISTRY}/{name}/-/{name.split('/')[-1]}-{e.get('version')}.tgz"
+            if e.get("resolved") != want:
+                out.append(f"{d}{name}@{e.get('version')}: resolved from {e.get('resolved') or 'nowhere'}, not {want}")
+            if not re.fullmatch(r"sha512-[A-Za-z0-9+/=]+", str(e.get("integrity", ""))):
+                out.append(f"{d}{name}@{e.get('version')}: no sha512 integrity hash in package-lock.json")
+    return out
+
+
+def tools_here():
+    base = os.path.join(ROOT, "tools")
+    out = []
+    for d in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        if os.path.exists(os.path.join(base, d, "package.json")):
+            lock = read(f"tools/{d}/package-lock.json")
+            out.append((f"tools/{d}/", json.loads(read(f"tools/{d}/package.json")), json.loads(lock) if lock else None))
+    return out
+
+
 def read(rel):
     p = os.path.join(ROOT, rel)
     return open(p, encoding="utf-8").read() if os.path.exists(p) else None
@@ -154,7 +189,8 @@ def project():
     record = json.loads(read(".playbook.json") or "{}")
     pp = read("pyproject.toml")
     return {"record": record, "on": (record.get("optIns") or {}).get("dependencyGuard") is True,
-            "pyproject": tomllib.loads(pp) if pp else {}, "requirements": read("requirements.txt"), "tech_stack": read("docs/architecture/tech-stack.md")}
+            "pyproject": tomllib.loads(pp) if pp else {}, "requirements": read("requirements.txt"), "tech_stack": read("docs/architecture/tech-stack.md"),
+            "tools": tools_here()}
 
 
 def pypi_meta(name, version):

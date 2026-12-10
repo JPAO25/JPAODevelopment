@@ -6,8 +6,8 @@
     "description": "Every interface {{PROJECT}} has, external and internal (playbook: api-design, \"One contract for every interface\"). The page carries the publishable key, so every external operation is public. Render it locally with `node scripts/api-docs.mjs`. `tests/openapi.test.mjs` fails when this document and the code disagree."
   },
   "servers": [
-    { "url": "https://{{PROD_REF}}.supabase.co", "description": "Production" },
-    { "url": "https://{{STAGING_REF}}.supabase.co", "description": "Staging" }
+    { "url": "https://{{STAGING_REF}}.supabase.co", "description": "Staging: the one the local page's \"Try it out\" may call" },
+    { "url": "https://{{PROD_REF}}.supabase.co", "description": "Production", "x-production": true }
   ],
   "tags": [
     { "name": "external", "description": "Anyone on the internet may call it: the site's visitors, with the publishable key, or signed-in users. Each limits every caller (security baseline rule 2)." },
