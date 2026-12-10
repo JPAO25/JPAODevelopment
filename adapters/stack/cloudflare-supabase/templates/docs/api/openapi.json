@@ -1,0 +1,62 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "{{PROJECT}} interfaces",
+    "version": "0.1.0",
+    "description": "Every interface {{PROJECT}} has, external and internal (playbook: api-design, \"One contract for every interface\"). The page carries the publishable key, so every external operation is public. Render it locally with `node scripts/api-docs.mjs`. `tests/openapi.test.mjs` fails when this document and the code disagree."
+  },
+  "servers": [
+    { "url": "https://{{STAGING_REF}}.supabase.co", "description": "Staging: the one the local page's \"Try it out\" may call" },
+    { "url": "https://{{PROD_REF}}.supabase.co", "description": "Production", "x-production": true }
+  ],
+  "tags": [
+    { "name": "external", "description": "Anyone on the internet may call it: the site's visitors, with the publishable key, or signed-in users. Each limits every caller (security baseline rule 2)." },
+    { "name": "internal", "description": "Only this system's own parts may call it, with the service key: a scheduled job, an edge function, a workflow. Never callable with the publishable key." }
+  ],
+  "paths": {
+    "/rest/v1/rpc/health": {
+      "post": {
+        "operationId": "health",
+        "summary": "Is the database up? With the health token, also its schema fingerprint and the last dump's time",
+        "description": "A database function (`public.health`, `db/migrations/001_foundation.sql`). Limited to 30 calls a minute overall; over that it answers `{\"ok\": false, \"error\": \"rate_limited\"}`.",
+        "tags": ["external"],
+        "security": [{ "publishableKey": [] }],
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "p_token": { "type": ["string", "null"], "description": "The health token. Without it, only `ok` comes back." } }, "additionalProperties": false } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The database answered",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+          },
+          "401": { "description": "No publishable key, or a wrong one", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DatabaseError" } } } },
+          "404": { "description": "The function doesn't exist on this database (a migration isn't applied)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DatabaseError" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "publishableKey": { "type": "apiKey", "in": "header", "name": "apikey", "description": "The publishable key from config/environments.json: public, carried by the page" },
+      "serviceKey": { "type": "http", "scheme": "bearer", "description": "The service key: a secret in a GitHub environment or the edge function's settings, never in the repository" }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "error": { "type": "string", "enum": ["rate_limited"] },
+          "schema": { "type": "object", "description": "playbook_schema(): the sectioned fingerprint (only with the token)" },
+          "lastDumpAt": { "type": ["string", "null"], "format": "date-time", "description": "When the last confirmed dump started (only with the token)" }
+        }
+      },
+      "DatabaseError": {
+        "type": "object",
+        "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "details": { "type": ["string", "null"] }, "hint": { "type": ["string", "null"] } }
+      }
+    }
+  },
+  "x-outbound": []
+}

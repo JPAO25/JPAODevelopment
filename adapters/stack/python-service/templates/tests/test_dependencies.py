@@ -28,7 +28,20 @@ class Dependencies(unittest.TestCase):
         p = dep.project()
         if not p["on"]:
             self.skipTest("optIns.dependencyGuard isn't set in .playbook.json")
-        self.assertEqual(dep.offline_problems(p["pyproject"], p["requirements"], p["tech_stack"]), [])
+        self.assertEqual(dep.offline_problems(p["pyproject"], p["requirements"], p["tech_stack"]) + dep.tool_problems(p["tools"]), [])
+
+    def test_guard_dependencies_a_tools_npm_lock(self):
+        url = "https://registry.npmjs.org/@scope/ui/-/ui-1.0.0.tgz"
+        good = ("tools/x/", {"dependencies": {"@scope/ui": "1.0.0"}}, {"packages": {"": {}, "node_modules/@scope/ui": {"version": "1.0.0", "resolved": url, "integrity": "sha512-AAAA"}}})
+        self.assertEqual(dep.tool_problems([good]), [])
+        self.assertEqual(len(dep.tool_problems(dep.tools_here())), 0, "the playbook's own tools")
+        for bad, why in (({"dependencies": {"@scope/ui": "^1.0.0"}}, "a range"),):
+            self.assertTrue(dep.tool_problems([(good[0], bad, good[2])]), why)
+        evil = {"packages": {"node_modules/@scope/ui": {"version": "1.0.0", "resolved": "https://evil.example/ui.tgz", "integrity": "sha512-AAAA"}}}
+        self.assertTrue(dep.tool_problems([(good[0], good[1], evil)]), "another registry")
+        nohash = {"packages": {"node_modules/@scope/ui": {"version": "1.0.0", "resolved": url}}}
+        self.assertTrue(dep.tool_problems([(good[0], good[1], nohash)]), "no integrity")
+        self.assertTrue(dep.tool_problems([(good[0], good[1], None)]), "no lock")
 
     def test_guard_dependencies_each_bad_specifier_index_and_hash_fails(self):
         self.assertEqual(dep.offline_problems(GOOD, LOCK, None), [])

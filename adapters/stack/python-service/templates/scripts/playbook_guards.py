@@ -16,7 +16,7 @@ import sys
 
 # .playbook.json's top-level keys, and the opt-ins with their types.
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
-OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean"}
+OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean"}
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [
     "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check.sh", "scripts/check-scope.sh",

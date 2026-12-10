@@ -73,7 +73,7 @@
     {"id": "design-system", "path": "core/design/design-system-standard.md", "purpose": "Tokens, page identities, shared components, words"},
     {"id": "ux-and-accessibility", "path": "core/design/ux-and-accessibility.md", "purpose": "UX rules, accessibility, mockups and the UI review"},
     {"id": "coding-and-naming", "path": "core/engineering/coding-and-naming.md", "purpose": "Module boundaries, small functions, no dead code, and naming conventions"},
-    {"id": "api-design", "path": "core/engineering/api-design.md", "purpose": "Contract first, private by default, validated input, stable errors, retries, versioning"},
+    {"id": "api-design", "path": "core/engineering/api-design.md", "purpose": "Contract first, private by default, validated input, stable errors, retries, versioning, one interface document for every interface"},
     {"id": "data-evolution", "path": "core/engineering/data-evolution.md", "purpose": "Expand then contract, a migration ledger, whole-schema fingerprints, row-level security on every table, and trusted release tags"},
     {"id": "logging", "path": "core/engineering/logging.md", "purpose": "Structured logs with correlation IDs, levels, and no secrets or personal data"},
     {"id": "configuration", "path": "core/engineering/configuration.md", "purpose": "Public config per environment with the same keys, secrets in stores, safe defaults"},

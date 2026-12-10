@@ -19,3 +19,7 @@
 |---|---|
 | A web framework from the start | A dependency to pin and patch before there's a need; adopt one by ADR when an endpoint needs it |
 | A separate test runner | `unittest` does what the guards need, with nothing to install |
+
+## Interface docs
+
+`docs/api/openapi.json` (OpenAPI 3.1) describes every interface: each route, tagged external or internal, and every outside host the code calls. `guard:openapi` keeps it matched to the code: it reads the routes from `src/service/app.py`'s syntax tree and fails on a route check it can't read; hosts the code builds at run time go in `OUTBOUND_HOSTS`. Read it locally with `node scripts/api-docs.mjs`, which serves Swagger UI from the `tools/api-docs/` lockfile on 127.0.0.1 only (install it once with `npm ci --prefix tools/api-docs --ignore-scripts`).
