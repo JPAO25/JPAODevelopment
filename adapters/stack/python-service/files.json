@@ -367,6 +367,36 @@
    "src": "tests/test_quarantine.py",
    "dest": "tests/test_quarantine.py",
    "mode": "sync"
+  },
+  {
+   "src": "scripts/api-docs.mjs",
+   "dest": "scripts/api-docs.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_openapi.py",
+   "dest": "tests/test_openapi.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tools/api-docs/.npmrc",
+   "dest": "tools/api-docs/.npmrc",
+   "mode": "sync"
+  },
+  {
+   "src": "tools/api-docs/package.json",
+   "dest": "tools/api-docs/package.json",
+   "mode": "sync"
+  },
+  {
+   "src": "tools/api-docs/package-lock.json",
+   "dest": "tools/api-docs/package-lock.json",
+   "mode": "sync"
+  },
+  {
+   "src": "docs/api/openapi.json",
+   "dest": "docs/api/openapi.json",
+   "mode": "seed"
   }
  ]
 }

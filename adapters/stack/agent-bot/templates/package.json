@@ -7,6 +7,7 @@
     "test": "node --test --test-timeout=60000",
     "check": "node --test --test-timeout=60000",
     "run": "node src/bot.mjs",
-    "sbom": "node scripts/sbom.mjs"
+    "sbom": "node scripts/sbom.mjs",
+    "api-docs": "node scripts/api-docs.mjs"
   }
 }

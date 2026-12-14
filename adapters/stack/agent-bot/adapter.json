@@ -117,6 +117,9 @@
     },
     "guard:test-timeout": {
       "file": "tests/quarantine.test.mjs"
+    },
+    "guard:openapi": {
+      "file": "tests/openapi.test.mjs"
     }
   },
   "controlFiles": [
@@ -138,6 +141,7 @@
   ],
   "optIns": {
     "controlFiles": true,
-    "dependencyGuard": true
+    "dependencyGuard": true,
+    "openApi": true
   }
 }

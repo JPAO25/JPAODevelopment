@@ -158,6 +158,9 @@
         },
         "dependencyGuard": {
           "type": "boolean"
+        },
+        "openApi": {
+          "type": "boolean"
         }
       }
     }

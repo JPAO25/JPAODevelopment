@@ -10,6 +10,7 @@ Start with [the architecture overview](architecture/overview.md), then [developm
 | [CI and deploys](architecture/ci-cd.md) | Workflows, the bot, how a change reaches the site |
 | [Database](architecture/database.md) | Who can reach what, tables, scheduled jobs |
 | [Tech stack](architecture/tech-stack.md) | Every direct dependency, what it's for and who decided it |
+| [Interfaces](api/openapi.json) | Every interface, external and internal, and every outside API called (OpenAPI 3.1). See it locally: `npm ci --prefix tools/api-docs --ignore-scripts` once, then `node scripts/api-docs.mjs` |
 
 ## Guides
 

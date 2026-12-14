@@ -115,6 +115,9 @@
     },
     "guard:test-timeout": {
       "file": "tests/quarantine.test.mjs"
+    },
+    "guard:openapi": {
+      "file": "tests/openapi.test.mjs"
     }
   },
   "controlFiles": [
@@ -143,6 +146,7 @@
     "migrationGuardsFrom": 2,
     "schemaFingerprint": true,
     "productionData": true,
-    "dependencyGuard": true
+    "dependencyGuard": true,
+    "openApi": true
   }
 }

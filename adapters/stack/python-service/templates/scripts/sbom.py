@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Software bill of materials (core/security/supply-chain.md), as CycloneDX 1.5 JSON in sbom.cdx.json: the packages
-in pyproject.toml, the pinned CI steps in .github/workflows/, and packages CI installs by name. No timestamps, so the
+in pyproject.toml, the pinned CI steps in .github/workflows/, packages CI installs by name, and each tool installed
+from its own npm lockfile (tools/*/package-lock.json, the local interface page's for one). No timestamps, so the
 same repository always gives the same file and tests/test_sbom.py can compare it on every check.
 
     python3 scripts/sbom.py            write sbom.cdx.json
     python3 scripts/sbom.py --check    fail if sbom.cdx.json isn't what the repository gives
 """
+import base64
 import json
 import os
 import re
@@ -42,6 +44,21 @@ def ci_steps(yaml):
     return out
 
 
+def tool_lock(lock):
+    out = []
+    for path, e in ((lock or {}).get("packages") or {}).items():
+        if not path or not isinstance(e, dict) or not e.get("version"):
+            continue
+        name, version = e.get("name") or path.split("node_modules/")[-1], e["version"]
+        c = {"type": "library", "bom-ref": f"pkg:npm/{name}@{version}", "name": name, "version": version, "purl": f"pkg:npm/{name}@{version}", "scope": "excluded"}
+        m = re.fullmatch(r"sha512-(.+)", str(e.get("integrity", "")))
+        if m:
+            c["hashes"] = [{"alg": "SHA-512", "content": base64.b64decode(m.group(1)).hex()}]
+        c["properties"] = [{"name": "cdx:ci:install", "value": "true"}]
+        out.append(c)
+    return out
+
+
 def generate():
     pyproject = os.path.join(ROOT, "pyproject.toml")
     project = tomllib.load(open(pyproject, "rb")).get("project", {}) if os.path.exists(pyproject) else {}
@@ -52,6 +69,11 @@ def generate():
     for f in sorted(os.listdir(wf)) if os.path.isdir(wf) else []:
         if f.endswith((".yml", ".yaml")):
             comps += ci_steps(open(os.path.join(wf, f)).read())
+    tools = os.path.join(ROOT, "tools")
+    for d in sorted(os.listdir(tools)) if os.path.isdir(tools) else []:
+        lock = os.path.join(tools, d, "package-lock.json")
+        if os.path.exists(lock):
+            comps += tool_lock(json.load(open(lock)))
     unique = {c["bom-ref"]: c for c in reversed(comps)}
     return {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
             "metadata": {"component": {"type": "application", "bom-ref": project.get("name", "project"), "name": project.get("name", "project"), "version": project.get("version", "0.0.0")}},

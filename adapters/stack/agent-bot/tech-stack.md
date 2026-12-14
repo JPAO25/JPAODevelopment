@@ -19,3 +19,7 @@
 |---|---|
 | A headless browser for every source | Heavy, slow and a large attack surface; use one only for a source that needs it, as its own ADR |
 | The CI scheduler as the clock | It drifts and skips under load |
+
+## Interface docs
+
+`docs/api/openapi.json` (OpenAPI 3.1) describes every interface: none served, and every outside API the bot calls. `guard:openapi` keeps it matched to the code. Read it locally with `node scripts/api-docs.mjs`, which serves Swagger UI from the `tools/api-docs/` lockfile on 127.0.0.1 only (install it once with `npm ci --prefix tools/api-docs --ignore-scripts`).
