@@ -1,17 +1,16 @@
 """Reviewable changes, including first-install recovery without Git."""
 import ctypes
-import sys
 import json
 import os
-from pathlib import Path
 import secrets
 import stat
-
+import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
+from pathlib import Path
 
 from authority import authorize, signed
-from check import directory, digest, encode, read, Refusal, MAX_FILE, POLICY
+from check import MAX_FILE, POLICY, Refusal, digest, directory, encode, read
 
 RECORD = '.playbook.json'
 WORKFLOW = '.github/workflows/playbook.yml'
@@ -134,10 +133,8 @@ def write_one(root, path, expected, data, mode=None, output_mode=0o600):
                         raise Refusal('Concurrent edit. Inspect the receipt.')
                     os.replace(temp, name, src_dir_fd=parent, dst_dir_fd=parent)
             finally:
-                try:
+                with suppress(FileNotFoundError):
                     os.unlink(temp, dir_fd=parent)
-                except FileNotFoundError:
-                    pass
         os.fsync(parent)
 
 
@@ -185,8 +182,8 @@ def apply(root, plan, files, receipt, authorization, verify):
 
 
 def recovery(root, target, receipt, action, token, identity, authorization=None, proof=None):
-    from project import VERSION, BUNDLE, parse_record
     from check import inventory, validate
+    from project import BUNDLE, VERSION, parse_record
     journal = load(receipt)
     original = journal['plan']
     bound = original.pop('approval')

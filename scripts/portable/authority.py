@@ -1,15 +1,15 @@
 """Trust anchors belong to the execution host, never to a target, flag or environment."""
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import subprocess
-import tempfile
 import sys
 import time
+from contextlib import contextmanager
+from pathlib import Path
 
-from check import Refusal, digest, encode, MAX_FILE
+from check import MAX_FILE, Refusal, digest, encode
 
 
 def trusted_key(role):
@@ -54,21 +54,39 @@ def unique(pairs):
     return obj
 
 
+@contextmanager
+def verification_pipe(data):
+    """Expose one small OpenSSH input through an anonymous, read-only descriptor."""
+    reader, writer = os.pipe()
+    try:
+        try:
+            # The verifier starts after this write. Never wait for a reader or
+            # pass partial inputs if the pipe cannot hold the whole document.
+            os.set_blocking(writer, False)
+            if not data or len(data) > os.fpathconf(writer, 'PC_PIPE_BUF'):
+                raise Refusal('Empty or oversized OpenSSH verification input')
+            if os.write(writer, data) != len(data):
+                raise Refusal('Incomplete OpenSSH verification input')
+        finally:
+            os.close(writer)
+        yield reader
+    finally:
+        os.close(reader)
+
+
 def signed(path, purpose, expected=None):
     role = 'scanner' if purpose == 'scan' else 'owner'
     raw = private_bytes(path)
     signature = private_bytes(Path(str(path) + '.sig'))
     try:
-        key = distinct_keys(role)
-        # Use a fixed executable, no agent, config, user-selected identity or temporary directory.
-        with tempfile.TemporaryDirectory(dir='/tmp') as folder:
-            signers, sig = Path(folder)/'signers', Path(folder)/'signature'
-            signers.write_bytes(role.encode() + b' ssh-ed25519 ' + key + b'\n')
-            sig.write_bytes(signature)
-            result = subprocess.run(['/usr/bin/ssh-keygen', '-Y', 'verify', '-f', str(signers),
-                                     '-I', role, '-n', 'jpao-' + purpose, '-s', str(sig)],
-                                    input=raw, env={}, cwd=folder, timeout=5,
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        signer = role.encode() + b' ssh-ed25519 ' + distinct_keys(role) + b'\n'
+        with verification_pipe(signer) as signers, verification_pipe(signature) as sig:
+            result = subprocess.run(
+                ['/usr/bin/ssh-keygen', '-Y', 'verify', '-f', f'/dev/fd/{signers}',
+                 '-I', role, '-n', 'jpao-' + purpose, '-s', f'/dev/fd/{sig}'],
+                pass_fds=(signers, sig), input=raw, env={}, cwd='/', timeout=5,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise Refusal('Check the protected signing keys and OpenSSH verifier') from exc
     if result.returncode:

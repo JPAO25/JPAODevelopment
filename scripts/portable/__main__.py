@@ -3,9 +3,9 @@ import argparse
 import fcntl
 import json
 import os
-from pathlib import Path
 import signal
 import sys
+from pathlib import Path
 
 from check import DIR_FLAGS, NAMES, RULES, Refusal, inventory, timeout
 from project import local
@@ -58,8 +58,8 @@ def run(args):
         if args.approve:
             try:
                 fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise Refusal('Another operation holds the target lock')
+            except BlockingIOError as exc:
+                raise Refusal('Another operation holds the target lock') from exc
         st = os.fstat(root)
         identity = f'{st.st_dev}:{st.st_ino}'
         if args.command in ('resume', 'rollback'):

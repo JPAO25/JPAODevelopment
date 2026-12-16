@@ -7,12 +7,11 @@ import os
 import re
 from urllib.parse import quote
 
-from check import Refusal, digest, encode, read, NAMES, IDS
-from transaction import bind, load, outside, authorized, WORKFLOW, RECORD
 from authority import signed
-from check import POLICY
+from check import IDS, NAMES, POLICY, Refusal, digest, encode, read
 from policy import reviewed_producer
-from project import VERSION, BUNDLE, CHECK, resource, parse_record
+from project import BUNDLE, CHECK, VERSION, parse_record, resource
+from transaction import RECORD, WORKFLOW, authorized, bind, load, outside
 
 CONTEXT = 'Playbook baseline'
 NAME = 'Playbook baseline (owner managed)'
@@ -143,7 +142,7 @@ def manage(args, root, target, identity, inv):
     record = parse_record(root)
     supplier = signed(outside(args.supplier, target), 'supplier')
     if (supplier.get('origin') != 'https://api.github.com' or supplier.get('repo') != args.repo
-            or supplier.get('date') != datetime.datetime.now(datetime.timezone.utc).date().isoformat()):
+            or supplier.get('date') != datetime.datetime.now(datetime.UTC).date().isoformat()):
         raise Refusal('Approve this supplier and repository before contact')
     api = GitHub(args.repo or '')
     if args.command == 'host' and (not record or record['adapters']['ci'] != 'github-actions'):
@@ -182,7 +181,7 @@ def manage(args, root, target, identity, inv):
             or attestation.get('eligibleReviewer') is not True
             or attestation.get('repo') != args.repo or attestation.get('branch') != state['branch']
             or attestation.get('sha') != state['sha'] or not attestation.get('owner')
-            or attestation.get('date') != datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+            or attestation.get('date') != datetime.datetime.now(datetime.UTC).date().isoformat()
             or not reviewed_producer(attestation)):
         raise Refusal('Unverified workflow protection or stale pull request evidence')
     remote = api('/contents/' + RECORD + '?ref=' + state['sha'])

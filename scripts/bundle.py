@@ -1,8 +1,8 @@
 """Build the reproducible offline CLI using only the standard library."""
 import hashlib
-from pathlib import Path
 import sys
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dist/jpao.pyz'

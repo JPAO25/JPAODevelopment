@@ -1,14 +1,28 @@
 """Black-box REQ-005 tests. All targets are temporary, no hosted requests."""
+import base64
+import datetime
+import errno
+import fcntl
 import hashlib
 import json
-from pathlib import Path
+import os
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
-import unittest
 import time
-import fcntl
-import stat
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'portable'))
+import authority
+import check
+import host
+import project
+import transaction
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / 'jpao'
@@ -264,12 +278,11 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
                              {g['id'] for g in gates} & control_ids)
 
     def test_manual_proof(self):
-        import datetime
         self.install('--description', 'offline reference manual with database')
         current = self.run_cli('status')
         proof = self.tmp / 'attestation'
         receipt = dict(candidate=current['candidate'], owner='owner', environment='production',
-                       date=datetime.datetime.now(datetime.timezone.utc).date().isoformat(), controls=[])
+                       date=datetime.datetime.now(datetime.UTC).date().isoformat(), controls=[])
 
         def submit(code=0):
             data = (json.dumps(receipt, indent=2, sort_keys=True) + '\n').encode()
@@ -301,6 +314,69 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         receipt['controls'].pop()
         (self.target / 'migration.sql').write_text('new migration')
         submit(code=2)
+
+    def test_verifier_uses_only_pipes(self):
+        plan = 'a' * 64
+        path = self.permit(plan)
+        real_run = subprocess.run
+        inherited = []
+
+        def inspect(command, **options):
+            self.assertEqual(command[:3], ['/usr/bin/ssh-keygen', '-Y', 'verify'])
+            self.assertFalse(options.get('shell', False))
+            self.assertEqual(options['env'], {})
+            self.assertEqual(options['cwd'], '/')
+            inherited.extend(options['pass_fds'])
+            self.assertEqual(len(inherited), 2)
+            for flag, fd in zip(('-f', '-s'), inherited, strict=True):
+                self.assertEqual(command[command.index(flag) + 1], f'/dev/fd/{fd}')
+                self.assertTrue(stat.S_ISFIFO(os.fstat(fd).st_mode))
+            return real_run(command, **options)
+
+        with (mock.patch.object(subprocess, 'run', side_effect=inspect),
+              mock.patch.object(tempfile, 'TemporaryDirectory', side_effect=AssertionError('disk staging'))):
+            self.assertEqual(authority.signed(path, 'approve')['plan'], plan)
+        self.assertEqual(len(inherited), 2)
+        for fd in inherited:
+            with self.assertRaises(OSError):
+                os.fstat(fd)
+
+    def test_verifier_refuses_oversized_and_partial_input(self):
+        path = self.permit('b' * 64)
+        real_pipe = os.pipe
+        descriptors = []
+
+        def track_pipe():
+            pair = real_pipe()
+            descriptors.extend(pair)
+            return pair
+
+        with (mock.patch.object(os, 'pipe', side_effect=track_pipe),
+              mock.patch.object(os, 'fpathconf', return_value=128),
+              mock.patch.object(subprocess, 'run') as run,
+              self.assertRaisesRegex(check.Refusal, 'oversized')):
+            authority.signed(path, 'approve')
+        run.assert_not_called()
+        self.assertEqual(len(descriptors), 4)
+        for fd in descriptors:
+            with self.assertRaises(OSError) as closed:
+                os.fstat(fd)
+            self.assertEqual(closed.exception.errno, errno.EBADF)
+        with (mock.patch.object(os, 'write', return_value=1),
+              mock.patch.object(subprocess, 'run') as run,
+              self.assertRaisesRegex(check.Refusal, 'Incomplete')):
+            authority.signed(path, 'approve')
+        run.assert_not_called()
+
+    def test_verifier_closes_descriptors_on_timeout(self):
+        path = self.permit('c' * 64)
+        timeout = subprocess.TimeoutExpired('ssh-keygen', 5)
+        with (mock.patch.object(subprocess, 'run', side_effect=timeout) as run,
+              self.assertRaisesRegex(check.Refusal, 'OpenSSH verifier')):
+            authority.signed(path, 'approve')
+        for fd in run.call_args.kwargs['pass_fds']:
+            with self.assertRaises(OSError):
+                os.fstat(fd)
 
     def test_authorization_boundary(self):
         opts = ['--receipt', self.receipt]
@@ -392,7 +468,7 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         self.install('--fact', 'money')
         current = self.run_cli('status')
         scan = self.tmp / 'scan'
-        today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        today = datetime.datetime.now(datetime.UTC).date().isoformat()
         doc = dict(candidate=current['candidate'], date=today, source='passed', history='passed',
                    artifacts='passed', complete=True, scanner='approved tool', findings=0, manifestSha256='f'*64)
         scan.write_bytes(check.encode(doc))
@@ -491,7 +567,6 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         self.assertEqual(result['audit']['outcome'], 'incomplete')
 
     def test_trusted_first_workflow(self):
-        import shutil
         self.install()
         base = self.tmp / 'base'
         shutil.copytree(self.target, base)
@@ -526,20 +601,6 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         self.assertEqual(rec.read_bytes(), data)
 
 
-
-sys.path.insert(0, str(ROOT / 'scripts/portable'))
-from unittest import mock
-import base64
-import datetime
-import os
-import types
-import host
-import authority
-import check
-import project
-import transaction
-
-
 class Host(SignedCase):
     """No real requests. Exercise the same adapter and response verification as the CLI."""
     def setUp(self):
@@ -555,11 +616,11 @@ class Host(SignedCase):
                                          receipt=self.tmp/'settings', authorization=None)
         self.sha = 'a'*40
         proof = check.encode(dict(repo=self.args.repo, branch='trunk', sha=self.sha, owner='reviewer', repositoryId=1, profile='Foundation', eligibleReviewer=True,
-                                  date=datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
+                                  date=datetime.datetime.now(datetime.UTC).date().isoformat(),
                                   workflowProtection='review-1', docsPr='run-1', readyPr='run-2'))
         self.args.supplier = self.tmp / 'supplier'
         self.args.supplier.write_bytes(check.encode(dict(repo=self.args.repo, origin='https://api.github.com',
-            date=datetime.datetime.now(datetime.timezone.utc).date().isoformat())))
+            date=datetime.datetime.now(datetime.UTC).date().isoformat())))
         self.sign(self.args.supplier, 'supplier')
         self.args.proof = self.target.parent / 'proof'
         self.args.proof.write_bytes(proof)
@@ -674,7 +735,7 @@ class Host(SignedCase):
             with self.assertRaises(check.Refusal):
                 self.manage(api)
             self.args.supplier = valid
-            for repo, date in (('other/repo', datetime.datetime.now(datetime.timezone.utc).date().isoformat()),
+            for repo, date in (('other/repo', datetime.datetime.now(datetime.UTC).date().isoformat()),
                                (self.args.repo, '2000-01-01')):
                 valid.write_bytes(check.encode(dict(origin='https://api.github.com', repo=repo, date=date)))
                 self.sign(valid, 'supplier')
@@ -772,9 +833,9 @@ class Host(SignedCase):
             host.GitHub('owner/..')
 
     def test_scan_bound(self):
-        with mock.patch.object(check.time, 'monotonic', side_effect=[0, 11]):
-            with self.assertRaises(check.Refusal):
-                check.inventory(self.root)
+        with (mock.patch.object(check.time, 'monotonic', side_effect=[0, 11]),
+              self.assertRaises(check.Refusal)):
+            check.inventory(self.root)
 
     def test_check_coverage(self):
         text = self.workflow.decode()
@@ -784,7 +845,6 @@ class Host(SignedCase):
             self.assertNotIn(key, text)
 
     def test_candidate_never_executes_its_own_checker(self):
-        import shutil
         proposed = self.target.parent / 'candidate'
         shutil.copytree(self.target, proposed)
         (proposed / project.CHECK).write_text('raise SystemExit(0)')
@@ -808,9 +868,8 @@ class Host(SignedCase):
                 opts = types.SimpleNamespace(command='init', environment='production', fact=[], description='', tier=None, github=False,
                                              receipt=None, stack='auto', approve=None, show_files=False)
                 inv = check.inventory(fd)
-                with mock.patch.object(project, 'MAX_FILES', 4):
-                    with self.assertRaises(check.Refusal):
-                        project.local(opts, fd, empty, 'identity', inv)
+                with mock.patch.object(project, 'MAX_FILES', 4), self.assertRaises(check.Refusal):
+                    project.local(opts, fd, empty, 'identity', inv)
                 self.assertEqual(list(empty.iterdir()), [])
             finally:
                 os.close(fd)

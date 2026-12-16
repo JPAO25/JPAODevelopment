@@ -1,7 +1,8 @@
 """Gate catalog and verification. A generated file alone is never a release proof."""
 import datetime
 import re
-from check import IDS, NAMES, POLICY, Refusal, digest, encode
+
+from check import NAMES, POLICY, Refusal, digest, encode
 
 # Each row supplies applicability and required proof. 'always' is repository-wide.
 GATES = {
@@ -65,7 +66,7 @@ def status(plan, record, errors, proof, environment, scan=None):
     level = NAMES.index(plan['selected'])
     assessment = {k: plan[k] for k in ('identity', 'snapshot', 'revision', 'bundle', 'selected', 'declared')}
     candidate = digest(encode(dict(**assessment, policy=POLICY, environment=environment)))
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = datetime.datetime.now(datetime.UTC).date()
     evidence = {}
     if proof is not None:
         if (proof['candidate'] != candidate or not proof['owner'] or proof['environment'] != environment

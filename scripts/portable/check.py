@@ -4,12 +4,12 @@ import datetime
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import signal
 import stat
 import sys
 import time
+from pathlib import Path
 
 IDS = ('lightweight', 'standard', 'advanced')
 NAMES = ('Foundation', 'Moderate', 'Advanced')
@@ -72,10 +72,8 @@ def directory(root, path, create=False):
             if part in ('', '.', '..') or '\\' in part:
                 raise Refusal('Unsafe path component')
             if create:
-                try:
+                with contextlib.suppress(FileExistsError):
                     os.mkdir(part, dir_fd=fd)
-                except FileExistsError:
-                    pass
             child = os.open(part, DIR_FLAGS, dir_fd=fd)
             os.close(fd)
             fd = child
@@ -251,7 +249,7 @@ def validate(record, root, inv):
         raise Refusal('Expected portable format 1. Use the original adapter for legacy records.')
     errors.extend(risks(root, IDS.index(record['profile']) >= 1))
     for item in record.get('exceptions', []):
-        if datetime.date.fromisoformat(item['expires']) < datetime.datetime.now(datetime.timezone.utc).date():
+        if datetime.date.fromisoformat(item['expires']) < datetime.datetime.now(datetime.UTC).date():
             errors.append('Expired exception')
     files = record['files']
     required = ['.playbook/check.py', '.playbook/assessment.json', '.playbook/controls.md']

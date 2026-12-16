@@ -1,12 +1,26 @@
 """One plan for manual, agent and offline invocation."""
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 
-from check import MAX_FILE, MAX_BYTES, MAX_FILES, IDS, NAMES, POLICY, Refusal, assess, digest, encode, facts, read, validate
+from authority import authorize, signed
+from check import (
+    IDS,
+    MAX_BYTES,
+    MAX_FILE,
+    MAX_FILES,
+    NAMES,
+    POLICY,
+    RISK_HEADER,
+    Refusal,
+    assess,
+    digest,
+    encode,
+    facts,
+    read,
+    validate,
+)
 from policy import catalog, status
-from authority import signed, authorize
-from check import RISK_HEADER
 from transaction import RECORD, WORKFLOW, apply, bind, changes, outside
 
 BASE = '.playbook/base/'

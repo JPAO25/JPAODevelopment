@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Portable verification (REQ-005).** Pass signer records and detached signatures to OpenSSH through anonymous pipes. The verifier creates no temporary copies.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no action. Portable users should refresh pending previews and signatures with the new bundle. Existing trust keys remain valid.
+
 - **Portable security controls (REQ-005).** Verify signed decisions and independent scan reports, check risk and branch protections, preserve file modes and write private recovery audits. Attest release assets before publication.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no action. Portable users should follow BOOTSTRAP.md to provision trusted public keys, preview the upgrade, add Status to older risk tables and collect fresh evidence.
 
