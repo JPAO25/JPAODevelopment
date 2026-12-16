@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 rm -rf dist && mkdir -p dist
+python3 scripts/bundle.py > dist/jpao.pyz.sha256
 for d in skills/*/; do
   s="$(basename "$d")"
   tmp="$(mktemp -d)"
@@ -23,6 +24,7 @@ for p in paths:
     if os.path.isdir(src): shutil.copytree(src, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".DS_Store"))
     else: os.makedirs(os.path.dirname(out) or ".", exist_ok=True); shutil.copy2(src, out)
 PY
+  if [ "$s" = new-project ]; then cp BOOTSTRAP.md dist/jpao.pyz "$tmp/$s/"; fi
   (cd "$tmp" && zip -qr "$ROOT/dist/$s.skill" "$s" -x '*/.DS_Store')
   rm -rf "$tmp"
   echo "dist/$s.skill"

@@ -5,11 +5,12 @@
   "purpose": "Take a new idea to a scaffolded repository, a first thin requirement, and its first Release",
   "entry": [
     "the owner wants a new product or repository",
-    "the owner names the stack adapter, the profile and the values the scaffold needs"
+    "for application scaffolding only, the owner names the stack adapter, profile and required values"
   ],
   "steps": [
     {
-      "skill": "new-project"
+      "skill": "new-project",
+      "decision": "For protections only, use the portable entry point and finish with a verified local check and readiness report. Only a fresh application scaffold continues to the first release."
     },
     {
       "skill": "decompose-requirements",
@@ -64,7 +65,7 @@
     {
       "before": 0,
       "tier": "T3",
-      "who": "owner: chooses the stack and profile and creates the platform accounts"
+      "who": "owner approves the exact local plan, separately approves host changes, and chooses stack and accounts only for application scaffolding"
     },
     {
       "before": 6,
@@ -80,12 +81,13 @@
   "outputs": [
     "a repository whose check passes",
     ".playbook.json with version, profile and adapters",
-    "REQ-001 Done",
-    "v1.0.0 live"
+    "for application scaffolding: REQ-001 Done",
+    "for application scaffolding: v1.0.0 live"
   ],
   "completion": [
-    "REQ-001 is Done by validate-acceptance",
-    "the live-site check passes on production",
-    "drift reports every playbook-owned file current"
+    "the local check passes and readiness gaps are visible",
+    "for application scaffolding: REQ-001 is Done by validate-acceptance",
+    "for application scaffolding: the live-site check passes on production",
+    "the portable status or stack drift report shows no outstanding installation changes"
   ]
 }

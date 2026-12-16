@@ -130,6 +130,10 @@ fi
 
 # 6. A fresh scaffold from each stack adapter, on each profile, passes its own checks, records a valid .playbook.json, and drift reports it current.
 if [ "$QUICK" = 1 ]; then echo "- scaffold skipped (--quick)"; exit 0; fi
+# Offline initialization, upgrades and simulated GitHub permissions (REQ-005).
+python3 -B -m unittest scripts.test_portable
+echo "✓ portable initialization and host simulations"
+
 # 5e. The cloudflare-supabase schema fingerprint and ledger on a real Postgres (scripts/test-fingerprint-sql.sh). With no
 #     Postgres it says it did not run; Check makes it required when the database templates change.
 scripts/test-fingerprint-sql.sh

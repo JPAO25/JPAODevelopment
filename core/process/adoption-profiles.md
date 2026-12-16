@@ -12,6 +12,10 @@ A project takes on as much of the playbook as its risk needs, and no more. It pi
 
 Each profile is a file, `profiles/<id>.json`, listing its skills and its **gates**: the checks and approvals it requires, each with its risk tier. A gate a profile marks not required can still be used; it just isn't expected. A stack adapter can give a lighter profile more than its gates require, when the templates depend on each other.
 
+## Starting without a stack
+
+The portable initializer displays Foundation, Moderate and Advanced for the stored Lightweight, Standard and Advanced profiles. It recommends provisional Foundation when both purpose and risk are unknown. An unknown implementation never reduces the minimum for a known risk. Confirm applicability and evidence before release. The profile gives no additional authority to act. An existing stack scaffold retains its original defaults and upgrade procedure.
+
 ## Choosing and changing
 
 - **Choose by the worst plausible failure**, not by the project's size. A small script that moves money is Advanced; a large static brochure can be Lightweight.

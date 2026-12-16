@@ -18,7 +18,7 @@
     {"id": "consistency-sweep", "path": "skills/consistency-sweep/", "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, in one pull request"},
     {"id": "decompose-requirements", "path": "skills/decompose-requirements/", "purpose": "Turn a goal, a request or an ADR's rules into requirements with checkable acceptance criteria and their proof, cut into tasks that each fit one pull request"},
     {"id": "independent-review", "path": "skills/independent-review/", "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed"},
-    {"id": "new-project", "path": "skills/new-project/", "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release"},
+    {"id": "new-project", "path": "skills/new-project/", "purpose": "Initialize portable protections in a repository or scaffold a new application through its first Release"},
     {"id": "performance-review", "path": "skills/performance-review/", "purpose": "Make something measurably faster: budgets, a measured bottleneck, the smallest change that moves it, and the same measurement after"},
     {"id": "plan-implementation", "path": "skills/plan-implementation/", "purpose": "Plan how to build accepted requirements: the parts that change, the order of pull requests, the proof for each, the rollback and the risks"},
     {"id": "production-incident", "path": "skills/production-incident/", "purpose": "Restore production with the smallest undo, confirm recovery, and write a blameless postmortem the same day"},

@@ -132,13 +132,15 @@ The first milestone is a usable local baseline. The first end-to-end GitHub mile
 
 ## 12. Reviews
 
+[Review record and design clarifications](../research/2026-12-16-adr-0005-review/README.md). The owner requested the build after merging #31. Section 13 recommendations are the implementation defaults pending explicit decisions.
+
 | Reviewer | Verdict | Condition (ID) | Resolution |
 |---|---|---|---|
-| SRE | Pending | — | — |
-| Developer | Pending | — | — |
-| Database | Pending | — | — |
-| Security | Pending | — | — |
-| UI/UX | Pending | — | — |
+| SRE | Go on revised design | [Conditions](../research/2026-12-16-adr-0005-review/round1-sre.md) | [Round 2](../research/2026-12-16-adr-0005-review/round2-sre.md) |
+| Developer | Go on revised design | [Conditions](../research/2026-12-16-adr-0005-review/round1-developer.md) | [Round 2](../research/2026-12-16-adr-0005-review/round2-developer.md) |
+| Database | Go on revised design | [Conditions](../research/2026-12-16-adr-0005-review/round1-database.md) | [Round 2](../research/2026-12-16-adr-0005-review/round2-database.md) |
+| Security | Go on revised design | [Conditions](../research/2026-12-16-adr-0005-review/round1-security.md) | [Round 2](../research/2026-12-16-adr-0005-review/round2-security.md) |
+| UI/UX | Go on revised design | [Conditions](../research/2026-12-16-adr-0005-review/round1-ux.md) | [Round 2](../research/2026-12-16-adr-0005-review/round2-ux.md) |
 
 ## 13. Decisions for the owner
 
@@ -164,4 +166,12 @@ The first milestone is a usable local baseline. The first end-to-end GitHub mile
 
 ## 16. Implementation notes
 
-No implementation yet. Record each merged step, its independent review, deviations and known limits here.
+Record each merged step, its independent review, deviations and known limits here. The build branch alone does not establish delivery.
+
+### 2026-12-16 · PR #32 pre-merge review
+
+Independent security, reliability and developer reviewers examined the full proposed diff. All three recommended merging after rechecking the changes. The reviews were static. No reviewer operated a live host or published a release.
+
+The implementation uses an administrator-provisioned public key and separate signed decisions for writes and release authorization. Moderate and Advanced require independently signed scanner results. Previews remain offline. Existing hosted branches start with the local checker before adding CI. The [bootstrap guide](../../BOOTSTRAP.md) covers setup and recovery.
+
+Regression coverage in [the portable tests](../../scripts/test_portable.py) includes signed approvals, incomplete evidence, protected checker and workflow changes, remote profile agreement, supplier consent, rollback clearance, interrupted installation, bounded work and release permissions. [Checklist D](verify-by-hand.md#d-adr-0005-initialize-unrelated-repositories) and actual release provenance remain unverified until the owner conducts the live trials. This note records branch evidence only.
