@@ -7,6 +7,7 @@ What each decision became: the pull requests that built it, the tests that cover
 | ADR | Decision | Accepted | Built in | Tests | Checked by hand | Status |
 |---|---|---|---|---|---|---|
 | [0001](0001-sdlc-practices-from-five-role-review.md) | Close the five-role review's gaps: Release A now (rules 1–15), Releases B to D in their own ADRs | 2026-12-06 | Release A, shipped as **v3.0.0**: #19 (guard IDs), #20 (opt-ins, control files), #21 (database), #22 (backups, Health, dated guards), #23 (risk gate), #24 (dependencies), #25 and #26 (tests), #27 (release), #28 (sweep) | `scripts/test_guards.py`, `scripts/selftest.sh` (`guard:wrong-claims`, `guard:upgrade`, `guard:fingerprint-sql`, `guard:trace`), and in each stack: `opt-in`, `control-files`, `migrations`, `release-check`, `dated`, `risk-register`, `dependencies`, `quarantine`, `workflows` | Not yet: [checklists A, B and C](verify-by-hand.md) | Accepted. Release A built and released; REQ-001 Partial (AC-20 and AC-26 wait on checklist A). Phases 2 and 3 (ADR-0002 to ADR-0004, Releases B to D) not started |
+| [0005](0005-project-independent-initialization.md) | Project-independent initialization and risk-based protections | — | — | [REQ-005](../requirements/REQ-005-project-independent-initialization.md) specifies the planned proofs | [Checklist D](verify-by-hand.md#d-adr-0005-initialize-unrelated-repositories) pending | Proposed |
 
 ## Known limits carried forward
 
