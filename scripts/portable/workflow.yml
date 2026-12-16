@@ -1,0 +1,27 @@
+name: Playbook
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  merge_group:
+  push:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    name: Playbook baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the protected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.repository.default_branch }}
+          path: trusted
+          persist-credentials: false
+      - name: Read the proposed revision as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Run the protected baseline on the proposed files
+        run: python3 -I trusted/.playbook/check.py --candidate candidate
