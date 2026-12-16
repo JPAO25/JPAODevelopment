@@ -9,8 +9,9 @@ Tests use stand-ins for the outside systems a decision depends on: a model, GitH
 | [A. The agent can't approve its own gates](#a-adr-0001-the-agent-cant-approve-its-own-gates) | 0001, rule 11 (REQ-001 AC-20, AC-26) | Not run yet |
 | [B. A nightly dump that restores](#b-adr-0001-a-nightly-dump-that-restores) | 0001, rule 7 (REQ-001 AC-11 to AC-13) | Not run yet |
 | [C. The database checks and a rollback on the real platform](#c-adr-0001-the-database-checks-and-a-rollback-on-the-real-platform) | 0001, rules 4, 5, 9, 12 (REQ-001 AC-8, AC-9, AC-16, AC-26) | Not run yet |
+| [D. Initialize unrelated repositories](#d-adr-0005-initialize-unrelated-repositories) | [0005](0005-project-independent-initialization.md), rules 1–9 (REQ-005 AC-10, AC-14, SEC-2) | Proposed, not run |
 
-All three use one throwaway project scaffolded from v3.0.0 (cloudflare-supabase, Standard), so set it up once:
+Checklists A to C use one throwaway project scaffolded from v3.0.0 (cloudflare-supabase, Standard), so set it up once:
 
 ```sh
 git clone https://github.com/JPAO25/JPAODevelopment && cd JPAODevelopment && git checkout v3.0.0
@@ -161,3 +162,16 @@ gh run watch
 - For each step: passed, or what happened (paste the refusal line).
 
 When every step of A, B and C passes, the **close-out** skill marks ADR-0001's Release A checked by hand, dates its row in the delivery record, and REQ-001's AC-20 and AC-26 become Met.
+
+## D. ADR-0005. Initialize unrelated repositories
+
+**Proposed, not run.** Use this after implementation, independently of A to C. The owner runs it with disposable targets and synthetic data. Never use production access. See [REQ-005](../requirements/REQ-005-project-independent-initialization.md).
+
+1. Record the candidate version, integrity reference and policy version. Prepare an empty local directory, a disposable GitHub repository with a nonstandard default branch and a second repository with custom CI in an unsupported stack. Record initial file hashes and effective host settings.
+2. With the local bundle offline and no agent, preview initialization in the empty directory. Expect provisional Foundation. Decline once and verify no changes. Approve the local plan and run its check without providing stack or account details.
+3. In fresh Codex and Claude sessions on equivalent clean targets, give only the published bootstrap instructions and the same goal, “This project will handle sensitive financial records. The stack is undecided.” Compare normalized facts with a model-free run. Expect Advanced, explicit deferred work and blocked release readiness. Record questions, plan differences and approval stops.
+4. On the GitHub target, first withhold settings access. Confirm the report leaves protections unverified. With separately authorized access, approve only the displayed changes. Observe a successful check before enforcement, then inspect the effective rules on the actual default branch. Confirm a deliberately failing test PR cannot merge under those rules.
+5. Initialize the unrelated repository with the same installation. Check that existing files and stronger policies survive, no earlier project's facts appear, and unsupported checks stay visible. Repeat the same plan. Expect no new diff or host writes.
+6. Interrupt a disposable setup between approved steps. Compare actual state with the report before resuming. Demonstrate rollback using the approved change list, preserving unrelated edits and rules.
+
+Record the date, platforms, versions, sanitized evidence, check run links and each pass or first discrepancy in the delivery record. Never include credentials. Keep the checklist pending if any step is unproven.

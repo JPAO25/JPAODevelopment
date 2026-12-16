@@ -4,6 +4,8 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Proposed ADR-0005** documents project-independent initialization, protection tiers and how to verify them. Documentation only. **After upgrading** with `playbook-drift.mjs --apply`, no action is required for this proposal.
+
 - **One OpenAPI document for every interface, with a local page to read it** (api-design rule 10, new):
   - **New seeded `docs/api/openapi.json`** (OpenAPI 3.1) in every stack: each operation the project serves, tagged `external` (anyone outside may call it) or `internal` (only the system's own parts, with a credential), with its errors; and `x-outbound`, each outside API the project calls, with its purpose and its own docs. The templates describe what they ship:
     - cloudflare-supabase: `health()`;
