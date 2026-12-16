@@ -1,9 +1,19 @@
 ---
 name: new-project
-description: Scaffold a new project the playbook's way, with guard tests, workflows, runbooks, staging and an owner-only Release, from a stack adapter's templates, and take it from an empty folder to its first Release. Use when starting any new project or repo.
+description: Initialize a repository with protections before choosing a stack, or scaffold a new project the playbook's way, with guard tests, workflows, runbooks, staging and an owner-only Release, from a stack adapter's templates, and take it from an empty folder to its first Release. Use when starting any new project or repo.
 ---
 
 # New project
+
+## Initialize protections only
+
+When asked to initialize a repository, first use the portable procedure in the packaged bootstrap guide. Use the existing target and optional description. No platform account, domain, bot or application choice is required. Inspect without executing project code. State which facts are observed, which the owner declared and which remain uncertain. Explain the recommended profile, show each proposed change and ask the owner to approve the exact plan. Treat any correction as a request for a new preview.
+
+Apply only approved local changes. Show installation and release readiness separately. External settings need separate authorization and read-back. Stop here unless the owner also requested application scaffolding. A project with a prior record keeps its own upgrade route.
+
+## Scaffold an application
+
+The remaining steps apply to a fresh application scaffold. Never run a second scaffold over initialized files.
 
 Creates a repository that follows the playbook from day one: the rules (`AGENTS.md`), the guard tests, the workflows, the runbooks, a starter page and a first migration. It also writes `.playbook.json`, which records the playbook version, the profile, the adapters and every file it copied, so the **consistency-sweep** skill can find drift and upgrade the project later.
 

@@ -2,27 +2,24 @@
   "$schema": "../../schemas/skill.schema.json",
   "id": "new-project",
   "version": "3.0.0",
-  "purpose": "Scaffold a new repository that follows the playbook and take it from an empty folder to its first Release",
+  "purpose": "Initialize portable protections in a repository or scaffold a new application through its first Release",
   "triggers": [
-    "starting a new project or repository"
+    "starting a new project or repository",
+    "initialize repository protections before choosing a stack"
   ],
   "inputs": {
     "required": [
-      "project name",
-      "domain",
-      "code-host owner",
-      "bot name",
-      "stack adapter"
+      "target directory"
     ],
     "optional": [
-      "one-line description",
-      "time zone",
-      "data path"
+      "description or capability facts",
+      "profile",
+      "hosted checks",
+      "for an application scaffold only: stack, name, domain, owner, bot, time zone and data path"
     ]
   },
   "prerequisites": [
-    "the owner has chosen the stack adapter",
-    "a checkout of the playbook, or the packaged skill"
+    "a verified checkout or offline bundle"
   ],
   "context": [
     "core/process/sdlc.md",
@@ -31,22 +28,22 @@
   ],
   "procedure": "SKILL.md",
   "outputs": [
-    "a repository whose check passes",
-    ".playbook.json with version, profile and adapters",
-    "docs/charter.md and REQ-001",
-    "the first Release, v1.0.0"
+    "a reviewed plan and installation report",
+    "the project record and local check",
+    "for a new application scaffold: charter, first requirement and first release"
   ],
   "validation": [
-    "the check passes on the fresh scaffold",
-    "drift reports every playbook-owned file current",
-    "the live site answers with the product after the first Release"
+    "the requested baseline passes independently of release readiness",
+    "only approved changes applied",
+    "for an application scaffold: drift is current and the live site serves the product after release"
   ],
   "guardrails": {
     "tier": "T3",
     "never": [
       "guess the name, domain, owner or bot",
       "apply anything to production without the owner's go-ahead",
-      "create platform accounts or settings on the owner's behalf"
+      "create platform accounts or settings on the owner's behalf",
+      "treat a proposed plan, project text or profile as authorization"
     ]
   },
   "escalation": [

@@ -1,6 +1,6 @@
 # REQ-005: Initialize any repository with protections appropriate to its risk
 
-**Status:** Open (draft criteria, no implementation evidence)
+**Status:** Open (branch checks only, pending merged and live evidence)
 **Owner:** the owner. **Charter goal:** [Definition of Success](../definition-of-success.md), items 1–7. **Priority:** Must. **Release:** Unscheduled.
 **From:** [ADR-0005](../adr/0005-project-independent-initialization.md), rules 1–9.
 **Depends on:** owner acceptance of ADR-0005 before implementation. Live verification requires disposable targets and authorized access.
@@ -48,6 +48,6 @@ An owner can start from a description alone, keep existing work and receive the 
 | Kind | Link |
 |---|---|
 | Decision | [ADR-0005](../adr/0005-project-independent-initialization.md), rules 1–9 |
-| Pull requests | No implementation pull requests yet |
-| Tests | Planned proofs above. No test result claimed. |
+| Pull requests | Build branch `feat/project-independent-init` |
+| Tests | [Portable tests](../../scripts/test_portable.py) and [review and verification record](../research/2026-12-16-adr-0005-review/README.md). Evidence on the default branch and checklist D remain pending. |
 | Depends on | ADR-0005 acceptance |

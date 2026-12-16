@@ -39,7 +39,17 @@ flowchart TB
 
 A project can narrow or extend the layers above it, but never edits their files. An upgrade replaces the playbook's files and merges around the project's own.
 
-## Quick start
+## Initialize protections before choosing a stack
+
+Start with [the bootstrap guide](BOOTSTRAP.md). Ask an agent to inspect a target, recommend Foundation, Moderate or Advanced, and show a plan for approval. The first step works offline. Add GitHub CI explicitly. Host rules need their own review.
+
+```sh
+./jpao init /path/to/repository --github --description "An application for signed-in users" --dry-run
+```
+
+Use a trusted checkout containing this command until the next release. Existing scaffolded projects keep their stack-specific upgrade path.
+
+## Quick start for a new application
 
 1. **Get the skills (Claude):** download the `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add them in Claude's skills settings. With another agent, point it at [`adapters/ai/generic/README.md`](adapters/ai/generic/README.md).
 2. **Start a project:** ask the agent to *"start a new project called Acme at acme.app"*, or run the stack adapter's scaffold yourself:
@@ -98,7 +108,7 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | [`docs/definition-of-success.md`](docs/definition-of-success.md) | Each success criterion of the playbook, and the check that proves it |
 | [`docs/agent-trial.md`](docs/agent-trial.md) | The cold-start trial that proves the playbook on another AI platform, and its results |
 | [`docs/adr/`](docs/adr/) | Decisions about the playbook itself, starting with ADR-0001: the plan from the five-role SDLC review |
-| [ADR-0005](docs/adr/0005-project-independent-initialization.md) (Proposed) | Initialize any repository and choose protections by risk. [Assessment and tier matrix](docs/research/2026-12-16-project-independent-initialization.md) · [Draft requirements](docs/requirements/REQ-005-project-independent-initialization.md) |
+| [ADR-0005](docs/adr/0005-project-independent-initialization.md) (design under review) | Initialize any repository and choose protections by risk. [Assessment and tier matrix](docs/research/2026-12-16-project-independent-initialization.md) · [Draft requirements](docs/requirements/REQ-005-project-independent-initialization.md) |
 | [`docs/requirements/`](docs/requirements/) | The requirements those decisions create, one per release, each with acceptance criteria |
 | [`core/`](core/) | The universal standards |
 | [`skills/`](skills/) | The nineteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
