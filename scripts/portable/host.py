@@ -8,9 +8,11 @@ import re
 from urllib.parse import quote
 
 from check import Refusal, digest, encode, read, NAMES, IDS
-from transaction import bind, load, outside, save, WORKFLOW
+from transaction import bind, load, outside, authorized, WORKFLOW, RECORD
+from authority import signed
+from check import POLICY
 from policy import reviewed_producer
-from project import BUNDLE, CHECK, resource, parse_record
+from project import VERSION, BUNDLE, CHECK, resource, parse_record
 
 CONTEXT = 'Playbook baseline'
 NAME = 'Playbook baseline (owner managed)'
@@ -52,27 +54,42 @@ class GitHub:
             conn.close()
 
 
-def desired(branch):
+def desired(branch, level):
     return {'name': NAME, 'target': 'branch', 'enforcement': 'active',
             'conditions': {'ref_name': {'include': ['refs/heads/' + branch], 'exclude': []}},
+            'bypass_actors': [],
             'rules': [
+                {'type': 'deletion'}, {'type': 'non_fast_forward'},
                 {'type': 'pull_request', 'parameters': {
-                    'required_approving_review_count': 0, 'dismiss_stale_reviews_on_push': False,
-                    'require_code_owner_review': False, 'require_last_push_approval': False,
-                    'required_review_thread_resolution': False}},
+                    'required_approving_review_count': 1, 'dismiss_stale_reviews_on_push': True,
+                    'require_code_owner_review': level == 2, 'require_last_push_approval': True,
+                    'required_review_thread_resolution': True}},
                 {'type': 'required_status_checks', 'parameters': {
                     'required_status_checks': [{'context': CONTEXT, 'integration_id': ACTIONS}],
                     'strict_required_status_checks_policy': True}}]}
 
 
-def effective(rules):
-    pr = any(rule['type'] == 'pull_request' for rule in rules)
-    checks = [item for rule in rules if rule['type'] == 'required_status_checks'
-              for item in rule['parameters']['required_status_checks']]
-    return pr and any(c['context'] == CONTEXT and c.get('integration_id') == ACTIONS for c in checks)
+def effective(rules, level):
+    kinds = {rule['type'] for rule in rules}
+    expected = desired('unused', level)['rules'][2]['parameters']
+
+    def reviews(params):
+        count = params.get('required_approving_review_count')
+        return (type(count) is int and count >= 1 and all(params.get(k) is True for k, required in
+                expected.items() if required is True))
+
+    def strict(params):
+        return (params.get('strict_required_status_checks_policy') is True
+                and not params.get('do_not_enforce_on_create')
+                and any(c.get('context') == CONTEXT and c.get('integration_id') == ACTIONS
+                        for c in params.get('required_status_checks', [])))
+
+    return ({'deletion', 'non_fast_forward'} <= kinds
+            and any(reviews(r['parameters']) for r in rules if r['type'] == 'pull_request')
+            and any(strict(r['parameters']) for r in rules if r['type'] == 'required_status_checks'))
 
 
-def inspect(api, repo):
+def inspect(api, repo, level, rollback=False):
     info = api()
     if info['full_name'].lower() != repo.lower() or info['archived']:
         raise Refusal('Host identity changed or repository archived')
@@ -80,11 +97,31 @@ def inspect(api, repo):
     if not re.fullmatch(r'[a-zA-Z0-9_./-]+', branch) or '..' in branch:
         raise Refusal('Check this default branch manually')
     encoded = quote(branch, safe='')
-    sha = api('/branches/' + encoded)['commit']['sha']
+    branch_info = api('/branches/' + encoded)
+    if branch_info['name'] != branch:
+        raise Refusal('Host returned a different branch')
+    sha = branch_info['commit']['sha']
     if not re.fullmatch(r'[a-f0-9]{40,64}', sha):
         raise Refusal('Missing initial commit. Owner must establish the default branch.')
     rules = api('/rules/branches/' + encoded)
-    return dict(id=info['id'], branch=branch, sha=sha, effective=effective(rules),
+    protected = False
+    if effective(rules, level):
+        # Branch rules omit bypass lists. Confirm an enforcing ruleset that supplies
+        # all required controls without bypass, even when recovering a lost POST.
+        ids = {r.get('ruleset_id') for r in rules}
+        for rule_id in sorted(i for i in ids if type(i) is int):
+            group = [r for r in rules if r.get('ruleset_id') == rule_id]
+            if not effective(group, level):
+                continue
+            policy = api('/rulesets/' + str(rule_id))
+            if (policy.get('id') == rule_id and policy.get('target') == 'branch'
+                    and policy.get('bypass_actors') == [] and policy.get('enforcement') == 'active'
+                    and effective(policy['rules'], level)):
+                protected = True
+                break
+        if not protected and not rollback:
+            raise Refusal('Cannot confirm a complete non-bypassable ruleset. Review existing settings manually.')
+    return dict(id=info['id'], branch=branch, sha=sha, effective=protected,
                 rulesHash=digest(encode(rules)))
 
 
@@ -104,16 +141,27 @@ def verify_producer(api, state):
 
 def manage(args, root, target, identity, inv):
     record = parse_record(root)
+    supplier = signed(outside(args.supplier, target), 'supplier')
+    if (supplier.get('origin') != 'https://api.github.com' or supplier.get('repo') != args.repo
+            or supplier.get('date') != datetime.datetime.now(datetime.timezone.utc).date().isoformat()):
+        raise Refusal('Approve this supplier and repository before contact')
     api = GitHub(args.repo or '')
-    state = inspect(api, args.repo)
-    plan = dict(target=str(target), identity=identity, repo=args.repo, branch=state['branch'],
+    if args.command == 'host' and (not record or record['adapters']['ci'] != 'github-actions'):
+        raise Refusal('Install the GitHub baseline first')
+    level = IDS.index(record['profile']) if record else 0
+    state = inspect(api, args.repo, level, args.command == 'host-rollback')
+    plan = dict(action=args.command, version=VERSION, policy=POLICY, target=str(target), identity=identity, repo=args.repo, branch=state['branch'],
                 selected=NAMES[IDS.index(record['profile'])] if record else None,
                 revision=state['sha'], snapshot=inv['snapshot'], bundle=BUNDLE, state=state,
                 authority='T3 separate host action', release='blocked',
                 rollback='Use host-rollback to inspect the receipt. Restore rules before removing CI.')
     if args.command == 'host-rollback':
         previous = load(outside(args.receipt, target))
-        if previous['repo'] != args.repo or previous['state']['id'] != state['id'] or previous['branch'] != state['branch']:
+        previous.pop('audit')
+        approval = previous.pop('approval')
+        if (digest(encode(previous)) != approval or previous['identity'] != identity or previous['target'] != str(target)
+                or previous['repo'] != args.repo or previous['state']['id'] != state['id']
+                or previous['branch'] != state['branch']):
             raise Refusal('Different host target. Review manually.')
         plan.update(settings=previous['settings'], next='Read-only. Owner must compare the original settings, '
                     'remove only the unchanged added ruleset in GitHub and verify remaining rules before reverting CI.')
@@ -124,40 +172,54 @@ def manage(args, root, target, identity, inv):
     # Verify independently reviewed ownership and PR-event evidence before
     # accepting an existing rule or proposing a new one.
     plan.update(producer='unverified', next='Confirm independent workflow ownership, docs and ready-for-review runs. '
-                'Provide owner evidence with --proof and --proof-sha256.')
+                'Provide signed owner evidence with --proof.')
     if not args.proof:
         if args.approve:
             raise Refusal('Host enforcement requires separate trusted producer evidence')
         return plan
-    attestation = load(outside(args.proof, target))
-    if (digest(encode(attestation)) != args.proof_sha256
+    attestation = signed(outside(args.proof, target), 'host', args.proof_sha256)
+    if (attestation.get('repositoryId') != state['id'] or attestation.get('profile') != plan['selected']
+            or attestation.get('eligibleReviewer') is not True
             or attestation.get('repo') != args.repo or attestation.get('branch') != state['branch']
             or attestation.get('sha') != state['sha'] or not attestation.get('owner')
             or attestation.get('date') != datetime.datetime.now(datetime.timezone.utc).date().isoformat()
             or not reviewed_producer(attestation)):
         raise Refusal('Unverified workflow protection or stale pull request evidence')
-    plan.update(producer='owner attested', proofDigest=args.proof_sha256)
+    remote = api('/contents/' + RECORD + '?ref=' + state['sha'])
+    if remote['type'] != 'file' or base64.b64decode(remote['content']) != read(root, RECORD):
+        raise Refusal('Local record must match the protected default branch')
+    if level == 2:
+        owners = api('/contents/.github/CODEOWNERS?ref=' + state['sha'])
+        if (owners['type'] != 'file' or not base64.b64decode(owners['content']).strip()
+                or attestation.get('codeOwnersVerified') is not True):
+            raise Refusal('Verify code owners and access before enforcing Advanced review')
+    plan.update(producer='owner attested', proofDigest=digest(encode(attestation)))
     if state['effective']:
         verify_producer(api, state)
         plan.update(changes=[], next='Required checks observed. Confirm owner-only merge policy separately.')
         return plan
-    if not record or read(root, WORKFLOW) != resource('workflow.yml') or read(root, CHECK) != resource('check.py'):
+    if read(root, WORKFLOW) != resource('workflow.yml') or read(root, CHECK) != resource('check.py'):
         raise Refusal('Install and merge the baseline first. Preserve existing CI.')
     verify_producer(api, state)
     existing = api('/rulesets?per_page=100')
     if len(existing) >= 100 or any(r['name'] == NAME for r in existing):
         raise Refusal('Possible existing or partial ruleset. Inspect rules manually before retrying.')
-    plan.update(settings=desired(state['branch']), receipt=str(outside(args.receipt, target)),
+    plan.update(settings=desired(state['branch'], level), receipt=str(outside(args.receipt, target)),
                 next='Confirm eligible PR runs and permissions. Approve this additive ruleset separately.')
     bind(plan)
     if not args.approve:
         return plan
-    if args.approve != plan['approval'] or inspect(api, args.repo) != state:
+    if args.approve != plan['approval'] or inspect(api, args.repo, level) != state:
         raise Refusal('Changed host plan. Preview again.')
-    save(outside(args.receipt, target), plan)
-    created = api('/rulesets', plan['settings'])
-    after = inspect(api, args.repo)
-    if not after['effective'] or after['branch'] != state['branch'] or after['sha'] != state['sha']:
-        raise Refusal('Host write not confirmed. Inspect the receipt and effective settings.')
-    plan.update(applied=True, state=after, next=f"Review ruleset {int(created['id'])} and test a failing PR.")
+    with authorized(plan, outside(args.receipt, target), args.authorization, dict(plan)):
+        created = api('/rulesets', plan['settings'])
+        rule_id = int(created['id'])
+        installed = api('/rulesets/' + str(rule_id))
+        after = inspect(api, args.repo, level)
+        if (installed.get('id') != rule_id or installed.get('bypass_actors') != []
+                or any(installed.get(k) != plan['settings'][k] for k in ('name', 'target', 'enforcement', 'conditions'))
+                or not effective(installed['rules'], level) or not after['effective']
+                or any(after[k] != state[k] for k in ('id', 'branch', 'sha'))):
+            raise Refusal('Host write not confirmed. Inspect the receipt and effective settings.')
+        plan.update(applied=True, state=after, rulesetId=rule_id, next=f"Review ruleset {rule_id} and test a failing PR.")
     return plan

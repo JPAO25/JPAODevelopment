@@ -167,3 +167,11 @@ The first milestone is a usable local baseline. The first end-to-end GitHub mile
 ## 16. Implementation notes
 
 Record each merged step, its independent review, deviations and known limits here. The build branch alone does not establish delivery.
+
+### 2026-12-16 · PR #32 pre-merge review
+
+Independent security, reliability and developer reviewers examined the full proposed diff. All three recommended merging after rechecking the changes. The reviews were static. No reviewer operated a live host or published a release.
+
+The implementation uses an administrator-provisioned public key and separate signed decisions for writes and release authorization. Moderate and Advanced require independently signed scanner results. Previews remain offline. Existing hosted branches start with the local checker before adding CI. The [bootstrap guide](../../BOOTSTRAP.md) covers setup and recovery.
+
+Regression coverage in [the portable tests](../../scripts/test_portable.py) includes signed approvals, incomplete evidence, protected checker and workflow changes, remote profile agreement, supplier consent, rollback clearance, interrupted installation, bounded work and release permissions. [Checklist D](verify-by-hand.md#d-adr-0005-initialize-unrelated-repositories) and actual release provenance remain unverified until the owner conducts the live trials. This note records branch evidence only.

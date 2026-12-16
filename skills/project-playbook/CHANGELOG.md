@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Portable security controls (REQ-005).** Verify signed decisions and independent scan reports, check risk and branch protections, preserve file modes and write private recovery audits. Attest release assets before publication.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no action. Portable users should follow BOOTSTRAP.md to provision trusted public keys, preview the upgrade, add Status to older risk tables and collect fresh evidence.
+
 - **Portable initialization (REQ-005).** Preview Foundation, Moderate or Advanced from a description or repository. The offline CLI installs common checks without an application scaffold. GitHub CI is optional and host rules need a separate approval. The release includes the portable bundle and digest.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no changes. Keep their own upgrade flow. Use the new entry point for uninitialized targets.
 

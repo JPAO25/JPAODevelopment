@@ -3,9 +3,11 @@ import json
 from pathlib import Path
 import re
 
-from check import MAX_BYTES, MAX_FILES, IDS, NAMES, POLICY, Refusal, assess, digest, encode, facts, read, validate
+from check import MAX_FILE, MAX_BYTES, MAX_FILES, IDS, NAMES, POLICY, Refusal, assess, digest, encode, facts, read, validate
 from policy import catalog, status
-from transaction import RECORD, WORKFLOW, apply, bind, changes, load, outside
+from authority import signed, authorize
+from check import RISK_HEADER
+from transaction import RECORD, WORKFLOW, apply, bind, changes, outside
 
 BASE = '.playbook/base/'
 ASSESSMENT = '.playbook/assessment.json'
@@ -22,7 +24,7 @@ def resource(name):
 
 VERSION = resource('VERSION').decode().strip()
 BUNDLE = digest(encode({name: digest(resource(name)) for name in
-                        ['VERSION', 'check.py', 'project.py', 'policy.py', 'transaction.py',
+                        ['VERSION', 'check.py', 'project.py', 'policy.py', 'transaction.py', 'authority.py',
                          '__main__.py', 'host.py', 'workflow.yml']}))
 
 
@@ -54,7 +56,7 @@ Record evidence, report missing checks and reassess when capabilities change.
             '## Goal and risk\n\n## Checks and evidence\n\n## Owner decisions and rollback\n')
     if level >= 1:
         add('.playbook/requirements.md', '# Acceptance\n\n| Requirement | Criterion | Test | Evidence |\n|---|---|---|---|\n')
-        add('.playbook/risk.md', '# Risk register\n\n| Risk | Severity | Owner | Due | Mitigation | Proof |\n|---|---|---|---|---|---|\n')
+        add('.playbook/risk.md', RISK_HEADER)
         add('.playbook/operations.md', '# Operations\n\n## Verification before release\n\n## Rollback\n\n## Health and escalation\n')
     if level == 2:
         add('.playbook/ownership.md', '# Accountability\n\n| Path | Responsible | Accountable | Consulted | Informed |\n|---|---|---|---|---|\n')
@@ -106,6 +108,8 @@ def plan_files(root, record, level, github, declared):
         owned[path] = dict(mode=mode, base=digest(content), src=path)
     manifest['files'] = owned
     files[RECORD] = encode(manifest)
+    if any(len(data) > MAX_FILE for data in files.values()):
+        raise Refusal('Generated file exceeds the per-file recovery limit')
     return files, kept, conflicts
 
 
@@ -132,13 +136,14 @@ def local(args, root, target, identity, inv):
     github = args.github or record.get('adapters', {}).get('ci') == 'github-actions'
     files, kept, conflicts = plan_files(root, record, chosen, github, declared)
     report.update(action=args.command, target=str(target), identity=identity, bundle=BUNDLE, version=VERSION,
+                  ci='github-actions' if github else 'local',
                   policy=POLICY, selected=NAMES[chosen], current=NAMES[old] if record else None,
                   authority='T1 local files only', host='No external writes. Host settings require separate T3 approval.',
                   receipt=str(outside(args.receipt, target)) if args.receipt else None,
                   changes=changes(root, files), kept=kept, conflicts=conflicts,
                   checks=['python3 -I .playbook/check.py', 'Run existing project checks separately in isolation'],
                   rollback='Restore host rules first. Preview rollback with this private receipt, then approve unchanged paths.',
-                  next='Review the plan. Supply an external --receipt path before preview, then repeat with --approve ID.')
+                  next='Review the plan. Supply an external --receipt path before preview, then repeat with --approve ID --authorization FILE.')
     additions = [c['path'] for c in report['changes'] if c['before'] is None]
     parents = {str(parent) for path in additions for parent in Path(path).parents if str(parent) != '.'}
     growth = sum(len(files[c['path']]) - len(read(root, c['path']) or b'') for c in report['changes'])
@@ -151,11 +156,23 @@ def local(args, root, target, identity, inv):
         proof = None
         if args.proof:
             path = outside(args.proof, target)
-            proof = load(path)
-            if digest(encode(proof)) != args.proof_sha256:
-                raise Refusal('Owner evidence digest mismatch. Use trusted canonical evidence.')
-        report.update(status(report, record, errors, proof, args.environment))
-        report['next'] = 'Resolve failed or unverified controls before release.'
+            proof = signed(path, 'evidence', args.proof_sha256)
+        scan = signed(outside(args.scan, target), 'scan') if args.scan else None
+        report.update(status(report, record, errors, proof, args.environment, scan))
+        if args.release_authorization:
+            if not report['releasePlan']:
+                raise Refusal('Complete outstanding verification before authorizing release')
+            decision = authorize(outside(args.release_authorization, target), report['releasePlan'], 'release')
+            row = next(r for r in report['controls'] if r['id'] == 'owner-release')
+            row.update(state='verified', evidence=decision)
+            report.update(release='authorized')
+        report['audit'] = dict(operation=report['candidate'], action=args.command, version=VERSION,
+                               policy=POLICY, targetHash=digest(encode([str(target), identity, None])),
+                               outcome=report['release'], count=len(report['controls']),
+                               outstanding=sum(r['state'] not in ('verified', 'inapplicable') for r in report['controls']))
+        report['next'] = {'verified': 'Review releasePlan and sign the separate release decision.',
+                          'authorized': 'Authorization verified. No deployment performed.'}.get(
+                              report['release'], 'Resolve failed or unverified controls before release.')
         return report
     proposed = status(report, record, ['Awaiting verification'], None, args.environment)
     report['deferred'] = [row['scope'] + '/' + row['id'] for row in proposed['controls']
@@ -182,9 +199,10 @@ def local(args, root, target, identity, inv):
         return report
     if args.command == 'init' and record:
         raise Refusal('Already initialized. Preview promote or upgrade instead.')
-    apply(root, report, files, outside(args.receipt, target))
     from check import inventory
-    errors = validate(parse_record(root), root, inventory(root))
+    apply(root, report, files, outside(args.receipt, target), args.authorization,
+          lambda: validate(parse_record(root), root, inventory(root)))
+    errors = report['errors']
     report.update(applied=True, installation='incomplete' if errors else 'complete', errors=errors,
                   release='blocked', next='Run status. Review the diff and keep the private receipt for recovery.')
     return report

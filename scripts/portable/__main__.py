@@ -1,5 +1,6 @@
 """CLI used by both the offline bundle and the source launcher."""
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -29,7 +30,11 @@ def arguments():
     p.add_argument('--receipt', help='Private path outside target for undo and recovery')
     p.add_argument('--environment', default='production')
     p.add_argument('--proof', help='External owner attestation for status or host')
+    p.add_argument('--supplier', help='Owner-signed approval for GitHub API contact')
     p.add_argument('--proof-sha256')
+    p.add_argument('--authorization', help='Owner-signed plan authorization (detached .sig alongside)')
+    p.add_argument('--scan', help='Independently signed scan report for this candidate')
+    p.add_argument('--release-authorization', help='Separate signed release decision for status')
     p.add_argument('--json', action='store_true')
     opts = p.add_mutually_exclusive_group()
     opts.add_argument('--approve', metavar='ID')
@@ -50,14 +55,18 @@ def run(args):
         raise Refusal('Choose an existing directory without symlink components')
     root = os.open(target, DIR_FLAGS)
     try:
+        if args.approve:
+            try:
+                fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise Refusal('Another operation holds the target lock')
         st = os.fstat(root)
         identity = f'{st.st_dev}:{st.st_ino}'
         if args.command in ('resume', 'rollback'):
             # Undo only touches the receipt's captured paths. It must work even after
             # a target has grown larger than the normal discovery budget.
-            snapshot = inventory(root)['snapshot'] if args.command == 'resume' else 'receipt-only'
             return recovery(root, target, outside(args.receipt, target), args.command, args.approve,
-                            snapshot, identity)
+                            identity, args.authorization, args.proof)
         inv = inventory(root)
         if args.command.startswith('host'):
             from host import manage
@@ -75,7 +84,7 @@ def display(report, structured):
                 'authority', 'host', 'reasons', 'questions', 'errors', 'limits', 'sensitive', 'conflicts',
                 'declared', 'components', 'stackHint', 'obligations', 'deferred', 'checks', 'preview', 'kept', 'changes', 'completed', 'controls', 'rollback',
                 'policy', 'bundle', 'version', 'revision', 'snapshot', 'receipt', 'environment', 'candidate',
-                'repo', 'branch', 'producer', 'proofDigest', 'settings', 'state', 'applied', 'next', 'approval'):
+                'repo', 'branch', 'producer', 'proofDigest', 'settings', 'state', 'applied', 'next', 'approval', 'releasePlan', 'audit', 'requiresClearance'):
         value = report.get(key)
         if value is None or value == []:
             continue

@@ -38,7 +38,12 @@ RULES = {
     'agent': (0, r'\b(agents?|bots?)\b'),
     'deploy': (0, r'\b(deploy(ment)?|hosted|staging|production service)\b'),
 }
-PRIVATE = re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{36,}|AKIA[A-Z0-9]{16}')
+PRIVATE = re.compile(
+    rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{36,}|github_pat_[\w]{40,}'
+    rb'|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[\w-]{35}|xox[baprs]-[\w-]{16,}|sk[-_](?:live_|prod_|proj-)?[\w-]{20,}'
+    rb'|glpat-[\w-]{20,}|(?i:bearer\s+[\w./+=-]{24,}|(?:password|secret|api[_-]?key|access[_-]?token)'
+    rb"""["']?\s*[:=]\s*["']?[\w./+=-]{12,}|[a-z]{2,12}://[^/\s:]+:[^/\s@]+@)""")
+PROTECTED = re.compile(r'(?i)^(?:\.env(?:\..+)?|id_(?:rsa|dsa|ecdsa|ed25519)|\.netrc|\.npmrc|credentials(?:\.json)?|.+\.(?:p12|pfx|key))$')
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
@@ -79,7 +84,7 @@ def directory(root, path, create=False):
         os.close(fd)
 
 
-def read(root, path, limit=MAX_FILE):
+def read(root, path, limit=MAX_FILE, metadata=False):
     folder, _, name = path.rpartition('/')
     try:
         with directory(root, folder) as parent:
@@ -91,6 +96,8 @@ def read(root, path, limit=MAX_FILE):
                 data = file.read(limit + 1)
                 if len(data) > limit:
                     raise Refusal('File changed while reading')
+                if metadata:
+                    return data, info
                 return data
     except FileNotFoundError:
         return None
@@ -125,8 +132,13 @@ def inventory(root):
                 if entry.name not in SKIP:
                     names.append(entry.name)
             for name in sorted(names):
+                if time.monotonic() > deadline:
+                    raise Refusal('Discovery incomplete (time limit)')
                 path = (folder + '/' if folder else '') + name
                 info = os.stat(name, dir_fd=here, follow_symlinks=False)
+                if PRIVATE.search(os.fsencode(name)):
+                    sensitive.append("Possible secret in name (path withheld)")
+                    continue
                 if stat.S_ISDIR(info.st_mode):
                     if path.count('/') >= 24:
                         raise Refusal('Discovery incomplete (depth limit)')
@@ -143,8 +155,9 @@ def inventory(root):
                 if data is None:
                     raise Refusal('Target changed during discovery')
                 hashes[path] = [info.st_mode, digest(data)]
-                if PRIVATE.search(data) or name in ('.env', 'id_rsa') and data.strip():
-                    sensitive.append(path)
+                if PRIVATE.search(data) or PRIVATE.search(os.fsencode(path)) or PROTECTED.fullmatch(name) and data.strip():
+                    sensitive.append('Possible secret (path withheld)')
+                    continue
                 if path.startswith(('.playbook/', '.github/')) or path in ('.playbook.json', 'AGENTS.md', 'SECURITY.md'):
                     continue
                 if name in MANIFESTS or name.endswith('.csproj'):
@@ -174,6 +187,8 @@ def inventory(root):
         for flag in flags:
             component['observed'].setdefault(flag, path)
     head = revision(root)
+    if time.monotonic() > deadline:
+        raise Refusal('Discovery incomplete (time limit)')
     if head is None:
         limits.add('Linked worktree revision unknown. Use a standalone checkout.')
     return dict(snapshot=digest(encode(hashes)), revision=head, components=components,
@@ -198,6 +213,34 @@ def assess(inv, declared):
                 questions=questions, declared=sorted(declared), **inv)
 
 
+RISK_HEADER = '# Risk register\n\n| Risk | Severity | Status | Owner | Due | Mitigation | Proof |\n|---|---|---|---|---|---|---|\n'
+
+
+def risks(root, required):
+    raw = read(root, '.playbook/risk.md')
+    if raw is None and not required:
+        return []
+    invalid = ['Missing or malformed risk register. Review every entry.']
+    if raw is None or not raw.startswith(RISK_HEADER.encode()):
+        return invalid
+    for line in raw.decode().splitlines()[4:]:
+        if not line.strip():
+            continue
+        parts = [s.strip() for s in line.split('|')]
+        if len(parts) != 9 or parts[0] or parts[-1] or not all(parts[1:-1]):
+            return invalid
+        severity, state = parts[2:4]
+        if severity not in ('Critical', 'High', 'Medium', 'Low') or state not in ('Open', 'Closed'):
+            return invalid
+        try:
+            datetime.date.fromisoformat(parts[5])
+        except ValueError:
+            return invalid
+        if severity in ('Critical', 'High') and state != 'Closed':
+            return ['Resolve open Critical or High findings before release.']
+    return []
+
+
 def validate(record, root, inv):
     errors = list(inv['limits'])
     if inv['sensitive']:
@@ -206,6 +249,7 @@ def validate(record, root, inv):
         errors.append('Resolve pending upgrade')
     if record.get('values', {}).get('PORTABLE') != '1' or record.get('profile') not in IDS:
         raise Refusal('Expected portable format 1. Use the original adapter for legacy records.')
+    errors.extend(risks(root, IDS.index(record['profile']) >= 1))
     for item in record.get('exceptions', []):
         if datetime.date.fromisoformat(item['expires']) < datetime.datetime.now(datetime.timezone.utc).date():
             errors.append('Expired exception')
@@ -221,7 +265,7 @@ def validate(record, root, inv):
             for name in [path, '.playbook/base/' + path]:
                 data = read(root, name)
                 if data is None or digest(data) != spec['base']:
-                    errors.append('Missing or edited control ' + name)
+                    errors.append('Missing or edited control. Inspect the manifest locally.')
     assessment = json.loads(read(root, '.playbook/assessment.json'))
     current = assess(inv, assessment['declared'])
     if assessment['policy'] != POLICY:
@@ -238,11 +282,20 @@ def check_candidate(trusted, candidate):
     errors = validate(record, candidate, inventory(candidate))
     if IDS.index(record['profile']) < IDS.index(base['profile']):
         errors.append('Profile downgrade requires independent owner review')
-    if base['adapters']['ci'] != record['adapters']['ci']:
+    workflow = '.github/workflows/playbook.yml'
+    bootstrap = (base['adapters']['ci'] == 'local' and record['adapters']['ci'] == 'github-actions'
+                 and read(trusted, workflow) is None and digest(read(candidate, workflow) or b'') ==
+                 'c629000ca8d76ac8a8c527f1f2025231c3c63e63b6c4f44f3768382c9fe642c3')
+    if base['adapters']['ci'] != record['adapters']['ci'] and not bootstrap:
         errors.append('CI provider changed')
     for name, spec in base['files'].items():
         if spec['mode'] == 'sync' and record['files'].get(name, {}).get('mode') != 'sync':
             errors.append('Shared control removed')
+    for name in ('.playbook/check.py', '.github/workflows/playbook.yml'):
+        if name == workflow and bootstrap:
+            continue
+        if read(trusted, name) != read(candidate, name):
+            errors.append('Protected producer changed. Use a separately reviewed owner upgrade.')
     before = json.loads(read(trusted, '.playbook/assessment.json'))['declared']
     after = json.loads(read(candidate, '.playbook/assessment.json'))['declared']
     if not set(before).issubset(after):

@@ -1,10 +1,13 @@
 """Gate catalog and verification. A generated file alone is never a release proof."""
 import datetime
+import re
 from check import IDS, NAMES, POLICY, Refusal, digest, encode
 
 # Each row supplies applicability and required proof. 'always' is repository-wide.
 GATES = {
     'one-check': (0, 'always', 'Run the trusted portable baseline'),
+    'security-review': (0, 'always', 'Review security findings and confirm no open Critical or High risks'),
+    'secret-scan': (1, 'always', 'Independent history, source and release artifact scan'),
     'draft-pr': (0, 'always', 'Owner-reviewed PR or approved local review equivalent'),
     'adr-hard-to-undo': (0, 'always', 'Owner decision on hard-to-reverse work'),
     'owner-release': (0, 'always', 'Owner approves the exact release candidate'),
@@ -47,7 +50,17 @@ def reviewed_producer(item):
                for key in ('workflowProtection', 'docsPr', 'readyPr'))
 
 
-def status(plan, record, errors, proof, environment):
+def scan_passed(scan, candidate, today):
+    if not scan:
+        return False
+    return (scan.get('candidate') == candidate and scan.get('date') == today.isoformat()
+            and all(scan.get(scope) == 'passed' for scope in ('source', 'history', 'artifacts'))
+            and scan.get('complete') is True and type(scan.get('findings')) is int and scan['findings'] == 0
+            and bool(re.fullmatch('[a-f0-9]{64}', scan.get('manifestSha256', '')))
+            and isinstance(scan.get('scanner'), str) and bool(scan['scanner'].strip()))
+
+
+def status(plan, record, errors, proof, environment, scan=None):
     """Proof is an explicit owner attestation from outside the target, never inferred from its files."""
     level = NAMES.index(plan['selected'])
     assessment = {k: plan[k] for k in ('identity', 'snapshot', 'revision', 'bundle', 'selected', 'declared')}
@@ -60,7 +73,7 @@ def status(plan, record, errors, proof, environment):
             raise Refusal('Stale or mismatched owner evidence')
         for item in proof['controls']:
             key = (item['scope'], item['id'])
-            if key in evidence or not item.get('reference'):
+            if key in evidence or not isinstance(item.get('reference'), str) or not item['reference'].strip():
                 raise Refusal('Duplicate or incomplete proof')
             evidence[key] = item
     rows = []
@@ -76,13 +89,22 @@ def status(plan, record, errors, proof, environment):
             item = evidence.pop((scope, key), {})
             state = 'unverified'
             note = instruction
-            if key == 'one-check':
-                if item:
-                    raise Refusal('The computed one-check result cannot be supplied by an attestation')
+            source = 'owner-attested' if item else 'missing'
+            if key in ('one-check', 'owner-release', 'secret-scan') and item:
+                raise Refusal('Computed controls cannot be supplied by owner evidence')
+            if key == 'owner-release':
+                source = 'separate-decision'
+            elif key == 'secret-scan':
+                source = 'independent-scanner'
+                state = 'verified' if scan_passed(scan, candidate, today) else ('failed' if scan else 'unverified')
+            elif key == 'one-check':
+                source = 'computed'
                 state = 'failed' if errors else 'verified'
             elif item.get('state') == 'verified':
                 state = 'verified'
-                if key == 'host-protection' and not reviewed_producer(item):
+                if key == 'security-review' and not all(item.get(k) is True for k in ('registerReviewed', 'noOpenHighOrCritical')):
+                    state = 'failed'
+                if key == 'host-protection' and (not reviewed_producer(item) or item.get('rulesVerified') is not True):
                     state = 'unverified'
                 if key == 'migration-proof' and not all(item.get(x) is True for x in
                         ('matchesSource', 'grantsVerified', 'behaviorVerified')):
@@ -96,7 +118,7 @@ def status(plan, record, errors, proof, environment):
                 expiry = datetime.date.fromisoformat(item['expires'])
                 if item.get('reason') and item.get('owner') and expiry >= today:
                     state = 'exception'
-                    note = f"Owner {item['owner']}, expires {expiry}. Review before release."
+                    note = f'Owner exception expires {expiry}. Review before release.'
                 else:
                     state = 'failed'
             elif capability not in ('always', 'host') and (capability not in known and
@@ -104,10 +126,16 @@ def status(plan, record, errors, proof, environment):
                 state = 'deferred'
                 note = 'Confirm applicability. ' + instruction
             rows.append(dict(id=key, scope=scope, state=state, next=note,
-                             evidence=item.get('reference') or (candidate if state == 'verified' else None)))
+                             source=source, evidence=(digest(encode(item)) if item else
+                             digest(encode(scan)) if key == 'secret-scan' and scan else
+                             candidate if state == 'verified' else None)))
     if evidence:
         raise Refusal('Evidence names an unknown control or component')
-    ready = (not errors and not plan['questions'] and not plan['changes'] and not plan['conflicts']
-             and all(row['state'] in ('verified', 'inapplicable') for row in rows))
+    required = [r for r in rows if r['id'] != 'owner-release']
+    blocked = (errors or plan['questions'] or plan['changes'] or plan['conflicts'] or record.get('exceptions')
+               or any(r['state'] in ('failed', 'exception') for r in required))
+    verified = all(row['state'] in ('verified', 'inapplicable') for row in required)
+    state = 'blocked' if blocked else 'verified' if verified else 'pending_review'
+    decision = digest(encode(dict(candidate=candidate, proof=proof, scan=scan))) if state == 'verified' else None
     return dict(candidate=candidate, environment=environment, installation='incomplete' if errors else 'complete',
-                release='ready' if ready else 'blocked', controls=rows, errors=errors)
+                release=state, releasePlan=decision, controls=rows, errors=errors)
