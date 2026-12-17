@@ -15,8 +15,8 @@ enum Fault {
     BranchDrift,
     StaleRead,
 }
-struct Mock {
-    source: Producer,
+pub(super) struct Mock {
+    pub(super) source: Producer,
     existing: Vec<Value>,
     posted: Option<Value>,
     fault: Fault,
@@ -48,9 +48,12 @@ impl Host for Mock {
         }
         Ok(data)
     }
-    fn producer(&mut self, scope: &Scope) -> Result<Producer> {
+    fn producer(&mut self, scope: &Scope, _tier: usize) -> Result<Producer> {
         assert_eq!(scope.repo, REPO);
         Ok(self.source.clone())
+    }
+    fn latest(&mut self, _: &Scope) -> Result<(u64, u64)> {
+        Ok(self.source.run)
     }
     fn list(&mut self, repo: &str) -> Result<Vec<Value>> {
         assert_eq!(repo, REPO);
@@ -60,7 +63,9 @@ impl Host for Mock {
         }
         Ok(result)
     }
-    fn create(&mut self, scope: &Scope, policy: &Value) -> Result<u64> {
+    fn create(&mut self, receipt: &Receipt) -> Result<u64> {
+        let scope = &receipt.prior.scope;
+        let policy = &receipt.prior.settings;
         assert_eq!(*scope, self.source.scope);
         assert_eq!(policy, &settings("stable/v1", 2));
         self.writes += 1;
@@ -77,7 +82,7 @@ impl Host for Mock {
     }
 }
 
-fn setup() -> (Runner, Mock, Proof, Proof) {
+pub(super) fn setup() -> (Runner, Mock, Proof, Proof) {
     let r = fixture();
     r.install(Task::Install(
         "init",
@@ -94,6 +99,7 @@ fn setup() -> (Runner, Mock, Proof, Proof) {
  "workflowProtection":"independent review","docsPr":"run-1","readyPr":"run-2","codeOwnersVerified":true}));
     let supplier = grant(&r);
     let source = Producer {
+        run: (7, 1),
         scope,
         record: std::fs::read_to_string(r.home.join("repo/.playbook.json")).unwrap(),
         workflow: WORKFLOW_BYTES.into(),
@@ -117,7 +123,7 @@ fn setup() -> (Runner, Mock, Proof, Proof) {
         proof,
     )
 }
-fn input<'a>(supplier: &'a Proof, evidence: &'a Proof) -> Input<'a> {
+pub(super) fn input<'a>(supplier: &'a Proof, evidence: &'a Proof) -> Input<'a> {
     Input {
         repo: REPO,
         supplier,

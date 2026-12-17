@@ -197,3 +197,42 @@ and checks the same repository, revision and effective policy.
 No result authorizes release or automated removal. Only the owner can
 remove a verified, unchanged addition in GitHub. The test receipt format
 uses a separate v2 domain and cannot authorize production operations.
+
+## Phase 4C · GitHub REST transport
+
+Run `cargo test --frozen transport` after the locked fetch. The Rust
+[adapter](src/discovery/plan/transaction/host/enforcement/transport.rs)
+is compiled only for tests. Tests inject synthetic responses. No test
+requires credentials or contacts GitHub. The production CLI stays on Python.
+
+The adapter fixes the HTTPS origin, disables proxies and redirects, and
+requires explicit credentials. It refuses paginated responses, duplicate
+JSON keys, unexpected statuses and responses larger than 2,000,000 bytes.
+Each request has a five-second timeout. Each authorized session allows
+20 requests. Use separate preview and enforcement sessions.
+
+For Advanced, enforcement spends ten requests on the initial inspection,
+five on rechecking mutable state, one on creation and four on read-back.
+File reads use the reviewed commit. A changed branch, workflow run or
+attempt, inventory, effective policy or local snapshot cancels the write.
+Only the signed policy in the reserved receipt can be submitted. A lost
+response requires a new read-only inspection. Never replay the POST.
+
+### Disposable repository drill checklist
+
+The live drill is pending. No user-facing Rust host command is enabled.
+
+1. Have the owner designate a disposable repository, confirm its numeric
+   ID, default branch and revision, and record its existing rules. Establish
+   independent workflow protection and successful push and pull request runs.
+2. Require current signed supplier permission before any contact. Keep
+   short-lived, repository-scoped credentials on the isolated runner.
+   Review the exact producer evidence, proposed settings and receipt path
+   before obtaining separate host approval.
+3. After review of the live entry point, allow at most one additive
+   ruleset. Compare the creation ID with the effective policy and verify
+   a failing pull request is blocked. Stop on any uncertain response.
+4. Retain redacted evidence of the run, attempt, policy digest, request
+   counts and outcome. Exclude tokens, response bodies and private receipts.
+   Only the owner may remove the unchanged addition in GitHub after comparing
+   prior settings. Verify the remaining rules before local CI rollback.
