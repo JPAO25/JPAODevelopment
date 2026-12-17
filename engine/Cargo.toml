@@ -13,4 +13,5 @@ sha2 = "0.10"
 time = { version = "0.3", default-features = false, features = ["std"] }
 
 [dev-dependencies]
-ssh-key = { version = "0.6.7", default-features = false, features = ["ed25519", "std"] }
+# Ed25519 verification needs alloc. Enabling std also locks unused RSA dependencies.
+ssh-key = { version = "0.6.7", default-features = false, features = ["ed25519", "alloc"] }
