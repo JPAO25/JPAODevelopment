@@ -11,7 +11,7 @@ use std::{
 static BUNDLE: LazyLock<String> =
     LazyLock::new(|| digest(&disk::read(std::env::current_exe().unwrap()).unwrap()));
 static COUNT: AtomicUsize = AtomicUsize::new(0);
-fn fixture() -> Runner {
+pub(super) fn fixture() -> Runner {
     let home = std::env::temp_dir().canonicalize().unwrap().join(format!(
         "jpao-{}-{}-{}",
         std::process::id(),
@@ -49,7 +49,7 @@ impl Drop for Runner {
     }
 }
 impl Runner {
-    fn sign(&self, ns: &str, doc: Value) -> Proof {
+    pub(super) fn sign(&self, ns: &str, doc: Value) -> Proof {
         let raw = doc.to_string();
         let name = format!(
             "decision-{}-{}",

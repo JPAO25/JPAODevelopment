@@ -151,3 +151,24 @@ Run `cargo test --frozen killed_writer_recovery` to kill disposable child
 writers after reservation, after one write and before the final audit.
 The parent reopens each vault, checks replay refusal and recovers with fresh
 decisions. A complete installation with a missing audit requires inspection.
+
+## Phase 4A · Offline GitHub inspection
+
+Run `cargo test --frozen transaction::host` from this directory. The
+[test-only inspector](src/discovery/plan/transaction/host.rs) accepts a
+fixture reader with no write operation. It requires a current, signed
+`jpao-supplier` decision for the exact repository and GitHub API origin
+before the first read. Each inspection permits at most 20 reads.
+
+The inspector checks the default branch and revision. It reports protection
+only when one active branch ruleset supplies the required reviews, strict
+GitHub Actions baseline check, deletion protection and force-push protection
+without bypass actors. Advanced also requires code owner review. The tests
+compare the settings and 39 policy variations against the Python reference.
+
+Rollback inspection rejects approval arguments and checks the original
+signed fixture plan against the local target and current repository identity.
+Only the owner may compare the prior state, remove the unchanged added ruleset
+in GitHub and verify the remaining rules before local CI removal. Release stays
+blocked. This drill uses synthetic receipts and no GitHub credentials.
+Production host operations remain on Python.

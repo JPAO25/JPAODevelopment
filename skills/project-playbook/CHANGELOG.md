@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust host inspection.** Exercise signed supplier access and GitHub branch protections in offline fixtures. Production remains on Python.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust runner verification.** Added an administrator preflight and process termination recovery drills. Production remains on Python.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

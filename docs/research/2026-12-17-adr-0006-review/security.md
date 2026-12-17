@@ -102,3 +102,19 @@ work with a fresh signature, inspects the complete but unaudited installation
 and exercises rollback. This tests abrupt process loss on a running host.
 Power loss, independent implementation review and owner release approval
 remain outstanding. SEC-2 and AC-5 remain open.
+
+## Phase 4A · Read-only host fixtures
+
+The [offline host tests](../../../engine/src/discovery/plan/transaction/host/tests.rs)
+use disposable keys and synthetic responses. Wrong signers, signature
+namespaces, dates, origins and repositories fail before the first read.
+The inspector rejects combined rules from multiple incomplete sources,
+unverified bypass lists, receipt tampering and changed repository IDs.
+Rollback accepts no new approval and exposes no mutation operation.
+
+The Rust fixtures use exact 40- or 64-character commit IDs, conservative
+branch syntax and a Rust-specific receipt domain. They compare policy
+semantics with Python. Receipt compatibility is outside this drill.
+SEC-3 remains open pending producer verification, separately authorized
+mutation, partial failure and retry checks, and an authorized disposable
+host drill. The Phase 3 production gates remain open.
