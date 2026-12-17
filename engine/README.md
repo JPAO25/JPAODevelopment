@@ -80,3 +80,26 @@ This exercises small UTF-8 repositories on a single filesystem under an
 exclusive cooperating writer. It does not establish production key trust,
 binary provenance, host clearance or recovery from every crash point.
 Keep the original verified Python Playbook Engine for Python receipts.
+
+## Phase 3B · Trust and recovery drills
+
+Run the same transaction tests with Python 3.11+ available as `python3`.
+The [legacy drill](tests/legacy.py) reuses the reference engine's temporary
+owner and real OpenSSH signatures. Python creates a receipt. After one
+output is removed, Rust refuses recovery and Python resumes and rolls back.
+Never translate receipts or retry a failed write in another engine.
+
+The simulated administrator provisions an owner public key and executable
+digest under a private replica of the platform trust directory. The runner
+rechecks both at lock acquisition. No system keys or trust paths change.
+Before a release, independently authenticate the executable as described in
+[the bootstrap guide](../BOOTSTRAP.md). A self-measured test executable
+cannot prove its provenance.
+
+Receipts, recovery markers and audits are synced privately before exclusive
+publication. A crash can leave private pending files. Keep the whole vault
+for inspection. Each new decision binds the preceding signed plans and
+audit states. Missing intermediate generations, invalid proofs, mismatched
+audits and unexpected displaced bytes stop recovery. A late edit may already
+have moved to the vault when the runner detects it. Inspect the preserved
+image before any manual repair. Keep other writers out of the target.
