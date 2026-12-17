@@ -439,3 +439,17 @@ fn a_recovery_decision_binds_the_previous_journals() {
     assert!(r.execute(Task::Resume, next, None, None).is_err());
     assert!(!r.home.join(".used-1").exists());
 }
+
+#[test]
+fn releasing_lock_does_not_wait_for_a_duplicate_handle() {
+    let r = fixture();
+    let lock = r.lock().unwrap();
+    let inherited = rustix::io::fcntl_dupfd_cloexec(&lock.root, 3).unwrap();
+    assert!(r.lock().is_err());
+    drop(lock);
+    let next = r.lock().unwrap();
+    drop(inherited);
+    assert!(r.lock().is_err());
+    drop(next);
+    assert!(r.lock().is_ok());
+}

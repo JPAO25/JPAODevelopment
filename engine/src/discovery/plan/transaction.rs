@@ -193,7 +193,7 @@ fn publish(dir: &OwnedFd, name: &str, data: &[u8], interrupt: bool) -> Result<()
 }
 
 fn parent(root: &OwnedFd, path: &str, make: bool) -> Result<Option<OwnedFd>> {
-    let mut dir = rustix::io::dup(root).map_err(|_| ERROR)?;
+    let mut dir = rustix::io::fcntl_dupfd_cloexec(root, 3).map_err(|_| ERROR)?;
     for name in path
         .rsplit_once('/')
         .map(|(dirs, _)| dirs)
@@ -323,6 +323,13 @@ struct Locked {
     vault: OwnedFd,
     scope: Value,
 }
+impl Drop for Locked {
+    fn drop(&mut self) {
+        // A concurrent fork can briefly retain the open file description
+        // even with CLOEXEC. Release the lock before closing our handle.
+        let _ = fs::flock(&self.root, FlockOperation::Unlock);
+    }
+}
 impl Runner {
     fn lock(&self) -> Result<Locked> {
         let vault = open_root(&self.home)?;
@@ -338,7 +345,8 @@ impl Runner {
             &self.bundle,
         )?;
         let root = child_dir(&vault, "repo", &s)?;
-        fs::flock(&root, FlockOperation::NonBlockingLockExclusive).map_err(|_| ERROR)?;
+        fs::flock(&root, FlockOperation::NonBlockingLockExclusive)
+            .map_err(|_| "target lock unavailable")?;
         let scope = json!([
             "jpao-rust-fixture-v1",
             self.bundle,

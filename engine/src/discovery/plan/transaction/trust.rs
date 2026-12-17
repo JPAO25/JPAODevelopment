@@ -35,7 +35,7 @@ pub(super) fn verify(
     expected: &PublicKey,
     measured: &str,
 ) -> Result<()> {
-    let mut dir = rustix::io::dup(root).map_err(|_| ERROR)?;
+    let mut dir = rustix::io::fcntl_dupfd_cloexec(root, 3).map_err(|_| ERROR)?;
     protected(&fs::fstat(&dir).map_err(|_| ERROR)?, admin)?;
     for name in DIRECTORY.split('/') {
         let info = metadata(&dir, name)?.ok_or(DENIED)?;
