@@ -1,0 +1,20 @@
+# Security review of the accepted Rust migration
+
+A separate Codex reviewer compared [ADR-0006](../../adr/0006-rust-engine.md) and [REQ-006](../../requirements/REQ-006-rust-engine.md) at 6f8d447 against the existing implementation. The reviewer requested changes to the gates for production use. These are design findings, independent of the earlier trial review.
+
+| Priority | Finding and reference | Required evidence |
+|---|---|---|
+| High | Host rollback wording could allow automated deletion. [Host operations](../../../scripts/portable/host.py) only inspect rollback. | SEC-3 requires no mutation, owner action and read-back. |
+| High | Ordinary local rollback approval alone cannot retire CI. [Recovery](../../../scripts/portable/transaction.py) checks clearance separately. | SEC-2 and AC-5 require plan-bound retirement clearance and negative tests. |
+| High | Interface parity could give the AI Agent trusted-runner privileges. [Bootstrap](../../../BOOTSTRAP.md) separates these identities. | AC-6 separates preview-only tests from independent CLI review and trusted execution. |
+| Medium | Recovery tests omitted simultaneous replay and incomplete audits. [Transactions](../../../scripts/portable/transaction.py) reserve private receipts. | AC-5 adds exclusive consumption, generation retention and pending-audit inspection. |
+
+Scope is static design only. These controls must be demonstrated in the Rust implementation before cutover.
+
+On re-review the independent reviewer approved the revised migration design and cleared all four design findings. Production use still requires implementation review, passing security and recovery tests and owner release approval.
+
+## First implementation review
+
+The independent reviewer requested two changes to [the isolated assessment component](../../../engine/README.md). Python recognizes payment signals in descriptions containing dotted or dotless I and certain combining marks that the Rust pattern engine can miss. The component rejects non-ASCII descriptions before recommending a tier until equivalent matching is proven. The second finding concerned low-risk evidence observed in the repository. The component now considers declared and observed facts together when determining follow-up questions.
+
+The reviewer cleared both changes for isolated development on static re-review. Local Linux tests covered all three Unicode examples, 14 capabilities across five declared and observed combinations, nine tier combinations and eleven synthetic trees. A Linux syscall trace of one sample showed no network activity, file creation or child process. This sample does not establish sandbox enforcement. Full Unicode support, independent repository discovery, macOS verification and the remaining production gates are outstanding.

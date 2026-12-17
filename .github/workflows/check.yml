@@ -25,6 +25,8 @@ jobs:
     concurrency:
       group: check-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
+    outputs:
+      assessment: ${{ steps.scope.outputs.assessment }}
     runs-on: ubuntu-slim
     timeout-minutes: 25
     steps:
@@ -40,6 +42,9 @@ jobs:
         run: |
           if [ "$EVENT" = "pull_request" ]; then s="$(scripts/check-scope.sh HEAD^1 HEAD)"; else s=full; fi
           echo "scope=$s" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- engine scripts/portable jpao skills/project-playbook/VERSION .github/workflows/check.yml; then
+            echo "assessment=yes" >> "$GITHUB_OUTPUT"
+          fi
           # The database templates changed: guard:fingerprint-sql needs a real Postgres, so install one and require it.
           if [ "$EVENT" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(adapters/stack/cloudflare-supabase/templates/db/|scripts/test-fingerprint-sql\.sh$)'; then db=yes; else db=no; fi
           echo "db=$db" >> "$GITHUB_OUTPUT"
@@ -65,3 +70,22 @@ jobs:
           git config --global user.email "ci@example.invalid"
           git config --global user.name "ci"
           ./scripts/selftest.sh
+
+  assessment:
+    needs: selftest
+    if: needs.selftest.outputs.assessment == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check read-only Rust assessment against Python
+        working-directory: engine
+        run: |
+          cargo fetch --locked
+          cargo fmt --check
+          cargo clippy --frozen --all-targets -- -D warnings
+          cargo build --frozen
+          cargo test --frozen
+          python3 -IB tests/parity.py

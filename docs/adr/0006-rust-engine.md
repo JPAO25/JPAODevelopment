@@ -1,6 +1,6 @@
 # ADR-0006: Migrate the Playbook Engine, including Security and Recovery, to Rust
 
-**Status:** Accepted · implementation pending
+**Status:** Accepted · migration in progress
 **Date:** 2026-12-17
 **Deciders:** the owner. Written with Codex.
 **Builds on:** [ADR-0005](0005-project-independent-initialization.md) and [ADR-0001](0001-sdlc-practices-from-five-role-review.md)
@@ -27,7 +27,7 @@ The [Terminal Installer](../../terminal/README.md) merged in PR #34. It embeds t
 
 1. Migrate the Playbook Engine from Python to Rust. Retain the Go Terminal Installer for now. Support the CLI and AI Agent. Exclude a graphical installer (GUI) from development, distribution and support.
 2. Keep Standards and Contracts, existing tier names and IDs, risk floors, stack adapters, project-owned files and generated checks. Preserve automation commands, documented JSON and exit behavior. Do not require Rust tooling in adopting projects.
-3. Route both interfaces through one verified Playbook Engine executable using a versioned JSON process boundary. Validate capabilities and input limits, reject unsupported versions and never resolve an executable from the target. Neither interface may lower protections or grant approval.
+3. Route both interfaces through one verified Playbook Engine executable using a versioned JSON process boundary. Validate capabilities and input limits, reject unsupported versions and never resolve an executable from the target. Neither interface may lower protections or grant approval. Give the AI Agent only preview access on an isolated account without private receipts, signing agents, owner keys, administrative credentials or access to the trusted runner. An owner independently reviews the exact files, modes, target and plan ID with the trusted CLI before the runner applies a signed decision, including Terminal Installer requests.
 4. Migrate Security and Recovery to Rust with the operations they protect. Cover local installation, promotion, upgrades, host operations and their corresponding recovery paths. Retain distinct approvals for local, supplier, host and release actions. Give the Rust implementation a distinct bundle identity. Require fresh signatures for its plans.
 5. Move production operations in stages after the evidence in §10 passes. Keep one active writer per operation. Preserve verified Python artifacts for earlier receipts. Never retry a failed write through another implementation.
 
@@ -46,13 +46,17 @@ The owner chose a staged Rust migration to preserve the existing interfaces and 
 
 Keep the [bootstrap trust boundaries](../../BOOTSTRAP.md). Inspect without executing project code. Preserve resource limits, descriptor-relative access and conservative handling of unsupported names. Distinguish a hard refusal from an incomplete inventory. Never follow links. Reject a linked target root. For ordinary nested links, special files or files over 2 MiB, skip reading their contents and report the limit. Preserve sensitive-name redaction. A preview with limits, sensitive findings or conflicts must show the blocker even when the command succeeds. A preview alone never authorizes a write. Treat paths and rendered diagnostics as untrusted. Pin the Rust toolchain and lock dependencies. Review build scripts, native dependencies and unsafe blocks. Require independently verifiable provenance for each release target.
 
-Writes must bind the reviewed bytes, modes, target identity, revision, policy, bundle and receipt to the decision. Recompute before writing. Preserve detached signature namespaces, expiry, role separation, private inputs and replay protection. Keep supplier contact, host mutation and release under separate approvals. Memory safety alone cannot establish any of these properties.
+Writes must bind the reviewed bytes, modes, target identity, revision, policy, bundle and receipt to the decision. Recompute before writing. Preserve detached signature namespaces, expiry, role separation, private inputs and replay protection. Keep supplier contact, host mutation and release under separate approvals. Preserve the read-only host-rollback command. Reject approval flags for that command. Only the owner may remove the unchanged added ruleset in GitHub after comparing the prior state. Verify remaining rules before local CI rollback. Memory safety alone cannot establish any of these properties.
 
 ## 5. Privacy
 
 Use generated fixtures for comparisons and disposable, explicitly authorized targets for live host tests. Keep descriptions and paths local. Publish aggregate timings and redacted differences. Exclude raw trees, receipts, credentials and owner documents from logs and artifacts.
 
 ## 6. Reliability
+
+Reserve a private receipt exclusively before the first write. Retain the receipt, audit and every recovery generation marker together. A missing final audit requires inspection of actual state. Never infer success or retry automatically. Reject concurrent consumption of a generation and stop at the generation limit.
+
+Local rollback affecting a workflow or a hosted checker must preserve the existing requiresClearance calculation. In addition to normal rollback authorization, verify separate owner clearance in the jpao-retire namespace for this exact plan, with a nonblank reference, requirements marked removed or never-enforced, and an integer issue time no more than 900 seconds old (reject future times and age ≥900 seconds).
 
 Before any write migration, inject interruptions before and after receipt reservation, each file publication and final audit. Test concurrent edits, unchanged-path rollback, partial writes, resume and rollback refusal after drift. Protect project-owned files. Recover with the original verified Playbook Engine and a fresh authorized decision. If it is unavailable, stop and escalate to the owner. Disabling Rust only affects new work.
 
@@ -75,7 +79,7 @@ The Go Terminal Installer must replace its Python archive invocation with a veri
 | 1. Freeze behavior | Pin the Python reference, record fixtures and capture both interfaces’ current behavior. Use 782e3c9 for the original comparison and rerun against the current release before cutover. | Reviewed fixtures, field list and baseline measurements |
 | 2. Port read-only operations | Implement discovery, recommendations, inert plans, checks, status and diagnostics. Disable writes and network in this stage. | AC-1 to AC-3 and SEC-1 pass on Linux and macOS |
 | 3. Port local Security and Recovery | Implement verification, policy enforcement, signed local transactions, receipts, resume and rollback together. Exercise only isolated fixtures until verified. | SEC-2 and AC-5 pass, including prior-receipt recovery |
-| 4. Port host operations | Verify supplier authorization, host planning, scoped mutation, read-back and host rollback on disposable targets. | SEC-3 passes with redacted evidence |
+| 4. Port host operations | Verify supplier authorization, host planning, scoped mutation, read-back and owner-only host rollback inspection on disposable targets. | SEC-3 passes with redacted evidence |
 | 5. Switch interfaces | Package verified binaries, test the retained Terminal Installer and AI Agent against the same builds, and rehearse rollback. | AC-4 and AC-6 pass, independent security review and owner release approval recorded |
 
 A failed gate keeps that operation on the previous verified implementation for new work. Never transfer an in-flight transaction. Remove Python from active dispatch only after all supported commands pass. Preserve the recovery path in §6.
@@ -92,7 +96,7 @@ A failed gate keeps that operation on the previous verified implementation for n
 
 ## 12. Reviews
 
-The [original independent review](../research/2026-12-17-adr-0006-review/README.md) cleared three findings for a read-only trial. It did not assess this expanded migration. Require independent review of the revised security design and implementation before production cutover.
+The [original independent review](../research/2026-12-17-adr-0006-review/README.md) cleared three findings for a read-only trial. It did not assess this expanded migration. See the [expanded security review](../research/2026-12-17-adr-0006-review/security.md). Independent implementation review remains mandatory before production cutover.
 
 ## 13. Owner decisions
 
@@ -110,4 +114,4 @@ The owner approved the Rust migration for the Playbook Engine and its Security a
 
 ## 16. Implementation notes
 
-This record authorizes migration work. The Python Playbook Engine remains in use until the rollout gates pass. PR #35 changes documentation only.
+This record authorizes migration work. The Python Playbook Engine remains in use until the rollout gates pass. PR #35 changed documentation only. The first [Rust assessment component](../../engine/README.md) runs separately from both production interfaces.

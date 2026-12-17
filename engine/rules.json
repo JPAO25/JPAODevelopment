@@ -1,0 +1,58 @@
+{
+  "accounts": [
+    1,
+    "\\b(accounts?|log[ -]?in|auth(entication)?|oauth|real users|signed.in|multi.tenant)\\b"
+  ],
+  "agent": [
+    0,
+    "\\b(agents?|bots?)\\b"
+  ],
+  "api": [
+    0,
+    "\\b(api|openapi|fastapi|graphql|express|endpoint)\\b"
+  ],
+  "consequential": [
+    2,
+    "\\b(safety.critical|decision.support|consequential|figures people act on|numbers people act on)\\b"
+  ],
+  "database": [
+    0,
+    "\\b(database|postgres(ql)?|mysql|sqlite3?|prisma|sqlalchemy|mongodb|supabase|migrations?)\\b"
+  ],
+  "deploy": [
+    0,
+    "\\b(deploy(ment)?|hosted|staging|production service)\\b"
+  ],
+  "health": [
+    2,
+    "\\b(health(care)? (data|records?|information)|healthcare|patient|medical (records?|data)|phi)\\b"
+  ],
+  "low-risk": [
+    0,
+    "\\b(prototype|offline|manual|static (page|site)|portfolio|brochure|documentation|experiment)\\b"
+  ],
+  "money": [
+    2,
+    "\\b(payments?|stripe|paypal|money movement|banking|financ(e|ial)|transfers?|moves? (money|funds))\\b"
+  ],
+  "personal-data": [
+    1,
+    "\\b(personal (data|information)|pii|user data|email addresses)\\b"
+  ],
+  "privileged": [
+    2,
+    "\\b(privileged|autonomous|multi[ -]?agent|multiple agents|second agent|agent orchestration)\\b"
+  ],
+  "production-db": [
+    1,
+    "\\bproduction database\\b"
+  ],
+  "security-tools": [
+    2,
+    "\\bsecurity (tools?|tooling|scanner|testing)\\b"
+  ],
+  "service": [
+    1,
+    "\\b(production (service|application|app|deployment)|public (write|service)|live service)\\b"
+  ]
+}
