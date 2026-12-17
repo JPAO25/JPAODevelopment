@@ -114,4 +114,4 @@ The owner approved the Rust migration for the Playbook Engine and its Security a
 
 ## 16. Implementation notes
 
-This record authorizes migration work. The Python Playbook Engine remains in use until the rollout gates pass. PR #35 changed documentation only. The first [Rust assessment component](../../engine/README.md) runs separately from both production interfaces.
+This record authorizes migration work. The Python Playbook Engine remains in use until the rollout gates pass. PR #35 changed documentation only. The [Rust discovery and assessment component](../../engine/README.md) runs separately from both production interfaces.

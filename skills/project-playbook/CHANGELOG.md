@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust repository discovery.** Added a read-only development command for stack detection, Unicode assessment and installed profile discovery. Python remains the production Playbook Engine.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust migration begins.** Added a standalone, read-only Playbook Engine assessment component and reference fixtures. Tightened the security and recovery gates in ADR-0006.
   - **After upgrading** with `playbook-drift.mjs --apply`, no action is required. The production entry points still use Python.
 

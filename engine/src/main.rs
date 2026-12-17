@@ -1,10 +1,12 @@
-//! Isolated assessment slice. No filesystem discovery, credentials or mutation APIs.
+//! Offline discovery and assessment only. No credentials or mutation APIs.
 #![forbid(unsafe_code)]
 
-use regex::RegexBuilder;
+mod discovery;
+use regex::{Regex, RegexSet, RegexSetBuilder};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Read};
+use std::sync::LazyLock;
 
 const TIERS: [&str; 3] = ["Foundation", "Moderate", "Advanced"];
 const MAX_REQUEST: u64 = 65536;
@@ -40,25 +42,60 @@ fn level(tier: &str) -> Result<usize, &'static str> {
     TIERS.iter().position(|t| *t == tier).ok_or("unknown tier")
 }
 
-fn assess(mut req: Request, rules: &Rules) -> Result<Assessment, &'static str> {
+struct Policy {
+    rules: Rules,
+    patterns: RegexSet,
+}
+impl Policy {
+    fn load() -> Result<Self, &'static str> {
+        let rules: Rules =
+            serde_json::from_str(include_str!("../rules.json")).map_err(|_| "invalid policy")?;
+        if rules.values().any(|(n, _)| *n >= TIERS.len()) {
+            return Err("invalid policy");
+        }
+        let patterns = RegexSetBuilder::new(rules.values().map(|(_, p)| p))
+            .case_insensitive(true)
+            .build()
+            .map_err(|_| "invalid policy")?;
+        Ok(Self { rules, patterns })
+    }
+
+    fn facts(&self, text: &str) -> BTreeSet<String> {
+        let matches = self.patterns.matches(&python_words(text));
+        self.rules
+            .keys()
+            .enumerate()
+            .filter(|(i, _)| matches.matched(*i))
+            .map(|(_, k)| k.clone())
+            .collect()
+    }
+}
+
+// Policy keywords are ASCII. Python re.I adds four case equivalents and
+// pins the oldest supported Python word table (3.11, Unicode 14).
+// This treats newly assigned letters as boundaries conservatively. Python
+// defines word characters as letters, numbers and underscore, excluding marks.
+fn python_words(text: &str) -> String {
+    static WORD: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"[[\p{L}\p{N}]&&\p{Age:14.0}]").unwrap());
+    text.chars()
+        .map(|c| match c {
+            'İ' | 'ı' => 'i',
+            'ſ' => 's',
+            'K' => 'k',
+            c if c.is_ascii() => c,
+            c if WORD.is_match(c.encode_utf8(&mut [0; 4])) => '0',
+            _ => '!',
+        })
+        .collect()
+}
+
+fn assess(mut req: Request, policy: &Policy) -> Result<Assessment, &'static str> {
     if (req.schema, req.policy) != (1, 1) {
         return Err("unsupported version");
     }
-    // Python re.I and Rust disagree about some Unicode boundaries and folds.
-    // Never issue a potentially lower tier while that parity gate is open.
-    if !req.description.is_ascii() {
-        return Err("unicode description requires reference engine");
-    }
-    for (name, (_, pattern)) in rules {
-        if RegexBuilder::new(pattern)
-            .case_insensitive(true)
-            .build()
-            .map_err(|_| "invalid policy")?
-            .is_match(&req.description)
-        {
-            req.declared.insert(name.clone());
-        }
-    }
+    req.declared.extend(policy.facts(&req.description));
+    let rules = &policy.rules;
     let mut risk = 0;
     let mut reasons = Vec::new();
     for fact in req.declared.union(&req.observed) {
@@ -111,10 +148,13 @@ fn assess(mut req: Request, rules: &Rules) -> Result<Assessment, &'static str> {
     })
 }
 
-fn run() -> Result<Assessment, &'static str> {
-    if std::env::args_os().len() != 1 {
-        return Err("no arguments supported");
-    }
+fn run() -> Result<serde_json::Value, &'static str> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let target = match args.as_slice() {
+        [] => None,
+        [command, path] if command == "discover" => Some(std::path::Path::new(path)),
+        _ => return Err("expected discover and absolute directory"),
+    };
     let mut input = vec![];
     io::stdin()
         .lock()
@@ -127,18 +167,17 @@ fn run() -> Result<Assessment, &'static str> {
     if input.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'{') {
         return Err("expected object");
     }
-    let request = serde_json::from_slice(&input).map_err(|_| "invalid request")?;
-    let rules: Rules =
-        serde_json::from_str(include_str!("../rules.json")).map_err(|_| "invalid policy")?;
-    if rules.values().any(|(n, _)| *n >= TIERS.len()) {
-        return Err("invalid policy");
+    let policy = Policy::load()?;
+    if let Some(root) = target {
+        return discovery::discover(root, &input, &policy);
     }
-    assess(request, &rules)
+    let request = serde_json::from_slice(&input).map_err(|_| "invalid request")?;
+    Ok(serde_json::json!(assess(request, &policy)?))
 }
 
 fn main() -> std::process::ExitCode {
     let (output, code) = match run() {
-        Ok(result) => (serde_json::json!(result), 0),
+        Ok(result) => (result, 0),
         Err(error) => (
             serde_json::json!({"schema":1,"error":error,"preview_only":true}),
             2,
