@@ -86,3 +86,19 @@ recovery by the same Python checkout. This covers one engine version.
 SEC-2 and AC-5 remain open. The drills do not cover power loss, a hostile
 same-account writer, all historical binaries or deployment on an actual
 owner runner. Independent review remains required before production use.
+
+## Phase 3C · Verification and abrupt process termination
+
+The [administrator preflight](../../../engine/examples/verify_runner.rs)
+uses fixed system paths and root ownership checks. Offline tests exercise
+argument restrictions, ownership, links, digest changes and simulated
+attestation results. An independent trusted operator must still verify a
+real attested asset on both platforms before any switch.
+
+The fixture runner now receives SIGKILL at three transaction boundaries.
+Its parent acquires a new lock, verifies the journal and checks the exact
+number of pending writes. It refuses the original approval, resumes partial
+work with a fresh signature, inspects the complete but unaudited installation
+and exercises rollback. This tests abrupt process loss on a running host.
+Power loss, independent implementation review and owner release approval
+remain outstanding. SEC-2 and AC-5 remain open.

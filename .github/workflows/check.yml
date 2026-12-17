@@ -92,4 +92,5 @@ jobs:
           cargo clippy --frozen --all-targets -- -D warnings
           cargo build --frozen
           cargo test --frozen
+          cargo test --frozen --example verify_runner
           python3 -IB tests/parity.py
