@@ -1,6 +1,7 @@
-//! Only a test double implements Host. It cannot edit or delete a ruleset.
+//! Test-only host enforcement. No edit or delete capability.
 use super::*;
 mod tests;
+mod transport;
 
 const JOURNAL: &str = "host.receipt";
 const RESPONSE: &str = "host.response";
@@ -26,6 +27,7 @@ struct Evidence {
 }
 #[derive(Serialize, Clone)]
 struct Producer {
+    run: (u64, u64),
     scope: Scope,
     record: String,
     workflow: String,
@@ -37,9 +39,10 @@ struct Producer {
 }
 trait Host {
     fn get(&mut self, path: &str) -> Result<Value>;
-    fn producer(&mut self, scope: &Scope) -> Result<Producer>;
+    fn producer(&mut self, scope: &Scope, tier: usize) -> Result<Producer>;
+    fn latest(&mut self, scope: &Scope) -> Result<(u64, u64)>;
     fn list(&mut self, repo: &str) -> Result<Vec<Value>>;
-    fn create(&mut self, scope: &Scope, settings: &Value) -> Result<u64>;
+    fn create(&mut self, receipt: &Receipt) -> Result<u64>;
 }
 
 struct Input<'a> {
@@ -120,7 +123,7 @@ impl Runner {
         {
             return Err(DENIED);
         }
-        let source = host.producer(&scope)?;
+        let source = host.producer(&scope, tier)?;
         if source.scope != scope
             || source.record != record
             || source.workflow != WORKFLOW_BYTES
@@ -150,6 +153,8 @@ impl Runner {
             tier,
             settings,
             rules_hash: report.rules_hash,
+            run: source.run,
+            inventory: digest(&encode(&existing)?),
             snapshot,
             evidence,
         })
@@ -168,7 +173,16 @@ impl Runner {
         let accepted = now()?;
         approval.approve(&self.key, &id, accepted)?;
         // Repeat inspection after collecting evidence and before reserving the receipt.
-        if self.host_plan(&l, q, host)?.id()? != id || local(&l)?.2 != prior.snapshot {
+        // File contents are pinned to the commit. Re-read mutable host state
+        // without downloading the same producer files a second time.
+        let fresh = self.inspect_locked(&l, q.request(prior.tier), |path| host.get(path))?;
+        if fresh.effective
+            || fresh.scope != prior.scope
+            || fresh.rules_hash != prior.rules_hash
+            || digest(&encode(&host.list(q.repo)?)?) != prior.inventory
+            || host.latest(&prior.scope)? != prior.run
+            || local(&l)?.2 != prior.snapshot
+        {
             return Err(DENIED);
         }
         approval.approve(&self.key, &id, now()?)?;
@@ -178,8 +192,7 @@ impl Runner {
             accepted,
         };
         publish(&l.vault, JOURNAL, &encode(&receipt)?, false)?;
-        let p = &receipt.prior;
-        let Ok(created) = host.create(&p.scope, &p.settings) else {
+        let Ok(created) = host.create(&receipt) else {
             return Ok(Outcome::Unconfirmed);
         };
         if publish(&l.vault, RESPONSE, &encode(&(id, created))?, false).is_err() {

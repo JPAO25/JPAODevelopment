@@ -137,3 +137,19 @@ SEC-3 remains open. The simulator supplies decoded records and run evidence.
 A live adapter still needs bounded transport, validated response decoding
 and a separately authorized disposable host drill. No production authority
 or independent security sign-off is implied by the offline results.
+
+## Phase 4C · REST response validation
+
+The [transport fixtures](../../../engine/src/discovery/plan/transaction/host/enforcement/transport/tests.rs)
+exercise a signed Advanced plan with synthetic REST bodies and a single
+simulated POST. Negative cases include origin and repository mismatch,
+redirects, ambiguous JSON, oversized bodies, changed file metadata,
+incorrect job identity and a rerun during approval. Rechecking the run
+and attempt keeps the Advanced path within the 20-request budget. The
+fixture receipt domain advances to v3 to bind those identifiers.
+
+The HTTP client uses ureq with rustls and the AWS-LC native provider as
+development dependencies. They are absent from the normal engine dependency
+tree. The tests do not exercise a real TLS connection or demonstrate GitHub
+permissions. SEC-3 remains open pending independent review and an authorized
+[disposable repository drill](../../../engine/README.md).

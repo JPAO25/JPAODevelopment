@@ -121,6 +121,8 @@ fn rollback_is_inspection_only() {
         tier: 2,
         settings: settings(BRANCH, 2),
         rules_hash: report.rules_hash,
+        run: (7, 1),
+        inventory: "fixture".into(),
         snapshot: "fixture".into(),
         evidence: "fixture".into(),
     };

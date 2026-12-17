@@ -31,12 +31,14 @@ struct Prior {
     tier: usize,
     settings: Value,
     rules_hash: String,
+    run: (u64, u64),
+    inventory: String,
     snapshot: String,
     evidence: String,
 }
 impl Prior {
     fn id(&self) -> Result<String> {
-        Ok(digest(&encode(&("jpao-rust-host-v2", self))?))
+        Ok(digest(&encode(&("jpao-rust-host-v3", self))?))
     }
 }
 #[derive(Serialize, Deserialize)]
