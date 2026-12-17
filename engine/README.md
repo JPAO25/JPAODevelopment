@@ -103,3 +103,51 @@ audit states. Missing intermediate generations, invalid proofs, mismatched
 audits and unexpected displaced bytes stop recovery. A late edit may already
 have moved to the vault when the runner detects it. Inspect the preserved
 image before any manual repair. Keep other writers out of the target.
+
+## Phase 3C · Administrator preflight
+
+The [standalone verifier](examples/verify_runner.rs) checks a staged Rust
+candidate without running it. It is separate from the offline Playbook
+Engine. Only the administrator preflight contacts GitHub. Production still
+uses Python. The current release workflow does not publish a Rust engine.
+Until there is an attested asset, expect verification to refuse a local build.
+
+1. On a trusted build machine, review the verifier source and locked dependencies.
+   Build from the engine directory with `cargo build --frozen --release --example verify_runner`
+   after the locked fetch. Transfer the verifier through an independently
+   trusted channel. Never bootstrap it with the candidate it checks.
+2. An administrator stages files in a dedicated root-owned directory at
+   `/etc/jpao` on Linux or `/private/etc/jpao` on macOS. Use physical
+   directories with mode 0755 and no writable ACLs for other accounts.
+   Preserve existing trust material. Do not let an installer provision keys.
+   Use regular single-link files owned by root. Keep this directory free of
+   GitHub CLI configuration and credentials.
+
+   | File | Mode | Source |
+   | --- | --- | --- |
+   | `owner.pub` | 0644 | Independently confirmed Ed25519 owner public key |
+   | `engine.sha256` | 0644 | Independently authenticated lowercase SHA-256 digest, one line |
+   | `jpao-assess` | 0755 | Unmodified candidate for this platform |
+   | `gh` | 0755 | Independently verified GitHub CLI with attestation support |
+
+3. Independently confirm the full release commit on main. Run the trusted
+   verifier as an unprivileged operator outside the target. Provide a
+   short-lived read-only `GH_TOKEN` through the runner's secret store if
+   required. Do not give the token to an AI Agent.
+
+   ```sh
+   /trusted/path/verify_runner "$REVIEWED_COMMIT"
+   ```
+
+   Require exit code zero. The verifier checks the pinned digest before and
+   after GitHub CLI verifies the repository, release workflow, main reference,
+   reviewed commit, SLSA provenance and hosted runner. Missing trust inputs,
+   unsupported CLI flags, timeouts and failed verification stop the check.
+   A successful check grants no approval to write. It does not validate
+   scanner identity or authorize cutover.
+
+Run `cargo test --frozen --example verify_runner` for offline policy tests.
+Run `cargo test --frozen killed_writer_recovery` to kill disposable child
+writers after reservation, after one write and before the final audit.
+The parent reopens each vault, checks replay refusal and recovers with fresh
+decisions. A complete installation with a missing audit requires inspection.

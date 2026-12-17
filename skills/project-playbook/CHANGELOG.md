@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust runner verification.** Added an administrator preflight and process termination recovery drills. Production remains on Python.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust test dependencies.** Removed the unused RSA dependency affected by GHSA-c38w-74pg-36hr from the Playbook Engine lockfile. Ed25519 verification remains enabled.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

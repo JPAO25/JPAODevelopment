@@ -552,6 +552,7 @@ impl Runner {
             retirement: retire,
         };
         publish(&l.vault, &marker, &encode(&j)?, false)?;
+        tests::checkpoint("reserved");
         for (i, c) in j.plan.changes.iter().enumerate() {
             write_one(
                 &l,
@@ -560,6 +561,9 @@ impl Runner {
                 stop == Some(i),
                 || {},
             )?;
+            if i == 0 {
+                tests::checkpoint("first-write");
+            }
         }
         for c in &j.plan.changes {
             if current(&l.root, &c.path)? != c.after {
@@ -571,6 +575,7 @@ impl Runner {
         {
             return Err("incomplete installation");
         }
+        tests::checkpoint("before-audit");
         if stop == Some(j.plan.changes.len()) {
             return Err(INTERRUPTED);
         }

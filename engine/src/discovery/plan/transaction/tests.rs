@@ -51,7 +51,11 @@ impl Drop for Runner {
 impl Runner {
     fn sign(&self, ns: &str, doc: Value) -> Proof {
         let raw = doc.to_string();
-        let name = format!("decision-{}", COUNT.fetch_add(1, Ordering::Relaxed));
+        let name = format!(
+            "decision-{}-{}",
+            std::process::id(),
+            COUNT.fetch_add(1, Ordering::Relaxed)
+        );
         disk::write(self.home.join(&name), &raw).unwrap();
         assert!(
             Command::new("/usr/bin/ssh-keygen")
@@ -452,4 +456,87 @@ fn releasing_lock_does_not_wait_for_a_duplicate_handle() {
     assert!(r.lock().is_err());
     drop(next);
     assert!(r.lock().is_ok());
+}
+
+// Only the isolated subprocess sets a checkpoint. Never take a target,
+// receipt or signing key path from the environment.
+thread_local! {
+    static CRASH: std::cell::Cell<&'static str> = const { std::cell::Cell::new("") };
+}
+
+pub(super) fn checkpoint(stage: &str) {
+    if CRASH.get() == stage {
+        use rustix::process::{Signal, getpid, kill_process};
+        kill_process(getpid(), Signal::KILL).unwrap();
+        unreachable!()
+    }
+}
+
+#[test]
+fn killed_writer_recovery() {
+    use std::os::unix::process::ExitStatusExt;
+    const CHILD: &str = "JPAO_FIXTURE_CRASH";
+    const STAGES: [&str; 3] = ["reserved", "first-write", "before-audit"];
+    if let Ok(stage) = std::env::var(CHILD) {
+        let r = fixture();
+        let decision = r.approval(&r.preview(INIT).unwrap());
+        CRASH.set(STAGES.into_iter().find(|s| *s == stage).unwrap());
+        r.execute(INIT, decision, None, None).unwrap();
+        panic!("writer passed the selected crash point");
+    }
+    for stage in STAGES {
+        let parent = fixture();
+        let temp = parent.home.join("child");
+        disk::DirBuilder::new().mode(0o700).create(&temp).unwrap();
+        let status = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                concat!(module_path!(), "::killed_writer_recovery")
+                    .split_once("::")
+                    .unwrap()
+                    .1,
+            ])
+            .env("TMPDIR", &temp)
+            .env(CHILD, stage)
+            .status()
+            .unwrap();
+        assert_eq!(status.signal(), Some(9));
+        let homes: Vec<_> = disk::read_dir(&temp)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect();
+        assert_eq!(homes.len(), 1);
+        let home = homes[0].clone();
+        let key = PublicKey::from_openssh(&disk::read_to_string(home.join("owner.pub")).unwrap())
+            .unwrap();
+        let r = Runner {
+            home,
+            key,
+            bundle: BUNDLE.clone(),
+        };
+        let l = r.lock().unwrap();
+        let (journal, _, complete) = r.history(&l, RECEIPT).unwrap();
+        assert!(!complete);
+        let count = journal.plan.changes.len();
+        drop(l);
+        assert!(r.execute(INIT, journal.proof, None, None).is_err());
+        if stage == "before-audit" {
+            assert!(r.preview(Task::Resume).is_err());
+            assert_eq!(
+                r.inspect("check", REQUEST).unwrap()["installation"],
+                "complete"
+            );
+        } else {
+            let pending = r.preview(Task::Resume).unwrap();
+            assert_eq!(
+                pending.changes.len(),
+                count - usize::from(stage == "first-write")
+            );
+            r.install(Task::Resume);
+        }
+        r.install(Task::Rollback);
+        for change in journal.plan.changes {
+            assert!(!r.home.join("repo").join(change.path).exists());
+        }
+    }
 }
