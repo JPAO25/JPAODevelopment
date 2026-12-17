@@ -236,3 +236,43 @@ The live drill is pending. No user-facing Rust host command is enabled.
    counts and outcome. Exclude tokens, response bodies and private receipts.
    Only the owner may remove the unchanged addition in GitHub after comparing
    prior settings. Verify the remaining rules before local CI rollback.
+
+## Phase 4D · Owner readiness review
+
+**Offline only.** No live Rust entry point is enabled. Run
+`cargo test --frozen host::` to exercise the review findings with simulated
+responses. The following conditions apply before a future live drill.
+
+1. The owner designates a disposable repository. Independently record its
+   numeric ID, full name, branch, revision and existing rules. Freeze renames,
+   transfers, deletion, recreation, branch changes and concurrent settings
+   edits until verification and cleanup finish. Abort if the freeze breaks.
+2. On an isolated runner, verify the issuer's record for a short-lived
+   credential restricted to that single numeric repository ID. Confirm
+   minimum read permissions and ruleset administration only for the approved
+   change window. Never substitute an account-wide token. A signature cannot
+   narrow the actual privileges. Do not supply a token to an AI Agent.
+3. The owner signs the exact UTF-8 JSON permit with the OpenSSH namespace
+   `jpao-drill`. Keep it private. It must contain only the following fields.
+
+   | Field | Required value |
+   | --- | --- |
+   | `repo`, `repositoryId` | Exact full name and positive numeric ID |
+   | `tokenSha256` | Lowercase SHA-256 of the exact credential bytes |
+   | `singleRepository`, `changeFreeze`, `disposable` | All three confirmed and set to true |
+   | `issued`, `expires` | Integer Unix seconds, valid now for a window of at most 900 seconds, within the credential lifetime |
+
+4. Keep the permit separate from the supplier decision, producer evidence
+   and plan approval. Verify the current repository identity before any
+   further reads. A mismatched ID or expired permit stops the drill.
+5. Keep the whole private vault. The exclusive `host.attempt` marker
+   precedes submission and survives lost responses. Never delete the marker
+   to retry. If a result is uncertain, inspect without submitting again.
+6. Only the owner may consider removal after the journal, creation response,
+   confirmation audit and current effective policy all agree. A null
+   candidate means stop. Verify the prior settings and remaining protections
+   in GitHub, revoke the credential, then end the freeze. Record only
+   redacted evidence. Exclude the permit, credential digest and vault.
+
+A live drill still requires a reviewed live entry point and separate owner
+authorization. Completing this checklist alone grants no authority.

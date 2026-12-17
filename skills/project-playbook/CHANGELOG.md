@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust host review.** Hardened the offline GitHub enforcement drill against replay and added security regression coverage. Production remains on Python.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust GitHub transport.** Added offline validation of bounded GitHub requests and responses. Production remains on Python.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

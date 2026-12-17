@@ -153,3 +153,26 @@ development dependencies. They are absent from the normal engine dependency
 tree. The tests do not exercise a real TLS connection or demonstrate GitHub
 permissions. SEC-3 remains open pending independent review and an authorized
 [disposable repository drill](../../../engine/README.md).
+
+## Phase 4D · Independent host security review
+
+A separate Codex reviewer statically reviewed the Phase 4C implementation
+at `86c0dd1` and rechecked the remediation. The reviewer accepted continued
+offline testing. No live request, credential inspection or mutation formed
+part of that review.
+
+| Finding | Remediation | Regression evidence |
+| --- | --- | --- |
+| A new transport could replay a previously signed reservation. | Exclusively publish and sync a plan-bound attempt marker before submission. | A fresh session submits zero requests to create another rule after success or a redirect. |
+| Rollback guidance could imply ownership from approval alone. | Require the same private journal, matching response and audit, active policy and exact reviewed settings. | Lost response, renamed rule and missing evidence yield no removal candidate. |
+| A name-based endpoint can refer to a different repository between reads and submission. | Require a signed, time-limited credential permit and check the repository ID. Require independent issuer verification and a change freeze. | Reject wrong ID, signer, scope, digest, expiry and missing freeze confirmation. |
+
+The reviewer also recommended signing the digest of the malformed token
+in the CRLF regression. The test now reaches credential validation. The
+author added a cross-owner regression. The reviewer rechecked both tests and the drill checklist.
+
+**Live validation remains blocked.** The drill permit records owner claims.
+Only the issuer can enforce single-repository credential scope. SEC-3
+requires [owner-controlled validation](../../../engine/README.md) with a
+reviewed live entry point, explicit permission and redacted results. This
+review does not cover production cutover or close the local recovery gates.

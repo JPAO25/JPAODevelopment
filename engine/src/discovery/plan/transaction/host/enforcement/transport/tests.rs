@@ -17,6 +17,12 @@ struct Simulation {
     fault: &'static str,
 }
 impl Wire for Simulation {
+    fn check_owner(&self, _: &PublicKey) -> Result<()> {
+        Ok(())
+    }
+    fn scope(&self) -> Option<(&str, u64)> {
+        Some((REPO, if self.fault == "replacement" { 18 } else { 17 }))
+    }
     fn send(&mut self, url: &str, body: Option<Vec<u8>>) -> Result<Reply> {
         let path = url.strip_prefix(ORIGIN).unwrap();
         let suffix = path.strip_prefix("/repos/owner/demo").unwrap();
@@ -116,6 +122,15 @@ fn signed_transport_round_trip() {
         }
         let result = result.unwrap();
         assert_eq!(apply.wire.posts, 1);
+        let mut reopened = session();
+        let receipt: Receipt =
+            serde_json::from_str(&read(&reopened.vault, JOURNAL).unwrap().unwrap().data).unwrap();
+        assert_eq!(
+            read(&reopened.vault, ATTEMPT).unwrap().unwrap().data,
+            receipt.prior.id().unwrap()
+        );
+        assert!(reopened.create(&receipt).is_err());
+        assert_eq!(reopened.wire.posts, 0);
         if fault == "redirect" {
             assert_eq!(result, Outcome::Unconfirmed);
             assert!(!r.home.join(AUDIT).exists())
@@ -148,6 +163,12 @@ fn invalid_producer_responses() {
 }
 struct Fixed(u16, Vec<u8>);
 impl Wire for Fixed {
+    fn check_owner(&self, _: &PublicKey) -> Result<()> {
+        Ok(())
+    }
+    fn scope(&self) -> Option<(&str, u64)> {
+        None
+    }
     fn send(&mut self, _: &str, _: Option<Vec<u8>>) -> Result<Reply> {
         Ok(reply(self.0, self.1.clone()))
     }
@@ -168,8 +189,12 @@ fn refuse_ambiguous_or_oversize_data() {
 }
 #[test]
 fn scope_budget_and_tls_defaults() {
-    assert!(Https::new("token\r\n".into()).is_err());
-    let mut https = Https::new("fixture".into()).unwrap();
+    let (r, _, s, e) = setup();
+    let proof = r.sign("jpao-drill", permit());
+    let mut bad = permit();
+    bad["tokenSha256"] = json!(digest(b"token\r\n"));
+    assert!(Https::new(&r, "token\r\n".into(), &r.sign("jpao-drill", bad)).is_err());
+    let mut https = Https::new(&r, "fixture".into(), &proof).unwrap();
     assert!(https.agent.config().https_only());
     assert!(https.agent.config().proxy().is_none());
     assert_eq!(https.agent.config().max_redirects(), 0);
@@ -178,7 +203,6 @@ fn scope_budget_and_tls_defaults() {
             .send("https://api.github.com.invalid/repos/owner/demo", None)
             .is_err()
     );
-    let (r, _, s, e) = setup();
     let wire = || Fixed(200, b"{}".to_vec());
     assert!(Github::authorized(&r, REPO, &e, wire()).is_err());
     assert!(Github::authorized(&r, "owner/other", &s, wire()).is_err());
@@ -197,4 +221,61 @@ fn scope_budget_and_tls_defaults() {
         host.get("/repos/owner/demo").unwrap();
     }
     assert_eq!(host.get("/repos/owner/demo"), Err(DENIED));
+}
+
+fn permit() -> Value {
+    let t = now().unwrap();
+    json!({"repo":REPO,"repositoryId":17,"tokenSha256":digest(b"fixture"),
+ "disposable":true,"singleRepository":true,"changeFreeze":true,"issued":t,"expires":t+600})
+}
+
+#[test]
+fn drill_requires_a_current_owner_permit_and_exact_credential() {
+    let (r, m, s, e) = setup();
+    let valid = r.sign("jpao-drill", permit());
+    let (other, _, _, _) = setup();
+    let foreign = Https::new(
+        &other,
+        "fixture".into(),
+        &other.sign("jpao-drill", permit()),
+    )
+    .unwrap();
+    assert!(Github::authorized(&r, REPO, &s, foreign).is_err());
+    assert!(Https::new(&r, "other".into(), &valid).is_err());
+    assert!(Https::new(&r, "fixture".into(), &r.sign("jpao-host", permit())).is_err());
+    for (k, v) in [
+        ("changeFreeze", json!(false)),
+        ("singleRepository", json!(false)),
+        ("disposable", json!(false)),
+        ("repositoryId", json!(0)),
+        ("issued", json!(0)),
+        ("expires", json!(0)),
+        ("expires", json!(now().unwrap() + 1800)),
+    ] {
+        let mut doc = permit();
+        doc[k] = v;
+        assert!(Https::new(&r, "fixture".into(), &r.sign("jpao-drill", doc)).is_err());
+    }
+    let mut doc = permit();
+    doc["repo"] = json!("owner/other");
+    let wire = Https::new(&r, "fixture".into(), &r.sign("jpao-drill", doc)).unwrap();
+    assert!(Github::authorized(&r, REPO, &s, wire).is_err());
+    let mut host = Github::authorized(
+        &r,
+        REPO,
+        &s,
+        Simulation {
+            source: m.source,
+            posts: 0,
+            runs: 0,
+            fault: "replacement",
+        },
+    )
+    .unwrap();
+    assert!(
+        r.host_plan(&r.lock().unwrap(), &input(&s, &e), &mut host)
+            .is_err()
+    );
+    assert_eq!(host.remaining, 19);
+    assert_eq!(host.wire.posts, 0);
 }

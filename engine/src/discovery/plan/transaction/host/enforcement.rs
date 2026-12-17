@@ -4,6 +4,7 @@ mod tests;
 mod transport;
 
 const JOURNAL: &str = "host.receipt";
+const ATTEMPT: &str = "host.attempt";
 const RESPONSE: &str = "host.response";
 const AUDIT: &str = "host.audit";
 const WORKFLOW_BYTES: &str = include_str!("../../../../../../scripts/portable/workflow.yml");
@@ -162,7 +163,8 @@ impl Runner {
 
     fn enforce(&self, q: &Input, host: &mut impl Host, approval: Proof) -> Result<Outcome> {
         let l = self.lock()?;
-        if metadata(&l.vault, RESPONSE)?.is_some()
+        if metadata(&l.vault, ATTEMPT)?.is_some()
+            || metadata(&l.vault, RESPONSE)?.is_some()
             || metadata(&l.vault, JOURNAL)?.is_some()
             || metadata(&l.vault, AUDIT)?.is_some()
         {
@@ -259,4 +261,22 @@ impl Runner {
         }
         Ok(Outcome::Confirmed(n))
     }
+}
+
+// A signed plan establishes intent only. Require the same private journal,
+// creation response and completed read-back audit before naming a candidate.
+pub(super) fn confirmed_addition(l: &Locked, receipt: &Receipt, n: u64) -> Result<bool> {
+    let expected = encode(&(receipt.prior.id()?, n))?;
+    for (name, bytes) in [
+        (JOURNAL, encode(receipt)?),
+        (RESPONSE, expected.clone()),
+        (AUDIT, expected),
+    ] {
+        if !read(&l.vault, name)?
+            .is_some_and(|file| file.mode == 0o600 && file.data.as_bytes() == bytes)
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
