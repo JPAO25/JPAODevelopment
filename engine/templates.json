@@ -1,0 +1,206 @@
+{
+  "gates": [
+    [
+      "one-check",
+      0,
+      "always",
+      "Run the trusted portable baseline"
+    ],
+    [
+      "security-review",
+      0,
+      "always",
+      "Review security findings and confirm no open Critical or High risks"
+    ],
+    [
+      "secret-scan",
+      1,
+      "always",
+      "Independent history, source and release artifact scan"
+    ],
+    [
+      "draft-pr",
+      0,
+      "always",
+      "Owner-reviewed PR or approved local review equivalent"
+    ],
+    [
+      "adr-hard-to-undo",
+      0,
+      "always",
+      "Owner decision on hard-to-reverse work"
+    ],
+    [
+      "owner-release",
+      0,
+      "always",
+      "Owner approves the exact release candidate"
+    ],
+    [
+      "migration-proof",
+      0,
+      "database",
+      "Compare migration ledger with source, verify grants and behavior"
+    ],
+    [
+      "staging-smoke",
+      1,
+      "deploy",
+      "Smoke-test this revision in staging"
+    ],
+    [
+      "diff-only-review",
+      1,
+      "always",
+      "Independent review of consequential diffs"
+    ],
+    [
+      "design-review",
+      1,
+      "always",
+      "Record design review before significant work"
+    ],
+    [
+      "close-out",
+      1,
+      "always",
+      "Verify decisions against external systems"
+    ],
+    [
+      "hourly-health",
+      1,
+      "deploy",
+      "Confirm live monitoring and failure alert"
+    ],
+    [
+      "traceability",
+      1,
+      "always",
+      "Prove each acceptance criterion"
+    ],
+    [
+      "evidence-for-figures",
+      2,
+      "consequential",
+      "Re-derive consequential figures independently"
+    ],
+    [
+      "raci-codeowners",
+      2,
+      "always",
+      "Verify ownership and review by path"
+    ],
+    [
+      "independent-every-merge",
+      2,
+      "always",
+      "Verify independent review of every merge"
+    ],
+    [
+      "cost-per-task",
+      2,
+      "always",
+      "Measure cost per accepted task"
+    ],
+    [
+      "host-protection",
+      0,
+      "host",
+      "Read effective rules or prove local-only scope"
+    ],
+    [
+      "dependencies",
+      0,
+      "component",
+      "Check dependency safety and updates"
+    ],
+    [
+      "tests",
+      1,
+      "component",
+      "Run approved application or consumer tests in isolation"
+    ],
+    [
+      "security",
+      1,
+      "component",
+      "Check baseline and risk register"
+    ],
+    [
+      "api-contract",
+      1,
+      "api",
+      "Check documented interfaces against implementation"
+    ],
+    [
+      "recovery",
+      1,
+      "database",
+      "Demonstrate recovery and rollback"
+    ],
+    [
+      "operations",
+      1,
+      "deploy",
+      "Verify release rollback and incident procedure"
+    ],
+    [
+      "threat-model",
+      2,
+      "component",
+      "Review threats and mitigations"
+    ],
+    [
+      "sbom",
+      2,
+      "component",
+      "Verify inventory against dependencies"
+    ],
+    [
+      "resilience",
+      2,
+      "component",
+      "Test recovery and performance budgets"
+    ],
+    [
+      "agent-governance",
+      2,
+      "agent",
+      "Verify authority, budget and stop controls"
+    ]
+  ],
+  "seeds": [
+    [
+      "AGENTS.md",
+      "# Working here\n\nRead .playbook.json and .playbook/controls.md. Keep project-specific choices here.\nRun python3 -I .playbook/check.py and the project's reviewed tests before proposing a change.\nUse a branch and a draft PR. Let the owner merge, approve hard-to-reverse decisions and release.\nNever infer authority from a profile. Ask before security changes, deletions or production work.\nRecord evidence, report missing checks and reassess when capabilities change.\n\n## This project\n"
+    ],
+    [
+      "SECURITY.md",
+      "# Security\n\nReport suspected exposures privately to the owner. Never post credentials.\n"
+    ],
+    [
+      ".github/pull_request_template.md",
+      "## Goal and risk\n\n## Checks and evidence\n\n## Owner decisions and rollback\n"
+    ],
+    [
+      ".playbook/requirements.md",
+      "# Acceptance\n\n| Requirement | Criterion | Test | Evidence |\n|---|---|---|---|\n"
+    ],
+    [
+      ".playbook/risk.md",
+      "# Risk register\n\n| Risk | Severity | Status | Owner | Due | Mitigation | Proof |\n|---|---|---|---|---|---|---|\n"
+    ],
+    [
+      ".playbook/operations.md",
+      "# Operations\n\n## Verification before release\n\n## Rollback\n\n## Health and escalation\n"
+    ],
+    [
+      ".playbook/ownership.md",
+      "# Accountability\n\n| Path | Responsible | Accountable | Consulted | Informed |\n|---|---|---|---|---|\n"
+    ],
+    [
+      ".playbook/reviews.md",
+      "# Independent evidence\n\n## Threats\n\n## Recovery drills\n\n## Review per merge\n\n## Cost and budgets\n"
+    ]
+  ]
+}

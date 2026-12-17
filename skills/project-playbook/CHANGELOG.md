@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Read-only Rust planning and diagnostics.** Added local previews for installation, promotion and upgrade, plus check, status and doctor reports. Production remains on Python.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust repository discovery.** Added a read-only development command for stack detection, Unicode assessment and installed profile discovery. Python remains the production Playbook Engine.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

@@ -152,8 +152,11 @@ fn run() -> Result<serde_json::Value, &'static str> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let target = match args.as_slice() {
         [] => None,
-        [command, path] if command == "discover" => Some(std::path::Path::new(path)),
-        _ => return Err("expected discover and absolute directory"),
+        [command, path] => Some((
+            command.to_str().ok_or("invalid command")?,
+            std::path::Path::new(path),
+        )),
+        _ => return Err("expected command and absolute directory"),
     };
     let mut input = vec![];
     io::stdin()
@@ -168,8 +171,8 @@ fn run() -> Result<serde_json::Value, &'static str> {
         return Err("expected object");
     }
     let policy = Policy::load()?;
-    if let Some(root) = target {
-        return discovery::discover(root, &input, &policy);
+    if let Some((action, root)) = target {
+        return discovery::discover(action, root, &input, &policy);
     }
     let request = serde_json::from_slice(&input).map_err(|_| "invalid request")?;
     Ok(serde_json::json!(assess(request, &policy)?))
@@ -177,7 +180,11 @@ fn run() -> Result<serde_json::Value, &'static str> {
 
 fn main() -> std::process::ExitCode {
     let (output, code) = match run() {
-        Ok(result) => (result, 0),
+        Ok(result) => {
+            let failed = result["action"] == "check"
+                && result["errors"].as_array().is_some_and(|e| !e.is_empty());
+            (result, u8::from(failed))
+        }
         Err(error) => (
             serde_json::json!({"schema":1,"error":error,"preview_only":true}),
             2,
