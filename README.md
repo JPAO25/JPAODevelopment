@@ -41,6 +41,8 @@ A project can narrow or extend the layers above it, but never edits their files.
 
 ## Initialize protections before choosing a stack
 
+Prefer interactive setup? Build the [native terminal installer](terminal/README.md) to explore tiers and review a signed installation.
+
 Start with [the bootstrap guide](BOOTSTRAP.md). Ask an agent to inspect a target, recommend Foundation, Moderate or Advanced, and show a plan for approval. The first step works offline. Add GitHub CI explicitly. Host rules need their own review.
 
 ```sh
@@ -109,7 +111,7 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | [`docs/agent-trial.md`](docs/agent-trial.md) | The cold-start trial that proves the playbook on another AI platform, and its results |
 | [`docs/adr/`](docs/adr/) | Decisions about the playbook itself, starting with ADR-0001: the plan from the five-role SDLC review |
 | [ADR-0005](docs/adr/0005-project-independent-initialization.md) (design under review) | Initialize any repository and choose protections by risk. [Assessment and tier matrix](docs/research/2026-12-16-project-independent-initialization.md) · [Draft requirements](docs/requirements/REQ-005-project-independent-initialization.md) |
-| [ADR-0006](docs/adr/0006-rust-engine.md) (proposed) | Evaluate Rust for the portable engine. [Criteria](docs/requirements/REQ-006-rust-engine.md) · [Independent review](docs/research/2026-12-17-adr-0006-review/README.md) |
+| [ADR-0006](docs/adr/0006-rust-engine.md) (accepted) | Migrate the Playbook Engine, including Security and Recovery, to Rust. [Criteria](docs/requirements/REQ-006-rust-engine.md) · [Original trial review](docs/research/2026-12-17-adr-0006-review/README.md) |
 | [`docs/requirements/`](docs/requirements/) | The requirements those decisions create, one per release, each with acceptance criteria |
 | [`core/`](core/) | The universal standards |
 | [`skills/`](skills/) | The nineteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |

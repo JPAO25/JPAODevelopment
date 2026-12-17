@@ -1,6 +1,8 @@
 # ADR-0006 design review
 
-[Proposal](../../adr/0006-rust-engine.md) · [Acceptance criteria](../../requirements/REQ-006-rust-engine.md)
+> Historical review of the [original trial proposal](https://github.com/JPAO25/JPAODevelopment/blob/88d64435d58afbe99daf93d96ecad8f2341aa34af639be55357096e5ccc98acb/docs/adr/0006-rust-engine.md). The owner subsequently approved a broader Rust migration. This review covers only the trial.
+
+[Current decision](../../adr/0006-rust-engine.md) · [Acceptance criteria](../../requirements/REQ-006-rust-engine.md)
 
 ## Current terminal baseline
 

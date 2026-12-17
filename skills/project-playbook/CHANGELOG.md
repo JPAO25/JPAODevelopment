@@ -4,8 +4,10 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
-- **Rust feasibility decision.** Proposed a read-only comparison of native installation options in ADR-0006.
+- **Playbook Engine migration.** ADR-0006 records the decision to migrate the Playbook Engine, including Security and Recovery, to Rust. The Go Terminal Installer and existing Standards and Contracts stay in place.
   - **After upgrading** with `playbook-drift.mjs --apply`, no project changes or Rust installation are required.
+- **Native terminal installer.** Added an optional keyboard wizard for discovery, tier selection, plan review and signed initialization.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
 - **Adapter security and integrity.** The Python service assigns request IDs. Workflow guards scan npm options in one pass. Both JavaScript stacks validate registry package names, encode the entire name and inventory static CDN tags with a quote-aware reader. Database checks compare function names literally.
   - **After upgrading** with `playbook-drift.mjs --apply`, run the updated workflow guards and regenerate and review the SBOM in JavaScript projects. Python projects must update their project-owned `src/service/app.py`, tests and API documentation by hand if they forward incoming request IDs. Use the new template as a reference. Clients should use the response ID for log correlation.
