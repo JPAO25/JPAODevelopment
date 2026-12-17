@@ -118,3 +118,22 @@ semantics with Python. Receipt compatibility is outside this drill.
 SEC-3 remains open pending producer verification, separately authorized
 mutation, partial failure and retry checks, and an authorized disposable
 host drill. The Phase 3 production gates remain open.
+
+## Phase 4B · Simulated enforcement
+
+The [enforcement tests](../../../engine/src/discovery/plan/transaction/host/enforcement/tests.rs)
+use disposable Ed25519 keys and in-memory GitHub responses. They exercise
+wrong signature roles, stale or mismatched evidence, altered producer files,
+missing code owners, unexpected jobs, potential duplicate rules and drift
+during review. These failures must leave no host reservation or write.
+
+After a simulated create, the runner checks the returned ID against the
+effective branch rules and full policy. A lost response leaves an inspection
+record. Seeing an identical ruleset later cannot establish ownership.
+A stored conflicting ID, added bypass, changed revision or delayed visibility
+prevents a confirmation audit. Recovery performs no second create.
+
+SEC-3 remains open. The simulator supplies decoded records and run evidence.
+A live adapter still needs bounded transport, validated response decoding
+and a separately authorized disposable host drill. No production authority
+or independent security sign-off is implied by the offline results.

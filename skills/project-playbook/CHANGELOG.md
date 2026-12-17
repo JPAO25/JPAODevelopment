@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust host enforcement drills.** Verify signed producer evidence, scoped ruleset creation and recovery after a lost response in offline tests. Production stays on Python.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust host inspection.** Exercise signed supplier access and GitHub branch protections in offline fixtures. Production remains on Python.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
