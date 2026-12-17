@@ -4,6 +4,8 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Playbook Engine migration.** ADR-0006 records the decision to migrate the Playbook Engine, including Security and Recovery, to Rust. The Go Terminal Installer and existing Standards and Contracts stay in place.
+  - **After upgrading** with `playbook-drift.mjs --apply`, no project changes or Rust installation are required.
 - **Native terminal installer.** Added an optional keyboard wizard for discovery, tier selection, plan review and signed initialization.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
