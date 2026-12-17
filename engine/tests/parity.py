@@ -79,6 +79,9 @@ def snapshot():
             for key in DISCOVERY:
                 if discovery[key] != data[key]:
                     raise AssertionError(f"{name}: discovery mismatch for {key}")
+            code, rust = preview(target, "recommend", description=description)
+            if code or any(rust[key] != data[key] for key in FIELDS):
+                raise AssertionError(f"{name}: plan mismatch")
             result[name] = {key: data[key] for key in FIELDS}
     return result
 
@@ -298,6 +301,167 @@ class Discovery(unittest.TestCase):
                 self.compare(text)
         (self.root / "README.md").write_text("STRİPE")
         self.assertEqual(self.compare()["selected"], "Advanced")
+
+
+
+def preview(target, action, **kwargs):
+    request = dict(schema=1, policy=1, **kwargs)
+    result = subprocess.run([BINARY, action, target], input=json.dumps(request).encode(),
+                            capture_output=True, timeout=15, env={})
+    data = json.loads(result.stdout)
+    if (not data["preview_only"] or result.stderr
+            or {"approval", "releasePlan", "candidate", "receipt", "applied"} & data.keys()):
+        raise AssertionError("unsafe preview")
+    return result.returncode, data
+
+
+class Planning(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.target = Path(tmp.name).resolve()
+
+    def compare(self, action, **kwargs):
+        args = [ROOT / "jpao", action, self.target, "--json"]
+        if kwargs.get("github"):
+            args.append("--github")
+        if "requested" in kwargs:
+            args.extend(["--tier", kwargs["requested"]])
+        for fact in kwargs.get("declared", []):
+            args.extend(["--fact", fact])
+        if "description" in kwargs:
+            args.extend(["--description", kwargs["description"]])
+        py = subprocess.run(args, capture_output=True, timeout=15)
+        reference = json.loads(py.stdout)
+        code, rust = preview(self.target, action, **kwargs)
+        self.assertEqual(code, py.returncode, (rust.get("error"), reference.get("errors")))
+        if code == 2:
+            self.assertIn("error", rust)
+            return rust
+        fields = list(FIELDS)
+        if action in ("check", "status", "doctor"):
+            fields += ["controls", "errors", "installation", "release"]
+            for control in reference["controls"]:
+                control["evidence"] = None  # no signed candidate in preview
+        for key in fields:
+            if key in reference:
+                self.assertEqual(reference[key], rust[key], key)
+        return rust
+
+    def test_catalog(self):
+        import policy
+        templates = json.loads((ENGINE / "templates.json").read_text())
+        self.assertEqual(templates["gates"], [[k, *v] for k, v in policy.GATES.items()])
+        seeds = [[p, data.decode()] for p, (data, mode) in project.templates(2, True, []).items()
+                 if mode == "seed"]
+        self.assertEqual(templates["seeds"], seeds)
+
+    def test_first_install(self):
+        for tier in check.NAMES:
+            for ci in [False, True]:
+                with self.subTest(tier=tier, ci=ci):
+                    self.compare("init", requested=tier, github=ci, declared=["low-risk"])
+                    self.assertEqual(list(self.target.iterdir()), [])
+        self.compare("upgrade")
+        self.compare("check")
+
+    def test_scopes(self):
+        for name in ("z", "a", "a/b", "a/c"):
+            p = self.target / name
+            p.mkdir(parents=True)
+            (p / "package.json").write_text("payments")
+        (self.target / "README").write_text("production database")
+        self.compare("recommend")
+        self.compare("reassess", description="payments", github=True)
+        self.compare("doctor")
+
+    def test_upgrade(self):
+        fixtures(self.target, "seed")
+        record = self.target / ".playbook.json"
+        obj = json.loads(record.read_bytes())
+        obj["values"]["project"] = "café 🐍"
+        obj["exceptions"] = [{"expires": "2000-01-01"}]
+        record.write_bytes(check.encode(obj))
+        record.chmod(0o640)
+        result = self.compare("upgrade", github=True, description="payments")
+        self.assertIn("AGENTS.md", result["kept"])
+        self.assertEqual(result["changes"][-1]["afterMode"], 0o640)
+        self.assertIn("Expired exception", self.compare("check")["errors"])
+        self.compare("promote", requested="Moderate")
+        self.assertEqual(record.read_bytes(), check.encode(obj))
+
+    def test_promotion_and_health(self):
+        fd = os.open(self.target, check.DIR_FLAGS)
+        try:
+            files, _, _ = project.plan_files(fd, {}, 0, True, ["low-risk"])
+        finally:
+            os.close(fd)
+        for path, data in files.items():
+            dest = self.target / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            dest.chmod(0o600)
+        for command in ["check", "doctor", "status"]:
+            self.assertEqual(self.compare(command)["release"], "pending_review")
+        (self.target / "README").write_text("medical records")
+        self.assertIn("New risk requires a promotion preview", self.compare("check")["errors"])
+        self.compare("promote", requested="Advanced")
+        self.compare("status")
+
+    def test_drift_and_risks(self):
+        fixtures(self.target, "conflict")
+        edited = self.target / ".playbook/check.py"
+        self.assertTrue(self.compare("upgrade")["plan_blocked"])
+        self.assertEqual(self.compare("doctor")["release"], "blocked")
+        self.assertEqual(edited.read_text(), "# local change")
+        edited.unlink()
+        self.compare("check")
+        risk = self.target / ".playbook/risk.md"
+        risk.write_text(check.RISK_HEADER + "| A | High | Open | Dev | 2026-12-17 | Fix | Log |\n")
+        self.assertIn("Resolve open Critical or High findings before release.", self.compare("check")["errors"])
+        risk.write_text("invalid")
+        self.compare("status")
+
+    def test_splitlines(self):
+        fixtures(self.target, "higher")
+        risk = self.target / ".playbook/risk.md"
+        for sep in ("\u2028", "\u0085", "\r", "\x1e"):
+            risk.write_text(check.RISK_HEADER + f"| x{sep}y | Low | Closed | A | 2026-01-01 | Fix | OK |\n")
+            self.assertIn("Missing or malformed risk register. Review every entry.",
+                          self.compare("check")["errors"])
+
+        risk.write_text(check.RISK_HEADER + "| X | Low | Closed | \x1f | 2026-01-01 | Fix | OK |\n")
+        self.assertIn("Missing or malformed risk register. Review every entry.",
+                      self.compare("check")["errors"])
+
+    def test_unsupported_manifest(self):
+        fixtures(self.target, "higher")
+        path = self.target / ".playbook.json"
+        record = json.loads(path.read_bytes())
+        nested = [0] * 25000
+        for _ in range(60):
+            nested = [nested]
+        for value in (nested, 1e-7, 2**80):
+            path.write_text(json.dumps(dict(record, extra=value)))
+            code, result = preview(self.target, "upgrade")
+            self.assertEqual(code, 2)
+            self.assertNotIn("changes", result)
+
+    def test_deny(self):
+        for action in ["host", "rollback", "resume", "host-rollback", "apply"]:
+            self.assertEqual(preview(self.target, action)[0], 2)
+        for opts in [dict(approve="x"), dict(proof="x"), dict(authorization="owner"),
+                     dict(receipt="x"), dict(scan="x"), dict(description="offline")]:
+            self.assertEqual(preview(self.target, "check", **opts)[0], 2)
+        (self.target / ".github").symlink_to(self.target.parent)
+        self.assertEqual(preview(self.target, "init", github=True)[0], 2)
+
+    def test_sensitive(self):
+        sentinel = "ghp_" + "x" * 40
+        (self.target / "AGENTS.md").write_text(sentinel)
+        p = self.compare("init")
+        self.assertTrue(p["plan_blocked"])
+        self.assertNotIn(sentinel, json.dumps(p))
 
 
 if __name__ == "__main__":

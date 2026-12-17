@@ -31,3 +31,18 @@ A separate Codex reviewer compared the development scanner with the Python refer
 | Medium | Positional arrays and signed version segments could be misread as valid records. | Require object shapes, decimal segments and safe path components. Test invalid nested records and directory names. |
 
 [Discovery tests](../../../engine/tests/parity.py) exercise Rust directly against synthetic directories. CI runs the component on Linux and macOS. The static verdict does not certify platform runs, exact Unicode equivalence across Python releases, transaction safety or production readiness.
+
+## Phase 2C · Inert plans and local diagnostics
+
+The independent Codex reviewer requested changes to the read-only implementation. The final static review cleared all findings for development use only.
+
+| Finding | Resolution and regression evidence |
+|---|---|
+| High · Compact metadata could expand before the size check. | Stream pretty JSON to a bounded encoder that caps escaped output at 2 MiB including the newline. A deeply nested fixture must fail without a plan. |
+| Medium · Rust and Python split risk-register rows differently. | Handle Python line separators, including U+2028, U+0085 and bare carriage returns. Reject malformed rows. |
+| Medium · Numeric metadata could produce different plan hashes. | Refuse floating point and out-of-range integers before computing the manifest digest. Test a small exponent and an oversized integer. |
+| Follow-up · A required cell containing only U+001F could appear populated. | Trim the unit separator from rows and cells. Test an otherwise valid record with a blank owner. |
+
+The author ran [comparison tests](../../../engine/tests/parity.py) and traced the release build on Linux with temporary targets. Eight sampled invocations, including refusal of a promotion on an Advanced installation, left file contents, modes and modification times unchanged. The traces showed no network activity or child processes. These samples do not establish enforcement under all inputs.
+
+The Rust process supplies no external proof, candidate identity, receipt, approval or release authority. Signed plans, writes and recovery require separate implementation and review.

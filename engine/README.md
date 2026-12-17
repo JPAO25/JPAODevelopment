@@ -2,7 +2,7 @@
 
 [ADR-0006](../docs/adr/0006-rust-engine.md) · [Acceptance criteria](../docs/requirements/REQ-006-rust-engine.md) · [Security review](../docs/research/2026-12-17-adr-0006-review/security.md)
 
-The Phase 2B development binary discovers repositories and recommends a tier offline. The production CLI and AI Agent continue to use Python. This executable does not generate installation plans, approve changes, run project code or contact GitHub.
+The Phase 2C development binary discovers repositories, recommends a tier, previews file changes and checks existing installations offline. The production CLI and AI Agent continue to use Python. All plans are inert. This executable cannot approve or apply changes, run project code or contact GitHub.
 
 ## Inspect a repository
 
@@ -18,6 +18,28 @@ echo '{"schema":1,"policy":1,"description":"Public service with accounts"}' |
 Use a physical absolute directory path without symlinks. Provide one JSON object on stdin, up to 65,536 bytes including whitespace. Only schema and policy are required. The optional description and declared capability list add evidence. The optional requested tier can raise the minimum. Use Foundation, Moderate or Advanced. Discovery derives the current profile and observed capabilities directly from disk.
 
 The reply includes components, observed facts, inventory limits, withheld secret warnings, current profile, risk recommendation and selected tier. A previously installed higher tier takes precedence. The preview_only flag is always true. Exit 0 can include an incomplete assessment. Treat discovery_blocked as a hard stop. A clear inventory still requires a separate file conflict check, full plan and signed authorization before installation. Exit 2 indicates a refused request or scan. Treat every path as untrusted when displaying JSON.
+
+## Preview changes and diagnose an installation
+
+Use the same JSON input format with a command and an absolute target path. For example, from the engine directory run
+
+```sh
+echo '{"schema":1,"policy":1,"description":"Service with accounts","github":true}' |
+  target/debug/jpao-assess init /absolute/path/to/project
+echo '{"schema":1,"policy":1}' |
+  target/debug/jpao-assess check /absolute/path/to/project
+```
+
+| Command | Result |
+|---|---|
+| `recommend`, `reassess` | Compare the recommended or requested profile to the current files. |
+| `init`, `upgrade`, `promote` | Preview before and after SHA-256 digests and modes, preserved seeds, conflicts, required and deferred controls. Optional `github: true` includes the local workflow. Promotion requires a higher tier. |
+| `check` | Check installed controls and their base copies, risk register, exceptions and tier drift. Exit 1 means local errors. |
+| `status`, `doctor` | Show local installation health, blockers and outstanding evidence. Inspect `errors` even on exit 0. |
+
+Diagnostics use installed facts and reject hypothetical overrides. Treat `plan_blocked` as a stop signal. No response grants authority. The Rust process never accepts approval, receipt or proof arguments. It omits approval and candidate IDs. Evidence is null and release remains blocked or pending review. Only the trusted production process can verify external evidence.
+
+The planner reads only the scanner's captured files for known template destinations. It refuses unsafe control replacements and metadata that cannot be serialized reliably within 2 MiB, including floating-point values and integers outside the supported 64-bit range. Use calendar dates in YYYY-MM-DD form for risk and exception checks. The status report has a size budget and refuses excessive expansion.
 
 ## Safety and compatibility
 
@@ -35,4 +57,4 @@ cargo test --frozen
 python3 -IB tests/parity.py
 ```
 
-The comparison suite requires Python 3.11+ and the debug build. Eleven synthetic trees retain frozen digests for the full Python reference field list in REQ-006. Rust independently inspects each tree. The suite compares components, current profile, six assessment fields, limits, sensitive findings, entry counts and bytes read. Other fixtures cover malformed inputs and filesystem hazards. Review changes to the pinned policy, discovery configuration and reference digests before accepting them.
+The comparison suite requires Python 3.11+ and the debug build. Eleven synthetic trees retain frozen digests for the full Python reference field list in REQ-006. Rust independently inspects each tree. The suite compares components, current profile, six assessment fields, limits, sensitive findings, entry counts and bytes read. The same fixtures compare all REQ-006 plan fields including file digests. Additional tests cover local control states, drift, malformed inputs, filesystem hazards and template catalog consistency. Review changes to the pinned policy, discovery configuration and reference digests before accepting them.

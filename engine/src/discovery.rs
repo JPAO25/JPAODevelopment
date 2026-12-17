@@ -1,4 +1,5 @@
 //! Traverse relative to open directory handles. Never construct a path to reopen.
+mod plan;
 use super::{Policy, Request, TIERS, assess, python_words};
 use regex::{Regex, bytes};
 use rustix::fs::{self, AtFlags, Dir, FileType, Mode, OFlags, Stat};
@@ -29,6 +30,7 @@ struct Input {
     #[serde(default)]
     declared: BTreeSet<String>,
     requested: Option<String>,
+    github: Option<bool>,
 }
 #[derive(Deserialize)]
 struct Config {
@@ -51,6 +53,10 @@ struct Inventory {
     #[serde(rename = "bytesRead")]
     bytes: u64,
     current: Option<&'static str>,
+    #[serde(skip)]
+    files: Option<plan::Files>,
+    #[serde(skip)]
+    roots: BTreeSet<String>,
 }
 struct Scanner<'a> {
     policy: &'a Policy,
@@ -225,6 +231,9 @@ impl Scanner<'_> {
                 return Err(ERROR);
             }
         }
+        if let Some(files) = &self.inv.files {
+            files.check_names(dir, folder, &names)?;
+        }
         if folder.is_empty()
             && let Some(meta) = metadata(dir, ".git")?
         {
@@ -254,6 +263,9 @@ impl Scanner<'_> {
                 continue;
             }
             let kind = FileType::from_raw_mode(info.st_mode);
+            if let Some(files) = &self.inv.files {
+                files.check_kind(&path, kind, info.st_size as u64)?;
+            }
             if matches!(path.as_str(), RECORD | ASSESSMENT)
                 && (kind != FileType::RegularFile || info.st_size as u64 > FILE_MAX)
             {
@@ -287,6 +299,9 @@ impl Scanner<'_> {
                 return Err("byte limit");
             }
             let data = read_file(dir, &name, &info)?;
+            if let Some(files) = &mut self.inv.files {
+                files.capture(&path, &info, &data);
+            }
             if self.secret.is_match(&data)
                 || self.secret.is_match(path.as_bytes())
                 || (self.protected.is_match(&python_words(&name))
@@ -325,6 +340,9 @@ impl Scanner<'_> {
                 .insert(stack.into());
         } else if readme && !folder.is_empty() {
             self.inv.components.entry(scope.into()).or_default();
+        }
+        if manifest.is_some() || name.ends_with(".csproj") || (readme && !folder.is_empty()) {
+            self.inv.roots.insert(scope.to_owned());
         }
         let mut flags = BTreeSet::new();
         if manifest.is_some() || readme || lower == "openapi.json" {
@@ -443,10 +461,28 @@ fn installed(raw: &[u8], assessment: &[u8]) -> Result<(&'static str, BTreeSet<St
     Ok((TIERS[i], a.declared))
 }
 
-pub fn discover(path: &Path, input: &[u8], policy: &Policy) -> Result<Value> {
+pub fn discover(action: &str, path: &Path, input: &[u8], policy: &Policy) -> Result<Value> {
     let args: Input = serde_json::from_slice(input).map_err(|_| "invalid request")?;
     if (args.schema, args.policy) != (1, 1) {
         return Err("unsupported version");
+    }
+    let diagnostic = matches!(action, "check" | "doctor" | "status");
+    if !diagnostic
+        && !matches!(
+            action,
+            "discover" | "recommend" | "init" | "reassess" | "upgrade" | "promote"
+        )
+    {
+        return Err("unsupported read-only command");
+    }
+    if (diagnostic
+        && (!args.description.is_empty()
+            || !args.declared.is_empty()
+            || args.requested.is_some()
+            || args.github.is_some()))
+        || (action == "discover" && args.github.is_some())
+    {
+        return Err("unsupported assessment options");
     }
     let mut req = Request {
         schema: 1,
@@ -474,9 +510,22 @@ pub fn discover(path: &Path, input: &[u8], policy: &Policy) -> Result<Value> {
         stored: None,
         start: Instant::now(),
     };
+    if action != "discover" {
+        scan.inv.files = Some(plan::Files::new()?);
+    }
     scan.walk(&open_root(path)?, "", 0)?;
     let inv = scan.finish(&mut req)?;
-    let mut out = json!(assess(req, policy)?);
+    let assessment = assess(req, policy)?;
+    let mut out = json!(&assessment);
+    if let Some(files) = &inv.files {
+        files.report(
+            &inv,
+            &assessment,
+            action,
+            args.github.unwrap_or(false),
+            &mut out,
+        )?;
+    }
     out["discovery_blocked"] = json!(!inv.limits.is_empty() || !inv.sensitive.is_empty());
     out.as_object_mut()
         .unwrap()
