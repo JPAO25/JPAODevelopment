@@ -46,3 +46,25 @@ The independent Codex reviewer requested changes to the read-only implementation
 The author ran [comparison tests](../../../engine/tests/parity.py) and traced the release build on Linux with temporary targets. Eight sampled invocations, including refusal of a promotion on an Advanced installation, left file contents, modes and modification times unchanged. The traces showed no network activity or child processes. These samples do not establish enforcement under all inputs.
 
 The Rust process supplies no external proof, candidate identity, receipt, approval or release authority. Signed plans, writes and recovery require separate implementation and review.
+
+## Phase 3A · Local transaction fixtures
+
+An independent static review requested two changes before accepting the
+[test-only runner](../../../engine/src/discovery/plan/transaction.rs).
+
+| Finding | Correction and regression coverage |
+| --- | --- |
+| High · Resume could consume a generation before detecting newly sensitive or incomplete inputs. | Repeat discovery before authorization. Adding a synthetic sensitive file blocks resume and leaves the marker absent. |
+| Medium · Positional JSON arrays could decode as decisions. Clearance could accept a reference containing only U+001F. | Require signed objects and apply Python whitespace rules. Test correctly signed invalid documents and check that refused rollback preserves CI and its generation. |
+
+The reviewer accepted the revised test-only scope. The runner now stages
+files in the private vault and retains displaced images for comparison.
+The [tests](../../../engine/src/discovery/plan/transaction/tests.rs) inject
+interruptions after staging and before final audit. They do not simulate
+power loss during journal writes or prove isolation against hostile writers.
+
+SEC-2 and AC-5 remain pending. Before production, verify trust provisioning,
+artifact provenance, receipt path safety outside the fixture, concurrent
+edits and crash durability on both platforms. Rehearse prior receipts with
+their original verified engine. A Rust refusal of a foreign journal alone
+does not prove that recovery works.

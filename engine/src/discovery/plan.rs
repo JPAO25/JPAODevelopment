@@ -14,6 +14,8 @@ use std::{
 };
 
 mod diagnostics;
+#[cfg(test)]
+mod transaction;
 const VERSION: &str = include_str!("../../../skills/project-playbook/VERSION");
 const CHECK: &str = ".playbook/check.py";
 const CONTROLS: &str = ".playbook/controls.md";
@@ -334,6 +336,10 @@ impl Files {
             manifest["files"][path] = json!({"mode":mode,"base":hash,"src":path});
         }
         desired.push((RECORD.into(), encode(&manifest)?));
+        #[cfg(test)]
+        {
+            out["fixture_contents"] = json!(desired.iter().collect::<Vec<_>>());
+        }
         let changes = self.changes(inv, desired)?;
         out["action"] = json!(action);
         out["version"] = json!(VERSION.trim());

@@ -58,3 +58,25 @@ python3 -IB tests/parity.py
 ```
 
 The comparison suite requires Python 3.11+ and the debug build. Eleven synthetic trees retain frozen digests for the full Python reference field list in REQ-006. Rust independently inspects each tree. The suite compares components, current profile, six assessment fields, limits, sensitive findings, entry counts and bytes read. The same fixtures compare all REQ-006 plan fields including file digests. Additional tests cover local control states, drift, malformed inputs, filesystem hazards and template catalog consistency. Review changes to the pinned policy, discovery configuration and reference digests before accepting them.
+
+## Phase 3A · Security and Recovery fixtures
+
+Run `cargo test --frozen transaction` after the locked fetch. Tests need
+`/usr/bin/ssh-keygen` with SSH signature support. Each fixture creates a
+temporary private directory with a disposable Ed25519 key, an owner journal
+and a repository. The test harness signs decisions. The runner only verifies
+them. Both the writer and its SSH dependency are excluded from normal builds.
+
+The fixture binds the exact images and modes, request, executable digest,
+target and receipt identities, inventory and Git metadata to a Rust-only
+plan. It reserves the journal before changing files. Recovery reads the
+original signed plan, checks pending files and requires a new signature
+for each generation. Hosted CI removal also requires a separate signed
+retirement decision. A missing final audit requires inspection, even when
+there are no pending changes. Rollback restores files and leaves created
+directories in place.
+
+This exercises small UTF-8 repositories on a single filesystem under an
+exclusive cooperating writer. It does not establish production key trust,
+binary provenance, host clearance or recovery from every crash point.
+Keep the original verified Python Playbook Engine for Python receipts.
