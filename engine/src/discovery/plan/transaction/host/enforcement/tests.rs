@@ -165,7 +165,36 @@ fn only_exact_additive_policy_is_confirmed() {
         )
         .unwrap();
     assert_eq!(inspection.release, "blocked");
-    assert!(inspection.owner_review.is_some());
+    assert_eq!(inspection.owner_review.unwrap()["candidate"], 5);
+    for fault in ["renamed", "missing audit", "missing response"] {
+        if fault == "missing audit" {
+            std::fs::rename(r.home.join(AUDIT), r.home.join("saved.audit")).unwrap()
+        }
+        if fault == "missing response" {
+            std::fs::rename(r.home.join("saved.audit"), r.home.join(AUDIT)).unwrap();
+            std::fs::rename(r.home.join(RESPONSE), r.home.join("saved.response")).unwrap()
+        }
+        let review = r
+            .inspect_locked(
+                &l,
+                Request {
+                    operation: Operation::Rollback(&receipt),
+                    ..q.request(2)
+                },
+                |path| {
+                    let mut data = m.get(path)?;
+                    if fault == "renamed" && path.ends_with("/rulesets/5") {
+                        data["name"] = json!("unrelated")
+                    }
+                    Ok(data)
+                },
+            )
+            .unwrap()
+            .owner_review
+            .unwrap();
+        assert!(review["candidate"].is_null());
+        assert!(review["next"].as_str().unwrap().contains("Do not remove"));
+    }
     assert_eq!(m.writes, 1);
 }
 #[test]
@@ -184,6 +213,22 @@ fn lost_response_requires_read_back_without_second_post() {
         Ok(Outcome::Observed(5))
     );
     assert!(m.reads > reads);
+    let receipt: Receipt =
+        serde_json::from_str(&read(&l.vault, JOURNAL).unwrap().unwrap().data).unwrap();
+    let review = r
+        .inspect_locked(
+            &l,
+            Request {
+                operation: Operation::Rollback(&receipt),
+                ..q.request(2)
+            },
+            |path| m.get(path),
+        )
+        .unwrap()
+        .owner_review
+        .unwrap();
+    assert!(review["candidate"].is_null());
+    assert!(review["next"].as_str().unwrap().contains("Do not remove"));
     assert!(!r.home.join(AUDIT).exists());
     assert_eq!(m.writes, 1);
 }

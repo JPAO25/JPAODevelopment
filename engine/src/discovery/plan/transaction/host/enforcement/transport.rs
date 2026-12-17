@@ -13,15 +13,54 @@ struct Reply {
     status: u16,
     body: Box<dyn Read>,
 }
+// The operator must independently verify token issuance. A signature
+// binds that evidence to this drill but cannot narrow a GitHub token.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Permit {
+    repo: String,
+    repository_id: u64,
+    token_sha256: String,
+    single_repository: bool,
+    change_freeze: bool,
+    disposable: bool,
+    issued: u64,
+    expires: u64,
+}
+impl Permit {
+    fn check(&self, at: u64) -> Result<()> {
+        if !self.disposable
+            || !self.change_freeze
+            || !self.single_repository
+            || self.repository_id == 0
+            || self.issued > at
+            || at >= self.expires
+            || self.expires - self.issued > 900
+        {
+            return Err(DENIED);
+        }
+        Ok(())
+    }
+}
 trait Wire {
+    fn check_owner(&self, key: &PublicKey) -> Result<()>;
+    fn scope(&self) -> Option<(&str, u64)>;
     fn send(&mut self, url: &str, payload: Option<Vec<u8>>) -> Result<Reply>;
 }
 struct Https {
     agent: ureq::Agent,
     token: String,
+    permit: Permit,
+    signer: PublicKey,
 }
 impl Https {
-    fn new(token: String) -> Result<Self> {
+    fn new(r: &Runner, token: String, proof: &Proof) -> Result<Self> {
+        let _lock = r.lock()?;
+        let permit: Permit = proof.verify(&r.key, "jpao-drill")?;
+        permit.check(now()?)?;
+        if permit.token_sha256 != digest(token.as_bytes()) {
+            return Err(DENIED);
+        }
         if token.is_empty()
             || token.len() > 1024
             || !token
@@ -40,12 +79,30 @@ impl Https {
             .timeout_global(Some(Duration::from_secs(5)))
             .build()
             .into();
-        Ok(Self { agent, token })
+        Ok(Self {
+            agent,
+            token,
+            permit,
+            signer: r.key.clone(),
+        })
     }
 }
 impl Wire for Https {
+    fn check_owner(&self, key: &PublicKey) -> Result<()> {
+        if key.key_data() != self.signer.key_data() {
+            return Err(DENIED);
+        }
+        self.permit.check(now()?)
+    }
+    fn scope(&self) -> Option<(&str, u64)> {
+        Some((&self.permit.repo, self.permit.repository_id))
+    }
     fn send(&mut self, url: &str, payload: Option<Vec<u8>>) -> Result<Reply> {
-        if !url.starts_with("https://api.github.com/repos/") {
+        self.permit.check(now()?)?;
+        let base = format!("{ORIGIN}/repos/{}", self.permit.repo);
+        if !url.starts_with("https://api.github.com/repos/")
+            || !(url == base || url.starts_with(&format!("{base}/")))
+        {
             return Err(DENIED);
         }
         let mut builder = ureq::http::Request::builder()
@@ -101,8 +158,10 @@ struct Github<'a, W> {
 impl<'a, W: Wire> Github<'a, W> {
     fn authorized(r: &'a Runner, repo: &'a str, proof: &Proof, wire: W) -> Result<Self> {
         let lock = r.lock()?;
+        wire.check_owner(&r.key)?;
         let grant: Supplier = proof.verify(&r.key, "jpao-supplier")?;
-        if grant.origin != ORIGIN
+        if wire.scope().is_some_and(|(name, _)| name != repo)
+            || grant.origin != ORIGIN
             || grant.repo != repo
             || grant.date != OffsetDateTime::now_utc().date().to_string()
             || !regex::Regex::new(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,38}/[A-Za-z0-9_.-]{1,100}$")
@@ -144,7 +203,11 @@ impl<'a, W: Wire> Github<'a, W> {
         if data.len() as u64 > MAX {
             return Err(INVALID);
         }
-        strict::decode(&data)
+        let value = strict::decode(&data)?;
+        if suffix.is_empty() && self.wire.scope().is_some_and(|(_, id)| value["id"] != id) {
+            return Err(DENIED);
+        }
+        Ok(value)
     }
     fn file(&mut self, name: &str, sha: &str) -> Result<String> {
         let v = self.exchange(&format!("/contents/{name}?ref={sha}"), None)?;
@@ -267,6 +330,7 @@ impl<W: Wire> Host for Github<'_, W> {
     fn create(&mut self, receipt: &Receipt) -> Result<u64> {
         let p = &receipt.prior;
         if self.posted
+            || self.wire.scope().is_some_and(|(_, id)| p.scope.id != id)
             || p.target != self.target
             || self.remaining < 5
             || p.scope.repo != self.repo
@@ -280,6 +344,12 @@ impl<W: Wire> Host for Github<'_, W> {
         if stored.mode != 0o600 || stored.data.as_bytes() != encode(receipt)? {
             return Err(DENIED);
         }
+        // Reserve the attempt durably before handing bytes to the network.
+        // A lost response or a fresh session must never trigger a second POST.
+        if metadata(&self.vault, RESPONSE)?.is_some() || metadata(&self.vault, AUDIT)?.is_some() {
+            return Err(DENIED);
+        }
+        publish(&self.vault, ATTEMPT, p.id()?.as_bytes(), false)?;
         self.posted = true;
         let reply = self.exchange("/rulesets", Some(encode(&p.settings)?))?;
         number(&reply["id"])

@@ -48,6 +48,7 @@ struct Receipt {
     approval: Proof,
     accepted: u64,
 }
+#[derive(Clone, Copy)]
 enum Operation<'a> {
     Inspect,
     Rollback(&'a Receipt),
@@ -211,6 +212,7 @@ impl Runner {
             return Err(DENIED);
         }
         let mut protected = false;
+        let mut candidate = None;
         if effective(list, q.tier) {
             // Combined branch rules hide bypass actors. Require a complete set from
             // one source and read back that exact policy before reporting protection.
@@ -233,6 +235,18 @@ impl Runner {
                         .as_array()
                         .is_some_and(|rules| effective(rules, q.tier))
                 {
+                    if let Operation::Rollback(receipt) = q.operation {
+                        let p = &receipt.prior;
+                        if p.settings
+                            .as_object()
+                            .ok_or(DENIED)?
+                            .iter()
+                            .all(|(k, v)| policy.get(k) == Some(v))
+                            && enforcement::confirmed_addition(locked, receipt, i)?
+                        {
+                            candidate = Some(i);
+                        }
+                    }
                     protected = true;
                     break;
                 }
@@ -244,7 +258,12 @@ impl Runner {
         let owner_review = prior.map(|p| json!({
             "settings": p.settings,
             "before": p.rules_hash,
-            "next": "Owner must compare settings, remove only the unchanged added ruleset in GitHub and verify remaining rules before reverting CI."
+            "candidate":candidate,
+            "next": if candidate.is_some(){
+                "Owner must compare prior settings, remove only the verified unchanged addition in GitHub and verify remaining protections before reverting CI."
+            }else{
+                "Ownership or current policy unverified. Do not remove any ruleset or revert CI."
+            }
         }));
         Ok(Report {
             scope: Scope {
