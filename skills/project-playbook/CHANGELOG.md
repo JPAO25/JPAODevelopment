@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust Security and Recovery fixtures.** Exercise signed local writes, interrupted installation recovery and rollback in isolated tests. Production remains on Python.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Read-only Rust planning and diagnostics.** Added local previews for installation, promotion and upgrade, plus check, status and doctor reports. Production remains on Python.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
