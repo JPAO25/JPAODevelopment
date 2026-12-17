@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Native terminal installer.** Added an optional keyboard wizard for discovery, tier selection, plan review and signed initialization.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Adapter security and integrity.** The Python service assigns request IDs. Workflow guards scan npm options in one pass. Both JavaScript stacks validate registry package names, encode the entire name and inventory static CDN tags with a quote-aware reader. Database checks compare function names literally.
   - **After upgrading** with `playbook-drift.mjs --apply`, run the updated workflow guards and regenerate and review the SBOM in JavaScript projects. Python projects must update their project-owned `src/service/app.py`, tests and API documentation by hand if they forward incoming request IDs. Use the new template as a reference. Clients should use the response ID for log correlation.
 

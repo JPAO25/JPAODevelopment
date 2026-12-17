@@ -41,6 +41,8 @@ A project can narrow or extend the layers above it, but never edits their files.
 
 ## Initialize protections before choosing a stack
 
+Prefer interactive setup? Build the [native terminal installer](terminal/README.md) to explore tiers and review a signed installation.
+
 Start with [the bootstrap guide](BOOTSTRAP.md). Ask an agent to inspect a target, recommend Foundation, Moderate or Advanced, and show a plan for approval. The first step works offline. Add GitHub CI explicitly. Host rules need their own review.
 
 ```sh
