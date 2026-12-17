@@ -33,3 +33,17 @@ test("the SBOM finders read what they should", () => {
   const cdn = cdnFiles('<script src="https://cdn.example/x.js" integrity="sha384-AAAA"></script>');
   assert.equal(cdn[0].hashes[0].alg, "SHA-384");
 });
+
+test("guard:sbom: inventory real attributes across quotes, case and raw text", () => {
+  const files = cdnFiles(`<!-- <script src="https://cdn.example/comment"></script> -->
+    <div data-src="https://cdn.example/other" title="<link href='https://cdn.example/fake'>"></div>
+    <script>const label = '<link href="https://cdn.example/inline">';</script>
+    <svg><title/><style/><script/></svg>
+    <SCRIPT data-src="https://cdn.example/ignored" title="a > b"
+      SRC = 'https://cdn.example/a.js' INTEGRITY='sha256-AAAA sha384-AAAA'></SCRIPT>
+    <LINK href=https://cdn.example/b.css>
+    <script src="/local.js"></script>`);
+  assert.deepEqual(files.map((f) => f.name), ["https://cdn.example/a.js", "https://cdn.example/b.css"]);
+  assert.deepEqual(files[0].hashes.map((h) => h.alg), ["SHA-256", "SHA-384"]);
+  assert.deepEqual(cdnFiles('<script src="https://cdn.example/unfinished'), []);
+});

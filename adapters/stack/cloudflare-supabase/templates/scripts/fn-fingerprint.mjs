@@ -14,14 +14,25 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MIGRATION_FILE } from "./migration-rules.mjs";
+import { lex } from "./release-check.mjs";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations");
 
 // The body between the dollar quotes of `create or replace function public.<name>(...)`, as prosrc keeps it.
 export function bodyOf(sql, name) {
-  const re = new RegExp(`create\\s+or\\s+replace\\s+function\\s+public\\.${name}\\s*\\([\\s\\S]*?\\bas\\s+\\$\\$([\\s\\S]*?)\\$\\$\\s*;`, "gi");
-  let m, last = null;
-  while ((m = re.exec(sql))) last = m[1];
+  // The lexer keeps dollar-quoted bodies byte-for-byte and skips SQL comments.
+  // Match only fixed syntax and compare the requested name as data.
+  const identifier = (s) => s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1) : s.toLowerCase();
+  const wanted = identifier(name);
+  let last = null;
+  for (const { text, bodies } of lex(sql)) {
+    const header = /^create or replace function public\.("[\w$]+"|[\w$]+)\s*\(/i.exec(text);
+    if (!header || identifier(header[1]) !== wanted) continue;
+    const body = /\bas\s+\$\$/i.exec(text);
+    if (!body) continue;
+    const defaults = text.slice(0, body.index).split("$$").length - 1;
+    if (bodies[defaults] !== undefined) last = bodies[defaults];
+  }
   return last;
 }
 

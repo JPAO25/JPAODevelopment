@@ -28,7 +28,7 @@ def make_app(per_minute=60, salt="change-me"):
         return hashlib.sha256((salt + environ.get("REMOTE_ADDR", "")).encode()).hexdigest()[:16]
 
     def app(environ, start_response):
-        request_id = environ.get("HTTP_X_REQUEST_ID") or uuid.uuid4().hex
+        request_id = uuid.uuid4().hex  # Only the service assigns response and log identifiers.
         method, path = environ.get("REQUEST_METHOD", "GET"), environ.get("PATH_INFO", "/")
         try:
             if path == "/health":

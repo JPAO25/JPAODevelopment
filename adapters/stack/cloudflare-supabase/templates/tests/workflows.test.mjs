@@ -234,12 +234,74 @@ export function riskGateProblems(yaml) {
 }
 
 // Supply chain (ADR-0001 rule 8): a workflow installs only from a lockfile, with install scripts off.
+const NPM_FETCH = new Set("install i in ins inst insta instal isnt isntall add update up upgrade exec x rebuild rb it install-test cit clean-install-test install-ci-test".split(" "));
+
+// The caller normalized whitespace. Keep quoted option values with their
+// prefixes and stop at the next command, without backtracking over options.
+function npmWords(args) {
+  const words = [], part = [];
+  let quote = "", redirect = false;
+  function finish() {
+    if (!part.length) return;
+    if (!redirect) words.push(part.join(""));
+    part.length = 0;
+    redirect = false;
+  }
+  for (let i = 0; i < args.length; i++) {
+    const ch = args[i];
+    if (quote) {
+      if (ch === quote) quote = "";
+      else part.push(ch);
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === ">" || ch === "<" || (ch === "&" && args[i + 1] === ">")) {
+      // A redirection and its target aren't npm arguments, even when attached.
+      if (part.length && part.every((c) => c >= "0" && c <= "9")) part.length = 0;
+      finish();
+      redirect = true;
+      while (i + 1 < args.length && "<>&".includes(args[i + 1])) i++;
+    } else if (";&|()".includes(ch)) break;
+    else if (ch === " ") finish();
+    else part.push(ch);
+  }
+  finish();
+  return words;
+}
+
+const NPM_VALUE = new Set(["--prefix", "--workspace", "-w", "--cache", "--userconfig", "--registry"]);
+function npmProblems(line) {
+  const out = [];
+  for (const args of line.split(/\bnpm\s+/).slice(1)) {
+    const words = npmWords(args);
+    let mayTakeValue = false;
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      if (NPM_VALUE.has(word) && words[i + 1] && !words[i + 1].startsWith("-")) {
+        i++;
+        mayTakeValue = false;
+        continue;
+      }
+      if (NPM_FETCH.has(word)) {
+        out.push(`npm installs without a lockfile, or runs install scripts: ${line}`);
+        break;
+      }
+      if (word === "ci" || word === "clean-install") {
+        if (!words.includes("--ignore-scripts") || words.some((w) => ["--ignore-scripts=false", "--ignore-scripts=0", "--no-ignore-scripts"].includes(w)))
+          out.push(`npm ci with install scripts on: ${line}`);
+        break;
+      }
+      if (word.startsWith("-")) mayTakeValue = !word.includes("=");
+      else if (mayTakeValue) mayTakeValue = false;
+      else break;
+    }
+  }
+  return out;
+}
+
 export function unlockedInstalls(yaml) {
-  const out = [], NPM_FETCH = /\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(install|i|in|ins|inst|insta|instal|isnt|isntall|add|update|up|upgrade|exec|x|rebuild|rb|it|install-test|cit|clean-install-test|install-ci-test)\b/;
+  const out = [];
   for (const raw of noComments(yaml).replace(/\\\s*\n\s*/g, " ").split("\n")) {
     const l = raw.trim().replace(/\s+/g, " ");
-    if (NPM_FETCH.test(l)) out.push(`npm installs without a lockfile, or runs install scripts: ${l}`);
-    for (const m of l.matchAll(/\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(ci|clean-install)\b[^;&|]*/g)) if (!/(^|\s)--ignore-scripts(\s|$)/.test(m[0]) || /--ignore-scripts=(false|0)/.test(m[0])) out.push(`npm ci with install scripts on: ${l}`);
+    out.push(...npmProblems(l));
     if (/\bnpx\b/.test(l) && !/\bnpx --no-install\b/.test(l)) out.push(`npx may fetch a package: ${l}`);
     if (/(^|[\s;&|])(yarn|pnpm|bun|bunx|pipx|uvx|corepack)(\s|$)/.test(l)) out.push(`another installer: ${l}`);
     if (/\b(pip3?|python3? -m pip|uv pip) install\b/.test(l) && !/--require-hashes\b/.test(l)) out.push(`pip installs without hashes: ${l}`);
@@ -261,6 +323,23 @@ test("guard:workflows: the risk-gate checker catches what it should", () => {
 
 test("guard:workflows: Release's pick job runs the risk-register gate", { skip: !FILES.includes("release.yml") }, () => {
   assert.deepEqual(riskGateProblems(read("release.yml")), []);
+});
+
+test("guard:workflows: long option lists and separate install commands", () => {
+  for (const option of ['--prefix="tool dir"', "--prefix='ci'", "--prefix ci"]) {
+    assert.deepEqual(unlockedInstalls(`npm ${option} ci --ignore-scripts`), []);
+    assert.ok(unlockedInstalls(`npm ${option} install x`).length);
+    assert.ok(unlockedInstalls(`npm ${option} ci`).length);
+  }
+  assert.deepEqual(unlockedInstalls("npm ci>build.log --ignore-scripts"), []);
+  for (const cmd of ["npm install>log", "npm ci > --ignore-scripts", "npm 2>log install x", "npm ci<in", "npm install >> out"])
+    assert.ok(unlockedInstalls(cmd).length, cmd);
+  const prefix = "npm " + "--silent ".repeat(2000);
+  assert.deepEqual(unlockedInstalls(prefix + "run check"), []);
+  assert.deepEqual(unlockedInstalls(prefix + "ci --ignore-scripts"), []);
+  for (const cmd of ["install x", "clean-install", "ci && npm ci --ignore-scripts", "ci)",
+    "--prefix 'tool dir' install x", "ci --ignore-scripts --ignore-scripts=false"])
+    assert.ok(unlockedInstalls(prefix + cmd).length, cmd);
 });
 
 test("guard:workflows: the install checker catches what it should", () => {

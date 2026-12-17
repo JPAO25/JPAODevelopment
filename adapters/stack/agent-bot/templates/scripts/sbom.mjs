@@ -70,12 +70,81 @@ export function ciSteps(yaml) {
   return out;
 }
 
+// Inventory static HTML without executing it. Walk start tags and their attributes
+// in source order, respecting quotes, comments and raw text inside elements.
+function* resourceTags(html) {
+  let i = 0, svgDepth = 0;
+  const skipSpace = () => { while (i < html.length && /\s/.test(html[i])) i++; };
+  const rawEnd = /<\/(script|style|title|textarea)(?=[\s/>])/gi;
+  while (i < html.length) {
+    const start = html.indexOf("<", i);
+    if (start < 0) return;
+    i = start + 1;
+    if (html.startsWith("!--", i)) {
+      const end = html.indexOf("-->", i + 3);
+      if (end < 0) return;
+      i = end + 3;
+      continue;
+    }
+    if (html[i] === "/" && html.slice(i + 1, i + 4).toLowerCase() === "svg" && /[\s>]/.test(html[i + 4] ?? ""))
+      svgDepth = Math.max(0, svgDepth - 1);
+    if (!/[a-z]/i.test(html[i] ?? "")) continue;
+    while (i < html.length && !/[\s/>]/.test(html[i])) i++;
+    const tag = html.slice(start + 1, i).toLowerCase();
+    const attrs = new Map();
+    while (i < html.length) {
+      skipSpace();
+      if (html[i] === ">") break;
+      if (html[i] === "/") { i++; continue; }
+      const key = i;
+      while (i < html.length && !/[\s=/>]/.test(html[i])) i++;
+      const name = html.slice(key, i).toLowerCase();
+      skipSpace();
+      let value = "";
+      if (html[i] === "=") {
+        i++;
+        skipSpace();
+        const quote = html[i];
+        if (quote === '"' || quote === "'") {
+          const end = html.indexOf(quote, i + 1);
+          if (end < 0) return;
+          value = html.slice(i + 1, end);
+          i = end + 1;
+        } else {
+          const begin = i;
+          while (i < html.length && !/[\s>]/.test(html[i])) i++;
+          value = html.slice(begin, i);
+        }
+      }
+      if (!attrs.has(name)) attrs.set(name, value);
+    }
+    if (i >= html.length) return;
+    i++;
+    // Unlike HTML script tags, SVG elements can be self-closing.
+    const selfClosing = html[i - 2] === "/";
+    if (tag === "svg" && !selfClosing) svgDepth++;
+    if (tag === "script" || tag === "link") yield { tag, attrs };
+    if (svgDepth && selfClosing) continue;
+    if (["script", "style", "title", "textarea"].includes(tag)) {
+      rawEnd.lastIndex = i;
+      let close;
+      do { close = rawEnd.exec(html); } while (close && close[1].toLowerCase() !== tag);
+      if (!close) return;
+      i = rawEnd.lastIndex;
+    }
+  }
+}
+
 export function cdnFiles(html) {
   const out = [];
-  for (const tag of html.match(/<(?:script|link)\b[^>]*>/g) ?? []) {
-    const url = /\b(?:src|href)="(https:\/\/[^"]+)"/.exec(tag)?.[1], integrity = /\bintegrity="([^"]+)"/.exec(tag)?.[1];
-    if (!url) continue;
-    const hashes = (integrity ?? "").split(/\s+/).filter(Boolean).map((h) => { const [alg, b] = h.split("-"); return ALG[alg] ? { alg: ALG[alg], content: b64hex(b) } : null; }).filter(Boolean);
+  for (const { tag, attrs } of resourceTags(html)) {
+    const url = attrs.get(tag === "script" ? "src" : "href");
+    if (!url || !/^https:\/\//i.test(url)) continue;
+    const hashes = [];
+    for (const token of (attrs.get("integrity") ?? "").split(/\s+/)) {
+      const [alg, content] = token.split("-");
+      if (Object.hasOwn(ALG, alg) && content) hashes.push({ alg: ALG[alg], content: b64hex(content) });
+    }
     out.push({ type: "file", "bom-ref": url, name: url, ...(hashes.length ? { hashes } : {}), externalReferences: [{ type: "distribution", url }] });
   }
   return out;
