@@ -33,6 +33,10 @@ fn fixture() -> Runner {
     );
     let key =
         PublicKey::from_openssh(&disk::read_to_string(home.join("owner.pub")).unwrap()).unwrap();
+    let trust = home.join(trust::DIRECTORY);
+    disk::create_dir_all(&trust).unwrap();
+    disk::copy(home.join("owner.pub"), trust.join("owner.pub")).unwrap();
+    disk::write(trust.join("engine.sha256"), BUNDLE.as_bytes()).unwrap();
     Runner {
         home,
         key,
@@ -220,11 +224,11 @@ fn modified_files_receipts_and_exhaustion() {
     for n in 0..LIMIT {
         disk::write(r.home.join(format!(".used-{n}")), "").unwrap()
     }
-    assert!(r.preview(Task::Rollback).is_err());
+    assert_eq!(r.preview(Task::Rollback).err(), Some("generation limit"));
 }
 
 #[test]
-fn missing_audit_and_prior_receipt() {
+fn missing_audit() {
     let r = fixture();
     let p = r.preview(INIT).unwrap();
     assert_eq!(
@@ -235,10 +239,34 @@ fn missing_audit_and_prior_receipt() {
     assert!(r.preview(Task::Resume).is_err());
     assert!(r.preview(INIT).is_err());
     r.install(Task::Rollback);
-    let old = r.home.join("receipt");
-    disk::write(old, br#"{"plan":{"bundle":"python"}}"#).unwrap();
+}
+
+#[test]
+fn original_python_engine_recovers_its_receipt() {
+    let r = fixture();
+    let python = |step: &str| {
+        assert!(
+            Command::new("python3")
+                .args([
+                    "-IB",
+                    "-c",
+                    include_str!("../../../../tests/legacy.py"),
+                    step
+                ])
+                .arg(&r.home)
+                .status()
+                .unwrap()
+                .success()
+        );
+    };
+    python("install");
+    let receipt = r.home.join(RECEIPT);
+    let original = disk::read(&receipt).unwrap();
     assert!(r.preview(Task::Resume).is_err());
     assert!(r.preview(Task::Rollback).is_err());
+    assert_eq!(disk::read(receipt).unwrap(), original);
+    assert!(!r.home.join(".used-0").exists());
+    python("recover");
 }
 
 fn installed_fixture() -> Runner {
@@ -297,4 +325,131 @@ fn promotion_preserves_old_bytes_and_modes() {
         disk::metadata(record).unwrap().permissions().mode() & 0o777,
         0o640
     );
+}
+
+#[test]
+fn trust_rechecked_at_apply() {
+    let r = fixture();
+    let auth = r.approval(&r.preview(INIT).unwrap());
+    let dir = r.home.join(trust::DIRECTORY);
+    let key = dir.join("owner.pub");
+    let pin = dir.join("engine.sha256");
+    let denied = || {
+        assert!(r.execute(INIT, auth.clone(), None, None).is_err());
+        assert!(!r.home.join(RECEIPT).exists());
+    };
+    disk::write(&pin, "0".repeat(64)).unwrap();
+    denied();
+    disk::write(&pin, BUNDLE.as_bytes()).unwrap();
+    disk::set_permissions(&dir, disk::Permissions::from_mode(0o777)).unwrap();
+    denied();
+    disk::set_permissions(&dir, disk::Permissions::from_mode(0o755)).unwrap();
+    let other = fixture();
+    disk::copy(other.home.join("owner.pub"), &key).unwrap();
+    denied();
+    disk::remove_file(&key).unwrap();
+    symlink(r.home.join("owner.pub"), &key).unwrap();
+    denied();
+    disk::remove_file(&key).unwrap();
+    disk::hard_link(r.home.join("owner.pub"), &key).unwrap();
+    denied();
+    disk::remove_file(&key).unwrap();
+    disk::copy(r.home.join("owner.pub"), &key).unwrap();
+    r.execute(INIT, auth, None, None).unwrap();
+}
+
+#[test]
+fn interrupted_publication_is_invisible_and_exclusive() {
+    let r = fixture();
+    let l = r.lock().unwrap();
+    for name in [RECEIPT, ".used-0", "receipt.audit"] {
+        assert_eq!(publish(&l.vault, name, b"first", true), Err(INTERRUPTED));
+        assert!(metadata(&l.vault, name).unwrap().is_none());
+        publish(&l.vault, name, b"second", false).unwrap();
+        assert!(publish(&l.vault, name, b"third", false).is_err());
+        assert_eq!(read(&l.vault, name).unwrap().unwrap().data, "second");
+    }
+}
+
+#[test]
+fn late_edit_is_preserved_and_blocks_recovery() {
+    let r = fixture();
+    r.install(INIT);
+    let l = r.lock().unwrap();
+    let p = r.plan(&l, Task::Rollback).unwrap();
+    let c = &p.changes[0];
+    let marker = ".used-0";
+    let j = Journal {
+        proof: r.approval(&p),
+        accepted: now().unwrap(),
+        retirement: None,
+        plan: r.plan(&l, Task::Rollback).unwrap(),
+    };
+    publish(&l.vault, marker, &encode(&j).unwrap(), false).unwrap();
+    let path = r.home.join("repo").join(&c.path);
+    let tmp = ".used-0.stage-0";
+    assert!(
+        write_one(&l, c, tmp, false, || disk::write(path, "concurrent edit")
+            .unwrap())
+        .is_err()
+    );
+    assert_eq!(
+        disk::read_to_string(r.home.join(tmp)).unwrap(),
+        "concurrent edit"
+    );
+    assert!(r.plan(&l, Task::Rollback).is_err());
+    assert!(r.plan(&l, Task::Resume).is_err());
+}
+
+#[test]
+fn forged_audit_or_generation_gap_refuses_recovery() {
+    let r = fixture();
+    r.install(INIT);
+    let marker = r.home.join(".used-1");
+    disk::write(&marker, "untrusted").unwrap();
+    assert!(r.preview(Task::Rollback).is_err());
+    disk::remove_file(marker).unwrap();
+    let p = r.preview(Task::Rollback).unwrap();
+    let audit = r.home.join("receipt.audit");
+    disk::write(&audit, "wrong").unwrap();
+    assert!(r.preview(Task::Rollback).is_err());
+    disk::remove_file(audit).unwrap();
+    assert_eq!(
+        r.execute(Task::Rollback, r.approval(&p), None, None),
+        Err(DENIED)
+    );
+    assert!(!r.home.join(".used-0").exists());
+}
+
+#[test]
+fn a_recovery_decision_binds_the_previous_journals() {
+    let r = fixture();
+    let proof = r.approval(&r.preview(INIT).unwrap());
+    assert_eq!(r.execute(INIT, proof, None, Some(1)), Err(INTERRUPTED));
+    let recovery = r.approval(&r.preview(Task::Resume).unwrap());
+    assert_eq!(
+        r.execute(Task::Resume, recovery, None, Some(1)),
+        Err(INTERRUPTED)
+    );
+    let next = r.approval(&r.preview(Task::Resume).unwrap());
+    let marker = r.home.join(".used-0");
+    let mut j: Journal = serde_json::from_slice(&disk::read(&marker).unwrap()).unwrap();
+    j.proof.raw.push(' ');
+    disk::write(marker, encode(&j).unwrap()).unwrap();
+    assert!(r.execute(Task::Resume, next, None, None).is_err());
+    assert!(!r.home.join(".used-1").exists());
+}
+
+#[test]
+fn releasing_lock_does_not_wait_for_a_duplicate_handle() {
+    let r = fixture();
+    let lock = r.lock().unwrap();
+    let inherited = rustix::io::fcntl_dupfd_cloexec(&lock.root, 3).unwrap();
+    assert!(r.lock().is_err());
+    drop(lock);
+    let next = r.lock().unwrap();
+    drop(inherited);
+    assert!(r.lock().is_err());
+    drop(next);
+    assert!(r.lock().is_ok());
 }

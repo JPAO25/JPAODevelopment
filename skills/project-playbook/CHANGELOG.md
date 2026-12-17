@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust recovery hardening.** Test trust checks, durable journal publication, concurrent edits and recovery with the original Python engine. Production behavior is unchanged.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust Security and Recovery fixtures.** Exercise signed local writes, interrupted installation recovery and rollback in isolated tests. Production remains on Python.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

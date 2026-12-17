@@ -68,3 +68,21 @@ artifact provenance, receipt path safety outside the fixture, concurrent
 edits and crash durability on both platforms. Rehearse prior receipts with
 their original verified engine. A Rust refusal of a foreign journal alone
 does not prove that recovery works.
+
+## Phase 3B · Implementation evidence
+
+The [fixture tests](../../../engine/src/discovery/plan/transaction/tests.rs)
+exercise digest and owner-key changes, unsafe directories and linked keys.
+The runner uses the fixture account as a simulated administrator. A deployed
+runner still needs a fixed system root, root ownership and independently
+authenticated release assets. No production trust override was added.
+
+The tests interrupt publication after private synchronization, change a file
+between the final read and atomic rename, and alter a past signature or audit.
+They check that a competing edit survives in the vault and another recovery
+cannot proceed. A real Python journal now goes through both Rust refusal and
+recovery by the same Python checkout. This covers one engine version.
+
+SEC-2 and AC-5 remain open. The drills do not cover power loss, a hostile
+same-account writer, all historical binaries or deployment on an actual
+owner runner. Independent review remains required before production use.

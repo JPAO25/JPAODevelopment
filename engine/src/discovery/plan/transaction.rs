@@ -10,6 +10,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 mod tests;
+mod trust;
 
 const DENIED: &str = "decision refused";
 const INTERRUPTED: &str = "interrupted";
@@ -126,6 +127,7 @@ struct Journal {
     plan: Plan,
     proof: Proof,
     accepted: u64,
+    retirement: Option<Proof>,
 }
 
 fn owned(s: &Stat) -> bool {
@@ -167,8 +169,31 @@ fn create(dir: &OwnedFd, name: &str, data: &[u8], mode: RawMode) -> Result<()> {
     f.sync_all().map_err(|_| ERROR)?;
     sync(dir)
 }
+// The final name is the reservation. An interrupted preparation can
+// leave a private scratch file but never a partially decoded reservation.
+fn publish(dir: &OwnedFd, name: &str, data: &[u8], interrupt: bool) -> Result<()> {
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| ERROR)?
+        .as_nanos();
+    let pending = format!(".pending-{}-{nonce}-{name}", std::process::id());
+    create(dir, &pending, data, 0o600)?;
+    if interrupt {
+        return Err(INTERRUPTED);
+    }
+    if let Err(e) = fs::renameat_with(dir, &*pending, dir, name, fs::RenameFlags::NOREPLACE) {
+        fs::unlinkat(dir, &*pending, AtFlags::empty()).map_err(|_| ERROR)?;
+        return Err(if e == rustix::io::Errno::EXIST {
+            "already reserved"
+        } else {
+            ERROR
+        });
+    }
+    sync(dir)
+}
+
 fn parent(root: &OwnedFd, path: &str, make: bool) -> Result<Option<OwnedFd>> {
-    let mut dir = rustix::io::dup(root).map_err(|_| ERROR)?;
+    let mut dir = rustix::io::fcntl_dupfd_cloexec(root, 3).map_err(|_| ERROR)?;
     for name in path
         .rsplit_once('/')
         .map(|(dirs, _)| dirs)
@@ -201,7 +226,13 @@ fn current(root: &OwnedFd, path: &str) -> Result<Option<Image>> {
 }
 // Keep staging and displaced bytes in the private vault. A crashed
 // generation never shares its scratch name with a recovery attempt.
-fn write_one(l: &Locked, c: &Change, tmp: &str, interrupt: bool) -> Result<()> {
+fn write_one(
+    l: &Locked,
+    c: &Change,
+    tmp: &str,
+    interrupt: bool,
+    before_publish: impl FnOnce(),
+) -> Result<()> {
     let dir = parent(&l.root, &c.path, true)?.ok_or(ERROR)?;
     let name = leaf(&c.path);
     if let Some(image) = &c.after {
@@ -213,6 +244,7 @@ fn write_one(l: &Locked, c: &Change, tmp: &str, interrupt: bool) -> Result<()> {
     if read(&dir, name)? != c.before {
         return Err(ERROR);
     }
+    before_publish();
     let exclusive = fs::RenameFlags::NOREPLACE;
     match (&c.before, &c.after) {
         (None, Some(_)) => fs::renameat_with(&l.vault, tmp, &dir, name, exclusive),
@@ -225,8 +257,11 @@ fn write_one(l: &Locked, c: &Change, tmp: &str, interrupt: bool) -> Result<()> {
     .map_err(|_| ERROR)?;
     sync(&dir)?;
     sync(&l.vault)?;
-    if read(&l.vault, tmp)? != c.before {
+    if !matches!(read(&l.vault,tmp),Ok(ref old) if old==&c.before) {
         return Err("displaced file changed; inspect private vault");
+    }
+    if current(&l.root, &c.path)? != c.after {
+        return Err(ERROR);
     }
     Ok(())
 }
@@ -288,6 +323,13 @@ struct Locked {
     vault: OwnedFd,
     scope: Value,
 }
+impl Drop for Locked {
+    fn drop(&mut self) {
+        // A concurrent fork can briefly retain the open file description
+        // even with CLOEXEC. Release the lock before closing our handle.
+        let _ = fs::flock(&self.root, FlockOperation::Unlock);
+    }
+}
 impl Runner {
     fn lock(&self) -> Result<Locked> {
         let vault = open_root(&self.home)?;
@@ -296,8 +338,15 @@ impl Runner {
         if !owned(&v) || v.st_mode & 0o777 != 0o700 || !owned(&s) {
             return Err(ERROR);
         }
+        trust::verify(
+            &vault,
+            rustix::process::getuid().as_raw(),
+            &self.key,
+            &self.bundle,
+        )?;
         let root = child_dir(&vault, "repo", &s)?;
-        fs::flock(&root, FlockOperation::NonBlockingLockExclusive).map_err(|_| ERROR)?;
+        fs::flock(&root, FlockOperation::NonBlockingLockExclusive)
+            .map_err(|_| "target lock unavailable")?;
         let scope = json!([
             "jpao-rust-fixture-v1",
             self.bundle,
@@ -317,6 +366,41 @@ impl Runner {
     }
     fn preview(&self, task: Task) -> Result<Plan> {
         self.plan(&self.lock()?, task)
+    }
+    // Check the signed history before allowing another recovery. A missing
+    // audit denotes interruption. A mismatched audit or displaced edit
+    // requires manual inspection, even if the target now looks complete.
+    fn history(&self, l: &Locked, name: &str) -> Result<(Journal, String, bool)> {
+        let raw = read(&l.vault, name)?.ok_or(ERROR)?;
+        if raw.mode != 0o600 {
+            return Err(ERROR);
+        }
+        let j: Journal = serde_json::from_str(&raw.data).map_err(|_| ERROR)?;
+        let id = j.plan.id()?;
+        j.proof.approve(&self.key, &id, j.accepted)?;
+        if j.plan.scope != l.scope {
+            return Err(ERROR);
+        }
+        if j.plan.clearance {
+            j.retirement
+                .as_ref()
+                .ok_or(DENIED)?
+                .retire(&self.key, &id, j.accepted)?;
+        }
+        let audit = read(&l.vault, &format!("{name}.audit"))?;
+        if audit
+            .as_ref()
+            .is_some_and(|a| a.mode != 0o600 || a.data != id)
+        {
+            return Err(ERROR);
+        }
+        for (i, c) in j.plan.changes.iter().enumerate() {
+            let staged = read(&l.vault, &format!("{name}.stage-{i}"))?;
+            if staged != c.before && (audit.is_some() || (staged.is_some() && staged != c.after)) {
+                return Err("unexpected displaced image");
+            }
+        }
+        Ok((j, id, audit.is_some()))
     }
     fn plan(&self, l: &Locked, task: Task) -> Result<Plan> {
         let mut snap = Snapshot::default();
@@ -372,13 +456,8 @@ impl Runner {
                 }
             }
         } else {
-            let receipt = read(&l.vault, RECEIPT)?.ok_or(ERROR)?;
-            if receipt.mode != 0o600 {
-                return Err(ERROR);
-            }
-            let j: Journal = serde_json::from_str(&receipt.data).map_err(|_| ERROR)?;
-            let id = j.plan.id()?;
-            j.proof.approve(&self.key, &id, j.accepted)?;
+            let (j, id, complete) = self.history(l, RECEIPT)?;
+            let mut history = digest(&encode(&(&id, complete))?);
             let undo = matches!(task, Task::Rollback);
             if j.plan.scope != p.scope
                 || j.plan.original.is_some()
@@ -389,11 +468,32 @@ impl Runner {
             if !undo && self.inspect("discover", REQUEST)?["discovery_blocked"] != false {
                 return Err(ERROR);
             }
+            // Check the bounded namespace before decoding any old journal.
+            for n in 0..LIMIT {
+                if metadata(&l.vault, &format!(".used-{n}"))?.is_some() {
+                    if p.generation != n {
+                        return Err("missing generation");
+                    }
+                    p.generation += 1;
+                }
+            }
+            if p.generation == LIMIT {
+                return Err("generation limit");
+            }
+            for n in 0..p.generation {
+                let name = format!(".used-{n}");
+                let (prior, hash, complete) = self.history(l, &name)?;
+                if prior.plan.original.as_ref() != Some(&id)
+                    || prior.plan.generation != n
+                    || prior.plan.request != json!(history)
+                {
+                    return Err(ERROR);
+                }
+                history = digest(&encode(&(history, hash, complete))?);
+            }
+            p.request = json!(history);
             p.original = Some(id);
             p.action = if undo { "rollback" } else { "resume" }.into();
-            p.generation = (0..LIMIT)
-                .find(|n| matches!(metadata(&l.vault, &format!(".used-{n}")), Ok(None)))
-                .ok_or(ERROR)?;
             p.hosted = j.plan.hosted || current(&l.root, WORKFLOW)?.is_some();
             let mut changes = j.plan.changes;
             if undo {
@@ -435,7 +535,10 @@ impl Runner {
         let accepted = now()?;
         proof.approve(&self.key, &id, accepted)?;
         if p.clearance {
-            retire.ok_or(DENIED)?.retire(&self.key, &id, accepted)?
+            retire
+                .as_ref()
+                .ok_or(DENIED)?
+                .retire(&self.key, &id, accepted)?
         }
         let marker = if p.original.is_none() {
             RECEIPT.into()
@@ -446,10 +549,17 @@ impl Runner {
             plan: p,
             proof,
             accepted,
+            retirement: retire,
         };
-        create(&l.vault, &marker, &encode(&j)?, 0o600)?;
+        publish(&l.vault, &marker, &encode(&j)?, false)?;
         for (i, c) in j.plan.changes.iter().enumerate() {
-            write_one(&l, c, &format!("{marker}.stage-{i}"), stop == Some(i))?;
+            write_one(
+                &l,
+                c,
+                &format!("{marker}.stage-{i}"),
+                stop == Some(i),
+                || {},
+            )?;
         }
         for c in &j.plan.changes {
             if current(&l.root, &c.path)? != c.after {
@@ -464,6 +574,6 @@ impl Runner {
         if stop == Some(j.plan.changes.len()) {
             return Err(INTERRUPTED);
         }
-        create(&l.vault, &format!("{marker}.audit"), id.as_bytes(), 0o600)
+        publish(&l.vault, &format!("{marker}.audit"), id.as_bytes(), false)
     }
 }
