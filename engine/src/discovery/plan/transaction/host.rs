@@ -1,6 +1,7 @@
-//! Offline GitHub policy port. The only transport capability is a bounded read.
+//! Offline GitHub policy port. Inspection is read-only. Enforcement uses test doubles.
 use super::*;
 use time::OffsetDateTime;
+mod enforcement;
 mod tests;
 
 const CONTEXT: &str = "Playbook baseline";
@@ -14,7 +15,7 @@ struct Supplier {
     date: String,
 }
 
-#[derive(Serialize, Clone, PartialEq, Debug)]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 struct Scope {
     repo: String,
     id: u64,
@@ -22,14 +23,24 @@ struct Scope {
     sha: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Prior {
     scope: Scope,
     target: Value,
     tier: usize,
     settings: Value,
     rules_hash: String,
+    snapshot: String,
+    evidence: String,
 }
+impl Prior {
+    fn id(&self) -> Result<String> {
+        Ok(digest(&encode(&("jpao-rust-host-v2", self))?))
+    }
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Receipt {
     prior: Prior,
     approval: Proof,
@@ -111,8 +122,12 @@ struct Request<'a> {
 }
 
 impl Runner {
-    fn inspect_host(
+    fn inspect_host(&self, q: Request, read: impl FnMut(&str) -> Result<Value>) -> Result<Report> {
+        self.inspect_locked(&self.lock()?, q, read)
+    }
+    fn inspect_locked(
         &self,
+        locked: &Locked,
         q: Request,
         mut read: impl FnMut(&str) -> Result<Value>,
     ) -> Result<Report> {
@@ -126,7 +141,7 @@ impl Runner {
         {
             return Err(DENIED);
         }
-        let locked = self.lock()?;
+
         let grant: Supplier = q.supplier.verify(&self.key, "jpao-supplier")?;
         if grant.origin != "https://api.github.com"
             || grant.repo != q.repo
@@ -138,7 +153,7 @@ impl Runner {
             Operation::Inspect => None,
             Operation::Rollback(receipt) => {
                 let p = &receipt.prior;
-                let id = digest(&encode(&("jpao-rust-host-v1", p))?);
+                let id = p.id()?;
                 receipt.approval.approve(&self.key, &id, receipt.accepted)?;
                 if p.scope.repo != q.repo
                     || p.target != locked.scope

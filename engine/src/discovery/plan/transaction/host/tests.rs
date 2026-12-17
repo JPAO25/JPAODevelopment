@@ -4,7 +4,7 @@ use std::process::Command;
 const REPO: &str = "owner/demo";
 const BRANCH: &str = "stable/v1";
 
-fn grant(r: &Runner) -> Proof {
+pub(super) fn grant(r: &Runner) -> Proof {
     r.sign("jpao-supplier",json!({"origin":"https://api.github.com","repo":REPO,"date":OffsetDateTime::now_utc().date().to_string()}))
 }
 fn request(s: &Proof) -> Request<'_> {
@@ -16,7 +16,7 @@ fn request(s: &Proof) -> Request<'_> {
         approve: None,
     }
 }
-fn response(path: &str) -> Result<Value> {
+pub(super) fn response(path: &str) -> Result<Value> {
     Ok(match path {
         "/repos/owner/demo" => {
             json!({"full_name":REPO,"id":17,"default_branch":BRANCH,"archived":false})
@@ -121,8 +121,10 @@ fn rollback_is_inspection_only() {
         tier: 2,
         settings: settings(BRANCH, 2),
         rules_hash: report.rules_hash,
+        snapshot: "fixture".into(),
+        evidence: "fixture".into(),
     };
-    let id = digest(&encode(&("jpao-rust-host-v1", &prior)).unwrap());
+    let id = prior.id().unwrap();
     let accepted = now().unwrap();
     let approval = r.sign(
         "jpao-approve",

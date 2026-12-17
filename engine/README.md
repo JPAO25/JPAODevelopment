@@ -172,3 +172,28 @@ Only the owner may compare the prior state, remove the unchanged added ruleset
 in GitHub and verify the remaining rules before local CI removal. Release stays
 blocked. This drill uses synthetic receipts and no GitHub credentials.
 Production host operations remain on Python.
+
+## Phase 4B · Offline enforcement and recovery
+
+Run `cargo test --frozen host::enforcement` to exercise the
+[simulated host](src/discovery/plan/transaction/host/enforcement.rs).
+Its only mutation creates one ruleset. No network client or token is used.
+The fixture checks the signed supplier permission, owner evidence and
+separate plan approval. It compares the local and simulated remote
+installation record, workflow and checker, requires a successful baseline
+push job and checks Advanced code owner evidence. The plan binds the
+target snapshot, branch revision, producer evidence and ruleset inventory.
+
+The runner repeats the checks before reserving a private host receipt.
+A receipt blocks another create attempt. Read-back accepts only a reader
+and checks the same repository, revision and effective policy.
+
+| Result | Meaning |
+| --- | --- |
+| Confirmed | The stored creation response and exact active ruleset agree. A private audit records the plan and ID. |
+| Observed | The intended protection exists but there is no creation response. The owner must verify who created it. No confirmation audit is written. |
+| Unconfirmed | The write or read-back is uncertain. Inspect the receipt and GitHub before considering any further action. |
+
+No result authorizes release or automated removal. Only the owner can
+remove a verified, unchanged addition in GitHub. The test receipt format
+uses a separate v2 domain and cannot authorize production operations.

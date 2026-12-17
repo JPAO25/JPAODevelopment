@@ -77,7 +77,7 @@ impl Runner {
             json!({"plan":p.id().unwrap(),"issued":t,"expires":t+600}),
         )
     }
-    fn install(&self, task: Task) {
+    pub(super) fn install(&self, task: Task) {
         let proof = self.approval(&self.preview(task).unwrap());
         self.execute(task, proof, None, None).unwrap();
     }
