@@ -18,6 +18,19 @@ def call(app, method="GET", path="/", body=None, addr="203.0.113.7"):
 
 
 class Service(unittest.TestCase):
+    def test_request_ids_are_generated_by_the_service(self):
+        app = make_app()
+        headers = {}
+        ids = set()
+        for path, supplied in (("/health", "client-id"), ("/missing", "invalid\r\nvalue")):
+            env = {"PATH_INFO": path, "HTTP_X_REQUEST_ID": supplied}
+            app(env, lambda status, fields: headers.update(fields))
+            request_id = headers["X-Request-Id"]
+            self.assertRegex(request_id, r"^[0-9a-f]{32}$")
+            self.assertNotEqual(request_id, supplied)
+            ids.add(request_id)
+        self.assertEqual(len(ids), 2)
+
     def test_health(self):
         self.assertEqual(call(make_app(), path="/health"), (200, {"ok": True}))
 

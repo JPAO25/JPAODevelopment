@@ -91,7 +91,76 @@ class Workflows(unittest.TestCase):
         self.assertEqual(self.missing_guard_runs(y, ["scripts/dependencies.py", "--age"], r"^python3 scripts/dependencies\.py --age$"), [], "guard:dependency-age runs as its own unconditional step of the required check job")
         self.assertRegex(jobs(no_comments(y)).get("check", ""), r"PLAYBOOK_BASE:\s*\$\{\{\s*github\.event_name == 'pull_request' && 'HEAD\^1' \|\| '' \}\}", "the check job gives the opt-in ratchet the pull request's base")
 
-    NPM_FETCH = re.compile(r"\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(install|i|in|ins|inst|insta|instal|isnt|isntall|add|update|up|upgrade|exec|x|rebuild|rb|it|install-test|cit|clean-install-test|install-ci-test)\b")
+    NPM_FETCH = frozenset("install i in ins inst insta instal isnt isntall add update up upgrade exec x rebuild rb it install-test cit clean-install-test install-ci-test".split())
+
+    @staticmethod
+    def npm_words(args):
+        # Keep adjacent quoted fragments in one option and stop at a shell separator.
+        words, part, quote = [], [], ""
+        redirect = False
+
+        def finish():
+            nonlocal redirect
+            if part:
+                if not redirect:
+                    words.append("".join(part))
+                part.clear()
+                redirect = False
+
+        i = 0
+        while i < len(args):
+            ch = args[i]
+            i += 1
+            if quote:
+                if ch == quote:
+                    quote = ""
+                else:
+                    part.append(ch)
+            elif ch in "\"'":
+                quote = ch
+            elif ch in "<>" or (ch == "&" and args.startswith(">", i)):
+                if part and all(c.isdigit() for c in part):
+                    part.clear()
+                finish()
+                redirect = True
+                while i < len(args) and args[i] in "<>&":
+                    i += 1
+            elif ch in ";&|()":
+                break
+            elif ch == " ":
+                finish()
+            else:
+                part.append(ch)
+        finish()
+        return words
+
+    @classmethod
+    def npm_problems(cls, line):
+        value_options = {"--prefix", "--workspace", "-w", "--cache", "--userconfig", "--registry"}
+        for args in re.split(r"\bnpm\s+", line)[1:]:
+            words = cls.npm_words(args)
+            may_take_value = False
+            indexes = iter(range(len(words)))
+            for i in indexes:
+                word = words[i]
+                if word in value_options and i + 1 < len(words) and not words[i + 1].startswith("-"):
+                    next(indexes)
+                    may_take_value = False
+                    continue
+                if word in cls.NPM_FETCH:
+                    yield f"npm without its lockfile, or running install scripts: {line}"
+                    break
+                if word in ("ci", "clean-install"):
+                    if "--ignore-scripts" not in words or any(w in words for w in (
+                            "--ignore-scripts=false", "--ignore-scripts=0", "--no-ignore-scripts")):
+                        yield f"npm ci with install scripts on: {line}"
+                    break
+                if word.startswith("-"):
+                    may_take_value = "=" not in word
+                elif may_take_value:
+                    may_take_value = False
+                else:
+                    break
 
     @classmethod
     def unlocked_installs(cls, y):
@@ -101,16 +170,27 @@ class Workflows(unittest.TestCase):
             l = re.sub(r"\s+", " ", raw.strip())
             if re.search(r"\b(pip3?|python3? -m pip|uv pip) install\b", l) and "--require-hashes" not in l:
                 out.append(f"pip installs without hashes: {l}")
-            if cls.NPM_FETCH.search(l):
-                out.append(f"npm without its lockfile, or running install scripts: {l}")
-            for m in re.finditer(r"\bnpm(?:\s+--?[\w-]+(?:[= ]\S+)?)*\s+(ci|clean-install)\b[^;&|]*", l):
-                if not re.search(r"(^|\s)--ignore-scripts(\s|$)", m.group(0)):
-                    out.append(f"npm ci with install scripts on: {l}")
+            out.extend(cls.npm_problems(l))
             if re.search(r"\bnpx\b", l) and not re.search(r"\bnpx --no-install\b", l):
                 out.append(f"npx may fetch a package: {l}")
             if re.search(r"(^|[\s;&|])(yarn|pnpm|bun|bunx|pipx|uvx|corepack)(\s|$)", l) or re.search(r"\buv (tool run|run --with)\b", l):
                 out.append(f"an installer that skips the lock: {l}")
         return out
+
+    def test_install_checker_handles_long_option_lists_and_separate_commands(self):
+        for option in ('--prefix="tool dir"', "--prefix='ci'", "--prefix ci"):
+            self.assertEqual(self.unlocked_installs(f"npm {option} ci --ignore-scripts"), [])
+            self.assertTrue(self.unlocked_installs(f"npm {option} install x"))
+            self.assertTrue(self.unlocked_installs(f"npm {option} ci"))
+        self.assertEqual(self.unlocked_installs("npm ci>build.log --ignore-scripts"), [])
+        for cmd in ("npm install>log", "npm ci > --ignore-scripts", "npm 2>log install x", "npm ci<in", "npm install >> out"):
+            self.assertTrue(self.unlocked_installs(cmd), cmd)
+        prefix = "npm " + "--silent " * 2000
+        self.assertEqual(self.unlocked_installs(prefix + "run check"), [])
+        self.assertEqual(self.unlocked_installs(prefix + "ci --ignore-scripts"), [])
+        for cmd in ("install x", "clean-install", "ci && npm ci --ignore-scripts", "ci)",
+                    "--prefix 'tool dir' install x", "ci --ignore-scripts --ignore-scripts=false"):
+            self.assertTrue(self.unlocked_installs(prefix + cmd), cmd)
 
     def test_the_install_checker_catches_what_it_should(self):
         for ok in ("pip install --require-hashes -r requirements.txt", "npm ci --ignore-scripts"):

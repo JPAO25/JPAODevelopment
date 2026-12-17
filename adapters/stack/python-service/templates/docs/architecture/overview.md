@@ -16,6 +16,9 @@ flowchart LR
 
 ## The contract
 
+Every response carries a fresh server-generated `X-Request-Id` (32 lowercase hexadecimal characters).
+Use that value to correlate the response with service logs. Caller-supplied IDs are ignored.
+
 | Endpoint | Input | Output | Errors |
 |---|---|---|---|
 | `GET /health` | none | `{"ok": true}` | none |

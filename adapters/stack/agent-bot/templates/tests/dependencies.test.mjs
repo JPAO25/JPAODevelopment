@@ -4,7 +4,14 @@
 // proved on stubbed registry answers.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { offlineProblems, allOfflineProblems, newEntries, ageProblems, project, exceptionProblems, REGISTRY } from "../scripts/dependencies.mjs";
+import { offlineProblems, allOfflineProblems, newEntries, ageProblems, project, exceptionProblems, registryUrl, REGISTRY } from "../scripts/dependencies.mjs";
+
+test("guard:dependency-age: only one encoded registry component per package", () => {
+  assert.equal(registryUrl("tool-kit"), `${REGISTRY}/tool-kit`);
+  assert.equal(registryUrl("@scope/a.b"), `${REGISTRY}/@scope%2Fa.b`);
+  for (const name of ["", ".", "..", "a/b/c", "@scope/a/b", "a?query", "a#part", "a%2Fb", "a\\b", "a".repeat(215), null])
+    assert.throws(() => registryUrl(name), /Invalid registry package name/);
+});
 
 const P = project();
 const skip = P.on ? false : "optIns.dependencyGuard isn't set in .playbook.json";

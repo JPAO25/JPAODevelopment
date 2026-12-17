@@ -15,6 +15,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import C from "./playbook.config.mjs";
+import { bodyOf } from "../scripts/fn-fingerprint.mjs";
 import { MIGRATION_FILE, flagged, functionsIn, rlsProblems, ledgerLine, ledgerProblemsIn } from "../scripts/migration-rules.mjs";
 import { contractHeader, trustedReleases, releasedCommit } from "../scripts/release-check.mjs";
 
@@ -38,6 +39,28 @@ export function contractProblems(f, earlierFns, earlierFiles) {
 // ── Fixtures: the rules themselves ─────────────────────────────────────────────────────────────────────
 const sigs = ["track(int,text)"];
 const flags = (sql) => flagged(sql, sigs);
+
+test("function fingerprints match literal names and preserve the most recent body", () => {
+  const sql = `create or replace function public.foo() returns int language sql as $$ select 1 $$;
+    create or replace function public.foo$1() returns int language sql as $$ select 2 $$;
+    create or replace function public.FOO(x text default $$hello$$) returns int language sql as $tag$
+      select 3;
+    $tag$;
+    create or replace function public."FOO"() returns int language sql as $$ select 5 $$;
+    -- create or replace function public.foo() returns int language sql as $$ select 4 $$;`;
+  assert.equal(bodyOf(sql, "foo"), "\n      select 3;\n    ");
+  assert.equal(bodyOf(sql, '"FOO"'), " select 5 ");
+  assert.equal(bodyOf(sql, "FOO$1"), " select 2 ");
+  for (const name of ["fo.", "foo(", "foo$2", "unknown"]) assert.equal(bodyOf(sql, name), null);
+});
+
+test("guard:migration-contract: calls select only the matching literal function name", () => {
+  const sql = "create function public.mig$1() returns void language plpgsql as $$ begin alter table items drop column note; end $$; ";
+  assert.ok(flags(sql + 'select public."mig$1"();').length);
+  assert.ok(flags(sql + "call MIG$1();").length);
+  assert.deepEqual(flags(sql + "select mig$10();"), []);
+  assert.deepEqual(flags(sql + "select 'mig$1()';"), []);
+});
 
 test("guard:migration-contract: the statements that may break the previous release are flagged", () => {
   for (const sql of [

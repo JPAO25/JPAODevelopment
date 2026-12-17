@@ -106,9 +106,18 @@ export function project() {
 // Every package's offline problems (a tool's direct dependencies need no tech-stack row: the playbook owns them).
 export const allOfflineProblems = (p) => [...exceptionProblems(p.record), ...p.packages.flatMap((x) => offlineProblems({ pkg: x.pkg, lock: x.lock, techStack: x.dir ? null : p.techStack }).map((m) => `${x.dir}${m}`))];
 
+// Accept a package or one scoped package. Encode it as a single registry path component.
+export function registryUrl(name) {
+  if (typeof name !== "string" || name.length > 214 || !/^(?:@[A-Za-z0-9_~-][\w.~-]*\/)?[A-Za-z0-9_~-][\w.~-]*$/.test(name))
+    throw new Error("Invalid registry package name");
+  const path = name.startsWith("@") ? "@" + encodeURIComponent(name.slice(1)) : encodeURIComponent(name);
+  return `${REGISTRY}/${path}`;
+}
+
 async function registryMeta(name) {
-  // The fixed registry, never the project's settings: an .npmrc pointing elsewhere is ignored here.
-  const r = await fetch(`${REGISTRY}/${name.replace("/", "%2F")}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+  const r = await fetch(registryUrl(name), {
+    headers: { accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(20000),
+  });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }

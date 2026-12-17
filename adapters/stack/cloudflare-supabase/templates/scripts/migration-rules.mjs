@@ -27,10 +27,20 @@ export function functionsIn(sql) { return created(sql).map((s) => signature(s.fn
 // Every statement the migration runs: its own, plus those inside DO blocks and inside functions it creates and calls.
 export function statements(sql) {
   const top = lex(sql), out = top.map((s) => ({ text: norm(s.text), bodies: s.bodies }));
-  const calls = top.map((s) => norm(s.text)).filter((t) => /^(select|perform|call)\b/.test(t)).join(" ");
+  // Extract call identifiers once. Dollar signs and other name characters
+  // have no pattern semantics in this lookup.
+  const calls = new Set();
+  for (const { text } of top) {
+    if (!/^(select|perform|call)\b/i.test(text)) continue;
+    let previous = "";
+    for (const token of text.match(/"[^"]*"|[\w$]+|[^\s]/g) ?? []) {
+      if (token === "(" && previous) calls.add(objName(previous));
+      previous = token;
+    }
+  }
   const bodies = [
     ...top.filter((s) => /^do\b/i.test(s.text)).flatMap((s) => s.bodies),
-    ...created(sql).filter((s) => new RegExp(String.raw`\b(?:public\.)?"?${objName(s.fn[1]).replace(/\$/g, "\\$")}"?\s*\(`).test(calls)).flatMap((s) => s.bodies),
+    ...created(sql).filter((s) => calls.has(objName(s.fn[1]))).flatMap((s) => s.bodies),
   ];
   for (const b of bodies) for (const s of lex(b)) { const t = inner(norm(s.text)); if (t) out.push({ text: t, bodies: s.bodies }); }
   return out;
