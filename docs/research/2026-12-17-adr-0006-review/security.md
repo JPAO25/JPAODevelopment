@@ -18,3 +18,16 @@ On re-review the independent reviewer approved the revised migration design and 
 The independent reviewer requested two changes to [the isolated assessment component](../../../engine/README.md). Python recognizes payment signals in descriptions containing dotted or dotless I and certain combining marks that the Rust pattern engine can miss. The component rejects non-ASCII descriptions before recommending a tier until equivalent matching is proven. The second finding concerned low-risk evidence observed in the repository. The component now considers declared and observed facts together when determining follow-up questions.
 
 The reviewer cleared both changes for isolated development on static re-review. Local Linux tests covered all three Unicode examples, 14 capabilities across five declared and observed combinations, nine tier combinations and eleven synthetic trees. A Linux syscall trace of one sample showed no network activity, file creation or child process. This sample does not establish sandbox enforcement. Full Unicode support, independent repository discovery, macOS verification and the remaining production gates are outstanding.
+
+## Phase 2B · Repository discovery
+
+A separate Codex reviewer compared the development scanner with the Python reference and requested four changes. The reviewer cleared all four on static re-review of the implementation and regression tests for development use.
+
+| Priority | Finding | Change and test |
+|---|---|---|
+| High | New Unicode letters can hide a risk keyword recognized by older Python. | Limit word classification to the Unicode 14 age cutoff. Test U+1C89 following a payment keyword in both descriptions and README evidence. |
+| High | Case aliases can hide an existing profile on case-insensitive volumes. | Refuse ambiguous metadata names and check canonical presence relative to open directories. Test a renamed Advanced record. |
+| Medium | Skipped Git metadata can hide incomplete discovery. | Check bounded HEAD and ref files without following links or invoking Git. Exercise oversize, linked, traversal and linked-worktree cases. |
+| Medium | Positional arrays and signed version segments could be misread as valid records. | Require object shapes, decimal segments and safe path components. Test invalid nested records and directory names. |
+
+[Discovery tests](../../../engine/tests/parity.py) exercise Rust directly against synthetic directories. CI runs the component on Linux and macOS. The static verdict does not certify platform runs, exact Unicode equivalence across Python releases, transaction safety or production readiness.
