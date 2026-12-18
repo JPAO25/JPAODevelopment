@@ -16,12 +16,14 @@ import (
 var bundle []byte
 
 type plan struct {
+	Preview                                                                     map[string]string
 	Recommended, Selected, Approval, Target, Receipt, CI, Current, Installation string
 	Reasons, Questions, Errors, Deferred                                        []string
 	Limits, Sensitive, Conflicts                                                []json.RawMessage
 	Changes                                                                     []struct {
-		Path   string
-		Before *string
+		Path, After string
+		AfterMode   int
+		Before      *string
 	}
 	Components map[string]struct{ Stacks []string }
 	Applied    bool
@@ -29,6 +31,7 @@ type plan struct {
 type options struct {
 	target, description, receipt, authorization string
 	github                                      bool
+	guideDir                                    string
 }
 
 func clean(s string) string {
@@ -67,6 +70,9 @@ func (o options) run(tier, id string) (plan, error) {
 		args = append(args, "--approve", id, "--authorization="+o.authorization)
 	} else {
 		args = append(args, "--dry-run")
+		if o.guided() {
+			args = append(args, "--show-files")
+		}
 	}
 	data, err := exec.Command("python3", args...).Output()
 	if json.Unmarshal(data, &p) != nil {
@@ -81,8 +87,16 @@ func (o options) run(tier, id string) (plan, error) {
 	if id != "" && (!p.Applied || p.Installation != "complete") {
 		return p, fmt.Errorf("installation unconfirmed, inspect receipt")
 	}
-	if id == "" && (len(p.Approval) != 64 || index(p.Selected) < 0) {
+	if id == "" && (!planID.MatchString(p.Approval) || index(p.Selected) < 0) {
 		return p, fmt.Errorf("invalid plan")
+	}
+	if id == "" && o.guided() && !p.blocked() {
+		if p.Receipt != o.receipt || p.Target != o.target {
+			return p, fmt.Errorf("unexpected review location")
+		}
+		if err = privateFile(filepath.Join(o.guideDir, "review.json"), data); err != nil {
+			return p, err
+		}
 	}
 	return p, nil
 }

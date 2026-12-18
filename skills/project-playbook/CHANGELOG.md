@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Guided Terminal Installer approval.** The installer prepares private recovery storage and guides owners through short-lived signing on a separate machine.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Opt-in Rust owner drill.** Added a separately built GitHub sandbox command with signed approvals, a stop file and redacted results. Production remains on Python.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
