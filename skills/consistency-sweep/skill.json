@@ -62,6 +62,7 @@
     ]
   },
   "adapters": [
+    "adapters/common",
     "adapters/stack/cloudflare-supabase"
   ]
 }

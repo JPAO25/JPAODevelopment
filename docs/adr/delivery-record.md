@@ -11,6 +11,8 @@ What each decision became: the pull requests that built it, the tests that cover
 | [0006](0006-rust-engine.md) | Move the Playbook Engine to Rust; one `jpao` program with the Go installer | 2026-12-17, revised 2026-12-18 | #52 (port), #54 (one program, Python engine removed) | `engine/tests/reference.py` (140 recorded cases), Rust unit tests, `scripts/test_portable.py`, `terminal` tests; CI on Linux and macOS | First attested release (REQ-006 AC-1, AC-4) | Accepted; in review |
 | [0007](0007-owner-onboarding.md) | Install with an explicit confirmation; no owner signing | 2026-12-18 | #51 | `scripts/test_portable.py`, `terminal` tests, Rust `host::tests` | Install on the owner's sandbox | Accepted; in review |
 
+ADR numbers 0002 to 0004 are reserved for Releases B, C and D ([ADR-0001](0001-sdlc-practices-from-five-role-review.md), §2 and §10); their requirements are REQ-002 to REQ-004. Later decisions take the next free number.
+
 ## Known limits carried forward
 
 A limit is not a regression. Rewrite a row when a later PR removes the limit; don't leave it stale.

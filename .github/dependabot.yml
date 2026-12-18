@@ -1,5 +1,6 @@
-# Keeps the workflows' pinned actions current: Dependabot opens one grouped pull request a month that moves each SHA
-# and its version comment together. Monthly, not weekly, to keep pull requests (and their Check runs) few.
+# Keeps dependencies current: one grouped pull request a month per ecosystem. Monthly, not weekly, to keep pull
+# requests (and their Check runs) few. The actions' pinned SHAs move with their version comments; the Rust engine's
+# crates and the Go installer's modules ship inside every jpao release (ADR-0006).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,4 +9,18 @@ updates:
       interval: monthly
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /engine
+    schedule:
+      interval: monthly
+    groups:
+      engine:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directory: /terminal
+    schedule:
+      interval: monthly
+    groups:
+      installer:
         patterns: ["*"]

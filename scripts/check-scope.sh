@@ -8,4 +8,4 @@
 set -euo pipefail
 files="$(git diff --name-only "$1" "$2")" || { echo full; exit 0; }   # can't tell: run everything
 [ -n "$files" ] || { echo quick; exit 0; }
-if printf '%s\n' "$files" | grep -qE '^(jpao$|BOOTSTRAP.md$|adapters/stack/|skills/new-project/|scripts/|\.github/workflows/|skills/project-playbook/(VERSION|CHANGELOG\.md)$)'; then echo full; else echo quick; fi
+if printf '%s\n' "$files" | grep -qE '^(jpao$|BOOTSTRAP.md$|adapters/stack/|adapters/common/|skills/new-project/|scripts/|\.github/workflows/|skills/project-playbook/(VERSION|CHANGELOG\.md)$)'; then echo full; else echo quick; fi

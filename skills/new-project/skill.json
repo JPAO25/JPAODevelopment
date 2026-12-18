@@ -61,6 +61,7 @@
     ]
   },
   "adapters": [
+    "adapters/common",
     "adapters/stack/cloudflare-supabase",
     "adapters/stack/agent-bot",
     "adapters/stack/python-service"

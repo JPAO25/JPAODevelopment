@@ -1,5 +1,5 @@
 {
- "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own. profiles: when present, only those adoption profiles get the file; absent means every profile. adopt: a seed file that scaffold.mjs --adopt writes into an existing repository when it's missing, because the guards need it.",
+ "about": "What the scaffold copies, and how drift treats each file. sync: playbook-owned, upgraded by playbook-drift.mjs. seed: copied once, then the project's own. profiles: when present, only those adoption profiles get the file; absent means every profile. adopt: a seed file that scaffold.mjs --adopt writes into an existing repository when it's missing, because the guards need it. src is relative to this adapter's templates/; a file every stack shares lives once in adapters/common/templates/ and is named as ../../../common/templates/<path>.",
  "files": [
   {
    "src": "AGENTS.md",
@@ -7,12 +7,12 @@
    "mode": "sync"
   },
   {
-   "src": "CHANGELOG.md",
+   "src": "../../../common/templates/CHANGELOG.md",
    "dest": "CHANGELOG.md",
    "mode": "seed"
   },
   {
-   "src": "CLAUDE.md",
+   "src": "../../../common/templates/CLAUDE.md",
    "dest": "CLAUDE.md",
    "mode": "sync"
   },
@@ -47,7 +47,7 @@
    "mode": "seed"
   },
   {
-   "src": "docs/adr/verify-by-hand.md",
+   "src": "../../../common/templates/docs/adr/verify-by-hand.md",
    "dest": "docs/adr/verify-by-hand.md",
    "mode": "seed"
   },
@@ -62,7 +62,7 @@
    "mode": "seed"
   },
   {
-   "src": "docs/decisions.md",
+   "src": "../../../common/templates/docs/decisions.md",
    "dest": "docs/decisions.md",
    "mode": "seed"
   },
@@ -82,12 +82,12 @@
    "mode": "sync"
   },
   {
-   "src": "docs/security/risk-register.md",
+   "src": "../../../common/templates/docs/security/risk-register.md",
    "dest": "docs/security/risk-register.md",
    "mode": "seed"
   },
   {
-   "src": "docs/team/raci.md",
+   "src": "../../../common/templates/docs/team/raci.md",
    "dest": "docs/team/raci.md",
    "mode": "seed",
    "profiles": [
@@ -95,47 +95,47 @@
    ]
   },
   {
-   "src": "docs/tech-debt.md",
+   "src": "../../../common/templates/docs/tech-debt.md",
    "dest": "docs/tech-debt.md",
    "mode": "seed"
   },
   {
-   "src": "docs/templates/adr-template.md",
+   "src": "../../../common/templates/docs/templates/adr-template.md",
    "dest": "docs/templates/adr-template.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/charter.md",
+   "src": "../../../common/templates/docs/templates/charter.md",
    "dest": "docs/templates/charter.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/decision-log.md",
+   "src": "../../../common/templates/docs/templates/decision-log.md",
    "dest": "docs/templates/decision-log.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/delivery-record.md",
+   "src": "../../../common/templates/docs/templates/delivery-record.md",
    "dest": "docs/templates/delivery-record.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/feature-brief.md",
+   "src": "../../../common/templates/docs/templates/feature-brief.md",
    "dest": "docs/templates/feature-brief.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/handoff.md",
+   "src": "../../../common/templates/docs/templates/handoff.md",
    "dest": "docs/templates/handoff.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/lessons.md",
+   "src": "../../../common/templates/docs/templates/lessons.md",
    "dest": "docs/templates/lessons.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/model-register.md",
+   "src": "../../../common/templates/docs/templates/model-register.md",
    "dest": "docs/templates/model-register.md",
    "mode": "sync",
    "profiles": [
@@ -144,42 +144,42 @@
    ]
   },
   {
-   "src": "docs/templates/postmortem.md",
+   "src": "../../../common/templates/docs/templates/postmortem.md",
    "dest": "docs/templates/postmortem.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/raci.md",
+   "src": "../../../common/templates/docs/templates/raci.md",
    "dest": "docs/templates/raci.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/requirement.md",
+   "src": "../../../common/templates/docs/templates/requirement.md",
    "dest": "docs/templates/requirement.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/review-template.md",
+   "src": "../../../common/templates/docs/templates/review-template.md",
    "dest": "docs/templates/review-template.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/risk-register.md",
+   "src": "../../../common/templates/docs/security/risk-register.md",
    "dest": "docs/templates/risk-register.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/runbook-template.md",
+   "src": "../../../common/templates/docs/templates/runbook-template.md",
    "dest": "docs/templates/runbook-template.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/status-note.md",
+   "src": "../../../common/templates/docs/templates/status-note.md",
    "dest": "docs/templates/status-note.md",
    "mode": "sync"
   },
   {
-   "src": "docs/templates/test-plan.md",
+   "src": "../../../common/templates/docs/templates/test-plan.md",
    "dest": "docs/templates/test-plan.md",
    "mode": "sync",
    "profiles": [
@@ -188,7 +188,7 @@
    ]
   },
   {
-   "src": "docs/templates/test-report.md",
+   "src": "../../../common/templates/docs/templates/test-report.md",
    "dest": "docs/templates/test-report.md",
    "mode": "sync",
    "profiles": [
@@ -197,7 +197,7 @@
    ]
   },
   {
-   "src": "docs/templates/verify-checklist.md",
+   "src": "../../../common/templates/docs/templates/verify-checklist.md",
    "dest": "docs/templates/verify-checklist.md",
    "mode": "sync"
   },
@@ -227,7 +227,7 @@
    "mode": "sync"
   },
   {
-   "src": "gitignore.txt",
+   "src": "../../../common/templates/gitignore.txt",
    "dest": ".gitignore",
    "mode": "seed"
   },
@@ -237,22 +237,22 @@
    "mode": "seed"
   },
   {
-   "src": "scripts/changelog.mjs",
+   "src": "../../../common/templates/scripts/changelog.mjs",
    "dest": "scripts/changelog.mjs",
    "mode": "sync"
   },
   {
-   "src": "scripts/check-scope.sh",
+   "src": "../../../common/templates/scripts/check-scope.sh",
    "dest": "scripts/check-scope.sh",
    "mode": "sync"
   },
   {
-   "src": "scripts/playbook-drift.mjs",
+   "src": "../../../common/templates/scripts/playbook-drift.mjs",
    "dest": "scripts/playbook-drift.mjs",
    "mode": "sync"
   },
   {
-   "src": "scripts/sbom.mjs",
+   "src": "../../../common/templates/scripts/sbom.mjs",
    "dest": "scripts/sbom.mjs",
    "mode": "sync"
   },
@@ -277,7 +277,7 @@
    "mode": "seed"
   },
   {
-   "src": "tests/changelog.test.mjs",
+   "src": "../../../common/templates/tests/changelog.test.mjs",
    "dest": "tests/changelog.test.mjs",
    "mode": "sync"
   },
@@ -287,7 +287,7 @@
    "mode": "sync"
   },
   {
-   "src": "tests/engineering.test.mjs",
+   "src": "../../../common/templates/tests/engineering.test.mjs",
    "dest": "tests/engineering.test.mjs",
    "mode": "sync"
   },
@@ -298,12 +298,12 @@
    "adopt": true
   },
   {
-   "src": "tests/playbook.test.mjs",
+   "src": "../../../common/templates/tests/playbook.test.mjs",
    "dest": "tests/playbook.test.mjs",
    "mode": "sync"
   },
   {
-   "src": "tests/sbom.test.mjs",
+   "src": "../../../common/templates/tests/sbom.test.mjs",
    "dest": "tests/sbom.test.mjs",
    "mode": "sync"
   },
@@ -318,17 +318,17 @@
    "mode": "sync"
   },
   {
-   "src": "tests/secrets.test.mjs",
+   "src": "../../../common/templates/tests/secrets.test.mjs",
    "dest": "tests/secrets.test.mjs",
    "mode": "sync"
   },
   {
-   "src": "tests/opt-in.test.mjs",
+   "src": "../../../common/templates/tests/opt-in.test.mjs",
    "dest": "tests/opt-in.test.mjs",
    "mode": "sync"
   },
   {
-   "src": "tests/control-files.test.mjs",
+   "src": "../../../common/templates/tests/control-files.test.mjs",
    "dest": "tests/control-files.test.mjs",
    "mode": "sync"
   },
@@ -338,47 +338,47 @@
    "mode": "seed"
   },
   {
-   "src": "scripts/risk-gate.mjs",
+   "src": "../../../common/templates/scripts/risk-gate.mjs",
    "dest": "scripts/risk-gate.mjs",
    "mode": "sync"
   },
   {
-   "src": "scripts/risk-template-rows.json",
+   "src": "../../../common/templates/scripts/risk-template-rows.json",
    "dest": "scripts/risk-template-rows.json",
    "mode": "sync"
   },
   {
-   "src": "tests/risk-register.test.mjs",
+   "src": "../../../common/templates/tests/risk-register.test.mjs",
    "dest": "tests/risk-register.test.mjs",
    "mode": "sync"
   },
   {
-   "src": "scripts/dependencies.mjs",
+   "src": "../../../common/templates/scripts/dependencies.mjs",
    "dest": "scripts/dependencies.mjs",
    "mode": "sync"
   },
   {
-   "src": "tests/dependencies.test.mjs",
+   "src": "../../../common/templates/tests/dependencies.test.mjs",
    "dest": "tests/dependencies.test.mjs",
    "mode": "sync"
   },
   {
-   "src": "docs/architecture/tech-stack.md",
+   "src": "../../../common/templates/docs/architecture/tech-stack.md",
    "dest": "docs/architecture/tech-stack.md",
    "mode": "seed"
   },
   {
-   "src": "tests/quarantine.mjs",
+   "src": "../../../common/templates/tests/quarantine.mjs",
    "dest": "tests/quarantine.mjs",
    "mode": "sync"
   },
   {
-   "src": "tests/quarantine.test.mjs",
+   "src": "../../../common/templates/tests/quarantine.test.mjs",
    "dest": "tests/quarantine.test.mjs",
    "mode": "sync"
   },
   {
-   "src": "scripts/api-docs.mjs",
+   "src": "../../../common/templates/scripts/api-docs.mjs",
    "dest": "scripts/api-docs.mjs",
    "mode": "sync"
   },
@@ -388,22 +388,22 @@
    "mode": "sync"
   },
   {
-   "src": "tools/api-docs/.npmrc",
+   "src": "../../../common/templates/tools/api-docs/.npmrc",
    "dest": "tools/api-docs/.npmrc",
    "mode": "sync"
   },
   {
-   "src": "tools/api-docs/package.json",
+   "src": "../../../common/templates/tools/api-docs/package.json",
    "dest": "tools/api-docs/package.json",
    "mode": "sync"
   },
   {
-   "src": "tools/api-docs/package-lock.json",
+   "src": "../../../common/templates/tools/api-docs/package-lock.json",
    "dest": "tools/api-docs/package-lock.json",
    "mode": "sync"
   },
   {
-   "src": "scripts/openapi.mjs",
+   "src": "../../../common/templates/scripts/openapi.mjs",
    "dest": "scripts/openapi.mjs",
    "mode": "sync"
   },

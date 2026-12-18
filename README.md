@@ -116,7 +116,7 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | [`terminal/`](terminal/) | The `jpao` program: the installer screens, with the engine built in |
 | [`core/`](core/) | The universal standards |
 | [`skills/`](skills/) | The nineteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
-| [`adapters/`](adapters/) | Stack, CI and AI-platform adapters |
+| [`adapters/`](adapters/) | Stack, CI and AI-platform adapters; [`adapters/common/`](adapters/common/README.md) holds the templates and scaffold every stack shares |
 | [`index.json`](index.json) | Level 0: every skill, standard and adapter in one line each |
 | [`workflows/`](workflows/) | Eleven end-to-end workflows that chain the skills, with their gates |
 | [`profiles/`](profiles/) | The three adoption profiles: their skills and gates |

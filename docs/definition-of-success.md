@@ -1,10 +1,10 @@
 # Definition of Success: how each item is checked
 
-The playbook's brief ends with what success means. Each item below names the check that proves it, where that check runs, and its status at v2.4.0. An item without a check would be a hope (principle 2).
+The playbook's brief ends with what success means. Each item below names the check that proves it, where that check runs, and its status on 2026-12-18, after v3.0.0. An item without a check would be a hope (principle 2).
 
 | # | Success means | Checked by | Runs | Status |
 |---|---|---|---|---|
-| 1 | A new repository inherits the practices with minimal configuration | `scripts/selftest.sh` step 6: a fresh scaffold from every stack adapter, on every profile, passes its own check and drift reports it current | Every pull request to the playbook (CI) | Holds: three stacks × three profiles |
+| 1 | A new repository inherits the practices with minimal configuration | `scripts/selftest.sh` step 6: a fresh scaffold from every stack adapter, on every profile, passes its own check and drift reports it current. For a repository with no stack yet, `jpao init` (`scripts/test_portable.py`) | Every pull request to the playbook (CI) | Holds: three stacks × three profiles |
 | 2 | An existing repository adopts capabilities incrementally | The scaffold's `--adopt` mode, run by `scripts/selftest.sh` on every stack adapter: nothing overwritten, nothing left pending; profiles and expiring exceptions let it take on the rest step by step (`core/process/adoption-profiles.md`) | Every pull request to the playbook (CI) | Holds |
 | 3 | Skills produce consistent, verifiable outputs across projects and AI platforms | Every `skills/*/skill.json` validated by `scripts/validate.py` (outputs and validation listed); every `SKILL.md` tool-free; the cold-start trial in `docs/agent-trial.md` on a second platform | Validation: every pull request. Trial: by the owner | Contracts hold; the trial on OpenAI Codex is not run yet |
 | 4 | Workflows compose skills without duplicating their logic | `workflows/*.json` validated by `scripts/validate.py` against `schemas/workflow.schema.json`, which allows a step to name only a skill ID | Every pull request to the playbook (CI) | Holds: 11 workflows |
