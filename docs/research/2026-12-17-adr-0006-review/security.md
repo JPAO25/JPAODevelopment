@@ -6,10 +6,10 @@ A separate Codex reviewer compared [ADR-0006](../../adr/0006-rust-engine.md) and
 
 | Priority | Finding and reference | Required evidence |
 |---|---|---|
-| High | Host rollback wording could allow automated deletion. [Host operations](../../../scripts/portable/host.py) only inspect rollback. | SEC-3 requires no mutation, owner action and read-back. |
-| High | Ordinary local rollback approval alone cannot retire CI. [Recovery](../../../scripts/portable/transaction.py) checks clearance separately. | SEC-2 and AC-5 require plan-bound retirement clearance and negative tests. |
+| High | Host rollback wording could allow automated deletion. Host operations (`scripts/portable/host.py`) only inspect rollback. | SEC-3 requires no mutation, owner action and read-back. |
+| High | Ordinary local rollback approval alone cannot retire CI. Recovery (`scripts/portable/transaction.py`) checks clearance separately. | SEC-2 and AC-5 require plan-bound retirement clearance and negative tests. |
 | High | Interface parity could give the AI Agent trusted-runner privileges. [Bootstrap](../../../BOOTSTRAP.md) separates these identities. | AC-6 separates preview-only tests from independent CLI review and trusted execution. |
-| Medium | Recovery tests omitted simultaneous replay and incomplete audits. [Transactions](../../../scripts/portable/transaction.py) reserve private receipts. | AC-5 adds exclusive consumption, generation retention and pending-audit inspection. |
+| Medium | Recovery tests omitted simultaneous replay and incomplete audits. Transactions (`scripts/portable/transaction.py`) reserve private receipts. | AC-5 adds exclusive consumption, generation retention and pending-audit inspection. |
 
 Scope is static design only. These controls must be demonstrated in the Rust implementation before cutover.
 
@@ -32,7 +32,7 @@ A separate Codex reviewer compared the development scanner with the Python refer
 | Medium | Skipped Git metadata can hide incomplete discovery. | Check bounded HEAD and ref files without following links or invoking Git. Exercise oversize, linked, traversal and linked-worktree cases. |
 | Medium | Positional arrays and signed version segments could be misread as valid records. | Require object shapes, decimal segments and safe path components. Test invalid nested records and directory names. |
 
-[Discovery tests](../../../engine/tests/parity.py) exercise Rust directly against synthetic directories. CI runs the component on Linux and macOS. The static verdict does not certify platform runs, exact Unicode equivalence across Python releases, transaction safety or production readiness.
+Discovery tests (`engine/tests/parity.py`) exercise Rust directly against synthetic directories. CI runs the component on Linux and macOS. The static verdict does not certify platform runs, exact Unicode equivalence across Python releases, transaction safety or production readiness.
 
 ## Phase 2C · Inert plans and local diagnostics
 
@@ -45,7 +45,7 @@ The independent Codex reviewer requested changes to the read-only implementation
 | Medium · Numeric metadata could produce different plan hashes. | Refuse floating point and out-of-range integers before computing the manifest digest. Test a small exponent and an oversized integer. |
 | Follow-up · A required cell containing only U+001F could appear populated. | Trim the unit separator from rows and cells. Test an otherwise valid record with a blank owner. |
 
-The author ran [comparison tests](../../../engine/tests/parity.py) and traced the release build on Linux with temporary targets. Eight sampled invocations, including refusal of a promotion on an Advanced installation, left file contents, modes and modification times unchanged. The traces showed no network activity or child processes. These samples do not establish enforcement under all inputs.
+The author ran comparison tests (`engine/tests/parity.py`) and traced the release build on Linux with temporary targets. Eight sampled invocations, including refusal of a promotion on an Advanced installation, left file contents, modes and modification times unchanged. The traces showed no network activity or child processes. These samples do not establish enforcement under all inputs.
 
 The Rust process supplies no external proof, candidate identity, receipt, approval or release authority. Signed plans, writes and recovery require separate implementation and review.
 

@@ -17,8 +17,8 @@ pub const BASE: &str = ".playbook/base/";
 pub const ASSESSMENT: &str = ".playbook/assessment.json";
 pub const CHECK: &str = ".playbook/check.py";
 /// The project-side checker and its CI workflow. Projects keep running these with Python.
-pub const CHECK_PY: &[u8] = include_bytes!("../../scripts/portable/check.py");
-pub const WORKFLOW_YML: &[u8] = include_bytes!("../../scripts/portable/workflow.yml");
+pub const CHECK_PY: &[u8] = include_bytes!("../templates/check.py");
+pub const WORKFLOW_YML: &[u8] = include_bytes!("../templates/workflow.yml");
 pub static VERSION: LazyLock<String> = LazyLock::new(|| {
     include_str!("../../skills/project-playbook/VERSION")
         .trim()

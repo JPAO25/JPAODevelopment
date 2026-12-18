@@ -131,6 +131,54 @@ func TestSelection(t *testing.T) {
 	}
 }
 
+func TestInteractive(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		tty  bool
+		want bool
+	}{
+		{[]string{"init"}, true, true},
+		{[]string{"init", "/p", "--github", "--description", "x y", "--receipt=/r"}, true, true},
+		{[]string{"init", "--description=accounts"}, true, true},
+		{[]string{"init"}, false, false},
+		{[]string{"init", "--json"}, true, false},
+		{[]string{"init", "--approve", "abc"}, true, false},
+		{[]string{"init", "--tier", "advanced"}, true, false},
+		{[]string{"init", "--github=yes"}, true, false},
+		{[]string{"status"}, true, false},
+		{[]string{}, true, false},
+	} {
+		if got := interactive(tc.args, tc.tty); got != tc.want {
+			t.Errorf("%v tty=%v: got %v", tc.args, tc.tty, got)
+		}
+	}
+}
+
+func TestEngineCache(t *testing.T) {
+	home := privateHome(t)
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, "cache"))
+	first, err := enginePath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(first, []byte("tampered"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	again, err := enginePath()
+	if err != nil || again != first {
+		t.Fatal("cache path", err)
+	}
+	if data, _ := os.ReadFile(again); string(data) == "tampered" {
+		t.Fatal("ran a modified engine")
+	}
+	if err = os.Chmod(filepath.Dir(first), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = enginePath(); err == nil {
+		t.Fatal("accepted a shared engine folder")
+	}
+}
+
 func TestReceiptAdvice(t *testing.T) {
 	m := model{state: failed, width: 126, height: 44, p: plan{Receipt: filepath.Join(t.TempDir(), "receipt.json")}}
 	if strings.Contains(m.View(), "Inspect the recovery receipt") {

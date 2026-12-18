@@ -1,5 +1,7 @@
 # ADR-0006 design review
 
+> **Historical.** This review covered the signed design and the Python engine, both since replaced (ADR-0006, ADR-0007). Files named below are in git history.
+
 > Historical review of the [original trial proposal](https://github.com/JPAO25/JPAODevelopment/blob/88d64435d58afbe99daf93d96ecad8f2341aa34af639be55357096e5ccc98acb/docs/adr/0006-rust-engine.md). The owner subsequently approved a broader Rust migration. This review covers only the trial.
 
 [Current decision](../../adr/0006-rust-engine.md) · [Acceptance criteria](../../requirements/REQ-006-rust-engine.md)
@@ -18,7 +20,7 @@ A separate Codex reviewer with a fresh context inspected the draft against the P
 
 | Priority | Finding | Resolution |
 |---|---|---|
-| High | Blanket rejection of nested links or large files conflicts with [inventory](../../../scripts/portable/check.py) and [apply](../../../scripts/portable/project.py). | §4 and SEC-1 distinguish a hard error, skipped content, an incomplete preview and a blocked installation. |
+| High | Blanket rejection of nested links or large files conflicts with inventory (`scripts/portable/check.py`) and apply (`scripts/portable/project.py`). | §4 and SEC-1 distinguish a hard error, skipped content, an incomplete preview and a blocked installation. |
 | Medium | Comparing new targets alone could miss changes to existing profiles and local edits. | AC-2 adds four existing-project cases and an explicit allowlist for reference comparisons. |
 | Low | Unreleased entry absent at first inspection. | The [changelog](../../../skills/project-playbook/CHANGELOG.md) records no action for existing projects. |
 

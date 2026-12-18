@@ -26,7 +26,7 @@ jobs:
       group: check-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     outputs:
-      assessment: ${{ steps.scope.outputs.assessment }}
+      engine: ${{ steps.scope.outputs.engine }}
       terminal: ${{ steps.scope.outputs.terminal }}
     runs-on: ubuntu-slim
     timeout-minutes: 25
@@ -43,10 +43,10 @@ jobs:
         run: |
           if [ "$EVENT" = "pull_request" ]; then s="$(scripts/check-scope.sh HEAD^1 HEAD)"; else s=full; fi
           echo "scope=$s" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- engine scripts/portable jpao skills/project-playbook/VERSION .github/workflows/check.yml; then
-            echo "assessment=yes" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- engine jpao scripts/test_portable.py skills/project-playbook/VERSION .github/workflows/check.yml; then
+            echo "engine=yes" >> "$GITHUB_OUTPUT"
           fi
-          if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- terminal scripts/portable scripts/bundle.py; then
+          if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- terminal engine scripts/test_portable.py .github/workflows/check.yml; then
             echo "terminal=yes" >> "$GITHUB_OUTPUT"
           fi
           # The database templates changed: guard:fingerprint-sql needs a real Postgres, so install one and require it.
@@ -75,9 +75,9 @@ jobs:
           git config --global user.name "ci"
           ./scripts/selftest.sh
 
-  assessment:
+  engine:
     needs: selftest
-    if: needs.selftest.outputs.assessment == 'yes'
+    if: needs.selftest.outputs.engine == 'yes'
     strategy:
       fail-fast: false
       matrix:
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Rust engine, then the same results as the Python reference
+      - name: Rust engine, and the recorded results of the Python reference
         working-directory: engine
         run: |
           cargo fetch --locked
@@ -96,10 +96,11 @@ jobs:
           cargo clippy --frozen --all-targets -- -D warnings
           cargo build --frozen
           cargo test --frozen
-          python3 -IB tests/parity.py
-      - name: Command-line suite against the Rust engine
-        working-directory: scripts
-        run: JPAO_CLI="$GITHUB_WORKSPACE/engine/target/debug/jpao" python3 -B -m unittest test_portable.Portable test_portable.AutomaticReceipt
+          python3 -IB tests/reference.py
+      - name: The jpao command, end to end
+        run: |
+          ./jpao --help > /dev/null   # build the release engine with this HOME; the tests use private ones
+          python3 -B -m unittest scripts.test_portable
 
   terminal:
     needs: selftest
@@ -109,7 +110,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -118,9 +119,12 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Test guided installation with temporary keys
+      - name: Installer with the embedded engine, then the whole suite through it
         working-directory: terminal
         run: |
           go generate .
           go vet ./...
           go test -race ./...
+          go build -o jpao .
+          JPAO_RUST="$PWD/jpao" python3 -IB ../engine/tests/reference.py
+          cd .. && JPAO_CLI="$PWD/terminal/jpao" python3 -B -m unittest scripts.test_portable

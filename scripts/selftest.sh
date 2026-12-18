@@ -130,9 +130,16 @@ fi
 
 # 6. A fresh scaffold from each stack adapter, on each profile, passes its own checks, records a valid .playbook.json, and drift reports it current.
 if [ "$QUICK" = 1 ]; then echo "- scaffold skipped (--quick)"; exit 0; fi
-# Offline initialization, upgrades and simulated GitHub permissions (REQ-005).
-python3 -B -m unittest scripts.test_portable
-echo "✓ portable initialization and host simulations"
+# The jpao command as a black box, and the project-side checker it installs (REQ-005, REQ-006). It needs the Rust
+# engine: JPAO_CLI names a build (such as a release binary), or ./jpao builds one with cargo.
+if [ -n "${JPAO_CLI:-}" ] || command -v cargo >/dev/null 2>&1 || [ -x engine/target/release/jpao ]; then
+  # Build first, with the real HOME: the tests give jpao a private, empty one.
+  [ -n "${JPAO_CLI:-}" ] || ./jpao --help > /dev/null
+  python3 -B -m unittest scripts.test_portable
+  echo "✓ jpao: install, recovery, status and the project checker"
+else
+  echo "- jpao suite skipped: no Rust toolchain or JPAO_CLI here (CI's engine job runs it)"
+fi
 
 # 5e. The cloudflare-supabase schema fingerprint and ledger on a real Postgres (scripts/test-fingerprint-sql.sh). With no
 #     Postgres it says it did not run; Check makes it required when the database templates change.

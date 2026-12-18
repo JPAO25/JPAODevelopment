@@ -41,15 +41,13 @@ A project can narrow or extend the layers above it, but never edits their files.
 
 ## Initialize protections before choosing a stack
 
-Prefer interactive setup? Build the [native terminal installer](terminal/README.md) to explore tiers and review a signed installation.
-
-Start with [the bootstrap guide](BOOTSTRAP.md). Ask an agent to inspect a target, recommend Foundation, Moderate or Advanced, and show a plan for approval. The first step works offline. Add GitHub CI explicitly. Host rules need their own review.
+Download `jpao` for your platform from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and verify it ([bootstrap guide](BOOTSTRAP.md)). It's one program for Linux and macOS with nothing else to install. Then, in a terminal:
 
 ```sh
-./jpao init /path/to/repository --github --description "An application for signed-in users" --dry-run
+jpao init /path/to/repository --github
 ```
 
-Use a trusted checkout containing this command until the next release. Existing scaffolded projects keep their stack-specific upgrade path.
+It inspects the repository, recommends Foundation, Moderate or Advanced, shows every file it will add, and installs only when you press **i**. It keeps a private receipt so you can undo. Agents use the same program non-interactively: preview with `--json`, then repeat with `--approve PLAN_ID` after you agree. GitHub protections are a separate, explicit step. Existing scaffolded projects keep their stack-specific upgrade path.
 
 ## Quick start for a new application
 

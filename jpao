@@ -1,3 +1,19 @@
 #!/bin/sh
+# The Playbook Engine from this checkout (ADR-0006). Rebuilds it with cargo only when
+# the engine's source is newer than the last build. Released copies need neither:
+# download jpao from the latest release and verify it (BOOTSTRAP.md).
 set -eu
-exec python3 -I -B "$(dirname "$0")/scripts/portable" "$@"
+here="$(cd "$(dirname "$0")" && pwd -P)"
+engine="$here/engine"
+bin="$engine/target/release/jpao"
+if [ ! -x "$bin" ] || [ -n "$(find "$engine/src" "$engine/templates" "$engine/Cargo.toml" "$engine/Cargo.lock" \
+     "$engine/rules.json" "$engine/discovery.json" "$engine/templates.json" "$here/skills/project-playbook/VERSION" \
+     -newer "$bin" 2>/dev/null | head -n 1)" ]; then
+  command -v cargo >/dev/null 2>&1 || {
+    echo "jpao: install Rust (rustup.rs) to build the engine, or download jpao from the latest release." >&2
+    exit 2
+  }
+  cargo build --quiet --release --locked --manifest-path "$engine/Cargo.toml" >&2
+  touch "$bin"
+fi
+exec "$bin" "$@"

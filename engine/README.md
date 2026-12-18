@@ -2,7 +2,7 @@
 
 [ADR-0006](../docs/adr/0006-rust-engine.md) · [REQ-006](../docs/requirements/REQ-006-rust-engine.md) · [ADR-0007](../docs/adr/0007-owner-onboarding.md)
 
-`jpao` inspects a repository, recommends a tier, previews the exact files it would add, installs them after you confirm the plan ID, keeps a private receipt to undo with, reports release readiness and applies GitHub protections. It has the same commands, flags and JSON output as the Python engine it replaces.
+`jpao` inspects a repository, recommends a tier, previews the exact files it would add, installs them after you confirm the plan ID, keeps a private receipt to undo with, reports release readiness and applies GitHub protections. It has the same commands, flags and JSON output as the Python engine it replaced, and releases ship it inside the [`jpao` program](../terminal/README.md).
 
 ## Build
 
@@ -44,8 +44,8 @@ Shared data lives beside the code: `rules.json` (risk facts), `discovery.json` (
 cargo fmt --check
 cargo clippy --frozen --all-targets -- -D warnings
 cargo test --frozen
-python3 -IB tests/parity.py
-cd ../scripts && JPAO_CLI=$PWD/../engine/target/debug/jpao python3 -B -m unittest test_portable.Portable test_portable.AutomaticReceipt
+python3 -IB tests/reference.py
+cd .. && python3 -B -m unittest scripts.test_portable   # through ./jpao
 ```
 
-`tests/parity.py` runs every command through both engines on the same projects and requires identical results, apart from the engine identity and the IDs derived from it. It also installs on twin projects and has each engine undo the other's install.
+`tests/reference.json` records what the retired Python engine returned for 140 cases: every command on twelve kinds of project, three real installs with their files, modes, receipts, status and rollback, and the refusals. `tests/reference.py` requires the Rust engine to return the same, apart from the engine identity and the IDs derived from it, so any change in behaviour shows as a diff to review. `templates/` holds the project-side checker and CI workflow that installs copy into each project; projects run them with Python.

@@ -1,17 +1,19 @@
 # JPAO terminal installer
 
-Build from a reviewed checkout outside your target. Use Go 1.24.6 or newer and Python 3.11+ on Linux or macOS. The executable embeds the portable installer.
+`jpao` is one program: these installer screens, with the Rust Playbook Engine built in ([ADR-0006](../docs/adr/0006-rust-engine.md)). Most people download it from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and verify it ([BOOTSTRAP](../BOOTSTRAP.md)).
 
-From this directory, regenerate the bundle whenever the portable installer changes.
+`jpao init` at a terminal opens the screens below. Anything else, including `init` with `--json`, `--approve` or other engine options, and every other command (`status`, `rollback`, `host`, …), runs the engine directly with the same arguments. The engine is unpacked once into your private cache folder and checked against its SHA-256 before every run.
+
+## Build it yourself
+
+Use Go 1.24.6 or newer and Rust (rustup) on Linux or macOS, from a reviewed checkout outside your target.
 
 ```sh
-go generate .
+go generate .          # builds the engine with cargo and embeds it
 go test ./...
 go build -o jpao .
 ./jpao init /path/to/project
 ```
-
-Put the built executable in a trusted directory on PATH to run `jpao init` from a project. The checkout's `./jpao` remains the automation CLI for status, recovery, upgrades and GitHub protections.
 
 ## Installing
 
@@ -25,4 +27,4 @@ Pass `--receipt /path` to keep the receipt elsewhere: the folder must be private
 
 ## If something goes wrong
 
-The installer stops without retrying. If a receipt exists it shows its path. Preview `./jpao resume /path/to/project --receipt RECEIPT` from the checkout to finish, or `./jpao rollback` with the same receipt to undo, and approve the plan ID it shows.
+The installer stops without retrying. If a receipt exists it shows its path. Preview `jpao resume /path/to/project --receipt RECEIPT` to finish, or `jpao rollback` with the same receipt to undo, and approve the plan ID it shows.
