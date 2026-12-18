@@ -64,8 +64,8 @@ The Terminal Installer stops needing Python at the switch. Maintainers build and
 
 | Stage | Work | Exit evidence |
 |---|---|---|
-| 1. Port | Rust engine with every command; delete the signing-era Rust code | `engine/tests/parity.py` and the command-line suite pass against Rust on Linux and macOS (REQ-006 AC-2, AC-3, SEC-1, SEC-2, AC-5, SEC-3) |
-| 2. Switch | The Terminal Installer runs the Rust binary; releases attest binaries; remove the Python engine | AC-1, AC-4, AC-6 |
+| 1. Port (PR #52) | Rust engine with every command; delete the signing-era Rust code | A side-by-side comparison with Python and the command-line suite pass against Rust on Linux and macOS (REQ-006 AC-2, AC-3, SEC-1, SEC-2, AC-5, SEC-3) |
+| 2. Switch (PR #54) | `jpao` is one program, the installer with the engine embedded; releases build and attest it for four platforms; the Python engine is removed, and its results are kept as a recorded reference | AC-1, AC-4, AC-6 |
 
 If stage 2 shows a difference, keep Python in the installer until it's fixed. Never move an install that's in progress from one engine to the other.
 
@@ -90,7 +90,7 @@ The [original review](../research/2026-12-17-adr-0006-review/README.md) and the 
 
 ## 14. References
 
-[Rust engine](../../engine/README.md) · [Comparison suite](../../engine/tests/parity.py) · [Command-line suite](../../scripts/test_portable.py)
+[Rust engine](../../engine/README.md) · [Recorded reference](../../engine/tests/reference.py) · [Command-line suite](../../scripts/test_portable.py) · [Installer](../../terminal/README.md)
 
 ## 15. Amendments
 
@@ -102,3 +102,5 @@ The [original review](../research/2026-12-17-adr-0006-review/README.md) and the 
 ## 16. Implementation notes
 
 Stage 1: [`engine/src`](../../engine/src/main.rs) ports the Python modules one to one (`check`, `policy`, `project`, `transaction`, `host`). GitHub calls go through a small `Api` trait so the tests use a fake GitHub.
+
+Stage 2: the Go program embeds the engine and passes every non-interactive use straight to it, so people and agents use one download. Before removing Python, its results for 140 cases were recorded in `engine/tests/reference.json`; CI and every native release build compare against them. The project-side checker and its workflow moved to `engine/templates/`. `./jpao` in a checkout builds the engine with cargo when its source changes.

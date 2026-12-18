@@ -8,8 +8,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
-rm -rf dist && mkdir -p dist
-python3 scripts/bundle.py > dist/jpao.pyz.sha256
+# Keep release binaries (dist/jpao-*) that the release workflow put here; rebuild only the skills.
+mkdir -p dist && rm -f dist/*.skill
 for d in skills/*/; do
   s="$(basename "$d")"
   tmp="$(mktemp -d)"
@@ -24,7 +24,11 @@ for p in paths:
     if os.path.isdir(src): shutil.copytree(src, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".DS_Store"))
     else: os.makedirs(os.path.dirname(out) or ".", exist_ok=True); shutil.copy2(src, out)
 PY
-  if [ "$s" = new-project ]; then cp BOOTSTRAP.md dist/jpao.pyz "$tmp/$s/"; fi
+  if [ "$s" = new-project ]; then
+    cp BOOTSTRAP.md "$tmp/$s/"
+    # The Linux build, for agents that set up a repository from the skill alone.
+    if [ -f dist/jpao-linux-x86_64 ]; then cp dist/jpao-linux-x86_64 "$tmp/$s/jpao"; fi
+  fi
   (cd "$tmp" && zip -qr "$ROOT/dist/$s.skill" "$s" -x '*/.DS_Store')
   rm -rf "$tmp"
   echo "dist/$s.skill"

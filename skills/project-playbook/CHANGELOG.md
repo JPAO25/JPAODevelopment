@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **One `jpao` program, no Python needed (ADR-0006 stage 2).** Releases publish `jpao` for Linux and macOS (x86-64 and ARM): the installer screens with the Rust engine built in. `jpao init` at a terminal opens the screens; every other use runs the engine, so agents and scripts use the same download. Each binary is attested by the release workflow, and each native build runs the full suite before publication. The Python engine (`scripts/portable/`, `jpao.pyz`) is removed; its results for 140 cases are kept in `engine/tests/reference.json` and checked on every change. `./jpao` in a checkout now builds the engine with Rust. The project-side checker (`.playbook/check.py`) and its workflow are unchanged and moved to `engine/templates/`.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. To install or upgrade a portable project, download `jpao` from the release in place of `jpao.pyz`.
+
 - **Rust Playbook Engine (ADR-0006 revised).** `engine/` now builds `jpao`, a Rust port of the whole engine with the same commands, flags, JSON output, exit codes and receipt format: discovery, plans, installs, resume and rollback, status with `--evidence`, and GitHub protections. It gives the same results as the Python engine on the comparison suite and passes the command-line suite. The signing-era Rust code (signed transactions, the owner drill and its GitHub transport) is removed. The Terminal Installer still uses the Python engine until the switch.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

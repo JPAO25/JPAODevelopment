@@ -2,8 +2,9 @@ name: Release
 
 # Publishes a playbook version: Actions → Release → Run workflow, from main, typing "release".
 # It reads the version from skills/project-playbook/VERSION, refuses unless the owner started it from main and the
-# tag doesn't exist yet, runs the self-test, builds the .skill files (scripts/package.sh), then tags vX.Y.Z on this
-# commit and publishes a GitHub Release with the .skill files attached and the CHANGELOG.md section as its notes.
+# tag doesn't exist yet, builds jpao for each platform (the Go installer with the Rust engine inside, ADR-0006) and
+# proves each native build, runs the self-test against the Linux build, builds the .skill files (scripts/package.sh),
+# attests every asset, then tags vX.Y.Z on this commit and publishes a GitHub Release with the CHANGELOG.md section.
 on:
   workflow_dispatch:
     inputs:
@@ -19,7 +20,64 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  binaries:
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/main' && inputs.confirm == 'release'
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: linux-x86_64, goos: linux, goarch: amd64, target: "" }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, goos: linux, goarch: arm64, target: "" }
+          - { os: macos-latest, name: macos-arm64, goos: darwin, goarch: arm64, target: "" }
+          - { os: macos-latest, name: macos-x86_64, goos: darwin, goarch: amd64, target: x86_64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: terminal/go.mod
+          cache: false
+      - name: Rust engine for ${{ matrix.name }}
+        working-directory: engine
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ -n "$TARGET" ]; then
+            rustup target add "$TARGET"
+            cargo build --locked --release --target "$TARGET"
+            cp "target/$TARGET/release/jpao" ../terminal/engine.bin
+          else
+            cargo build --locked --release
+            cargo test --locked
+            cp target/release/jpao ../terminal/engine.bin
+          fi
+      - name: One jpao program, installer and engine together
+        working-directory: terminal
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+          NAME: ${{ matrix.name }}
+        run: go build -trimpath -ldflags "-s -w" -o "../jpao-$NAME" .
+      - name: Prove this build on its own platform
+        if: matrix.target == ''
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          JPAO_RUST="$PWD/jpao-$NAME" python3 -IB engine/tests/reference.py
+          JPAO_CLI="$PWD/jpao-$NAME" python3 -B -m unittest scripts.test_portable
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jpao-${{ matrix.name }}-${{ github.run_attempt }}
+          path: jpao-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 1
+
   build:
+    needs: binaries
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/main' && inputs.confirm == 'release'
     runs-on: ubuntu-slim
     timeout-minutes: 10
@@ -51,23 +109,30 @@ jobs:
           v="$(cat skills/project-playbook/VERSION)"
           git rev-parse -q --verify "refs/tags/v$v" >/dev/null && { echo "v$v is already released. Bump every VERSION file (project-playbook, new-project, each stack adapter) and add a CHANGELOG.md section first."; exit 1; }
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - name: Self-test and package
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: jpao-*-${{ github.run_attempt }}
+          merge-multiple: true
+          path: dist
+      - name: Self-test with the Linux build, and package
         run: |
+          chmod +x dist/jpao-*
           git config --global user.email "ci@example.invalid"
           git config --global user.name "ci"
-          ./scripts/selftest.sh
+          JPAO_CLI="$PWD/dist/jpao-linux-x86_64" ./scripts/selftest.sh
           ./scripts/package.sh
+          (cd dist && sha256sum jpao-* > jpao.sha256)
       - name: Release notes from CHANGELOG.md
         env:
           V: ${{ steps.v.outputs.version }}
         run: |
           awk -v h="## v$V" '$0==h{f=1;next} /^## /{f=0} f' skills/project-playbook/CHANGELOG.md > dist/notes.md
-          printf '\n**Install:** verify provenance as described in BOOTSTRAP.md before adding the downloaded `.skill` files to Claude. Each one is a zip with the skill folder and the MIT license.\n' >> dist/notes.md
+          printf '\n**Install:** download `jpao` for your platform (Linux or macOS, x86-64 or ARM), verify it as described in BOOTSTRAP.md, then `chmod +x` it and run `jpao init`. Verify the `.skill` files the same way before adding them to Claude. Each one is a zip with the skill folder and the MIT license.\n' >> dist/notes.md
       - name: Bind packaged files to this build
         id: digest
         run: |
           set -eo pipefail
-          digest=$(sha256sum dist/*.skill dist/jpao.pyz dist/jpao.pyz.sha256 dist/notes.md | sha256sum | cut -d' ' -f1)
+          digest=$(sha256sum dist/*.skill dist/jpao-* dist/jpao.sha256 dist/notes.md | sha256sum | cut -d' ' -f1)
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -95,21 +160,21 @@ jobs:
           EXPECTED: ${{ needs.build.outputs.digest }}
         run: |
           set -eo pipefail
-          digest=$(sha256sum dist/*.skill dist/jpao.pyz dist/jpao.pyz.sha256 dist/notes.md | sha256sum | cut -d' ' -f1)
+          digest=$(sha256sum dist/*.skill dist/jpao-* dist/jpao.sha256 dist/notes.md | sha256sum | cut -d' ' -f1)
           test "$EXPECTED" = "$digest"
       - name: Attest the exact release assets before publication
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           create-storage-record: false
           subject-path: |
-            dist/jpao.pyz
-            dist/jpao.pyz.sha256
+            dist/jpao-*
+            dist/jpao.sha256
             dist/*.skill
       - name: Tag and publish
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.build.outputs.version }}
         run: |
-          gh release create "v$V" dist/*.skill dist/jpao.pyz dist/jpao.pyz.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "v$V" dist/*.skill dist/jpao-* dist/jpao.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Project playbook v$V" --notes-file dist/notes.md
           echo "### Released v$V ($(gh release view "v$V" --repo "$GITHUB_REPOSITORY" --json url --jq .url))" >> "$GITHUB_STEP_SUMMARY"

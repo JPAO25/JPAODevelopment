@@ -262,31 +262,33 @@ const ORDER: &[&str] = &[
     "requiresClearance",
 ];
 
+/// Print the report. A closed output pipe (`| head`) ends quietly, never with a panic.
 fn display(report: &Value, structured: bool) {
+    use std::io::Write;
+    let mut out = String::new();
     if structured {
-        println!(
-            "{}",
-            String::from_utf8_lossy(&check::encode(report)).trim_end()
-        );
-        return;
-    }
-    for key in ORDER {
-        let value = &report[*key];
-        if value.is_null() || value == &json!([]) {
-            continue;
-        }
-        // Python str.capitalize(): first letter upper, the rest lower.
-        let lower = key.to_lowercase();
-        println!("{}{}", lower[..1].to_uppercase(), &lower[1..]);
-        match value {
-            Value::Array(items) => {
-                for item in items {
-                    println!("  {}", compact(item));
-                }
+        out.push_str(String::from_utf8_lossy(&check::encode(report)).trim_end());
+        out.push('\n');
+    } else {
+        for key in ORDER {
+            let value = &report[*key];
+            if value.is_null() || value == &json!([]) {
+                continue;
             }
-            other => println!("  {}", compact(other)),
+            // Python str.capitalize(): first letter upper, the rest lower.
+            let lower = key.to_lowercase();
+            out.push_str(&format!("{}{}\n", lower[..1].to_uppercase(), &lower[1..]));
+            match value {
+                Value::Array(items) => {
+                    for item in items {
+                        out.push_str(&format!("  {}\n", compact(item)));
+                    }
+                }
+                other => out.push_str(&format!("  {}\n", compact(other))),
+            }
         }
     }
+    let _ = std::io::stdout().lock().write_all(out.as_bytes());
 }
 
 fn main() -> ExitCode {

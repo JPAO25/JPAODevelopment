@@ -1,6 +1,6 @@
 # Initialize a repository with the playbook
 
-Use this guide when a repository needs protections before anyone has chosen an application stack. Keep a trusted copy of the playbook **outside the target**. The installer works with Python 3.11+ on Linux or macOS and requires no application dependencies. It makes no network calls except in the two explicit host commands.
+Use this guide when a repository needs protections before anyone has chosen an application stack. `jpao` is one program for Linux and macOS (x86-64 or ARM) with nothing else to install. Keep it **outside the target**. It makes no network calls except in the two explicit GitHub commands.
 
 ## One prompt for an agent
 
@@ -8,18 +8,21 @@ Use this guide when a repository needs protections before anyone has chosen an a
 
 Include a description if you have one. An empty target can start at provisional Foundation. A sensitive financial service can start at Advanced even before choosing its language.
 
-## Trust the installer first
+## Get jpao and check it's genuine
 
-Until a release includes the CLI, use a reviewed checkout and run `./jpao` from its root. For a published release, independently confirm the full release commit on main with the maintainer. Use a current GitHub CLI with attestation support to verify **each** downloaded asset before executing or unpacking it. This verification contacts GitHub. For offline use, transfer the verified asset and its independently authenticated digest through a trusted channel.
+Download `jpao-<platform>` for your computer from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest): `linux-x86_64`, `linux-arm64`, `macos-arm64` (Apple silicon) or `macos-x86_64` (Intel). Before running it, check it was built by this repository's release workflow from `main`. That needs the GitHub CLI and contacts GitHub:
 
 ```sh
-asset=jpao.pyz
+asset=jpao-macos-arm64
 gh attestation verify "$asset" --repo JPAO25/JPAODevelopment \
   --signer-workflow JPAO25/JPAODevelopment/.github/workflows/release.yml \
-  --source-ref refs/heads/main --source-digest "$REVIEWED_COMMIT" --deny-self-hosted-runners
+  --source-ref refs/heads/main --deny-self-hosted-runners
+chmod +x "$asset" && mv "$asset" ~/bin/jpao   # any folder on your PATH
 ```
 
-Stop on missing provenance, tool errors or mismatch. A checksum beside a download only detects corruption. In the commands below substitute `python3 -I /trusted/path/jpao.pyz` for `./jpao` when using the verified bundle. The `bundle` field identifies engine inputs for plan comparisons. It differs from the digest of the entire archive.
+Stop on missing provenance, tool errors or a mismatch. The `jpao.sha256` file beside the downloads only detects a corrupted download; the attestation is what shows who built it. On macOS, if Gatekeeper blocks the first run, allow it under System Settings → Privacy & Security after verifying.
+
+`jpao init` at a terminal opens the installer screens. Every other use, and `init` with options such as `--json` or `--approve`, runs the engine directly, which is how agents and scripts use it. From a checkout of this repository, `./jpao` builds the engine with Rust and runs the same commands.
 
 ## Install
 
@@ -27,10 +30,10 @@ No signing keys, second computer or administrator. Preview, read the plan, then 
 
 ```sh
 target=/absolute/path/to/repository
-./jpao recommend "$target" --description "Public service with user accounts"
-./jpao init "$target" --github --description "Public service with user accounts" --show-files
-./jpao init "$target" --github --description "Public service with user accounts" --approve PLAN_ID
-./jpao check "$target"
+jpao recommend "$target" --description "Public service with user accounts"
+jpao init "$target" --github --description "Public service with user accounts" --show-files
+jpao init "$target" --github --description "Public service with user accounts" --approve PLAN_ID
+jpao check "$target"
 ```
 
 The preview shows the recommended and selected profiles, evidence, open questions, deferred checks, changes and their hashes, conflicts, permissions, the undo receipt and a plan ID. Use `--json` for structured output. Without `--approve` nothing changes. Repeat the preview's exact arguments when you approve: the ID covers the target, files, modes, receipt and revision, so if anything changed since the preview, nothing is written. An agent can pass allowlisted facts such as `--fact accounts --fact database` instead of free text. Keep secrets out of arguments. Text can raise a minimum but never approves a change.
@@ -101,13 +104,13 @@ For Moderate and Advanced, maintain the generated risk table with all seven cell
 Your GitHub sign-in is the authorization. Set `GH_TOKEN` to a token scoped to the one repository: read access to metadata, contents, actions and rules to inspect, and administration write only to apply. No credential belongs in an argument, project record or report.
 
 1. Merge the baseline and confirm a passing push on the default branch. Test a docs-only PR and a draft becoming ready, and confirm the exact job runs.
-2. Run `./jpao host "$target" --repo OWNER/REPO`. This contacts only the GitHub API for that repository. The engine checks that the default branch carries the installed record, the reviewed workflow and checker, and a successful baseline run, and shows the ruleset it would add. Advanced also needs a `.github/CODEOWNERS` file on the default branch.
+2. Run `jpao host "$target" --repo OWNER/REPO`. This contacts only the GitHub API for that repository. The engine checks that the default branch carries the installed record, the reviewed workflow and checker, and a successful baseline run, and shows the ruleset it would add. Advanced also needs a `.github/CODEOWNERS` file on the default branch.
 3. Repeat with `--approve PLAN_ID`. This adds a strict baseline check, blocks deletion and force pushes, requires an approving review, dismisses stale approvals, requires last-push approval and resolved threads, and requires code-owner review on Advanced. It preserves other rules and reads the result back before reporting success. It doesn't grant owner-only merge rights, change billing or enable platform secret scanning. Then check that a deliberately failing PR can't merge.
 4. If GitHub refuses access, a response is lost or a feature is unsupported, inspect the rules in GitHub. Never retry a write blindly. A second read recognizes a complete active ruleset with no bypass actors. Split policies or hidden bypass lists need a manual review.
 
 ## Recovery and limits
 
-After an interruption, preview `./jpao resume "$target" --receipt RECEIPT`, compare completed, pending and conflicting paths, then approve its ID. To undo, preview `./jpao rollback "$target" --receipt RECEIPT` and approve its ID. Rollback leaves directories and unrelated work intact, and each recovery plan can be used once. In Git, a reviewed revert also works. Run against a quiet directory.
+After an interruption, preview `jpao resume "$target" --receipt RECEIPT`, compare completed, pending and conflicting paths, then approve its ID. To undo, preview `jpao rollback "$target" --receipt RECEIPT` and approve its ID. Rollback leaves directories and unrelated work intact, and each recovery plan can be used once. In Git, a reviewed revert also works. Run against a quiet directory.
 
 When a rollback preview shows `requiresClearance`, it removes CI. First remove any GitHub rule that requires the Playbook check: `host-rollback --repo OWNER/REPO --receipt SETTINGS_RECEIPT` shows exactly what was added. The CLI never deletes host settings; you remove the unchanged ruleset in GitHub. Resume requires the original revision and bundle, complete discovery and a fresh baseline check.
 

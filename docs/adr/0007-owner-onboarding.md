@@ -91,4 +91,4 @@ The earlier review found that same-account approval fails an isolation requireme
 
 ## 16. Implementation notes
 
-Confirmation and receipts: `authorized` and `receipt_path` in [transaction.py](../../scripts/portable/transaction.py). GitHub: `manage` in [host.py](../../scripts/portable/host.py). Evidence: `status` in [policy.py](../../scripts/portable/policy.py). Installer: [main.go](../../terminal/main.go).
+Confirmation and receipts: `authorized` and `receipt_path` in [transaction.rs](../../engine/src/transaction.rs). GitHub: `manage` in [host.rs](../../engine/src/host.rs). Evidence: `status` in [policy.rs](../../engine/src/policy.rs). Installer: [main.go](../../terminal/main.go). First shipped in the Python engine (PR #51), ported to Rust in PR #52.

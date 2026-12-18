@@ -325,9 +325,14 @@ func (m model) View() string {
 	return head + accent(string([]rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")[m.frame%10])) + "  " + map[step]string{scan: "Inspecting project", preview: "Preparing exact plan", install: "Installing and verifying"}[m.state]
 }
 func main() {
-	if len(os.Args) < 2 || os.Args[1] != "init" {
-		fmt.Fprintln(os.Stderr, "Usage: jpao init [directory] [flags]")
-		os.Exit(2)
+	// One program: `jpao init` at a terminal opens these screens; every other use
+	// (agents, scripts, --json, --approve, status, rollback, host) runs the engine.
+	if !interactive(os.Args[1:], isTerminal(os.Stdin) && isTerminal(os.Stdout)) {
+		if err := passthrough(os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, "jpao:", clean(err.Error()))
+			os.Exit(2)
+		}
+		return
 	}
 	var o options
 	args := os.Args[2:]

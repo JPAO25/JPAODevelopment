@@ -1,5 +1,9 @@
-"""Black-box REQ-005 tests. All targets are temporary, no hosted requests."""
-import base64
+"""The jpao command, as a black box, and the project-side checker it installs.
+
+Runs `./jpao` (the Rust engine, ADR-0006) unless JPAO_CLI names another build, such
+as a release binary. All targets are temporary, no hosted requests: GitHub behaviour
+is tested in the engine's own unit tests with a fake GitHub.
+"""
 import datetime
 import fcntl
 import json
@@ -9,19 +13,20 @@ import stat
 import subprocess
 import sys
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'portable'))
-import check
-import host
-import project
-import transaction
-
 ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES = ROOT / 'engine/templates'
+sys.path.insert(0, str(TEMPLATES))
+import check  # the project-side checker, .playbook/check.py
+
 CLI = Path(os.environ.get('JPAO_CLI', ROOT / 'jpao'))
+RECORD = '.playbook.json'
+WORKFLOW = '.github/workflows/playbook.yml'
+CHECK = '.playbook/check.py'
+BASE = '.playbook/base/'
 
 
 class Portable(unittest.TestCase):
@@ -209,18 +214,6 @@ class Portable(unittest.TestCase):
         self.run_cli('rollback', *opts, '--approve', preview['approval'])
         self.assertTrue(deep.is_dir())
 
-    @unittest.skipIf('JPAO_CLI' in os.environ, 'The Python bundle is compared with the Python CLI only')
-    def test_reproducible_bundle(self):
-        bundles = [self.tmp / name for name in ('a.pyz', 'b.pyz')]
-        for bundle in bundles:
-            subprocess.run([sys.executable, ROOT / 'scripts/bundle.py', bundle], cwd=self.tmp,
-                           check=True, stdout=subprocess.PIPE)
-        self.assertEqual(bundles[0].read_bytes(), bundles[1].read_bytes())
-        (self.tmp / 'home').mkdir(mode=0o700, exist_ok=True)
-        preview = subprocess.check_output([sys.executable, '-I', bundles[0], 'init', self.target, '--json'],
-                                         cwd=self.tmp, env=dict(os.environ, HOME=str(self.tmp / 'home')))
-        self.assertEqual(json.loads(preview), self.run_cli('init'))
-
     def test_profile_coverage(self):
         for i, profile in enumerate(('lightweight', 'standard', 'advanced')):
             self.target = self.tmp / profile
@@ -351,9 +344,14 @@ class Portable(unittest.TestCase):
         self.assertLess(publish.index('test "$EXPECTED" = "$digest"'), publish.index('actions/attest@'))
         self.assertRegex(flow, r'uses: actions/attest@[a-f0-9]{40} ')
         self.assertLess(flow.index('actions/attest@'), flow.index('gh release create'))
-        for asset in ('dist/*.skill', 'dist/jpao.pyz', 'dist/jpao.pyz.sha256'):
+        for asset in ('dist/*.skill', 'dist/jpao-*', 'dist/jpao.sha256'):
             self.assertIn(asset, flow.split('subject-path: |')[1].split('      - name:')[0].split())
-        self.assertIn('github.triggering_actor == github.repository_owner', flow)
+        # Every job is the owner's, from main, with the word typed.
+        self.assertEqual(flow.count('github.triggering_actor == github.repository_owner'), 3)
+        for platform in ('linux-x86_64', 'linux-arm64', 'macos-arm64', 'macos-x86_64'):
+            self.assertIn(f'name: {platform}', flow)
+        # Native builds are proven before anything is published.
+        self.assertLess(flow.index('JPAO_CLI="$PWD/jpao-$NAME"'), flow.index('\n  build:\n'))
         self.assertNotIn('id-token: write', (ROOT / '.github/workflows/check.yml').read_text())
 
 
@@ -364,7 +362,7 @@ class Portable(unittest.TestCase):
         self.assertTrue(plan['requiresClearance'])
         self.assertIn('GitHub rule', plan['next'])
         self.run_cli('rollback', *opts, '--approve', plan['approval'])
-        self.assertFalse((self.target / transaction.WORKFLOW).exists())
+        self.assertFalse((self.target / WORKFLOW).exists())
 
     def test_resume_requires_safe_inputs_and_final_validation(self):
         (self.target / '.playbook').mkdir()
@@ -402,22 +400,22 @@ class Portable(unittest.TestCase):
         self.receipt = self.tmp / 'second'
         self.install('--github', command='upgrade')
         def verdict():
-            return subprocess.run([sys.executable, '-I', base / project.CHECK,
+            return subprocess.run([sys.executable, '-I', base / CHECK,
                                    '--candidate', self.target], capture_output=True, timeout=5)
         self.assertEqual(verdict().returncode, 0)
-        for name in (transaction.WORKFLOW, project.CHECK):
+        for name in (WORKFLOW, CHECK):
             with self.subTest(control=name):
                 original = (self.target / name).read_bytes()
-                manifest = self.target / transaction.RECORD
+                manifest = self.target / RECORD
                 raw = manifest.read_bytes()
                 record = json.loads(raw)
                 altered = original + b'\n# inert revision\n'
                 record['files'][name]['base'] = check.digest(altered)
                 manifest.write_bytes(check.encode(record))
-                for prefix in ('', project.BASE):
+                for prefix in ('', BASE):
                     (self.target / (prefix + name)).write_bytes(altered)
                 self.assertEqual(verdict().returncode, 1)
-                for prefix in ('', project.BASE):
+                for prefix in ('', BASE):
                     (self.target / (prefix + name)).write_bytes(original)
                 manifest.write_bytes(raw)
 
@@ -430,151 +428,34 @@ class Portable(unittest.TestCase):
         self.assertEqual(rec.read_bytes(), data)
 
 
-class Host(unittest.TestCase):
-    """No real requests. Exercise the same adapter and response verification as the CLI."""
+class Checker(unittest.TestCase):
+    """The project-side checker (.playbook/check.py), which projects and their CI run with Python."""
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name).resolve()
         self.target = self.tmp / 'target'
         self.target.mkdir()
+        home = self.tmp / 'home'
+        home.mkdir(mode=0o700)
+        self.env = dict(os.environ, HOME=str(home))
+        self.jpao('init', '--github', '--approve', self.jpao('init', '--github')['approval'])
         self.root = os.open(self.target, check.DIR_FLAGS)
         self.addCleanup(os.close, self.root)
-        self.args = types.SimpleNamespace(repo='owner/demo', command='host', approve=None,
-                                         receipt=self.tmp/'settings')
-        self.sha = 'a'*40
-        self.rules = []
-        self.writes = []
-        self.workflow = project.resource('workflow.yml')
-        self.result = 'success'
-        self.snapshot = {'snapshot': 'hash'}
-        files = project.plan_files(self.root, {}, 0, True, [])[0]
-        for name, content in files.items():
-            transaction.write_one(self.root, name, None, content)
+        self.workflow = (TEMPLATES / 'workflow.yml').read_bytes()
 
-    def request(self, path='', payload=None):
-        if path == '':
-            return dict(id=1, full_name='owner/demo', default_branch='trunk', archived=False)
-        if path == '/branches/trunk':
-            return {'name': 'trunk', 'commit': {'sha': self.sha}}
-        if path == '/rules/branches/trunk':
-            return self.rules
-        if path.startswith('/contents/.playbook.json'):
-            return {'type': 'file', 'content': base64.b64encode((self.target / '.playbook.json').read_bytes())}
-        if path.startswith('/contents/'):
-            raw = self.workflow if 'workflows' in path else project.resource('check.py')
-            return {'type': 'file', 'content': base64.b64encode(raw)}
-        if path.startswith('/actions/workflows/'):
-            return dict(workflow_runs=[dict(id=10, head_branch='trunk', head_sha=self.sha, conclusion=self.result)])
-        if path == '/actions/runs/10/jobs':
-            return dict(jobs=[dict(name=host.CONTEXT, conclusion='success')])
-        if path == '/rulesets?per_page=100':
-            return []
-        if path == '/rulesets/99':
-            return dict(self.writes[-1], id=99)
-        if path == '/rulesets':
-            self.writes.append(payload)
-            self.rules = self.rules + [dict(r, ruleset_id=99) for r in payload['rules']]
-            return {'id': 99}
-        self.fail(path)
+    def jpao(self, *args):
+        out = subprocess.run([CLI, args[0], self.target, '--json', *args[1:]], env=self.env,
+                             capture_output=True, text=True, timeout=10)
+        return json.loads(out.stdout)
 
-    def manage(self, api=None):
-        with mock.patch.object(host, 'GitHub', return_value=api or self.request):
-            return host.manage(self.args, self.root, self.target, 'inode', self.snapshot)
+    def record(self):
+        return json.loads((self.target / RECORD).read_text())
 
-    def test_additive_and_repeated(self):
-        self.rules = [{'type':'deletion'}]
-        preview = self.manage()
-        self.assertEqual(preview['branch'], 'trunk')
-        self.assertFalse(self.writes)
-        self.args.approve = preview['approval']
-        self.assertTrue(self.manage()['state']['effective'])
-        self.assertEqual(self.manage()['changes'], [])
-        self.assertEqual(self.rules[0]['type'], 'deletion')
-        self.assertEqual(len(self.writes), 1)
-        self.args.command, self.args.approve = 'host-rollback', None
-        self.assertEqual(self.manage()['settings'], preview['settings'])
-
-    def test_github_sign_in_is_enough(self):
-        self.assertIn('github.event.repository.default_branch', self.workflow.decode())
-        self.assertNotIn('github.sha', self.workflow.decode())
-        preview = self.manage()
-        self.assertEqual(preview['producer'], 'checked from GitHub')
-        self.assertIn('Never give an AI agent', preview['next'])
-        self.assertFalse(self.writes)
-        self.args.repo = None
-        with self.assertRaisesRegex(check.Refusal, '--repo'):
-            self.manage()
-
-    def test_no_rule_without_success(self):
-        self.result = 'failure'
-        with self.assertRaises(check.Refusal):
-            self.manage()
-        self.result = 'success'
-        self.workflow += b'  paths: [docs/**]'
-        with self.assertRaises(check.Refusal):
-            self.manage()
-        self.assertFalse(self.writes)
-
-    def test_strict_protection(self):
-        rules = host.desired('trunk', 2)['rules']
-        self.assertTrue(host.effective(rules, 2))
-        for rule in rules:
-            for key in rule.get('parameters', {}):
-                with self.subTest(key=key), mock.patch.dict(rule['parameters'], {key: [] if key == 'required_status_checks' else False}):
-                    self.assertFalse(host.effective(rules, 2))
-        self.assertFalse(host.effective(host.desired('trunk', 0)['rules'], 2))
-        self.assertFalse(host.effective(rules[1:], 2))
-
-    def test_readback_mismatch(self):
-        def incomplete(path='', payload=None):
-            data = self.request(path, payload)
-            if path == '/rulesets/99':
-                data['bypass_actors'] = [{'actor_type': 'RepositoryRole'}]
-            return data
-        self.args.approve = self.manage()['approval']
-        with self.assertRaises(check.Refusal):
-            self.manage(incomplete)
-        self.assertEqual(len(self.writes), 1)
-        self.assertEqual(json.loads((self.tmp / 'settings.audit').read_text())['outcome'], 'interrupted')
-        self.args.approve = None
-        with self.assertRaises(check.Refusal):
-            self.manage(incomplete)
-
-    def test_remote_profile_mismatch(self):
-        def advanced(path='', payload=None):
-            if path.startswith('/contents/.playbook.json'):
-                remote = project.parse_record(self.root)
-                remote['profile'] = 'advanced'
-                return dict(type='file', content=base64.b64encode(check.encode(remote)))
-            return self.request(path, payload)
-        with self.assertRaisesRegex(check.Refusal, 'record'):
-            self.manage(advanced)
-        self.assertFalse(self.writes)
-
-    def test_generation_limit(self):
-        old = project.parse_record(self.root)
-        old['values']['TEST'] = 'x' * 40000
-        before = check.encode(old)
-        (self.target / transaction.RECORD).write_bytes(before)
-        with mock.patch.object(project, 'MAX_FILE', len(before) + 1):
-            self.assertEqual(project.plan_files(self.root, old, 0, True, [])[0][transaction.RECORD], before)
-            with self.assertRaisesRegex(check.Refusal, 'per-file'):
-                project.plan_files(self.root, old, 2, True, [])
-        self.assertEqual((self.target / transaction.RECORD).read_bytes(), before)
-        self.assertFalse(self.args.receipt.exists())
-
-    def test_exclusive_publish(self):
-        path = self.target / 'new'
-        path.write_text('unrelated')
-        temp = self.target / 'staged'
-        temp.write_text('new')
-        with self.assertRaises(check.Refusal):
-            transaction.publish_new(self.root, 'staged', 'new')
-        self.assertEqual(path.read_text(), 'unrelated')
-        transaction.publish_new(self.root, 'staged', 'published')
-        self.assertFalse(temp.exists())
-        self.assertEqual((self.target / 'published').stat().st_nlink, 1)
+    def test_installed_copies_match_templates(self):
+        self.assertEqual((self.target / CHECK).read_bytes(), (TEMPLATES / 'check.py').read_bytes())
+        self.assertEqual((self.target / WORKFLOW).read_bytes(), self.workflow)
+        self.assertFalse(check.validate(self.record(), self.root, check.inventory(self.root)))
 
     def test_final_read_budget(self):
         elapsed = [0]
@@ -585,50 +466,6 @@ class Host(unittest.TestCase):
         with mock.patch.object(check.time, 'monotonic', side_effect=lambda: elapsed[0]), \
                 mock.patch.object(check, 'revision', slow), self.assertRaises(check.Refusal):
             check.inventory(self.root)
-        self.assertFalse(self.args.receipt.exists())
-
-
-    def test_wrong_branch(self):
-        def changed(path='', payload=None):
-            data = self.request(path, payload)
-            if path == '/branches/trunk':
-                data['name'] = 'other'
-            return data
-        with self.assertRaises(check.Refusal):
-            self.manage(changed)
-        self.assertFalse(self.writes)
-
-
-    def test_system_changed(self):
-        self.args.approve = self.manage()['approval']
-        self.rules.append({'type':'deletion'})
-        with self.assertRaises(check.Refusal):
-            self.manage()
-        self.assertFalse(self.writes)
-
-    def test_interrupted_host(self):
-        def interrupt(path='', payload=None):
-            result = self.request(path, payload)
-            if payload:
-                raise check.Refusal('lost acknowledgement')
-            return result
-        self.args.approve = self.manage()['approval']
-        with self.assertRaises(check.Refusal):
-            self.manage(interrupt)
-        self.assertTrue(self.args.receipt.exists())
-        self.assertEqual(self.manage()['changes'], [])
-        self.assertEqual(len(self.writes), 1)
-
-    def test_no_redirect_or_retry(self):
-        for status in [301, 403, 404, 503]:
-            with mock.patch.object(host.http.client, 'HTTPSConnection') as connection:
-                conn = connection.return_value
-                conn.getresponse.return_value.status = status
-                with self.assertRaises(check.Refusal):
-                    host.GitHub('owner/demo')()
-                conn.request.assert_called_once()
-        with self.assertRaises(check.Refusal):
-            host.GitHub('owner/..')
 
     def test_scan_bound(self):
         with (mock.patch.object(check.time, 'monotonic', side_effect=[0, 11]),
@@ -645,8 +482,8 @@ class Host(unittest.TestCase):
     def test_candidate_never_executes_its_own_checker(self):
         proposed = self.target.parent / 'candidate'
         shutil.copytree(self.target, proposed)
-        (proposed / project.CHECK).write_text('raise SystemExit(0)')
-        result = subprocess.run([sys.executable, '-I', self.target / project.CHECK,
+        (proposed / CHECK).write_text('raise SystemExit(0)')
+        result = subprocess.run([sys.executable, '-I', self.target / CHECK,
                                  '--candidate', proposed], capture_output=True, timeout=5)
         self.assertEqual(result.returncode, 1)
         self.assertIn('pull_request.base.sha', self.workflow.decode())
@@ -654,52 +491,11 @@ class Host(unittest.TestCase):
 
     def test_reject_changed_managed_file(self):
         (self.target / '.playbook/check.py').write_text('custom')
-        old = project.parse_record(self.root)
-        self.assertIn('.playbook/check.py', project.plan_files(self.root, old, 2, True, [])[2])
-        self.assertTrue(check.validate(old, self.root, check.inventory(self.root)))
-
-    def test_projected_limits_stop_writes(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            empty = Path(tmp)
-            fd = os.open(empty, check.DIR_FLAGS)
-            try:
-                opts = types.SimpleNamespace(command='init', environment='production', fact=[], description='', tier=None, github=False,
-                                             receipt=None, stack='auto', approve=None, show_files=False)
-                inv = check.inventory(fd)
-                with mock.patch.object(project, 'MAX_FILES', 4), self.assertRaises(check.Refusal):
-                    project.local(opts, fd, empty, 'identity', inv)
-                self.assertEqual(list(empty.iterdir()), [])
-            finally:
-                os.close(fd)
-
-    def test_interrupt_before_final_record(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / 'fresh'
-            target.mkdir()
-            receipt = Path(tmp) / 'undo'
-            root = os.open(target, check.DIR_FLAGS)
-            try:
-                opts = types.SimpleNamespace(command='init', environment='production', fact=[], description='', tier=None, github=False,
-                                             receipt=receipt, stack='auto', approve=None, show_files=False)
-                inv = check.inventory(root)
-                opts.approve = project.local(opts, root, target, 'identity', inv)['approval']
-                original = transaction.write_one
-                def stop(fd, path, before, content, *modes):
-                    if path == '.playbook.json':
-                        raise InterruptedError()
-                    original(fd, path, before, content, *modes)
-                with mock.patch.object(transaction, 'write_one', stop), self.assertRaises(InterruptedError):
-                    project.local(opts, root, target, 'identity', inv)
-                self.assertTrue(receipt.exists())
-                report = transaction.recovery(root, target, receipt, 'resume', None, 'identity')
-                self.assertEqual([c['path'] for c in report['changes']], ['.playbook.json'])
-                transaction.recovery(root, target, receipt, 'resume', report['approval'], 'identity')
-                self.assertFalse(check.validate(project.parse_record(root), root, check.inventory(root)))
-            finally:
-                os.close(root)
+        self.assertIn('.playbook/check.py', self.jpao('upgrade', '--tier', 'advanced')['conflicts'])
+        self.assertTrue(check.validate(self.record(), self.root, check.inventory(self.root)))
 
     def test_tampered_and_expired_record(self):
-        record = project.parse_record(self.root)
+        record = self.record()
         record['exceptions'] = [dict(expires='2027-02-31')]
         with self.assertRaises(ValueError):
             check.validate(record, self.root, check.inventory(self.root))
@@ -711,7 +507,16 @@ class Host(unittest.TestCase):
             (self.target / 'README.md').write_text(signal)
             inventory = check.inventory(self.root)
             self.assertEqual(check.assess(inventory, [])['recommended'], 'Advanced')
-            self.assertTrue(check.validate(project.parse_record(self.root), self.root, inventory))
+            self.assertTrue(check.validate(self.record(), self.root, inventory))
+
+    def test_projected_limits_stop_writes(self):
+        empty = self.tmp / 'crowded'
+        empty.mkdir()
+        for i in range(11995):
+            (empty / f'f{i}').touch()
+        out = subprocess.run([CLI, 'init', empty, '--json'], env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 2)
+        self.assertIn('exceed discovery limits', out.stdout)
 
 
 class AutomaticReceipt(unittest.TestCase):
@@ -743,12 +548,12 @@ class AutomaticReceipt(unittest.TestCase):
         self.assertEqual(done['installation'], 'complete')
         self.assertEqual(stat.S_IMODE(receipt.stat().st_mode), 0o600)
         self.assertEqual(stat.S_IMODE(receipt.parent.stat().st_mode), 0o700)
-        self.assertTrue((self.target / transaction.WORKFLOW).exists())
+        self.assertTrue((self.target / WORKFLOW).exists())
         undo = self.run_cli('rollback', '--receipt', receipt)
         self.assertTrue(undo['requiresClearance'])
         self.run_cli('rollback', '--receipt', receipt, '--approve', undo['approval'])
-        self.assertFalse((self.target / transaction.WORKFLOW).exists())
-        self.assertFalse((self.target / project.CHECK).exists())
+        self.assertFalse((self.target / WORKFLOW).exists())
+        self.assertFalse((self.target / CHECK).exists())
 
     def test_shared_receipt_folder_refused(self):
         (self.home / '.jpao').mkdir(mode=0o755)
