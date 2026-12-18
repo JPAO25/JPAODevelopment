@@ -8,6 +8,8 @@
 **Amended by:** none yet (dated rows in §15)
 **Tracked in:** this pull request
 
+*Changed 2026-12-18:* [ADR-0007](0007-owner-onboarding.md) replaced the administrator-provisioned key and signed decisions with an explicit confirmation of the plan ID, and [ADR-0006](0006-rust-engine.md) moved the engine to Rust as one `jpao` program. §16's notes on signed approvals describe the earlier implementation. The tiers, risk rules and installed files are unchanged.
+
 ## 1. Context
 
 An owner should be able to say “Initialize this repository with the playbook. Recommend the protections it needs and show me what you would change.” They may have an empty repository, a description of a future product, or years of code in several languages. They may never need a website, database or deployment.
