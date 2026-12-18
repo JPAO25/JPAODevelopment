@@ -1,117 +1,104 @@
-# ADR-0006: Migrate the Playbook Engine, including Security and Recovery, to Rust
+# ADR-0006: Move the Playbook Engine to Rust
 
-**Status:** Accepted · migration in progress
+**Status:** Accepted · revised 2026-12-18 (§15)
 **Date:** 2026-12-17
-**Deciders:** the owner. Written with Codex.
-**Builds on:** [ADR-0005](0005-project-independent-initialization.md) and [ADR-0001](0001-sdlc-practices-from-five-role-review.md)
+**Deciders:** the owner. Written with Codex; revised with Claude.
+**Builds on:** [ADR-0005](0005-project-independent-initialization.md), [ADR-0007](0007-owner-onboarding.md) and [ADR-0001](0001-sdlc-practices-from-five-role-review.md)
 **Serves:** [Definition of Success](../definition-of-success.md) and [REQ-006](../requirements/REQ-006-rust-engine.md)
-**Amended by:** owner decision in §15
-**Tracked in:** [PR #35](https://github.com/JPAO25/JPAODevelopment/pull/35)
 
 ## 1. Context
 
-The [Terminal Installer](../../terminal/README.md) merged in PR #34. It embeds the Python implementation of the Playbook Engine. Running it still requires Python 3.11+. Moving the Playbook Engine to Rust lets us distribute a native executable and keep one implementation of the rules that both interfaces use. The checker generated for adopting projects and their CI can still require Python. No speed or security improvement has been measured.
+The [Terminal Installer](../../terminal/README.md) embeds the Python Playbook Engine, so installing the playbook needs Python 3.11+ on the user's computer. A native engine lets users download one file and run it. The first version of this decision planned a staged port that carried the owner-signing model into Rust: signed approvals, a signed GitHub drill and separate trust code. ADR-0007 dropped owner signing, which removes most of that work.
 
 ### Terminology
 
 | Term | Meaning |
 |---|---|
-| JPAO Playbook | The standards, policies, rules and procedures a project adopts. |
-| Standards and Contracts | The existing Markdown guidance, JSON contracts and schemas that define behavior. These remain authoritative. |
-| Playbook Engine | The software that interprets and applies the JPAO Playbook. Both interfaces use this implementation. |
-| Security and Recovery | Components of the Playbook Engine responsible for authorization, integrity, safe changes, audit, resume and rollback. |
-| CLI | The developer-facing command-line interface. The Terminal Installer is its interactive Go interface built with Bubble Tea and Lip Gloss. |
-| AI Agent | The AI-driven interface. It invokes the Playbook Engine through noninteractive commands and structured output. |
+| Playbook Engine | The `jpao` program: discovery, recommendations, plans, installs, recovery, status and GitHub protections |
+| Terminal Installer | The interactive Go interface. It shows the engine's plan and asks the engine to apply it |
+| Project checker | `.playbook/check.py`, copied into each project and run by its CI. It stays Python |
 
 ## 2. Decision
 
-1. Migrate the Playbook Engine from Python to Rust. Retain the Go Terminal Installer for now. Support the CLI and AI Agent. Exclude a graphical installer (GUI) from development, distribution and support.
-2. Keep Standards and Contracts, existing tier names and IDs, risk floors, stack adapters, project-owned files and generated checks. Preserve automation commands, documented JSON and exit behavior. Do not require Rust tooling in adopting projects.
-3. Route both interfaces through one verified Playbook Engine executable using a versioned JSON process boundary. Validate capabilities and input limits, reject unsupported versions and never resolve an executable from the target. Neither interface may lower protections or grant approval. Give the AI Agent only preview access on an isolated account without private receipts, signing agents, owner keys, administrative credentials or access to the trusted runner. An owner independently reviews the exact files, modes, target and plan ID with the trusted CLI before the runner applies a signed decision, including Terminal Installer requests.
-4. Migrate Security and Recovery to Rust with the operations they protect. Cover local installation, promotion, upgrades, host operations and their corresponding recovery paths. Retain distinct approvals for local, supplier, host and release actions. Give the Rust implementation a distinct bundle identity. Require fresh signatures for its plans.
-5. Move production operations in stages after the evidence in §10 passes. Keep one active writer per operation. Preserve verified Python artifacts for earlier receipts. Never retry a failed write through another implementation.
+1. **One engine, in Rust.** Port the Python engine command for command: the same flags, JSON fields, exit codes, plan binding and receipt format. Then remove the Python engine. Don't run two engines side by side.
+2. **Keep the Go Terminal Installer.** It calls the engine and never decides anything itself.
+3. **No signing code** (ADR-0007). Approval is `--approve PLAN_ID`; GitHub changes use the user's GitHub sign-in.
+4. **Linux and macOS first; Windows later**, as a separate decision. The engine relies on Unix directory handles, file locks and exclusive renames.
+5. **Projects keep their Python checker.** Generated projects and their CI still run `python3 -I .playbook/check.py`. Converting it is a separate decision.
+6. **Ship signed binaries.** The release workflow builds the engine for each supported platform and attests each binary, as it does the skills today.
 
 ## 3. Options considered
 
 | Option | Benefit | Cost or constraint |
 |---|---|---|
-| Keep Python and improve packaging | Lowest migration cost and strongest continuity | Runtime provisioning or maintaining bundled interpreters |
-| Extend Go into the engine | Reuse the terminal toolchain and distribute native builds | Same policy and recovery port, platform-specific file handling still required |
-| Migrate to Rust behind JSON | Explicit types for validated states and controlled access to OS primitives | Cargo dependencies, additional language and platform build matrix |
-| Rewrite everything in Rust | Could consolidate native code eventually | Simultaneous UI, policy, trust and recovery changes obscure regressions |
-
-The owner chose a staged Rust migration to preserve the existing interfaces and isolate changes to sensitive operations. Packaging Python leaves interpreter maintenance in place. Extending Go would simplify the toolchain, but would still require porting and validating the same authorization and recovery logic.
+| Port to Rust behind the same command line | One native binary; typed handling of file system edge cases | A second language in the repository |
+| Keep Python and bundle an interpreter | Least work | Users still carry an interpreter; packaging per platform |
+| Write the engine in Go with the installer | One toolchain | Same port; weaker control over directory-relative file operations |
+| Carry the signed transaction design into Rust | Matches the first plan | Thousands of lines for a model ADR-0007 dropped |
 
 ## 4. Security (against the baseline)
 
-Keep the [bootstrap trust boundaries](../../BOOTSTRAP.md). Inspect without executing project code. Preserve resource limits, descriptor-relative access and conservative handling of unsupported names. Distinguish a hard refusal from an incomplete inventory. Never follow links. Reject a linked target root. For ordinary nested links, special files or files over 2 MiB, skip reading their contents and report the limit. Preserve sensitive-name redaction. A preview with limits, sensitive findings or conflicts must show the blocker even when the command succeeds. A preview alone never authorizes a write. Treat paths and rendered diagnostics as untrusted. Pin the Rust toolchain and lock dependencies. Review build scripts, native dependencies and unsafe blocks. Require independently verifiable provenance for each release target.
-
-Writes must bind the reviewed bytes, modes, target identity, revision, policy, bundle and receipt to the decision. Recompute before writing. Preserve detached signature namespaces, expiry, role separation, private inputs and replay protection. Keep supplier contact, host mutation and release under separate approvals. Preserve the read-only host-rollback command. Reject approval flags for that command. Only the owner may remove the unchanged added ruleset in GitHub after comparing the prior state. Verify remaining rules before local CI rollback. Memory safety alone cannot establish any of these properties.
+The Rust engine keeps every protection the Python engine has: directory-handle traversal that never follows links, size, entry, depth and time limits, secret detection with paths withheld, preview before any write, plan binding and stale-plan refusal, private receipts outside the target, exclusive publication of new files, single-use recovery plans, and GitHub read-back before and after a change. It runs no project code. It contacts the network only in `host` and `host-rollback`, only `api.github.com`, with no redirects, a 5-second timeout and at most 20 requests.
 
 ## 5. Privacy
 
-Use generated fixtures for comparisons and disposable, explicitly authorized targets for live host tests. Keep descriptions and paths local. Publish aggregate timings and redacted differences. Exclude raw trees, receipts, credentials and owner documents from logs and artifacts.
+Fixtures are synthetic. Receipts stay outside the project and out of logs. No credential is accepted as an argument; `GH_TOKEN` is read from the environment.
 
 ## 6. Reliability
 
-Reserve a private receipt exclusively before the first write. Retain the receipt, audit and every recovery generation marker together. A missing final audit requires inspection of actual state. Never infer success or retry automatically. Reject concurrent consumption of a generation and stop at the generation limit.
-
-Local rollback affecting a workflow or a hosted checker must preserve the existing requiresClearance calculation. In addition to normal rollback authorization, verify separate owner clearance in the jpao-retire namespace for this exact plan, with a nonblank reference, requirements marked removed or never-enforced, and an integer issue time no more than 900 seconds old (reject future times and age ≥900 seconds).
-
-Before any write migration, inject interruptions before and after receipt reservation, each file publication and final audit. Test concurrent edits, unchanged-path rollback, partial writes, resume and rollback refusal after drift. Protect project-owned files. Recover with the original verified Playbook Engine and a fresh authorized decision. If it is unavailable, stop and escalate to the owner. Disabling Rust only affects new work.
+The receipt is reserved before the first write, and a missing final audit means inspect before retrying. Nothing retries automatically. Both engines read and write the same receipt format, so either can undo an install made by the other during the switch.
 
 ## 7. Accessibility
 
-Preserve noninteractive JSON and plain text, keyboard navigation and explicit text for blocked, recommended and selected states. No color-only status or interactive prompt in automation.
+The command line keeps plain text and `--json` output and has no interactive prompts. The Terminal Installer's accessibility rules are in ADR-0007.
 
 ## 8. Measures
 
-Record initial setup steps, prerequisites, compressed size, peak memory and median and p95 elapsed time over 30 runs per fixture on the same machine with cache state recorded. Compare blank, mixed and near-limit trees. Record build effort and dependency review time. Behavioral differences block cutover until resolved. Timing results inform optimization and cannot waive security requirements.
+Before the switch: identical results to the Python engine on the comparison suite, the command-line suite passing against the Rust binary, and the release binary's size and start-up time recorded in the release notes.
 
 ## 9. Consequences
 
-The Go Terminal Installer must replace its Python archive invocation with a verified Rust executable at cutover. The AI Agent keeps the existing automation commands. Release maintainers must build, attest and patch binaries for supported platforms and retain older recovery artifacts. Python remains in the generated project checker and in previous recovery tools. This ADR makes no immediate change to an adopting repository.
+The Terminal Installer stops needing Python at the switch. Maintainers build and attest binaries for each supported platform. The project checker and its CI still need Python.
 
 ## 10. Plan
 
 | Stage | Work | Exit evidence |
 |---|---|---|
-| 1. Freeze behavior | Pin the Python reference, record fixtures and capture both interfaces’ current behavior. Use 782e3c9 for the original comparison and rerun against the current release before cutover. | Reviewed fixtures, field list and baseline measurements |
-| 2. Port read-only operations | Implement discovery, recommendations, inert plans, checks, status and diagnostics. Disable writes and network in this stage. | AC-1 to AC-3 and SEC-1 pass on Linux and macOS |
-| 3. Port local Security and Recovery | Implement verification, policy enforcement, signed local transactions, receipts, resume and rollback together. Exercise only isolated fixtures until verified. | SEC-2 and AC-5 pass, including prior-receipt recovery |
-| 4. Port host operations | Verify supplier authorization, host planning, scoped mutation, read-back and owner-only host rollback inspection on disposable targets. | SEC-3 passes with redacted evidence |
-| 5. Switch interfaces | Package verified binaries, test the retained Terminal Installer and AI Agent against the same builds, and rehearse rollback. | AC-4 and AC-6 pass, independent security review and owner release approval recorded |
+| 1. Port | Rust engine with every command; delete the signing-era Rust code | `engine/tests/parity.py` and the command-line suite pass against Rust on Linux and macOS (REQ-006 AC-2, AC-3, SEC-1, SEC-2, AC-5, SEC-3) |
+| 2. Switch | The Terminal Installer runs the Rust binary; releases attest binaries; remove the Python engine | AC-1, AC-4, AC-6 |
 
-A failed gate keeps that operation on the previous verified implementation for new work. Never transfer an in-flight transaction. Remove Python from active dispatch only after all supported commands pass. Preserve the recovery path in §6.
+If stage 2 shows a difference, keep Python in the installer until it's fixed. Never move an install that's in progress from one engine to the other.
 
 ## 11. Requirements
 
 | Rule (§2) | Requirement | Acceptance criteria | Notes |
 |---|---|---|---|
-| 1 | [REQ-006](../requirements/REQ-006-rust-engine.md) | AC-1, AC-6 | Scope |
-| 2 | REQ-006 | AC-2, SEC-1 | Parity and isolation |
-| 3 | REQ-006 | AC-3 | Clients |
-| 4 | REQ-006 | SEC-2, SEC-3 | Security and Recovery |
-| 5 | REQ-006 | AC-4, AC-5, AC-6 | Cutover and recovery |
+| 1 | [REQ-006](../requirements/REQ-006-rust-engine.md) | AC-2, AC-3, AC-5 | Port and parity |
+| 2 | REQ-006 | AC-6 | Installer |
+| 3 | REQ-006 | SEC-2, SEC-3 | Confirmation and GitHub sign-in |
+| 4 | REQ-006 | AC-1 | Platforms |
+| 5 | No requirement: unchanged project checker | — | Separate decision if ever needed |
+| 6 | REQ-006 | AC-4 | Release attestation |
 
 ## 12. Reviews
 
-The [original independent review](../research/2026-12-17-adr-0006-review/README.md) cleared three findings for a read-only trial. It did not assess this expanded migration. See the [expanded security review](../research/2026-12-17-adr-0006-review/security.md). Independent implementation review remains mandatory before production cutover.
+The [original review](../research/2026-12-17-adr-0006-review/README.md) and the [security review](../research/2026-12-17-adr-0006-review/security.md) assessed the signed design. Their findings on traversal, limits, plan binding and recovery are kept in §4. Their findings on signatures no longer apply.
 
 ## 13. Owner decisions
 
-The owner approved the Rust migration for the Playbook Engine and its Security and Recovery components, retained the Go Terminal Installer for now, excluded the GUI and kept Standards and Contracts. The rollout sequence in §10 implements these decisions. Normal signed approvals remain mandatory.
+2026-12-17: move the engine to Rust, keep the Go installer, no GUI. 2026-12-18: drop owner signing (ADR-0007), Linux and macOS first with Windows later, remove the Python engine once the switch is done.
 
 ## 14. References
 
-[Installer](../../scripts/portable/__main__.py) · [Discovery](../../scripts/portable/check.py) · [Plans](../../scripts/portable/project.py) · [Authority](../../scripts/portable/authority.py) · [Recovery](../../scripts/portable/transaction.py) · [Tests](../../scripts/test_portable.py)
+[Rust engine](../../engine/README.md) · [Comparison suite](../../engine/tests/parity.py) · [Command-line suite](../../scripts/test_portable.py)
 
 ## 15. Amendments
 
 | Date | Decision | Effect |
 |---|---|---|
-| 2026-12-17 | Owner approved migration after the original feasibility proposal | Replaces the five-day trial limit. Read-only comparison becomes the first implementation gate. |
+| 2026-12-17 | Owner approved the migration after the feasibility proposal | Read-only comparison became the first gate |
+| 2026-12-18 | Port without signing, two stages, remove Python after the switch | Replaces the five-stage signed plan and the owner drill |
 
 ## 16. Implementation notes
 
-This record authorizes migration work. The Python Playbook Engine remains in use until the rollout gates pass. PR #35 changed documentation only. The [Rust discovery, planning and diagnostics component](../../engine/README.md) runs separately from both production interfaces.
+Stage 1: [`engine/src`](../../engine/src/main.rs) ports the Python modules one to one (`check`, `policy`, `project`, `transaction`, `host`). GitHub calls go through a small `Api` trait so the tests use a fake GitHub.

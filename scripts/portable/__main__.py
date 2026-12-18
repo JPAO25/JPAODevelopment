@@ -16,7 +16,7 @@ COMMANDS = ('discover', 'recommend', 'init', 'check', 'status', 'doctor', 'reass
 
 
 def arguments():
-    p = argparse.ArgumentParser(prog='jpao', description='Preview first. Only an exact approval applies changes.',
+    p = argparse.ArgumentParser(prog='jpao', description='Preview first. Repeat with --approve ID to apply that exact plan.',
                                 allow_abbrev=False)
     p.add_argument('command', choices=COMMANDS)
     p.add_argument('target', type=Path, nargs='?', default=Path.cwd())
@@ -29,12 +29,7 @@ def arguments():
     p.add_argument('--repo', help='Explicit GitHub owner/repository for host operations only')
     p.add_argument('--receipt', help='Private path outside target for undo and recovery')
     p.add_argument('--environment', default='production')
-    p.add_argument('--proof', help='External owner attestation for status or host')
-    p.add_argument('--supplier', help='Owner-signed approval for GitHub API contact')
-    p.add_argument('--proof-sha256')
-    p.add_argument('--authorization', help='Owner-signed plan authorization (detached .sig alongside)')
-    p.add_argument('--scan', help='Independently signed scan report for this candidate')
-    p.add_argument('--release-authorization', help='Separate signed release decision for status')
+    p.add_argument('--evidence', help="Your reviewed release evidence record (JSON), for status")
     p.add_argument('--json', action='store_true')
     opts = p.add_mutually_exclusive_group()
     opts.add_argument('--approve', metavar='ID')
@@ -65,8 +60,7 @@ def run(args):
         if args.command in ('resume', 'rollback'):
             # Undo only touches the receipt's captured paths. It must work even after
             # a target has grown larger than the normal discovery budget.
-            return recovery(root, target, outside(args.receipt, target), args.command, args.approve,
-                            identity, args.authorization, args.proof)
+            return recovery(root, target, outside(args.receipt, target), args.command, args.approve, identity)
         inv = inventory(root)
         if args.command.startswith('host'):
             from host import manage
@@ -84,7 +78,7 @@ def display(report, structured):
                 'authority', 'host', 'reasons', 'questions', 'errors', 'limits', 'sensitive', 'conflicts',
                 'declared', 'components', 'stackHint', 'obligations', 'deferred', 'checks', 'preview', 'kept', 'changes', 'completed', 'controls', 'rollback',
                 'policy', 'bundle', 'version', 'revision', 'snapshot', 'receipt', 'environment', 'candidate',
-                'repo', 'branch', 'producer', 'proofDigest', 'settings', 'state', 'applied', 'next', 'approval', 'releasePlan', 'audit', 'requiresClearance'):
+                'repo', 'branch', 'producer', 'settings', 'state', 'applied', 'next', 'approval', 'audit', 'requiresClearance'):
         value = report.get(key)
         if value is None or value == []:
             continue

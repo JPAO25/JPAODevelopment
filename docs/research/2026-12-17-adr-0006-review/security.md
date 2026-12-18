@@ -1,5 +1,7 @@
 # Security review of the accepted Rust migration
 
+> **Historical.** This review assessed the signed Rust design. Its code was removed when owner signing was dropped (ADR-0007) and the engine was ported again (ADR-0006, 2026-12-18). The files named below are in git history before that change.
+
 A separate Codex reviewer compared [ADR-0006](../../adr/0006-rust-engine.md) and [REQ-006](../../requirements/REQ-006-rust-engine.md) at 6f8d447 against the existing implementation. The reviewer requested changes to the gates for production use. These are design findings, independent of the earlier trial review.
 
 | Priority | Finding and reference | Required evidence |
@@ -50,7 +52,7 @@ The Rust process supplies no external proof, candidate identity, receipt, approv
 ## Phase 3A · Local transaction fixtures
 
 An independent static review requested two changes before accepting the
-[test-only runner](../../../engine/src/discovery/plan/transaction.rs).
+test-only runner (`engine/src/discovery/plan/transaction.rs`).
 
 | Finding | Correction and regression coverage |
 | --- | --- |
@@ -59,7 +61,7 @@ An independent static review requested two changes before accepting the
 
 The reviewer accepted the revised test-only scope. The runner now stages
 files in the private vault and retains displaced images for comparison.
-The [tests](../../../engine/src/discovery/plan/transaction/tests.rs) inject
+The tests (`engine/src/discovery/plan/transaction/tests.rs`) inject
 interruptions after staging and before final audit. They do not simulate
 power loss during journal writes or prove isolation against hostile writers.
 
@@ -71,7 +73,7 @@ does not prove that recovery works.
 
 ## Phase 3B · Implementation evidence
 
-The [fixture tests](../../../engine/src/discovery/plan/transaction/tests.rs)
+The fixture tests (`engine/src/discovery/plan/transaction/tests.rs`)
 exercise digest and owner-key changes, unsafe directories and linked keys.
 The runner uses the fixture account as a simulated administrator. A deployed
 runner still needs a fixed system root, root ownership and independently
@@ -89,7 +91,7 @@ owner runner. Independent review remains required before production use.
 
 ## Phase 3C · Verification and abrupt process termination
 
-The [administrator preflight](../../../engine/examples/verify_runner.rs)
+The administrator preflight (`engine/examples/verify_runner.rs`)
 uses fixed system paths and root ownership checks. Offline tests exercise
 argument restrictions, ownership, links, digest changes and simulated
 attestation results. An independent trusted operator must still verify a
@@ -105,7 +107,7 @@ remain outstanding. SEC-2 and AC-5 remain open.
 
 ## Phase 4A · Read-only host fixtures
 
-The [offline host tests](../../../engine/src/discovery/plan/transaction/host/tests.rs)
+The offline host tests (`engine/src/discovery/plan/transaction/host/tests.rs`)
 use disposable keys and synthetic responses. Wrong signers, signature
 namespaces, dates, origins and repositories fail before the first read.
 The inspector rejects combined rules from multiple incomplete sources,
@@ -121,7 +123,7 @@ host drill. The Phase 3 production gates remain open.
 
 ## Phase 4B · Simulated enforcement
 
-The [enforcement tests](../../../engine/src/discovery/plan/transaction/host/enforcement/tests.rs)
+The enforcement tests (`engine/src/discovery/plan/transaction/host/enforcement/tests.rs`)
 use disposable Ed25519 keys and in-memory GitHub responses. They exercise
 wrong signature roles, stale or mismatched evidence, altered producer files,
 missing code owners, unexpected jobs, potential duplicate rules and drift
@@ -140,7 +142,7 @@ or independent security sign-off is implied by the offline results.
 
 ## Phase 4C · REST response validation
 
-The [transport fixtures](../../../engine/src/discovery/plan/transaction/host/enforcement/transport/tests.rs)
+The transport fixtures (`engine/src/discovery/plan/transaction/host/enforcement/transport/tests.rs`)
 exercise a signed Advanced plan with synthetic REST bodies and a single
 simulated POST. Negative cases include origin and repository mismatch,
 redirects, ambiguous JSON, oversized bodies, changed file metadata,
@@ -186,4 +188,4 @@ verify zero requests on refusal. Reports distinguish attempt reservation
 from transmission. The follow-up review cleared offline testing only.
 Live validation requires independently verified provenance, an isolated
 runner, a single-repository credential, a freeze and owner authorization.
-See the [operator guide](../../../engine/OWNER-DRILL.md).
+See the operator guide (`engine/OWNER-DRILL.md`).
