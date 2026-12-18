@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Fingerprint SQL guard no longer flaky.** `scripts/test-fingerprint-sql.sh` checks the ledger error with a here-string instead of `echo | grep -q`, which failed under `pipefail` when `grep` closed the pipe early. The fix itself shipped in #52; this records it.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Consistency sweep after the Rust switch.** The README's repository table, AGENTS.md, CONTRIBUTING.md and the delivery record name `engine/`, `terminal/`, ADR-0006 and ADR-0007 and the new known limits. ADR-0005 has a dated note pointing to them. New self-test guards: W-13 (current guides don't describe owner signing or the Python engine) and W-14 (the README's repository table names every top-level folder).
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
