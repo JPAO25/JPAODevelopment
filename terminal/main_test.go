@@ -18,7 +18,18 @@ func TestEngine(t *testing.T) {
 			t.Fatalf("%s: %s %v", tc.description, p.Selected, err)
 		}
 	}
-	o := options{target: target, description: "payments", github: true, receipt: filepath.Join(physicalTemp(t), "receipt.json"), authorization: filepath.Join(physicalTemp(t), "absent.json")}
+	// TempDir permissions vary by Go version and runner umask.
+	vault := physicalTemp(t)
+	o := options{target: target, description: "payments", github: true, receipt: filepath.Join(vault, "receipt.json"), authorization: filepath.Join(vault, "absent.json")}
+	if err := os.Chmod(vault, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.run("Advanced", ""); err == nil || !strings.Contains(err.Error(), "0700") {
+		t.Fatal("expected refusal for non-private receipt directory", err)
+	}
+	if err := os.Chmod(vault, 0700); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := o.run("Foundation", ""); err == nil {
 		t.Fatal("accepted unsafe downgrade")
 	}
