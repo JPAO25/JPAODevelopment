@@ -1,6 +1,6 @@
 # macOS Keychain evaluation for Individual approval
 
-**Paused (owner decision, 2026-12-18).** Individual installs now need only an explicit confirmation ([ADR-0007](../../adr/0007-owner-onboarding.md) §15), so there is no current need for another credential. Revisit only if a real need appears. Kept below for reference.
+**Stopped (owner decision, 2026-12-18).** Installs now need only an explicit confirmation and owner signing was dropped ([ADR-0007](../../adr/0007-owner-onboarding.md)), so there is no need for another credential. Kept for reference only.
 
 ## What to investigate first
 
@@ -15,7 +15,7 @@ Can an isolated service show the owner the exact transaction independently of a 
 
 ## Compatibility decision
 
-The [current verifier](../../../scripts/portable/authority.py) and [Terminal Installer](../../../terminal/owner.go) use OpenSSH Ed25519. Secure Enclave P-256 cannot replace that key in place. Do not import an existing owner key, repurpose the Managed signature namespace or silently accept either algorithm. A future proposal must define versioned canonical bytes, an explicit algorithm and operation, a new verification domain, key identifiers and test vectors for both implementations. Keep Managed decisions and recovery available through their original engine.
+The former verifier and Terminal Installer (removed in PR #51) used OpenSSH Ed25519. Secure Enclave P-256 cannot replace that key in place. Do not import an existing owner key, repurpose the Managed signature namespace or silently accept either algorithm. A future proposal must define versioned canonical bytes, an explicit algorithm and operation, a new verification domain, key identifiers and test vectors for both implementations. Keep Managed decisions and recovery available through their original engine.
 
 ## Proposed experiment sequence
 

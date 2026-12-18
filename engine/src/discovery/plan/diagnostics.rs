@@ -192,8 +192,7 @@ impl Files {
                             "failed"
                         };
                     }
-                    "owner-release" => source = "separate-decision",
-                    "secret-scan" => source = "independent-scanner",
+                    "owner-release" => source = "github-environment",
                     _ => (),
                 }
                 if diagnostic {

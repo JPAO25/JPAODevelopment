@@ -9,7 +9,6 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
-from authority import authorize, managed, signed
 from check import MAX_FILE, POLICY, Refusal, digest, directory, encode, read
 
 RECORD = '.playbook.json'
@@ -99,6 +98,21 @@ def receipt_path(given, target, identity, create=False):
     return p
 
 
+def load_evidence(path, target):
+    """The owner's evidence record. Size-bounded, a regular file, never a link."""
+    p = Path(os.path.abspath(path))
+    if p != p.resolve():
+        raise Refusal('Use an evidence file path without links')
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as f:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise Refusal('Evidence must be a regular file')
+        data = f.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE:
+        raise Refusal('Evidence file too large')
+    return data
+
+
 def save(path, journal):
     data = encode(journal)
     if len(data) > 8 * MAX_FILE:
@@ -176,9 +190,10 @@ def audit(plan, outcome, reference=None):
 
 
 @contextmanager
-def authorized(plan, path, authorization, payload):
-    reference = authorize(outside(authorization, Path(plan['target'])) if authorization else None, plan['approval'])
-    # A unique owner-side receipt (or recovery generation) consumes this plan before any write.
+def authorized(plan, path, payload):
+    """The user's --approve of this exact plan ID is the approval (ADR-0007)."""
+    reference = digest(encode(dict(confirmed=plan['approval'])))
+    # A unique private receipt (or recovery generation) consumes this plan before any write.
     save(path, dict(**payload, audit=audit(plan, 'pending', reference)))
     try:
         yield
@@ -190,7 +205,7 @@ def authorized(plan, path, authorization, payload):
         save(path.with_name(path.name + '.audit'), plan['audit'])
 
 
-def apply(root, plan, files, receipt, authorization, verify):
+def apply(root, plan, files, receipt, verify):
     # Only trusted generated outputs are eligible for replacement. Preserve old
     # bytes in a private owner receipt, never in a tracked report.
     if changes(root, files) != plan['changes']:
@@ -204,13 +219,13 @@ def apply(root, plan, files, receipt, authorization, verify):
         contents[path] = [old.decode() if old is not None else None, files[path].decode()]
     if changes(root, files) != plan['changes']:
         raise Refusal('Local files changed while preparing recovery')
-    with authorized(plan, receipt, authorization, dict(plan=plan, contents=contents)):
+    with authorized(plan, receipt, dict(plan=plan, contents=contents)):
         for item in plan['changes']:
             write_one(root, item['path'], item['before'], files[item['path']], item['beforeMode'], item['afterMode'])
         plan['errors'] = verify()
 
 
-def recovery(root, target, receipt, action, token, identity, authorization=None, proof=None):
+def recovery(root, target, receipt, action, token, identity):
     from check import inventory, validate
     from project import BUNDLE, VERSION, parse_record
     journal = load(receipt)
@@ -265,17 +280,12 @@ def recovery(root, target, receipt, action, token, identity, authorization=None,
                      requiresClearance=clearance, revision=original['revision'] if not undo else None,
                      original=bound, completed=completed, conflicts=conflicts,
                      changes=pending, authority='T3' if undo else 'T1',
-                     next='Review paths. Approve this exact recovery plan. Resolve conflicts first.'))
+                     next=('Remove any GitHub rule that requires the Playbook check before removing CI. ' if clearance else '')
+                     + 'Review paths. Approve this exact recovery plan. Resolve conflicts first.'))
     if token:
         if token != plan['approval'] or conflicts:
             raise Refusal('Changed plan or conflicting files. Preview recovery again.')
-        if clearance and managed():
-            decision = signed(outside(proof, target), 'retire')
-            if (decision.get('plan') != token or decision.get('requirements') not in ('removed', 'never-enforced')
-                    or not isinstance(decision.get('reference'), str) or not decision['reference'].strip()
-                    or type(decision.get('issued')) is not int or not decision['issued'] <= time.time() < decision['issued'] + 900):
-                raise Refusal('Verify host requirements are cleared before removing CI')
-        with authorized(plan, marker, authorization, {'approval': token}):
+        with authorized(plan, marker, {'approval': token}):
             for change in plan['changes']:
                 write_one(root, change['path'], change['before'], files[change['path']],
                           change['beforeMode'], change['afterMode'])

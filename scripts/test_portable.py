@@ -1,9 +1,7 @@
 """Black-box REQ-005 tests. All targets are temporary, no hosted requests."""
 import base64
 import datetime
-import errno
 import fcntl
-import hashlib
 import json
 import os
 import shutil
@@ -11,14 +9,12 @@ import stat
 import subprocess
 import sys
 import tempfile
-import time
 import types
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'portable'))
-import authority
 import check
 import host
 import project
@@ -28,70 +24,20 @@ ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / 'jpao'
 
 
-class SignedCase(unittest.TestCase):
-    def keys(self):
-        for role in ('owner', 'scanner'):
-            subprocess.run(['/usr/bin/ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', self.tmp / role],
-                           check=True, timeout=5)
-        self.key = lambda role: (self.tmp / (role + '.pub')).read_bytes()
-        patch = mock.patch.object(authority, 'trusted_key', side_effect=self.key)
-        patch.start()
-        self.addCleanup(patch.stop)
-        # These suites exercise Managed mode. Individual mode has its own suite.
-        for module in (authority, transaction, host):
-            patch = mock.patch.object(module, 'managed', return_value=True)
-            patch.start()
-            self.addCleanup(patch.stop)
-
-    def sign(self, path, purpose, role='owner'):
-        sig = Path(str(path) + '.sig')
-        sig.unlink(missing_ok=True)
-        path.chmod(0o600)
-        subprocess.run(['/usr/bin/ssh-keygen', '-Y', 'sign', '-q', '-f', self.tmp / role,
-                        '-n', 'jpao-' + purpose, path], check=True, timeout=5)
-        sig.chmod(0o600)
-        return path
-
-    def permit(self, plan, purpose='approve', offset=0):
-        start = int(time.time()) + offset
-        path = self.tmp / 'authorization'
-        path.write_bytes(check.encode(dict(plan=plan, issued=start, expires=start + 300)))
-        return self.sign(path, purpose)
-
-
-class Portable(SignedCase):
+class Portable(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name).resolve()
-        self.keys()
         self.target = self.tmp / "project"
         self.target.mkdir()
         self.receipt = self.tmp / "receipt"
 
-    individual = False
-
     def run_cli(self, command, *args, code=0):
-        if self.individual:
-            cli = [CLI]
-        else:
-            if '--approve' in args and '--authorization' not in args and code == 0:
-                args = (*args, '--authorization', self.permit(args[args.index('--approve') + 1]))
-            # Managed mode with test trust roots injected from outside the package.
-            # Real OpenSSH verifies every signature.
-            harness = """import runpy, sys, pathlib
-sys.path.insert(0, sys.argv.pop(1))
-import authority
-keys = pathlib.Path(sys.argv.pop(1))
-authority.trusted_key = lambda role: (keys / (role + '.pub')).read_bytes()
-authority.managed = lambda: True
-runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
-"""
-            cli = [sys.executable, '-I', '-B', '-c', harness, ROOT / 'scripts/portable', self.tmp]
         home = self.tmp / 'home'
         home.mkdir(mode=0o700, exist_ok=True)
         env = dict(os.environ, HOME=str(home))
-        result = subprocess.run([*cli, command, self.target, '--json', *args], env=env,
+        result = subprocess.run([CLI, command, self.target, '--json', *args], env=env,
                                 stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, code, result.stderr + result.stdout[:600])
         return json.loads(result.stdout)
@@ -133,7 +79,7 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         args = ['--receipt', self.receipt]
         token = self.run_cli('init', *args)['approval']
         (self.target / 'README.md').write_text('Changed')
-        result = self.run_cli('init', *args, '--approve', token, '--authorization', self.permit(token), code=2)
+        result = self.run_cli('init', *args, '--approve', token, code=2)
         self.assertIn('Plan changed', str(result))
         self.assertFalse(self.receipt.exists())
         self.assertFalse((self.target / '.playbook.json').exists())
@@ -190,8 +136,7 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         (folder / 'check.py').write_text('user content')
         plan = self.run_cli('init', '--receipt', self.receipt)
         self.assertIn('.playbook/check.py', plan['conflicts'])
-        result = self.run_cli('init', '--receipt', self.receipt, '--approve', plan['approval'],
-                              '--authorization', self.permit(plan['approval']), code=2)
+        result = self.run_cli('init', '--receipt', self.receipt, '--approve', plan['approval'], code=2)
         self.assertIn('conflict', str(result))
         self.assertFalse(self.receipt.exists())
         self.assertEqual((folder / 'check.py').read_text(), 'user content')
@@ -225,8 +170,7 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         rollback = self.run_cli('rollback', *args)
         content = path.read_text()
         path.write_text('changed during review')
-        result = self.run_cli('rollback', *args, '--approve', rollback['approval'],
-                              '--authorization', self.permit(rollback['approval']), code=2)
+        result = self.run_cli('rollback', *args, '--approve', rollback['approval'], code=2)
         self.assertIn('Changed plan', str(result))
         self.assertIn('SECURITY.md', self.run_cli('rollback', *args)['conflicts'])
         path.write_text(content)
@@ -239,14 +183,10 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         self.install()
         opts = ['--receipt', self.receipt]
         rollback = self.run_cli('rollback', *opts)['approval']
-        permit = self.permit(rollback)
-        saved = self.tmp / 'saved'
-        for suffix in ('', '.sig'):
-            Path(str(permit)+suffix).rename(str(saved)+suffix)
-        self.run_cli('rollback', *opts, '--approve', rollback, '--authorization', saved)
+        self.run_cli('rollback', *opts, '--approve', rollback)
         resume = self.run_cli('resume', *opts)['approval']
         self.run_cli('resume', *opts, '--approve', resume)
-        result = self.run_cli('rollback', *opts, '--approve', rollback, '--authorization', saved, code=2)
+        result = self.run_cli('rollback', *opts, '--approve', rollback, code=2)
         self.assertIn('Changed plan', str(result))
         self.assertTrue((self.target / '.playbook.json').exists())
 
@@ -291,123 +231,42 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
             self.assertEqual({g['id'] for g in gates if g['required']},
                              {g['id'] for g in gates} & control_ids)
 
-    def test_manual_proof(self):
+    def test_evidence(self):
         self.install('--description', 'offline reference manual with database')
         current = self.run_cli('status')
-        proof = self.tmp / 'attestation'
-        receipt = dict(candidate=current['candidate'], owner='owner', environment='production',
-                       date=datetime.datetime.now(datetime.UTC).date().isoformat(), controls=[])
+        owner = next(r for r in current['controls'] if r['id'] == 'owner-release')
+        self.assertEqual(owner['source'], 'github-environment')
+        evidence = self.tmp / 'evidence.json'
+        record = dict(candidate=current['candidate'], owner='owner', environment='production',
+                      date=datetime.datetime.now(datetime.UTC).date().isoformat(), controls=[])
 
         def submit(code=0):
-            data = (json.dumps(receipt, indent=2, sort_keys=True) + '\n').encode()
-            proof.write_bytes(data)
-            self.sign(proof, "evidence")
-            return self.run_cli('status', '--proof', proof, '--proof-sha256',
-                                hashlib.sha256(data).hexdigest(), code=code)
+            evidence.write_text(json.dumps(record))
+            return self.run_cli('status', '--evidence', evidence, code=code)
         for row in current['controls']:
-            if row['id'] not in ('one-check', 'owner-release', 'secret-scan'):
-                receipt['controls'].append(dict(scope=row['scope'], id=row['id'], reference='owner record',
-                                                state='verified', registerReviewed=True, noOpenHighOrCritical=True))
+            if row['id'] not in ('one-check', 'owner-release'):
+                record['controls'].append(dict(scope=row['scope'], id=row['id'], reference='CI run 42',
+                                               state='verified', registerReviewed=True, noOpenHighOrCritical=True))
         self.assertEqual(submit()['release'], 'blocked')
-        next(r for r in receipt['controls'] if r['id'] == 'host-protection')['state'] = 'absent'
-        migration = next(r for r in receipt['controls'] if r['id'] == 'migration-proof')
+        next(r for r in record['controls'] if r['id'] == 'host-protection')['state'] = 'absent'
+        migration = next(r for r in record['controls'] if r['id'] == 'migration-proof')
         migration.update(matchesSource=True, grantsVerified=True, behaviorVerified=True)
-        self.assertEqual(submit()['release'], 'verified')
-        host_gate = next(r for r in receipt['controls'] if r['id'] == 'host-protection')
+        report = submit()
+        self.assertEqual(report['release'], 'verified')
+        self.assertIn('production environment', report['next'])
+        host_gate = next(r for r in record['controls'] if r['id'] == 'host-protection')
         host_gate.update(state='verified', workflowProtection='reviewed rule')
         self.assertEqual(submit()['release'], 'pending_review')
         host_gate.update(docsPr='run-1', readyPr='run-2', rulesVerified=True)
         self.assertEqual(submit()['release'], 'verified')
-        decision = self.permit(submit()['releasePlan'], 'release')
-        self.assertEqual(self.run_cli('status', '--proof', proof, '--release-authorization', decision)['release'],
-                         'authorized')
-        self.sign(decision, 'approve')
-        self.run_cli('status', '--proof', proof, '--release-authorization', decision, code=2)
-        receipt['controls'].append(dict(scope='@repo', id='one-check', reference='failed', state='failed'))
+        record['controls'].append(dict(scope='@repo', id='owner-release', reference='x', state='verified'))
         submit(code=2)
-        receipt['controls'].pop()
+        record['controls'].pop()
+        record['candidate'] = 'other'
+        submit(code=2)
+        record['candidate'] = current['candidate']
         (self.target / 'migration.sql').write_text('new migration')
         submit(code=2)
-
-    def test_verifier_uses_only_pipes(self):
-        plan = 'a' * 64
-        path = self.permit(plan)
-        real_run = subprocess.run
-        inherited = []
-
-        def inspect(command, **options):
-            self.assertEqual(command[:3], ['/usr/bin/ssh-keygen', '-Y', 'verify'])
-            self.assertFalse(options.get('shell', False))
-            self.assertEqual(options['env'], {})
-            self.assertEqual(options['cwd'], '/')
-            inherited.extend(options['pass_fds'])
-            self.assertEqual(len(inherited), 2)
-            for flag, fd in zip(('-f', '-s'), inherited, strict=True):
-                self.assertEqual(command[command.index(flag) + 1], f'/dev/fd/{fd}')
-                self.assertTrue(stat.S_ISFIFO(os.fstat(fd).st_mode))
-            return real_run(command, **options)
-
-        with (mock.patch.object(subprocess, 'run', side_effect=inspect),
-              mock.patch.object(tempfile, 'TemporaryDirectory', side_effect=AssertionError('disk staging'))):
-            self.assertEqual(authority.signed(path, 'approve')['plan'], plan)
-        self.assertEqual(len(inherited), 2)
-        for fd in inherited:
-            with self.assertRaises(OSError):
-                os.fstat(fd)
-
-    def test_verifier_refuses_oversized_and_partial_input(self):
-        path = self.permit('b' * 64)
-        real_pipe = os.pipe
-        descriptors = []
-
-        def track_pipe():
-            pair = real_pipe()
-            descriptors.extend(pair)
-            return pair
-
-        with (mock.patch.object(os, 'pipe', side_effect=track_pipe),
-              mock.patch.object(os, 'fpathconf', return_value=128),
-              mock.patch.object(subprocess, 'run') as run,
-              self.assertRaisesRegex(check.Refusal, 'oversized')):
-            authority.signed(path, 'approve')
-        run.assert_not_called()
-        self.assertEqual(len(descriptors), 4)
-        for fd in descriptors:
-            with self.assertRaises(OSError) as closed:
-                os.fstat(fd)
-            self.assertEqual(closed.exception.errno, errno.EBADF)
-        with (mock.patch.object(os, 'write', return_value=1),
-              mock.patch.object(subprocess, 'run') as run,
-              self.assertRaisesRegex(check.Refusal, 'Incomplete')):
-            authority.signed(path, 'approve')
-        run.assert_not_called()
-
-    def test_verifier_closes_descriptors_on_timeout(self):
-        path = self.permit('c' * 64)
-        timeout = subprocess.TimeoutExpired('ssh-keygen', 5)
-        with (mock.patch.object(subprocess, 'run', side_effect=timeout) as run,
-              self.assertRaisesRegex(check.Refusal, 'OpenSSH verifier')):
-            authority.signed(path, 'approve')
-        for fd in run.call_args.kwargs['pass_fds']:
-            with self.assertRaises(OSError):
-                os.fstat(fd)
-
-    def test_authorization_boundary(self):
-        opts = ['--receipt', self.receipt]
-        plan = self.run_cli('init', *opts)['approval']
-        opts += ['--approve', plan]
-        self.run_cli('init', *opts, code=2)
-        for purpose, offset in [('approve', -3600), ('approve', 30), ('host', 0)]:
-            path = self.permit(plan, purpose, offset)
-            self.run_cli('init', *opts, '--authorization', path, code=2)
-        path = self.permit(plan)
-        self.sign(path, 'approve', 'scanner')
-        self.run_cli('init', *opts, '--authorization', path, code=2)
-        self.sign(path, 'approve')
-        path.write_bytes(path.read_bytes() + b' ')
-        self.run_cli('init', *opts, '--authorization', path, code=2)
-        self.assertFalse(self.receipt.exists())
-        self.assertFalse(list(self.target.iterdir()))
 
     def test_private_inputs_and_lock(self):
         self.tmp.chmod(0o755)
@@ -419,7 +278,7 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         self.addCleanup(os.close, root)
         with check.directory(root, '') as root:
             fcntl.flock(root, fcntl.LOCK_EX)
-            result = self.run_cli('init', *opts, '--approve', plan, '--authorization', self.permit(plan), code=2)
+            result = self.run_cli('init', *opts, '--approve', plan, code=2)
             self.assertIn('lock', str(result))
             fcntl.flock(root, fcntl.LOCK_UN)
         self.assertFalse(self.receipt.exists())
@@ -447,8 +306,7 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         plan = self.run_cli('rollback', *opts)
         manifest.chmod(0o600)
         self.assertIn('.playbook.json', self.run_cli('rollback', *opts)['conflicts'])
-        self.run_cli('rollback', *opts, '--approve', plan['approval'], '--authorization',
-                     self.permit(plan['approval']), code=2)
+        self.run_cli('rollback', *opts, '--approve', plan['approval'], code=2)
         manifest.chmod(0o640)
         self.run_cli('rollback', *opts, '--approve', plan['approval'])
         self.assertEqual(stat.S_IMODE(manifest.stat().st_mode), 0o640)
@@ -478,25 +336,6 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
             self.assertNotIn(data, str(result))
             path.unlink()
 
-    def test_independent_scanner(self):
-        self.install('--fact', 'money')
-        current = self.run_cli('status')
-        scan = self.tmp / 'scan'
-        today = datetime.datetime.now(datetime.UTC).date().isoformat()
-        doc = dict(candidate=current['candidate'], date=today, source='passed', history='passed',
-                   artifacts='passed', complete=True, scanner='approved tool', findings=0, manifestSha256='f'*64)
-        scan.write_bytes(check.encode(doc))
-        self.sign(scan, 'scan')
-        self.run_cli('status', '--scan', scan, code=2)
-        self.sign(scan, 'scan', 'scanner')
-        self.assertEqual(next(row for row in self.run_cli('status', '--scan', scan)['controls']
-                              if row['id'] == 'secret-scan')['state'], 'verified')
-        for override in (dict(complete=False), dict(findings=1), dict(date='2000-01-01'), dict(history='skipped'),
-                         dict(candidate='other'), dict(artifacts='missing')):
-            scan.write_bytes(check.encode({**doc, **override}))
-            self.sign(scan, 'scan', 'scanner')
-            self.assertEqual(self.run_cli('status', '--scan', scan)['release'], 'blocked')
-
     def test_provenance_precedes_publication(self):
         flow = (ROOT / '.github/workflows/release.yml').read_text()
         build, publish = flow.split('\n  release:\n')
@@ -517,38 +356,14 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         self.assertNotIn('id-token: write', (ROOT / '.github/workflows/check.yml').read_text())
 
 
-    def test_partial_rollback_still_requires_clearance(self):
-        self.install('--github')
-        (self.target / transaction.WORKFLOW).unlink()
-        opts = ['--receipt', self.receipt]
-        plan = self.run_cli('rollback', *opts)
-        self.assertIn(transaction.WORKFLOW, plan['completed'])
-        self.assertTrue(plan['requiresClearance'])
-        token = plan['approval']
-        self.run_cli('rollback', *opts, '--approve', token, '--authorization', self.permit(token), code=2)
-        self.assertTrue((self.target / project.CHECK).exists())
-        self.assertFalse((self.tmp / 'receipt.used-0').exists())
-
-    def test_clearance_before_rollback(self):
+    def test_rollback_flags_hosted_ci(self):
         self.install('--github')
         opts = ['--receipt', self.receipt]
         plan = self.run_cli('rollback', *opts)
         self.assertTrue(plan['requiresClearance'])
-        token = plan['approval']
-        opts += ['--approve', token, '--authorization', self.permit(token)]
-        self.run_cli('rollback', *opts, code=2)
-        workflow = self.target / transaction.WORKFLOW
-        before = self.run_cli('status')['snapshot']
-        proof = self.tmp / 'retirement'
-        for state, age, expected in [('active', 0, 2), ('unknown', 0, 2), ('removed', 901, 2), ('removed', 0, 0)]:
-            proof.write_bytes(check.encode(dict(plan=token, issued=int(time.time()) - age,
-                                                requirements=state, reference='settings readback')))
-            self.sign(proof, 'retire')
-            self.run_cli('rollback', *opts, '--proof', proof, code=expected)
-            if expected:
-                self.assertEqual(before, self.run_cli('status')['snapshot'])
-                self.assertTrue(workflow.exists())
-        self.assertFalse(workflow.exists())
+        self.assertIn('GitHub rule', plan['next'])
+        self.run_cli('rollback', *opts, '--approve', plan['approval'])
+        self.assertFalse((self.target / transaction.WORKFLOW).exists())
 
     def test_resume_requires_safe_inputs_and_final_validation(self):
         (self.target / '.playbook').mkdir()
@@ -576,8 +391,7 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         (self.target / '.playbook/risk.md').write_text('invalid register')
         plan = self.run_cli('resume', *opts)
         self.assertFalse(plan['changes'])
-        result = self.run_cli('resume', *opts, '--approve', plan['approval'], '--authorization',
-                              self.permit(plan['approval']), code=1)
+        result = self.run_cli('resume', *opts, '--approve', plan['approval'], code=1)
         self.assertEqual(result['audit']['outcome'], 'incomplete')
 
     def test_trusted_first_workflow(self):
@@ -615,31 +429,19 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
         self.assertEqual(rec.read_bytes(), data)
 
 
-class Host(SignedCase):
+class Host(unittest.TestCase):
     """No real requests. Exercise the same adapter and response verification as the CLI."""
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name).resolve()
-        self.keys()
         self.target = self.tmp / 'target'
         self.target.mkdir()
         self.root = os.open(self.target, check.DIR_FLAGS)
         self.addCleanup(os.close, self.root)
         self.args = types.SimpleNamespace(repo='owner/demo', command='host', approve=None,
-                                         receipt=self.tmp/'settings', authorization=None)
+                                         receipt=self.tmp/'settings')
         self.sha = 'a'*40
-        proof = check.encode(dict(repo=self.args.repo, branch='trunk', sha=self.sha, owner='reviewer', repositoryId=1, profile='Foundation', eligibleReviewer=True,
-                                  date=datetime.datetime.now(datetime.UTC).date().isoformat(),
-                                  workflowProtection='review-1', docsPr='run-1', readyPr='run-2'))
-        self.args.supplier = self.tmp / 'supplier'
-        self.args.supplier.write_bytes(check.encode(dict(repo=self.args.repo, origin='https://api.github.com',
-            date=datetime.datetime.now(datetime.UTC).date().isoformat())))
-        self.sign(self.args.supplier, 'supplier')
-        self.args.proof = self.target.parent / 'proof'
-        self.args.proof.write_bytes(proof)
-        self.sign(self.args.proof, 'host')
-        self.args.proof_sha256 = check.digest(proof)
         self.rules = []
         self.writes = []
         self.workflow = project.resource('workflow.yml')
@@ -676,8 +478,6 @@ class Host(SignedCase):
         self.fail(path)
 
     def manage(self, api=None):
-        if self.args.approve:
-            self.args.authorization = self.permit(self.args.approve)
         with mock.patch.object(host, 'GitHub', return_value=api or self.request):
             return host.manage(self.args, self.root, self.target, 'inode', self.snapshot)
 
@@ -694,36 +494,16 @@ class Host(SignedCase):
         self.args.command, self.args.approve = 'host-rollback', None
         self.assertEqual(self.manage()['settings'], preview['settings'])
 
-    def test_individual_uses_github_sign_in(self):
-        """ADR-0007 Individual: no signed supplier, evidence or authorization files."""
-        self.args.supplier = self.args.proof = self.args.proof_sha256 = self.args.receipt = None
-        home = self.tmp / 'home'
-        home.mkdir(mode=0o700)
-        with (mock.patch.object(host, 'managed', return_value=False),
-              mock.patch.object(transaction, 'managed', return_value=False),
-              mock.patch.object(authority, 'managed', return_value=False),
-              mock.patch.dict(os.environ, HOME=str(home)),
-              mock.patch.object(host, 'GitHub', return_value=self.request)):
-            preview = host.manage(self.args, self.root, self.target, 'inode', self.snapshot)
-            self.assertEqual(preview['producer'], 'checked from GitHub')
-            self.assertFalse(self.writes)
-            self.args.approve = preview['approval']
-            done = host.manage(self.args, self.root, self.target, 'inode', self.snapshot)
-        self.assertTrue(done['applied'])
-        self.assertEqual(len(self.writes), 1)
-        self.assertTrue(Path(preview['receipt']).is_relative_to(home / '.jpao' / 'receipts'))
-        self.assertTrue(Path(preview['receipt']).exists())
-
-    def test_producer_evidence_required(self):
+    def test_github_sign_in_is_enough(self):
         self.assertIn('github.event.repository.default_branch', self.workflow.decode())
         self.assertNotIn('github.sha', self.workflow.decode())
-        self.args.proof_sha256 = 'wrong'
-        with self.assertRaises(check.Refusal):
-            self.manage()
-        self.args.proof = None
-        self.assertEqual(self.manage()['producer'], 'unverified')
-        self.assertNotIn('approval', self.manage())
+        preview = self.manage()
+        self.assertEqual(preview['producer'], 'checked from GitHub')
+        self.assertIn('Never give an AI agent', preview['next'])
         self.assertFalse(self.writes)
+        self.args.repo = None
+        with self.assertRaisesRegex(check.Refusal, '--repo'):
+            self.manage()
 
     def test_no_rule_without_success(self):
         self.result = 'failure'
@@ -759,23 +539,6 @@ class Host(SignedCase):
         self.args.approve = None
         with self.assertRaises(check.Refusal):
             self.manage(incomplete)
-
-    def test_supplier_before_requests(self):
-        api = mock.Mock()
-        valid = self.args.supplier
-        for command in ('host', 'host-rollback'):
-            self.args.command = command
-            self.args.supplier = None
-            with self.assertRaises(check.Refusal):
-                self.manage(api)
-            self.args.supplier = valid
-            for repo, date in (('other/repo', datetime.datetime.now(datetime.UTC).date().isoformat()),
-                               (self.args.repo, '2000-01-01')):
-                valid.write_bytes(check.encode(dict(origin='https://api.github.com', repo=repo, date=date)))
-                self.sign(valid, 'supplier')
-                with self.assertRaises(check.Refusal):
-                    self.manage(api)
-        api.assert_not_called()
 
     def test_remote_profile_mismatch(self):
         def advanced(path='', payload=None):
@@ -919,7 +682,6 @@ class Host(SignedCase):
                                              receipt=receipt, stack='auto', approve=None, show_files=False)
                 inv = check.inventory(root)
                 opts.approve = project.local(opts, root, target, 'identity', inv)['approval']
-                opts.authorization = self.permit(opts.approve)
                 original = transaction.write_one
                 def stop(fd, path, before, content, *modes):
                     if path == '.playbook.json':
@@ -930,7 +692,7 @@ class Host(SignedCase):
                 self.assertTrue(receipt.exists())
                 report = transaction.recovery(root, target, receipt, 'resume', None, 'identity')
                 self.assertEqual([c['path'] for c in report['changes']], ['.playbook.json'])
-                transaction.recovery(root, target, receipt, 'resume', report['approval'], 'identity', self.permit(report['approval']))
+                transaction.recovery(root, target, receipt, 'resume', report['approval'], 'identity')
                 self.assertFalse(check.validate(project.parse_record(root), root, check.inventory(root)))
             finally:
                 os.close(root)
@@ -951,8 +713,8 @@ class Host(SignedCase):
             self.assertTrue(check.validate(project.parse_record(self.root), self.root, inventory))
 
 
-class Individual(unittest.TestCase):
-    """ADR-0007 Individual mode: the confirmed plan ID is the approval, receipts are automatic."""
+class AutomaticReceipt(unittest.TestCase):
+    """ADR-0007: the confirmed plan ID is the approval and receipts are automatic."""
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -968,8 +730,7 @@ class Individual(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stderr + result.stdout[:600])
         return json.loads(result.stdout)
 
-    @unittest.skipIf(authority.managed(), 'This machine is provisioned for Managed mode')
-    def test_install_rollback_without_keys(self):
+    def test_install_and_rollback(self):
         plan = self.run_cli('init', '--github')
         receipt = Path(plan['receipt'])
         self.assertTrue(receipt.is_relative_to(self.home / '.jpao' / 'receipts'))
@@ -988,7 +749,6 @@ class Individual(unittest.TestCase):
         self.assertFalse((self.target / transaction.WORKFLOW).exists())
         self.assertFalse((self.target / project.CHECK).exists())
 
-    @unittest.skipIf(authority.managed(), 'This machine is provisioned for Managed mode')
     def test_shared_receipt_folder_refused(self):
         (self.home / '.jpao').mkdir(mode=0o755)
         plan = self.run_cli('init')

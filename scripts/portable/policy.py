@@ -1,6 +1,5 @@
 """Gate catalog and verification. A generated file alone is never a release proof."""
 import datetime
-import re
 
 from check import NAMES, POLICY, Refusal, digest, encode
 
@@ -51,18 +50,12 @@ def reviewed_producer(item):
                for key in ('workflowProtection', 'docsPr', 'readyPr'))
 
 
-def scan_passed(scan, candidate, today):
-    if not scan:
-        return False
-    return (scan.get('candidate') == candidate and scan.get('date') == today.isoformat()
-            and all(scan.get(scope) == 'passed' for scope in ('source', 'history', 'artifacts'))
-            and scan.get('complete') is True and type(scan.get('findings')) is int and scan['findings'] == 0
-            and bool(re.fullmatch('[a-f0-9]{64}', scan.get('manifestSha256', '')))
-            and isinstance(scan.get('scanner'), str) and bool(scan['scanner'].strip()))
+def status(plan, record, errors, proof, environment):
+    """Evidence is the owner's own reviewed record (--evidence), never inferred from generated files.
 
-
-def status(plan, record, errors, proof, environment, scan=None):
-    """Proof is an explicit owner attestation from outside the target, never inferred from its files."""
+    The release decision itself is GitHub-native: the owner approves it in a protected
+    production environment, so it isn't a row the engine can verify (ADR-0007).
+    """
     level = NAMES.index(plan['selected'])
     assessment = {k: plan[k] for k in ('identity', 'snapshot', 'revision', 'bundle', 'selected', 'declared')}
     candidate = digest(encode(dict(**assessment, policy=POLICY, environment=environment)))
@@ -90,14 +83,11 @@ def status(plan, record, errors, proof, environment, scan=None):
             item = evidence.pop((scope, key), {})
             state = 'unverified'
             note = instruction
-            source = 'owner-attested' if item else 'missing'
-            if key in ('one-check', 'owner-release', 'secret-scan') and item:
-                raise Refusal('Computed controls cannot be supplied by owner evidence')
+            source = 'evidence' if item else 'missing'
+            if key in ('one-check', 'owner-release') and item:
+                raise Refusal('Computed controls cannot be supplied by evidence')
             if key == 'owner-release':
-                source = 'separate-decision'
-            elif key == 'secret-scan':
-                source = 'independent-scanner'
-                state = 'verified' if scan_passed(scan, candidate, today) else ('failed' if scan else 'unverified')
+                source = 'github-environment'
             elif key == 'one-check':
                 source = 'computed'
                 state = 'failed' if errors else 'verified'
@@ -128,7 +118,6 @@ def status(plan, record, errors, proof, environment, scan=None):
                 note = 'Confirm applicability. ' + instruction
             rows.append(dict(id=key, scope=scope, state=state, next=note,
                              source=source, evidence=(digest(encode(item)) if item else
-                             digest(encode(scan)) if key == 'secret-scan' and scan else
                              candidate if state == 'verified' else None)))
     if evidence:
         raise Refusal('Evidence names an unknown control or component')
@@ -137,6 +126,5 @@ def status(plan, record, errors, proof, environment, scan=None):
                or any(r['state'] in ('failed', 'exception') for r in required))
     verified = all(row['state'] in ('verified', 'inapplicable') for row in required)
     state = 'blocked' if blocked else 'verified' if verified else 'pending_review'
-    decision = digest(encode(dict(candidate=candidate, proof=proof, scan=scan))) if state == 'verified' else None
     return dict(candidate=candidate, environment=environment, installation='incomplete' if errors else 'complete',
-                release=state, releasePlan=decision, controls=rows, errors=errors)
+                release=state, controls=rows, errors=errors)

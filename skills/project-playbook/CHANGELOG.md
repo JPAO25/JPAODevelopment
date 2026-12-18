@@ -4,8 +4,8 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
-- **Simple installation (ADR-0007 revised).** Individual is now the default operating model: preview, then `--approve PLAN_ID` installs with no signing key, separate computer or administrator. The engine keeps a private recovery receipt in `~/.jpao/receipts/` automatically, so `--receipt` is optional. GitHub protections use your GitHub sign-in (`GH_TOKEN`) in place of signed supplier and evidence files, and keep the engine's read-back checks. Managed signing stays available and switches on whenever `/etc/jpao/owner.pub` is provisioned. The Terminal Installer offers Install, Review files and Cancel in Individual mode. The Keychain evaluation is paused.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. Existing receipts and Managed runners work as before.
+- **Simple installation, no signing keys (ADR-0007 revised).** Preview, then `--approve PLAN_ID` installs: no signing key, second computer or administrator. The engine keeps a private recovery receipt in `~/.jpao/receipts/` automatically, so `--receipt` is optional. GitHub protections use your GitHub sign-in (`GH_TOKEN`) and keep the engine's read-back checks. Release evidence is your own reviewed record (`status --evidence FILE`), and the release decision is a protected `production` environment. Removed: `--authorization`, `--supplier`, `--proof`, `--proof-sha256`, `--scan`, `--release-authorization`, the `/etc/jpao` trust keys and `jpao owner`. The Terminal Installer offers Install, Review files and Cancel. The Keychain evaluation is stopped.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. Portable installs that kept signed evidence files rewrite them as plain JSON for `--evidence`; existing receipts still work for `resume` and `rollback`.
 
 - **Engineering handoff.** Recorded the Phase 4E checkpoint and the macOS Keychain evaluation plan.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.

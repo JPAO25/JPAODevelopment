@@ -104,7 +104,7 @@ The owner approved the Rust migration for the Playbook Engine and its Security a
 
 ## 14. References
 
-[Installer](../../scripts/portable/__main__.py) · [Discovery](../../scripts/portable/check.py) · [Plans](../../scripts/portable/project.py) · [Authority](../../scripts/portable/authority.py) · [Recovery](../../scripts/portable/transaction.py) · [Tests](../../scripts/test_portable.py)
+[Installer](../../scripts/portable/__main__.py) · [Discovery](../../scripts/portable/check.py) · [Plans](../../scripts/portable/project.py) · [Recovery](../../scripts/portable/transaction.py) · [Tests](../../scripts/test_portable.py)
 
 ## 15. Amendments
 

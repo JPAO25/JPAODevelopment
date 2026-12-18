@@ -7,22 +7,67 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
-func TestMain(m *testing.M) {
-	// Most tests exercise Managed mode. TestIndividual switches it off.
-	managedMode = func() bool { return true }
-	os.Exit(m.Run())
+func physicalTemp(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
 
-func TestIndividual(t *testing.T) {
-	managedMode = func() bool { return false }
-	defer func() { managedMode = func() bool { return true } }()
+// privateHome points the engine's automatic receipts at a fresh private folder.
+func privateHome(t *testing.T) string {
+	t.Helper()
 	home := physicalTemp(t)
 	if err := os.Chmod(home, 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("HOME", home)
+	return home
+}
+
+func key(s string) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)} }
+
+func TestEngine(t *testing.T) {
+	privateHome(t)
+	target := physicalTemp(t)
+	for _, tc := range []struct{ description, want string }{{"", "Foundation"}, {"user accounts", "Moderate"}, {"payments", "Advanced"}} {
+		o := options{target: target, description: tc.description}
+		p, err := o.run("", "")
+		if err != nil || p.Selected != tc.want {
+			t.Fatalf("%s: %s %v", tc.description, p.Selected, err)
+		}
+	}
+	vault := physicalTemp(t)
+	if err := os.Chmod(vault, 0755); err != nil {
+		t.Fatal(err)
+	}
+	o := options{target: target, description: "payments", github: true, receipt: filepath.Join(vault, "receipt.json")}
+	if _, err := o.run("Advanced", ""); err == nil || !strings.Contains(err.Error(), "0700") {
+		t.Fatal("expected refusal for non-private receipt directory", err)
+	}
+	o.receipt = ""
+	if _, err := o.run("Foundation", ""); err == nil {
+		t.Fatal("accepted unsafe downgrade")
+	}
+	p, err := o.run("Advanced", "")
+	if err != nil || p.CI != "github-actions" {
+		t.Fatal(err, p.CI)
+	}
+	if _, err = o.run("Advanced", strings.Repeat("f", 64)); err == nil {
+		t.Fatal("accepted a plan the user never saw")
+	}
+	if entries, err := os.ReadDir(target); err != nil || len(entries) != 0 {
+		t.Fatal("unexpected write", entries, err)
+	}
+}
+
+func TestInstall(t *testing.T) {
+	home := privateHome(t)
 	target := physicalTemp(t)
 	o := options{target: target, github: true}
 	p, err := o.run("Moderate", "")
@@ -30,11 +75,16 @@ func TestIndividual(t *testing.T) {
 		t.Fatal("preview", err, p.Receipt)
 	}
 	m := model{state: review, width: 80, height: 24, o: o, p: p, choice: 1}
-	if !m.ready() || !strings.Contains(m.View(), "i  Install") {
-		t.Fatal("individual install not offered", m.View())
+	press := func(msg tea.KeyMsg) tea.Cmd { next, cmd := m.Update(msg); m = next.(model); return cmd }
+	if !m.ready() || !strings.Contains(ansi.Strip(m.View()), "i  Install   v  Review files   Esc  Cancel") {
+		t.Fatal("install choices missing", m.View())
 	}
-	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
-	if cmd == nil || next.(model).state != install {
+	press(key("v"))
+	if !m.viewing || !strings.Contains(m.View(), "Generated files") || press(key("i")) != nil {
+		t.Fatal("file viewer")
+	}
+	press(key("v"))
+	if press(key("i")) == nil || m.state != install {
 		t.Fatal("install did not start")
 	}
 	done, err := o.run("Moderate", p.Approval)
@@ -49,65 +99,13 @@ func TestIndividual(t *testing.T) {
 	}
 }
 
-func TestEngine(t *testing.T) {
-	target := physicalTemp(t)
-	for _, tc := range []struct{ description, want string }{{"", "Foundation"}, {"user accounts", "Moderate"}, {"payments", "Advanced"}} {
-		o := options{target: target, description: tc.description}
-		p, err := o.run("", "")
-		if err != nil || p.Selected != tc.want {
-			t.Fatalf("%s: %s %v", tc.description, p.Selected, err)
-		}
+func TestBlockedPlan(t *testing.T) {
+	m := model{state: review, width: 80, height: 17}
+	if _, cmd := m.Update(key("i")); cmd != nil {
+		t.Fatal("installed an empty plan")
 	}
-	// TempDir permissions vary by Go version and runner umask.
-	vault := physicalTemp(t)
-	o := options{target: target, description: "payments", github: true, receipt: filepath.Join(vault, "receipt.json"), authorization: filepath.Join(vault, "absent.json")}
-	if err := os.Chmod(vault, 0755); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := o.run("Advanced", ""); err == nil || !strings.Contains(err.Error(), "0700") {
-		t.Fatal("expected refusal for non-private receipt directory", err)
-	}
-	if err := os.Chmod(vault, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := o.run("Foundation", ""); err == nil {
-		t.Fatal("accepted unsafe downgrade")
-	}
-	p, err := o.run("Advanced", "")
-	if err != nil || p.CI != "github-actions" {
-		t.Fatal(err, p.CI)
-	}
-	if _, err = o.run("Advanced", p.Approval); err == nil {
-		t.Fatal("accepted missing authorization")
-	}
-	if entries, err := os.ReadDir(target); err != nil || len(entries) != 0 {
-		t.Fatal("unexpected write", entries, err)
-	}
-}
-func TestReview(t *testing.T) {
-	m := model{state: review, width: 80, height: 17, o: options{receipt: "r", authorization: "a"}}
-	if _, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")}); cmd != nil {
-		t.Fatal("empty plan")
-	}
-	p, err := (options{target: physicalTemp(t)}).run("", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.p = p
-	if m.last() == 0 {
-		t.Fatal("expected scrolling")
-	}
-	key := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")}
-	if _, cmd := m.Update(key); cmd != nil {
-		t.Fatal("unread plan")
-	}
-	m.offset = m.last()
-	if _, cmd := m.Update(key); cmd == nil {
-		t.Fatal("install unavailable")
-	}
-	m.o.authorization = ""
-	if _, cmd := m.Update(key); cmd != nil {
-		t.Fatal("missing authorization")
+	if !strings.Contains(m.View(), "Blocked") {
+		t.Fatal("blocked state not shown")
 	}
 	if strings.Contains(clean("a\x1b[2J\n"), "\x1b") {
 		t.Fatal("unsafe terminal sequence")
@@ -130,5 +128,18 @@ func TestSelection(t *testing.T) {
 	m.height = 17
 	if !strings.Contains(m.View(), "Below minimum") {
 		t.Fatal("compact layout lost minimum")
+	}
+}
+
+func TestReceiptAdvice(t *testing.T) {
+	m := model{state: failed, width: 126, height: 44, p: plan{Receipt: filepath.Join(t.TempDir(), "receipt.json")}}
+	if strings.Contains(m.View(), "Inspect the recovery receipt") {
+		t.Fatal("phantom receipt")
+	}
+	if err := os.WriteFile(m.p.Receipt, []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(m.View(), "Inspect the recovery receipt") {
+		t.Fatal("missing recovery advice")
 	}
 }

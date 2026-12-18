@@ -1,6 +1,6 @@
-# ADR-0007: Operating models for installation: Individual and Managed
+# ADR-0007: Install with an explicit confirmation, not signing keys
 
-**Status:** Accepted · revised 2026-12-18: Individual is the default, Managed is optional (§15)
+**Status:** Accepted · revised 2026-12-18 (§15)
 **Date:** 2026-12-18
 **Deciders:** the owner. Written with Codex; revised with Claude.
 **Builds on:** [ADR-0005](0005-project-independent-initialization.md) and [ADR-0006](0006-rust-engine.md)
@@ -8,94 +8,87 @@
 
 ## 1. Context
 
-A first-time user selected Moderate on a blue terminal. The main action was hard to read. A missing public key closed the installer with a request to inspect a nonexistent receipt. Registration, approval and recovery were presented together even though only registration needed attention.
+The first version of this decision made every install wait for an owner signature made on a separate computer, with the public key registered by an administrator on the installation computer. On 2026-12-18 the owner couldn't install into his own sandbox because that registration was missing.
 
-On 2026-12-18 the owner couldn't install into his own sandbox, because a public key had to be registered on a separate installation computer. The playbook is meant to be installed by its users. Enterprise-level signing was applied to individual onboarding, and installing should feel like installing any other developer tool.
+The playbook's job is to be installed by its users. Installing it should feel like installing any other developer tool. Signing on one computer doesn't stop an agent running as the same user, who can already edit the files and run git. The protection that matters for shared code is on the code host: pull requests, required checks, and only the owner merging and releasing.
 
 ## 2. Decision
 
-Two operating models, independent of the three tiers. Validate the **engine's integrity** as the publisher (signed releases, provenance, attestation). Authorize the **user's actions** by risk, using the platform's own authentication where one exists.
-
-| Operation | Individual (default) | Managed (optional) |
-|---|---|---|
-| Analyze, recommend, preview | Automatic | Automatic |
-| Install local files | Explicit confirmation of the exact plan ID | Signed authorization |
-| Recovery receipt | Automatic, private, under `~/.jpao/receipts/` | Automatic or explicit `--receipt` |
-| Rollback, including CI removal | Confirmation of the rollback plan ID | Signed authorization and retire clearance |
-| Apply GitHub protections | GitHub sign-in (`GH_TOKEN`) plus confirmation; engine read-back checks kept | Signed supplier, evidence and authorization |
-| Change or remove existing protections | Never automated: done by the owner in GitHub | Same |
-
-1. **Individual is the default.** No signing keys, separate computers, virtual machines or administrator passwords. The plan ID binds target, files, modes, receipt path and revision, so confirming it confirms exactly what was reviewed, and any change after the preview refuses the write.
-2. **Managed turns on when an administrator provisions** `/etc/jpao/owner.pub` (`/private/etc/jpao/owner.pub` on macOS), or when a signed input is supplied. While that key exists, a missing `--authorization` refuses. It never silently falls back to Individual.
-3. **Keep the Terminal Installer simple.** Individual shows Install, Review files and Cancel. The guided signing and registration screens appear only in Managed.
-4. **Pause the Keychain, Secure Enclave and Touch ID evaluation** until there's a real need for another credential.
+1. **Confirm the exact plan.** The engine previews, then applies only with `--approve PLAN_ID`. The ID binds the target, files, modes, receipt path and revision, so any change after the preview refuses the write.
+2. **Drop owner signing for user actions.** No signing keys, separate computers, virtual machines or administrator passwords for installing, recovering, applying GitHub protections or checking release readiness.
+3. **Use the code host's own authorization.** GitHub changes use the user's GitHub sign-in (`GH_TOKEN`) plus the same confirmation. The release decision is a protected `production` environment where the owner is the required reviewer. Release evidence is the owner's own reviewed record, passed with `--evidence`.
+4. **Keep recovery automatic.** A private receipt is written under `~/.jpao/receipts/` before any change, unless the user names another private path.
+5. **Keep signing our releases.** Users verify the installer and engine they download against the release workflow's build attestation. That's the publisher's job, not the user's.
+6. **Keep the three tiers unchanged.** Stop the Keychain, Secure Enclave and Touch ID evaluation.
 
 ## 3. Options considered
 
-| Model | Experience | Security decision |
+| Option | Experience | Decision |
 |---|---|---|
-| Individual (confirmation) | One computer, preview then confirm. | Default. Accepts that a process running as the user can also confirm. |
-| Managed (independent signing) | Separate signing computer, administrator registers the public key. | Optional, for teams and unattended agents. |
-| OS-protected local signing (Keychain, Secure Enclave) | One computer, biometric prompt. | Paused: adds a credential without proving which change was reviewed. |
-| Automatic enrollment | First key presented becomes trusted. | Rejected. |
+| Explicit confirmation of the plan ID | One computer, preview then confirm | Chosen |
+| Optional "Managed" signing alongside it | Two models to document, test and port to Rust | Dropped: no current need. Git history keeps the code if a team or client ever requires separate approvers |
+| Owner signing on a separate computer for everything | Separate signing computer, admin-registered key | Replaced: it blocked the owner and didn't stop a same-user agent |
+| OS-protected local signing (Keychain, Secure Enclave) | Biometric prompt | Stopped: another credential that can't prove which change was reviewed |
 
 ## 4. Security (against the baseline)
 
-**The trade-off, stated plainly.** In Individual mode, a local confirmation protects less than independent signing against a compromised account or an autonomous agent running as the user: such a process can preview and confirm too. We accept this for individual developers because the same account can already edit the repository directly. The real gate for shared code stays where it was: pull requests, required checks and the owner's merge. Users running unattended agents should keep them on previews or use Managed.
+**The accepted risk.** A process running as the user, such as an AI agent, can preview and confirm a plan too. That was already true of editing files directly. The controls that hold are on GitHub: required review and checks on the default branch, only the owner merging, and an owner-approved production environment for releases. The guide tells users never to give an agent a token that can administer the repository, and the host preview repeats it.
 
-What stays enforced in both models: preview-before-write, plan binding and stale-plan refusal, secret and symlink refusal, private receipts outside the target, exclusive writes, recovery, and GitHub read-back checks. Engine integrity is the publisher's job, through signed releases and provenance (see [BOOTSTRAP](../../BOOTSTRAP.md)).
+Still enforced: preview before any write, plan binding and stale-plan refusal, refusal of secrets and links, private receipts outside the target, exclusive writes, single-use recovery plans, and GitHub read-back before and after a ruleset change. The engine never removes or edits a rule it didn't add.
 
 ## 5. Privacy
 
-Never ask for credentials in the setup menu. Do not display key contents, approval codes or receipts in diagnostics. Keep the recovery directory outside the project. Review paths may identify the local user.
+Never ask for credentials in the installer. Keep receipts outside the project and out of logs: they hold earlier copies of replaced files. Review paths may identify the local user.
 
 ## 6. Reliability
 
-Missing or unsafe registration prevents guided preparation. Retry checks the fixed path again. Failed writes retain the original recovery record. A registration check never substitutes for signature verification.
+The receipt is reserved before the first write, and a missing final audit means inspect before retrying. Failed writes keep the original receipt. Nothing retries automatically.
 
 ## 7. Accessibility
 
-Pair text accents with a dark backing. Keep the selection marker, explicit actions and progress labels in monochrome. Support arrows, Enter, Escape and quit at 52 × 17 and larger.
+Pair text accents with a dark backing. Keep the selection marker, actions and progress labels readable in monochrome. Support arrows, Enter, Escape and quit at 52 × 17 and larger.
 
 ## 8. Measures
 
-Check setup at 52 × 17 and 126 × 44. Verify zero target changes on missing registration, preserved selection on return and no receipt advice for a nonexistent file.
+Steps to a first install on a fresh computer: install the tool, run it, confirm. Zero target changes on a stale or blocked plan, checked by tests.
 
 ## 9. Consequences
 
-Installing works on one computer in a minute. Managed users see no change. The Rust engine (ADR-0006) must reach parity with this model before cutover, including automatic receipts and Individual confirmation.
+The Python and Rust engines and the terminal installer lose their signing code. The Rust engine (ADR-0006) is ported to this model before it replaces Python. Receipts written earlier remain readable.
 
 ## 10. Plan
 
-Shipped in one pull request: engine, Terminal Installer, tests and docs. Roll back by reverting it. Receipts written by either model stay readable.
+Ship in PR #51: Python engine, terminal installer, tests and docs. Port the Rust engine next, then switch the installer to it (ADR-0006).
 
 ## 11. Requirements
 
 | Rule (§2) | Requirement | Acceptance criteria | Notes |
 |---|---|---|---|
-| 1 | [REQ-006](../requirements/REQ-006-rust-engine.md) | AC-6 | Individual confirmation; tests in `scripts/test_portable.py` (Individual) and `terminal/main_test.go` (TestIndividual) |
-| 2 | REQ-006 | SEC-2 | Managed still enforced when provisioned; existing signed tests run in Managed mode |
-| 3 | REQ-006 | AC-6 | Installer choices |
-| 4 | No requirement: a pause, nothing to build | — | Keychain paused |
+| 1 | [REQ-006](../requirements/REQ-006-rust-engine.md) | AC-6 | `scripts/test_portable.py` and `terminal/main_test.go` |
+| 2 | REQ-006 | SEC-2 | Signing removed; plan binding kept |
+| 3 | REQ-006 | AC-3 | `Host` tests: GitHub sign-in, read-back, agent-token warning |
+| 4 | REQ-006 | AC-5 | `AutomaticReceipt` tests |
+| 5 | No requirement: unchanged release workflow attestation | — | See BOOTSTRAP, "Trust the installer first" |
+| 6 | No requirement: nothing to build | — | Keychain stopped |
 
 ## 12. Reviews
 
-The earlier review held that same-account approval fails the isolation requirement. That remains true, and §4 records it as an accepted risk for Individual rather than a blocker. Managed keeps the isolation guarantee.
+The earlier review found that same-account approval fails an isolation requirement. That's true, and §4 records it as an accepted risk rather than a blocker, because the isolation never protected the default branch in the first place.
 
 ## 13. Owner decisions
 
-2026-12-18: the owner agreed to every recommendation: Individual as the default, Managed optional, the tiers independent of both models, and the Keychain work paused. "Simplify and get it working."
+2026-12-18: drop Managed signing ("I don't see a need"), keep signing the playbook's own releases, keep the Go installer, move the engine to Rust, Windows later.
 
 ## 14. References
 
-[Trust and recovery](../../BOOTSTRAP.md) · [Terminal Installer](../../terminal/README.md)
+[Bootstrap](../../BOOTSTRAP.md) · [Terminal Installer](../../terminal/README.md)
 
 ## 15. Amendments
 
 | Date | Decision | Effect |
 |---|---|---|
-| 2026-12-18 | Individual becomes the default model with explicit confirmation | Replaces "Managed only". The isolation risk is accepted and documented in §4 |
+| 2026-12-18 | Replace owner signing with explicit confirmation, drop the Managed model | Supersedes the original "Managed only" decision and its guided signing screens |
 
 ## 16. Implementation notes
 
-Individual: `managed()` in [authority.py](../../scripts/portable/authority.py), `receipt_path` in [transaction.py](../../scripts/portable/transaction.py), and `managedMode` in [owner.go](../../terminal/owner.go). [Setup screens](../../terminal/setup.go) and [regression tests](../../terminal/setup_test.go) cover the Managed guidance.
+Confirmation and receipts: `authorized` and `receipt_path` in [transaction.py](../../scripts/portable/transaction.py). GitHub: `manage` in [host.py](../../scripts/portable/host.py). Evidence: `status` in [policy.py](../../scripts/portable/policy.py). Installer: [main.go](../../terminal/main.go).
