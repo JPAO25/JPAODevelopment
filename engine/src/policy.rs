@@ -75,9 +75,9 @@ pub fn status(
             let id = item["id"].as_str().ok_or(Error::Invalid)?;
             let key = (scope.to_owned(), id.to_owned());
             if evidence.contains_key(&key)
-                || !item["reference"]
+                || item["reference"]
                     .as_str()
-                    .is_some_and(|r| !r.trim().is_empty())
+                    .is_none_or(|r| r.trim().is_empty())
             {
                 return refuse("Duplicate or incomplete proof");
             }
