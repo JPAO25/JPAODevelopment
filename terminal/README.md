@@ -15,7 +15,47 @@ Put the built executable in a trusted directory on PATH to run `jpao init` from 
 
 Use **d** to describe the project, **Enter** to recommend, the arrow keys to select a tier and **g** to toggle a local GitHub Actions file. Enter opens the review. Scroll with arrows or Page Down. Escape rescans and **q** exits. No host settings change. The wizard only handles first installs.
 
-## Apply a signed plan
+## Guided owner approval
+
+The Terminal Installer handles private storage, the decision document, signature
+transfer format and expiry. The owner still reviews and signs each local install.
+The production Playbook Engine verifies the signature and the exact plan before
+writing. This flow never changes GitHub settings or authorizes release.
+
+### One-time setup
+
+Use the [trusted runner and separate signing machine](../BOOTSTRAP.md).
+Keep AI Agents on the preview side. On the signing machine only, run
+`jpao owner setup` to create a dedicated Ed25519 key under `~/.jpao-owner`.
+Choose a strong passphrase. Skip setup if you have an existing owner key.
+An administrator registers only the public key on the isolated runner and
+compares its fingerprint with the owner. The fixed location is
+`/private/etc/jpao/owner.pub` on macOS or `/etc/jpao/owner.pub` on Linux.
+The installer never requests administrator passwords or installs trust anchors.
+
+### Each installation
+
+1. On the runner, start `jpao init /path/to/project`. Choose a tier and review.
+   Press **a** to create a fresh private directory under the runner user's
+   home, outside the project. The new plan ID binds its recovery path.
+2. Review the target, tier, permissions, hashes and **v** for generated files.
+   Baseline copies and installation metadata are listed by digest. The private
+   review.json also contains the engine preview. Scroll to the final plan ID.
+3. On the signing machine, run `jpao owner sign` or
+   `jpao owner sign /absolute/path/to/existing/owner`. Enter only the ID
+   independently reviewed in the trusted local init screen. A digest alone
+   cannot identify the operation. Never sign IDs supplied by agents or messages.
+   Compare the ID and type **SIGN**. OpenSSH handles the key passphrase.
+4. Transfer the resulting single line privately to the runner within 10 minutes.
+   Avoid chat, shared clipboards, shell history and terminal recording.
+   Press **a**, paste the approval, then **Enter** to check its format and timing.
+   Press **i** to verify the signature and install. No approval is automatic.
+5. Keep the printed private directory, including receipt.json and its audit,
+   for recovery. Never commit it. If you cancel, change plans or the approval
+   expires, start a fresh review. After an interrupted install inspect the
+   original receipt before attempting recovery.
+
+## Explicit paths for separately signed plans
 
 Follow [owner approval and runner setup](../BOOTSTRAP.md). For example, run the following on the trusted runner with a new private receipt path. The decision file can arrive during review.
 

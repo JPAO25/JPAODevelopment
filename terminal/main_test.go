@@ -10,7 +10,7 @@ import (
 )
 
 func TestEngine(t *testing.T) {
-	target := t.TempDir()
+	target := physicalTemp(t)
 	for _, tc := range []struct{ description, want string }{{"", "Foundation"}, {"user accounts", "Moderate"}, {"payments", "Advanced"}} {
 		o := options{target: target, description: tc.description}
 		p, err := o.run("", "")
@@ -18,7 +18,7 @@ func TestEngine(t *testing.T) {
 			t.Fatalf("%s: %s %v", tc.description, p.Selected, err)
 		}
 	}
-	o := options{target: target, description: "payments", github: true, receipt: filepath.Join(t.TempDir(), "receipt.json"), authorization: filepath.Join(t.TempDir(), "absent.json")}
+	o := options{target: target, description: "payments", github: true, receipt: filepath.Join(physicalTemp(t), "receipt.json"), authorization: filepath.Join(physicalTemp(t), "absent.json")}
 	if _, err := o.run("Foundation", ""); err == nil {
 		t.Fatal("accepted unsafe downgrade")
 	}
@@ -38,7 +38,7 @@ func TestReview(t *testing.T) {
 	if _, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")}); cmd != nil {
 		t.Fatal("empty plan")
 	}
-	p, err := (options{target: t.TempDir()}).run("", "")
+	p, err := (options{target: physicalTemp(t)}).run("", "")
 	if err != nil {
 		t.Fatal(err)
 	}

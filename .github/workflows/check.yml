@@ -27,6 +27,7 @@ jobs:
       cancel-in-progress: true
     outputs:
       assessment: ${{ steps.scope.outputs.assessment }}
+      terminal: ${{ steps.scope.outputs.terminal }}
     runs-on: ubuntu-slim
     timeout-minutes: 25
     steps:
@@ -44,6 +45,9 @@ jobs:
           echo "scope=$s" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- engine scripts/portable jpao skills/project-playbook/VERSION .github/workflows/check.yml; then
             echo "assessment=yes" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- terminal scripts/portable scripts/bundle.py; then
+            echo "terminal=yes" >> "$GITHUB_OUTPUT"
           fi
           # The database templates changed: guard:fingerprint-sql needs a real Postgres, so install one and require it.
           if [ "$EVENT" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(adapters/stack/cloudflare-supabase/templates/db/|scripts/test-fingerprint-sql\.sh$)'; then db=yes; else db=no; fi
@@ -104,3 +108,27 @@ jobs:
           result=$(target/debug/jpao-assess drill preflight) || status=$?
           test "$status" = 2
           echo "$result" | grep -F '"state":"refused"'
+
+  terminal:
+    needs: selftest
+    if: needs.selftest.outputs.terminal == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
+      - name: Test guided installation with temporary keys
+        working-directory: terminal
+        run: |
+          go generate .
+          go vet ./...
+          go test -race ./...
