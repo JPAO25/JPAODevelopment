@@ -21,7 +21,7 @@ import project
 import transaction
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / 'jpao'
+CLI = Path(os.environ.get('JPAO_CLI', ROOT / 'jpao'))
 
 
 class Portable(unittest.TestCase):
@@ -209,6 +209,7 @@ class Portable(unittest.TestCase):
         self.run_cli('rollback', *opts, '--approve', preview['approval'])
         self.assertTrue(deep.is_dir())
 
+    @unittest.skipIf('JPAO_CLI' in os.environ, 'The Python bundle is compared with the Python CLI only')
     def test_reproducible_bundle(self):
         bundles = [self.tmp / name for name in ('a.pyz', 'b.pyz')]
         for bundle in bundles:

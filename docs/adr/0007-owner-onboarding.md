@@ -64,9 +64,9 @@ Ship in PR #51: Python engine, terminal installer, tests and docs. Port the Rust
 
 | Rule (§2) | Requirement | Acceptance criteria | Notes |
 |---|---|---|---|
-| 1 | [REQ-006](../requirements/REQ-006-rust-engine.md) | AC-6 | `scripts/test_portable.py` and `terminal/main_test.go` |
+| 1 | [REQ-006](../requirements/REQ-006-rust-engine.md) | SEC-2 | `scripts/test_portable.py` and `terminal/main_test.go` |
 | 2 | REQ-006 | SEC-2 | Signing removed; plan binding kept |
-| 3 | REQ-006 | AC-3 | `Host` tests: GitHub sign-in, read-back, agent-token warning |
+| 3 | REQ-006 | SEC-3 | `Host` tests: GitHub sign-in, read-back, agent-token warning |
 | 4 | REQ-006 | AC-5 | `AutomaticReceipt` tests |
 | 5 | No requirement: unchanged release workflow attestation | — | See BOOTSTRAP, "Trust the installer first" |
 | 6 | No requirement: nothing to build | — | Keychain stopped |

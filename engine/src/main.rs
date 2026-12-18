@@ -1,201 +1,325 @@
-//! Offline by default. Only the explicit owner-drill build has a host command.
+//! jpao: preview first, then repeat with --approve ID to apply that exact plan (ADR-0007).
+//! Offline except the two explicit GitHub commands.
 #![forbid(unsafe_code)]
 
-mod discovery;
-use regex::{Regex, RegexSet, RegexSetBuilder};
-use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
-use std::io::{self, Read};
-use std::sync::LazyLock;
+mod check;
+mod host;
+mod policy;
+mod project;
+mod transaction;
 
-const TIERS: [&str; 3] = ["Foundation", "Moderate", "Advanced"];
-const MAX_REQUEST: u64 = 65536;
-type Rules = BTreeMap<String, (usize, String)>;
+use check::{DIR_FLAGS, Error, R, compact, inventory, refuse, rules};
+use project::Args;
+use rustix::fs::{FlockOperation, Mode};
+use serde_json::{Value, json};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::Duration;
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Request {
-    schema: u8,
-    policy: u8,
-    description: String,
-    declared: BTreeSet<String>,
-    observed: BTreeSet<String>,
-    incomplete: bool,
-    current: Option<String>,
-    requested: Option<String>,
+const COMMANDS: [&str; 13] = [
+    "discover",
+    "recommend",
+    "init",
+    "check",
+    "status",
+    "doctor",
+    "reassess",
+    "promote",
+    "upgrade",
+    "resume",
+    "rollback",
+    "host",
+    "host-rollback",
+];
+const USAGE: &str = "usage: jpao {discover,recommend,init,check,status,doctor,reassess,promote,upgrade,resume,rollback,host,host-rollback} [target]
+            [--description TEXT] [--fact FACT] [--tier {foundation,moderate,advanced}]
+            [--show-files] [--stack STACK] [--github] [--repo OWNER/NAME]
+            [--receipt PATH] [--environment NAME] [--evidence FILE] [--json]
+            [--approve ID | --dry-run]";
+
+struct Cli {
+    args: Args,
+    target: PathBuf,
+    repo: Option<String>,
+    json: bool,
 }
 
-#[derive(Debug, Serialize)]
-struct Assessment {
-    schema: u8,
-    policy: u8,
-    preview_only: bool,
-    declared: BTreeSet<String>,
-    recommended: &'static str,
-    selected: &'static str,
-    reasons: Vec<String>,
-    questions: Vec<&'static str>,
-    confidence: &'static str,
+fn usage(message: &str) -> ! {
+    eprintln!("{USAGE}\njpao: error: {message}");
+    std::process::exit(2)
 }
 
-fn level(tier: &str) -> Result<usize, &'static str> {
-    TIERS.iter().position(|t| *t == tier).ok_or("unknown tier")
-}
-
-struct Policy {
-    rules: Rules,
-    patterns: RegexSet,
-}
-impl Policy {
-    fn load() -> Result<Self, &'static str> {
-        let rules: Rules =
-            serde_json::from_str(include_str!("../rules.json")).map_err(|_| "invalid policy")?;
-        if rules.values().any(|(n, _)| *n >= TIERS.len()) {
-            return Err("invalid policy");
-        }
-        let patterns = RegexSetBuilder::new(rules.values().map(|(_, p)| p))
-            .case_insensitive(true)
-            .build()
-            .map_err(|_| "invalid policy")?;
-        Ok(Self { rules, patterns })
+fn parse() -> Cli {
+    let mut raw: Vec<String> = std::env::args().skip(1).collect();
+    if raw.iter().any(|a| a == "-h" || a == "--help") {
+        println!(
+            "{USAGE}\n\nPreview first. Repeat with --approve ID to apply that exact plan.\n\n  --description TEXT  Project purpose, never credentials\n  --evidence FILE     Your reviewed release evidence record (JSON), for status\n  --receipt PATH      Private path outside target for undo and recovery (default ~/.jpao/receipts)"
+        );
+        std::process::exit(0)
     }
-
-    fn facts(&self, text: &str) -> BTreeSet<String> {
-        let matches = self.patterns.matches(&python_words(text));
-        self.rules
-            .keys()
-            .enumerate()
-            .filter(|(i, _)| matches.matched(*i))
-            .map(|(_, k)| k.clone())
-            .collect()
-    }
-}
-
-// Policy keywords are ASCII. Python re.I adds four case equivalents and
-// pins the oldest supported Python word table (3.11, Unicode 14).
-// This treats newly assigned letters as boundaries conservatively. Python
-// defines word characters as letters, numbers and underscore, excluding marks.
-fn python_words(text: &str) -> String {
-    static WORD: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"[[\p{L}\p{N}]&&\p{Age:14.0}]").unwrap());
-    text.chars()
-        .map(|c| match c {
-            'İ' | 'ı' => 'i',
-            'ſ' => 's',
-            'K' => 'k',
-            c if c.is_ascii() => c,
-            c if WORD.is_match(c.encode_utf8(&mut [0; 4])) => '0',
-            _ => '!',
-        })
-        .collect()
-}
-
-fn assess(mut req: Request, policy: &Policy) -> Result<Assessment, &'static str> {
-    if (req.schema, req.policy) != (1, 1) {
-        return Err("unsupported version");
-    }
-    req.declared.extend(policy.facts(&req.description));
-    let rules = &policy.rules;
-    let mut risk = 0;
-    let mut reasons = Vec::new();
-    for fact in req.declared.union(&req.observed) {
-        let (n, _) = rules.get(fact).ok_or("unknown capability")?;
-        if *n > risk {
-            risk = *n;
-            reasons.clear();
-        }
-        if *n == risk {
-            reasons.push(fact.clone());
-        }
-    }
-    if reasons.is_empty() {
-        reasons.push("purpose unknown".into());
-    }
-    let mut questions = vec![];
-    let low_risk = req.declared.contains("low-risk") || req.observed.contains("low-risk");
-    if risk == 0 && !low_risk {
-        questions.push("Who uses this, and what could a failure expose or change?");
-    } else if risk > 0 && low_risk && !reasons.iter().any(|r| req.declared.contains(r)) {
-        questions.push("Is the higher-risk capability live, planned, or only an example?");
-    }
-    let minimum = risk.max(req.current.as_deref().map(level).transpose()?.unwrap_or(0));
-    let selected = req
-        .requested
-        .as_deref()
-        .map(level)
-        .transpose()?
-        .unwrap_or(minimum);
-    if selected < minimum {
-        return Err("below minimum");
-    }
-    let confidence = if req.incomplete || !questions.is_empty() {
-        "low"
-    } else if req.declared.is_empty() {
-        "medium"
-    } else {
-        "high"
+    let mut positional = vec![];
+    let mut args = Args {
+        command: String::new(),
+        description: String::new(),
+        fact: vec![],
+        tier: None,
+        show_files: false,
+        stack: "auto".into(),
+        github: false,
+        receipt: None,
+        environment: "production".into(),
+        evidence: None,
+        approve: None,
     };
-    Ok(Assessment {
-        schema: 1,
-        policy: 1,
-        preview_only: true,
-        declared: req.declared,
-        recommended: TIERS[risk],
-        selected: TIERS[selected],
-        reasons,
-        questions,
-        confidence,
-    })
-}
-
-fn run() -> Result<serde_json::Value, &'static str> {
-    let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let target = match args.as_slice() {
-        [] => None,
-        [command, path] => Some((
-            command.to_str().ok_or("invalid command")?,
-            std::path::Path::new(path),
-        )),
-        _ => return Err("expected command and absolute directory"),
+    let (mut repo, mut json, mut dry_run) = (None, false, false);
+    raw.reverse();
+    while let Some(arg) = raw.pop() {
+        if !arg.starts_with("--") || arg == "--" {
+            positional.push(arg);
+            continue;
+        }
+        let (flag, inline) = match arg.split_once('=') {
+            Some((f, v)) => (f.to_owned(), Some(v.to_owned())),
+            None => (arg.clone(), None),
+        };
+        let mut value = || {
+            inline
+                .clone()
+                .or_else(|| raw.pop())
+                .unwrap_or_else(|| usage(&format!("argument {flag}: expected one argument")))
+        };
+        match flag.as_str() {
+            "--description" => args.description = value(),
+            "--fact" => {
+                let fact = value();
+                if !rules().contains_key(&fact) {
+                    usage(&format!("argument --fact: invalid choice: '{fact}'"));
+                }
+                args.fact.push(fact);
+            }
+            "--tier" => {
+                let tier = value().to_lowercase();
+                if !["foundation", "moderate", "advanced"].contains(&tier.as_str()) {
+                    usage(&format!("argument --tier: invalid choice: '{tier}'"));
+                }
+                args.tier = Some(tier);
+            }
+            "--stack" => args.stack = value(),
+            "--repo" => repo = Some(value()),
+            "--receipt" => args.receipt = Some(PathBuf::from(value())),
+            "--environment" => args.environment = value(),
+            "--evidence" => args.evidence = Some(PathBuf::from(value())),
+            "--approve" => args.approve = Some(value()),
+            "--show-files" | "--github" | "--json" | "--dry-run" if inline.is_some() => {
+                usage(&format!("argument {flag}: ignored explicit argument"))
+            }
+            "--show-files" => args.show_files = true,
+            "--github" => args.github = true,
+            "--json" => json = true,
+            "--dry-run" => dry_run = true,
+            _ => usage(&format!("unrecognized arguments: {arg}")),
+        }
+    }
+    if dry_run && args.approve.is_some() {
+        usage("argument --dry-run: not allowed with argument --approve");
+    }
+    let Some(command) = positional.first() else {
+        usage("the following arguments are required: command")
     };
-    let mut input = vec![];
-    io::stdin()
-        .lock()
-        .take(MAX_REQUEST + 1)
-        .read_to_end(&mut input)
-        .map_err(|_| "read failed")?;
-    if input.len() as u64 > MAX_REQUEST {
-        return Err("request too large");
+    if !COMMANDS.contains(&command.as_str()) {
+        usage(&format!("argument command: invalid choice: '{command}'"));
     }
-    if input.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'{') {
-        return Err("expected object");
+    if positional.len() > 2 {
+        usage(&format!(
+            "unrecognized arguments: {}",
+            positional[2..].join(" ")
+        ));
     }
-    let policy = Policy::load()?;
-    if let Some((action, root)) = target {
-        return discovery::discover(action, root, &input, &policy);
+    args.command = command.clone();
+    let target = positional
+        .get(1)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+    let writes = [
+        "init",
+        "upgrade",
+        "promote",
+        "resume",
+        "rollback",
+        "host",
+        "host-rollback",
+    ];
+    if args.approve.is_some() && !writes.contains(&args.command.as_str()) {
+        usage("This command is read-only");
     }
-    let request = serde_json::from_slice(&input).map_err(|_| "invalid request")?;
-    Ok(serde_json::json!(assess(request, &policy)?))
+    if matches!(args.command.as_str(), "check" | "status" | "doctor")
+        && (args.github
+            || !args.description.is_empty()
+            || !args.fact.is_empty()
+            || args.tier.is_some())
+    {
+        usage("Use reassess for hypothetical facts. Status reads only the installed record.");
+    }
+    if repo.is_some() && !args.command.starts_with("host") {
+        usage("Only host operations accept --repo");
+    }
+    if args.approve.as_deref() == Some("") {
+        args.approve = None;
+    }
+    Cli {
+        args,
+        target,
+        repo,
+        json,
+    }
 }
 
-fn main() -> std::process::ExitCode {
-    #[cfg(all(feature = "owner-drill", not(test)))]
-    if std::env::args_os().nth(1).is_some_and(|v| v == "drill") {
-        return discovery::drill();
+fn run(cli: &Cli) -> R<Value> {
+    let target = transaction::absolute(&cli.target)?;
+    if target != transaction::resolve(&cli.target)? || !target.is_dir() {
+        return refuse("Choose an existing directory without symlink components");
     }
-    let (output, code) = match run() {
+    let root = rustix::fs::open(&target, DIR_FLAGS, Mode::empty())?;
+    let args = &cli.args;
+    if args.approve.is_some()
+        && rustix::fs::flock(&root, FlockOperation::NonBlockingLockExclusive).is_err()
+    {
+        return refuse("Another operation holds the target lock");
+    }
+    let st = rustix::fs::fstat(&root)?;
+    let identity = format!("{}:{}", st.st_dev, st.st_ino);
+    if matches!(args.command.as_str(), "resume" | "rollback") {
+        // Undo only touches the receipt's captured paths. It must work even after
+        // a target has grown larger than the normal discovery budget.
+        let receipt = transaction::outside(args.receipt.as_deref(), &target)?;
+        return transaction::recovery(
+            &root,
+            &target,
+            &receipt,
+            &args.command,
+            args.approve.as_deref(),
+            &identity,
+        );
+    }
+    let inv = inventory(&root)?;
+    if args.command.starts_with("host") {
+        let host_args = host::HostArgs {
+            command: &args.command,
+            repo: cli.repo.as_deref(),
+            receipt: args.receipt.clone(),
+            approve: args.approve.as_deref(),
+        };
+        return host::manage(&host_args, &root, &target, &identity, &inv, None);
+    }
+    project::local(args, &root, &target, &identity, &inv)
+}
+
+const ORDER: &[&str] = &[
+    "target",
+    "recommended",
+    "selected",
+    "current",
+    "confidence",
+    "installation",
+    "release",
+    "authority",
+    "host",
+    "reasons",
+    "questions",
+    "errors",
+    "limits",
+    "sensitive",
+    "conflicts",
+    "declared",
+    "components",
+    "stackHint",
+    "obligations",
+    "deferred",
+    "checks",
+    "preview",
+    "kept",
+    "changes",
+    "completed",
+    "controls",
+    "rollback",
+    "policy",
+    "bundle",
+    "version",
+    "revision",
+    "snapshot",
+    "receipt",
+    "environment",
+    "candidate",
+    "repo",
+    "branch",
+    "producer",
+    "settings",
+    "state",
+    "applied",
+    "next",
+    "approval",
+    "audit",
+    "requiresClearance",
+];
+
+fn display(report: &Value, structured: bool) {
+    if structured {
+        println!(
+            "{}",
+            String::from_utf8_lossy(&check::encode(report)).trim_end()
+        );
+        return;
+    }
+    for key in ORDER {
+        let value = &report[*key];
+        if value.is_null() || value == &json!([]) {
+            continue;
+        }
+        // Python str.capitalize(): first letter upper, the rest lower.
+        let lower = key.to_lowercase();
+        println!("{}{}", lower[..1].to_uppercase(), &lower[1..]);
+        match value {
+            Value::Array(items) => {
+                for item in items {
+                    println!("  {}", compact(item));
+                }
+            }
+            other => println!("  {}", compact(other)),
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    let cli = parse();
+    let structured = cli.json;
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(45));
+        display(
+            &json!({"errors": ["Time budget exceeded. Check the receipt before retrying."],
+                    "release": "blocked",
+                    "next": "Inspect any private receipt before retrying. Preview resume for interrupted local writes."}),
+            structured,
+        );
+        std::process::exit(2)
+    });
+    match run(&cli) {
         Ok(result) => {
-            let failed = result["action"] == "check"
-                && result["errors"].as_array().is_some_and(|e| !e.is_empty());
-            (result, u8::from(failed))
+            display(&result, structured);
+            let failed = (cli.args.command == "check" || result["applied"] == true)
+                && check::truthy(&result["errors"]);
+            ExitCode::from(u8::from(failed))
         }
-        Err(error) => (
-            serde_json::json!({"schema":1,"error":error,"preview_only":true}),
-            2,
-        ),
-    };
-    if serde_json::to_writer(io::stdout().lock(), &output).is_err() {
-        return 1.into();
+        Err(error) => {
+            let message = match error {
+                Error::Refusal(m) => m,
+                _ => "Invalid configuration, unsafe path or inaccessible input.".into(),
+            };
+            display(
+                &json!({"errors": [message], "release": "blocked",
+                        "next": "Inspect any private receipt before retrying. Preview resume for interrupted local writes."}),
+                structured,
+            );
+            ExitCode::from(2)
+        }
     }
-    code.into()
 }

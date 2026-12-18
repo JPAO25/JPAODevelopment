@@ -83,12 +83,12 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check read-only Rust assessment against Python
+      - name: Rust engine, then the same results as the Python reference
         working-directory: engine
         run: |
           cargo fetch --locked
@@ -96,18 +96,10 @@ jobs:
           cargo clippy --frozen --all-targets -- -D warnings
           cargo build --frozen
           cargo test --frozen
-          cargo test --frozen --example verify_runner
           python3 -IB tests/parity.py
-      - name: Verify opt-in owner drill offline
-        working-directory: engine
-        run: |
-          cargo clippy --frozen --features owner-drill --all-targets -- -D warnings
-          cargo test --frozen --features owner-drill command::
-          cargo build --frozen --features owner-drill --bin jpao-assess
-          status=0
-          result=$(target/debug/jpao-assess drill preflight) || status=$?
-          test "$status" = 2
-          echo "$result" | grep -F '"state":"refused"'
+      - name: Command-line suite against the Rust engine
+        working-directory: scripts
+        run: JPAO_CLI="$GITHUB_WORKSPACE/engine/target/debug/jpao" python3 -B -m unittest test_portable.Portable test_portable.AutomaticReceipt
 
   terminal:
     needs: selftest

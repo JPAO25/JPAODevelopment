@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Rust Playbook Engine (ADR-0006 revised).** `engine/` now builds `jpao`, a Rust port of the whole engine with the same commands, flags, JSON output, exit codes and receipt format: discovery, plans, installs, resume and rollback, status with `--evidence`, and GitHub protections. It gives the same results as the Python engine on the comparison suite and passes the command-line suite. The signing-era Rust code (signed transactions, the owner drill and its GitHub transport) is removed. The Terminal Installer still uses the Python engine until the switch.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Simple installation, no signing keys (ADR-0007 revised).** Preview, then `--approve PLAN_ID` installs: no signing key, second computer or administrator. The engine keeps a private recovery receipt in `~/.jpao/receipts/` automatically, so `--receipt` is optional. GitHub protections use your GitHub sign-in (`GH_TOKEN`) and keep the engine's read-back checks. Release evidence is your own reviewed record (`status --evidence FILE`), and the release decision is a protected `production` environment. Removed: `--authorization`, `--supplier`, `--proof`, `--proof-sha256`, `--scan`, `--release-authorization`, the `/etc/jpao` trust keys and `jpao owner`. The Terminal Installer offers Install, Review files and Cancel. The Keychain evaluation is stopped.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. Portable installs that kept signed evidence files rewrite them as plain JSON for `--evidence`; existing receipts still work for `resume` and `rollback`.
 

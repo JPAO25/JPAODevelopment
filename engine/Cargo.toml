@@ -1,38 +1,21 @@
 [package]
-name = "jpao-assess"
-version = "0.0.0"
+name = "jpao"
+version = "0.1.0"
 edition = "2024"
 publish = false
+description = "The JPAO Playbook Engine: preview, confirm, install, recover"
 
 [dependencies]
+base64 = "0.23"
 regex = "1"
 rustix = { version = "1", features = ["fs", "process"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
 time = { version = "0.3", default-features = false, features = ["std"] }
-
-[features]
-owner-drill = ["dep:base64", "dep:ssh-key", "dep:ureq"]
-
-[dependencies.base64]
-version = "0.23"
-optional = true
-
-[dependencies.ssh-key]
-version = "0.6.7"
-optional = true
-default-features = false
-features = ["ed25519", "alloc"]
-
-[dependencies.ureq]
-version = "3.6"
-optional = true
-default-features = false
-features = ["rustls"]
-
-[dev-dependencies]
-# Ed25519 verification needs alloc. Enabling std also locks unused RSA dependencies.
-ssh-key = { version = "0.6.7", default-features = false, features = ["ed25519", "alloc"] }
-base64 = "0.23"
 ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
