@@ -24,3 +24,8 @@ updates:
     groups:
       installer:
         patterns: ["*"]
+    ignore:
+      # x/ansi's 0.x minor releases change its API, and bubbletea and lipgloss pin the version they're built for:
+      # it moves when they require it (go mod resolves that), never ahead of them.
+      - dependency-name: github.com/charmbracelet/x/ansi
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

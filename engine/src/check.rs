@@ -93,7 +93,10 @@ pub fn rules() -> &'static BTreeMap<String, (usize, String)> {
 }
 
 pub fn digest(data: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(data))
+    Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// Python's `json.dumps(obj, sort_keys=True, indent=2)` plus a newline, byte for byte.

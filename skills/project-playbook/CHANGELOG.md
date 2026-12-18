@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Dependency updates.** The engine moves to `sha2` 0.11 (hex encoding written out, since the new digest type has no hex formatting) and `cc` 1.15. The installer moves to bubbletea 1.3.11 and lipgloss 1.1.1, keeping `x/ansi` at 0.10.1, the version they require: 0.12 breaks the terminal library they use. Dependabot no longer proposes `x/ansi` minor releases ahead of them. Recorded results and every test are unchanged.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **ADR-0005 accepted** as built and amended by ADR-0006 and ADR-0007, with its four owner decisions taken as recommended. REQ-005 records evidence for each criterion: 11 of 14 Met, AC-4 and AC-10 Partial, AC-14 waiting on checklist D.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
