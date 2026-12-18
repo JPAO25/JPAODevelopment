@@ -2,7 +2,10 @@
 use super::*;
 use time::OffsetDateTime;
 mod enforcement;
+#[cfg(test)]
 mod tests;
+#[cfg(all(feature = "owner-drill", not(test)))]
+pub(crate) use enforcement::drill;
 
 const CONTEXT: &str = "Playbook baseline";
 const ACTIONS: u64 = 15368;

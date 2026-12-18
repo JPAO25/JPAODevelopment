@@ -2,7 +2,7 @@
 
 [ADR-0006](../docs/adr/0006-rust-engine.md) · [Acceptance criteria](../docs/requirements/REQ-006-rust-engine.md) · [Security review](../docs/research/2026-12-17-adr-0006-review/security.md)
 
-The Phase 2C development binary discovers repositories, recommends a tier, previews file changes and checks existing installations offline. The production CLI and AI Agent continue to use Python. All plans are inert. This executable cannot approve or apply changes, run project code or contact GitHub.
+The Phase 2C development binary discovers repositories, recommends a tier, previews file changes and checks existing installations offline. The production CLI and AI Agent continue to use Python. All plans are inert. The default build cannot approve or apply changes, run project code or contact GitHub.
 
 ## Inspect a repository
 
@@ -155,7 +155,7 @@ decisions. A complete installation with a missing audit requires inspection.
 ## Phase 4A · Offline GitHub inspection
 
 Run `cargo test --frozen transaction::host` from this directory. The
-[test-only inspector](src/discovery/plan/transaction/host.rs) accepts a
+[inspector](src/discovery/plan/transaction/host.rs) accepts a
 fixture reader with no write operation. It requires a current, signed
 `jpao-supplier` decision for the exact repository and GitHub API origin
 before the first read. Each inspection permits at most 20 reads.
@@ -202,7 +202,7 @@ uses a separate v2 domain and cannot authorize production operations.
 
 Run `cargo test --frozen transport` after the locked fetch. The Rust
 [adapter](src/discovery/plan/transaction/host/enforcement/transport.rs)
-is compiled only for tests. Tests inject synthetic responses. No test
+is compiled for tests and the opt-in owner drill. Tests inject synthetic responses. No test
 requires credentials or contacts GitHub. The production CLI stays on Python.
 
 The adapter fixes the HTTPS origin, disables proxies and redirects, and
@@ -220,7 +220,7 @@ response requires a new read-only inspection. Never replay the POST.
 
 ### Disposable repository drill checklist
 
-The live drill is pending. No user-facing Rust host command is enabled.
+The live drill is pending. See the [Phase 4E operator guide](OWNER-DRILL.md).
 
 1. Have the owner designate a disposable repository, confirm its numeric
    ID, default branch and revision, and record its existing rules. Establish
@@ -239,7 +239,7 @@ The live drill is pending. No user-facing Rust host command is enabled.
 
 ## Phase 4D · Owner readiness review
 
-**Offline only.** No live Rust entry point is enabled. Run
+**Offline review.** The default build has no host command. Run
 `cargo test --frozen host::` to exercise the review findings with simulated
 responses. The following conditions apply before a future live drill.
 

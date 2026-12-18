@@ -1,6 +1,9 @@
 //! Test-only host enforcement. No edit or delete capability.
 use super::*;
+#[cfg(test)]
 mod tests;
+#[cfg(all(feature = "owner-drill", not(test)))]
+pub(crate) use transport::drill;
 mod transport;
 
 const JOURNAL: &str = "host.receipt";
@@ -75,6 +78,9 @@ fn blank(s: &str) -> bool {
         .all(|c| c.is_whitespace() || matches!(c, '\u{1c}'..='\u{1f}'))
 }
 fn local(l: &Locked) -> Result<(usize, String, String)> {
+    if metadata(&l.root, ".git")?.is_some() {
+        return Err(DENIED);
+    }
     let mut snapshot = Snapshot::default();
     snapshot.walk(&l.root, "", 0)?;
     let content = |path: &str| current(&l.root, path)?.map(|i| i.data).ok_or(DENIED);
@@ -94,7 +100,7 @@ fn local(l: &Locked) -> Result<(usize, String, String)> {
 }
 
 impl Runner {
-    fn host_plan(&self, l: &Locked, q: &Input, host: &mut impl Host) -> Result<Prior> {
+    fn local_evidence(&self, l: &Locked, q: &Input) -> Result<(usize, String, String, Evidence)> {
         let (tier, record, snapshot) = local(l)?;
         if self.inspect("check", REQUEST)?["installation"] != "complete" {
             return Err(DENIED);
@@ -103,13 +109,15 @@ impl Runner {
             return Err(DENIED);
         }
         let proof: Evidence = q.evidence.verify(&self.key, "jpao-host")?;
-        let report = self.inspect_locked(l, q.request(tier), |path| host.get(path))?;
-        let scope = report.scope;
-        if report.effective
-            || proof.repo != scope.repo
-            || proof.repository_id != scope.id
-            || proof.sha != scope.sha
-            || proof.branch != scope.branch
+        if proof.repo != q.repo
+            || proof.repository_id == 0
+            || blank(&proof.branch)
+            || !matches!(proof.sha.len(), 40 | 64)
+            || !proof
+                .sha
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            || (tier == 2 && proof.code_owners_verified != Some(true))
             || proof.date != OffsetDateTime::now_utc().date().to_string()
             || proof.profile != crate::TIERS[tier]
             || !proof.eligible_reviewer
@@ -121,6 +129,20 @@ impl Runner {
             ]
             .iter()
             .any(|s| blank(s))
+        {
+            return Err(DENIED);
+        }
+        Ok((tier, record, snapshot, proof))
+    }
+    fn host_plan(&self, l: &Locked, q: &Input, host: &mut impl Host) -> Result<Prior> {
+        let (tier, record, snapshot, proof) = self.local_evidence(l, q)?;
+        let report = self.inspect_locked(l, q.request(tier), |path| host.get(path))?;
+        let scope = report.scope;
+        if report.effective
+            || proof.repo != scope.repo
+            || proof.repository_id != scope.id
+            || proof.sha != scope.sha
+            || proof.branch != scope.branch
         {
             return Err(DENIED);
         }
@@ -193,6 +215,9 @@ impl Runner {
             approval,
             accepted,
         };
+        if metadata(&l.vault, "STOP")?.is_some() {
+            return Err(DENIED);
+        }
         publish(&l.vault, JOURNAL, &encode(&receipt)?, false)?;
         let Ok(created) = host.create(&receipt) else {
             return Ok(Outcome::Unconfirmed);
@@ -201,7 +226,7 @@ impl Runner {
             return Ok(Outcome::Unconfirmed);
         }
         Ok(self
-            .read_back(&l, q, |path| host.get(path))
+            .read_back(&l, q.repo, q.supplier, |path| host.get(path))
             .unwrap_or(Outcome::Unconfirmed))
     }
 
@@ -209,7 +234,8 @@ impl Runner {
     fn read_back(
         &self,
         l: &Locked,
-        q: &Input,
+        repo: &str,
+        supplier: &Proof,
         mut get: impl FnMut(&str) -> Result<Value>,
     ) -> Result<Outcome> {
         let raw = read(&l.vault, JOURNAL)?.ok_or(DENIED)?;
@@ -220,26 +246,36 @@ impl Runner {
         let p = &receipt.prior;
         let id = p.id()?;
         receipt.approval.approve(&self.key, &id, receipt.accepted)?;
-        if p.target != l.scope || p.scope.repo != q.repo || local(l)?.2 != p.snapshot {
+        if p.target != l.scope || p.scope.repo != repo || local(l)?.2 != p.snapshot {
             return Err(DENIED);
         }
         let mut verified = None;
-        let report = self.inspect_locked(l, q.request(p.tier), |path| {
-            let value = get(path)?;
-            if let Some(number) = path.strip_prefix(&format!("/repos/{}/rulesets/", q.repo)) {
-                let n = number.parse::<u64>().map_err(|_| DENIED)?;
-                if value["id"] == n
-                    && p.settings
-                        .as_object()
-                        .ok_or(DENIED)?
-                        .iter()
-                        .all(|(k, v)| value.get(k) == Some(v))
-                {
-                    verified = Some(n);
+        let report = self.inspect_locked(
+            l,
+            Request {
+                repo,
+                supplier,
+                tier: p.tier,
+                operation: Operation::Inspect,
+                approve: None,
+            },
+            |path| {
+                let value = get(path)?;
+                if let Some(number) = path.strip_prefix(&format!("/repos/{}/rulesets/", repo)) {
+                    let n = number.parse::<u64>().map_err(|_| DENIED)?;
+                    if value["id"] == n
+                        && p.settings
+                            .as_object()
+                            .ok_or(DENIED)?
+                            .iter()
+                            .all(|(k, v)| value.get(k) == Some(v))
+                    {
+                        verified = Some(n);
+                    }
                 }
-            }
-            Ok(value)
-        })?;
+                Ok(value)
+            },
+        )?;
         let Some(n) = verified else {
             return Ok(Outcome::Unconfirmed);
         };

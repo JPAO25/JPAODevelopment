@@ -279,3 +279,13 @@ fn drill_requires_a_current_owner_permit_and_exact_credential() {
     assert_eq!(host.remaining, 19);
     assert_eq!(host.wire.posts, 0);
 }
+
+#[cfg(feature = "owner-drill")]
+pub(super) fn simulated(source: Producer, posts: usize) -> impl Wire {
+    Simulation {
+        source,
+        posts,
+        runs: 0,
+        fault: "",
+    }
+}

@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Opt-in Rust owner drill.** Added a separately built GitHub sandbox command with signed approvals, a stop file and redacted results. Production remains on Python.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Rust host review.** Hardened the offline GitHub enforcement drill against replay and added security regression coverage. Production remains on Python.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

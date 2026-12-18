@@ -94,3 +94,13 @@ jobs:
           cargo test --frozen
           cargo test --frozen --example verify_runner
           python3 -IB tests/parity.py
+      - name: Verify opt-in owner drill offline
+        working-directory: engine
+        run: |
+          cargo clippy --frozen --features owner-drill --all-targets -- -D warnings
+          cargo test --frozen --features owner-drill command::
+          cargo build --frozen --features owner-drill --bin jpao-assess
+          status=0
+          result=$(target/debug/jpao-assess drill preflight) || status=$?
+          test "$status" = 2
+          echo "$result" | grep -F '"state":"refused"'
