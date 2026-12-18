@@ -1,6 +1,6 @@
 # ADR-0007: Install with an explicit confirmation, not signing keys
 
-**Status:** Accepted · revised 2026-12-18 (§15)
+**Status:** Accepted · revised 2026-12-18 (§15) · Implemented; not yet verified by hand ([checklist E](verify-by-hand.md#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo))
 **Date:** 2026-12-18
 **Deciders:** the owner. Written with Codex; revised with Claude.
 **Builds on:** [ADR-0005](0005-project-independent-initialization.md) and [ADR-0006](0006-rust-engine.md)

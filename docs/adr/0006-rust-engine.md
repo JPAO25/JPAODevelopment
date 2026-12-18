@@ -1,6 +1,6 @@
 # ADR-0006: Move the Playbook Engine to Rust
 
-**Status:** Accepted · revised 2026-12-18 (§15)
+**Status:** Accepted · revised 2026-12-18 (§15) · Implemented; verified by hand after the first `jpao` release ([checklist E](verify-by-hand.md#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo))
 **Date:** 2026-12-17
 **Deciders:** the owner. Written with Codex; revised with Claude.
 **Builds on:** [ADR-0005](0005-project-independent-initialization.md), [ADR-0007](0007-owner-onboarding.md) and [ADR-0001](0001-sdlc-practices-from-five-role-review.md)

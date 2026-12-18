@@ -8,8 +8,8 @@ What each decision became: the pull requests that built it, the tests that cover
 |---|---|---|---|---|---|---|
 | [0001](0001-sdlc-practices-from-five-role-review.md) | Close the five-role review's gaps: Release A now (rules 1–15), Releases B to D in their own ADRs | 2026-12-06 | Release A, shipped as **v3.0.0**: #19 (guard IDs), #20 (opt-ins, control files), #21 (database), #22 (backups, Health, dated guards), #23 (risk gate), #24 (dependencies), #25 and #26 (tests), #27 (release), #28 (sweep) | `scripts/test_guards.py`, `scripts/selftest.sh` (`guard:wrong-claims`, `guard:upgrade`, `guard:fingerprint-sql`, `guard:trace`), and in each stack: `opt-in`, `control-files`, `migrations`, `release-check`, `dated`, `risk-register`, `dependencies`, `quarantine`, `workflows` | Not yet: [checklists A, B and C](verify-by-hand.md) | Accepted. Release A built and released; REQ-001 Partial (AC-20 and AC-26 wait on checklist A). Phases 2 and 3 (ADR-0002 to ADR-0004, Releases B to D) not started |
 | [0005](0005-project-independent-initialization.md) | Project-independent initialization and risk-based protections | 2026-12-18 (amended by 0006 and 0007) | #32; reshaped in #51, #52, #54 | [REQ-005](../requirements/REQ-005-project-independent-initialization.md): 11 of 14 criteria Met, AC-4 and AC-10 Partial | [Checklist D](verify-by-hand.md#d-adr-0005-initialize-unrelated-repositories) pending | Accepted; Partial |
-| [0006](0006-rust-engine.md) | Move the Playbook Engine to Rust; one `jpao` program with the Go installer | 2026-12-17, revised 2026-12-18 | #52 (port), #54 (one program, Python engine removed) | `engine/tests/reference.py` (140 recorded cases), Rust unit tests, `scripts/test_portable.py`, `terminal` tests; CI on Linux and macOS | First attested release (REQ-006 AC-1, AC-4) | Accepted; in review |
-| [0007](0007-owner-onboarding.md) | Install with an explicit confirmation; no owner signing | 2026-12-18 | #51 | `scripts/test_portable.py`, `terminal` tests, Rust `host::tests` | Install on the owner's sandbox | Accepted; in review |
+| [0006](0006-rust-engine.md) | Move the Playbook Engine to Rust; one `jpao` program with the Go installer | 2026-12-17, revised 2026-12-18 | #52 (port), #54 (one program, Python engine removed), #61 (dependencies) | `engine/tests/reference.py` (140 recorded cases), Rust unit tests, `scripts/test_portable.py`, `terminal` tests; CI on Linux and macOS | Not yet: [checklist E](verify-by-hand.md#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo), after the first `jpao` release | Implemented; REQ-006 Partial (AC-1, AC-4 wait on the release) |
+| [0007](0007-owner-onboarding.md) | Install with an explicit confirmation; no owner signing | 2026-12-18 | #51, #52 | `scripts/test_portable.py`, `terminal` tests, Rust `host::tests` | Not yet: [checklist E](verify-by-hand.md#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo) | Implemented |
 
 ADR numbers 0002 to 0004 are reserved for Releases B, C and D ([ADR-0001](0001-sdlc-practices-from-five-role-review.md), §2 and §10); their requirements are REQ-002 to REQ-004. Later decisions take the next free number.
 
@@ -28,6 +28,7 @@ A limit is not a regression. Rewrite a row when a later PR removes the limit; do
 | 0006 | **The macOS Intel build is cross-compiled** on Apple silicon and isn't run before release; the three native builds are |
 | 0006 | **Projects still need Python** for their checker (`.playbook/check.py`) and its CI workflow |
 | 0006 | **Release binaries aren't notarized by Apple.** Users verify the GitHub attestation and may need to allow the first run in macOS settings |
+| 0005 | **Descriptions are understood in English only.** "Pagos con tarjeta" is recommended Foundation where "card payments" is Advanced. Agents can pass language-neutral `--fact` flags; plain-text descriptions in other languages need a fix (REQ-005 AC-4) |
 | 0007 | **A program running as the user can confirm a plan too.** Accepted: the gate for shared code is GitHub review, required checks and the owner's merge |
 | 0001 | **The playbook's own Check workflow** doesn't run `guard:fingerprint-sql` on changes outside the database templates |
 
@@ -37,11 +38,21 @@ Newest first. Each row closes an ADR action or plan phase.
 
 | Date | ADR | What | Tests |
 |---|---|---|---|
+| 2026-12-18 | 0006, 0007 | **Dependencies** (#61, #59): `sha2` 0.11, bubbletea 1.3.11, lipgloss 1.1.1, setup-go 7.1; Dependabot covers cargo and gomod | Reference cases unchanged; CI on Linux and macOS |
+| 2026-12-18 | 0005 | **Accepted as built and amended** (#60); REQ-005 evidence recorded | `guard:links`, `guard:contracts` |
+| 2026-12-18 | 0001, 0005 | **Baseline cleanup** (#56): 137 template copies to 50 shared files; stale research removed | Scaffolds byte-identical; `guard:upgrade` from v3.0.0; new duplicate and orphan guards |
+| 2026-12-18 | 0006 | **One `jpao` program; Python engine removed** (#54); sweep (#55) | 140 recorded cases through the release binary; W-13, W-14 |
+| 2026-12-18 | 0006, 0007 | **Signing dropped; Rust engine** (#51, #52) | Side-by-side comparison with Python on Linux and macOS |
 | 2026-12-07 | 0001, phase 1 | **Consistency sweep after v3.0.0** (#28): docs brought up to date; a Release input that doesn't exist removed; every standard listed in `core/README.md` and the project-playbook skill; `guard:upgrade` fixed for the day after a release | `scripts/validate.py` (standards listed), `guard:wrong-claims` W-10, `guard:upgrade` |
 | 2026-12-07 | 0001, phase 1 | **Release A shipped as v3.0.0** (#27), not 2.6.0: D7 (a) and the SBOM step are by hand (§15) | `guard:versions`, `guard:upgrade` from v2.5.0 |
 | 2026-12-06 to 2026-12-07 | 0001, phase 1 | **Parts A1 to A6** (#19 to #26). Each had a diff-only review before merging, except A6, which merged first; its review's 10 findings were fixed in #26. The reviews of A3 to A6 found 51 problems (14, 8, 8 in 5a, 11 in 5b, and 10), each fixed with a test; A1's and A2's are listed in #19 and #20 | Every scaffold and adopt in `scripts/selftest.sh`: 9 scaffolds, 3 adopts, all passing |
 
 ## Open questions
 
+- How should plain-text descriptions in other languages be understood (REQ-005 AC-4)? Options: add the most common languages to the risk rules, or rely on agents passing `--fact` flags and say so.
 - Should the next major release turn every opt-in on by default for upgraded projects (as `core/process/playbook-versions.md` already says it will), and when?
 - Should `guard:fingerprint-sql` run on every full Check, at the cost of installing Postgres each time?
+
+## Housekeeping
+
+- 2026-12-18: branches of #51 to #61 merged; `feat/individual-install` still to delete (this session can't delete branches).
