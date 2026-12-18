@@ -62,6 +62,15 @@ func protectedHome(home string) error {
 	return nil
 }
 
+// managedMode reports whether an administrator provisioned an owner key on this
+// computer (ADR-0007 Managed). Without one, the installer runs in Individual
+// mode: the user confirms the exact plan and the engine keeps a private receipt.
+// Any error other than "not found" keeps Managed, the stricter mode.
+var managedMode = func() bool {
+	_, err := os.Lstat(anchor())
+	return !os.IsNotExist(err)
+}
+
 func anchor() string {
 	if runtime.GOOS == "darwin" {
 		return "/private/etc/jpao/owner.pub"

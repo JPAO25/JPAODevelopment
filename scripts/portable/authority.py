@@ -12,8 +12,20 @@ from pathlib import Path
 from check import MAX_FILE, Refusal, digest, encode
 
 
+ANCHOR = Path('/private/etc/jpao' if sys.platform == 'darwin' else '/etc/jpao')
+
+
+def managed():
+    """Managed mode (ADR-0007) is on when an administrator provisioned an owner key.
+
+    An absent key means Individual: the user's own confirmation of the exact plan
+    ID is the approval. A provisioned key can't be bypassed by omitting a flag.
+    """
+    return os.path.lexists(ANCHOR / 'owner.pub')
+
+
 def trusted_key(role):
-    key = Path('/private/etc/jpao' if sys.platform == 'darwin' else '/etc/jpao') / (role + '.pub')
+    key = ANCHOR / (role + '.pub')
     for node in reversed(key.parents):
         st = node.lstat()
         if st.st_uid or st.st_mode & 0o022 or not stat.S_ISDIR(st.st_mode):
@@ -99,7 +111,10 @@ def signed(path, purpose, expected=None):
 
 def authorize(path, plan, purpose='approve'):
     if path is None:
-        raise Refusal('Supply a separate, signed authorization')
+        if purpose == 'approve' and not managed():
+            # Individual: --approve already carries the exact reviewed plan ID.
+            return digest(encode(dict(mode='individual', plan=plan)))
+        raise Refusal('Managed mode: supply a separate, signed authorization')
     doc = signed(path, purpose)
     start, end, now = doc['issued'], doc['expires'], time.time()
     if (set(doc) != {'plan', 'issued', 'expires'} or doc['plan'] != plan

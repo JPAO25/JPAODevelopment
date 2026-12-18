@@ -1,6 +1,6 @@
 # macOS Keychain evaluation for Individual approval
 
-**Decision pending.** [ADR-0007](../../adr/0007-owner-onboarding.md) permits preview on one computer. Managed remains the only supported installation model. This design does not grant permission to enroll a signing key or authorize a project change.
+**Paused (owner decision, 2026-12-18).** Individual installs now need only an explicit confirmation ([ADR-0007](../../adr/0007-owner-onboarding.md) §15), so there is no current need for another credential. Revisit only if a real need appears. Kept below for reference.
 
 ## What to investigate first
 

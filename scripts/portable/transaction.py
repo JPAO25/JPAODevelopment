@@ -9,7 +9,7 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
-from authority import authorize, signed
+from authority import authorize, managed, signed
 from check import MAX_FILE, POLICY, Refusal, digest, directory, encode, read
 
 RECORD = '.playbook.json'
@@ -67,6 +67,35 @@ def outside(path, target):
         st = ancestor.stat()
         if not st.st_mode & stat.S_ISVTX and (st.st_uid not in (0, os.getuid()) or st.st_mode & 0o022):
             raise Refusal('Unsafe private path ancestor')
+    return p
+
+
+def receipt_path(given, target, identity, create=False):
+    """An explicit --receipt, or an automatic private one under ~/.jpao/receipts.
+
+    The automatic path is deterministic between preview and apply, so it can be
+    bound into the plan ID without creating anything during a preview.
+    """
+    if given:
+        return outside(given, target)
+    home = Path(os.path.expanduser('~')).resolve()
+    folder = home / '.jpao' / 'receipts'
+    if create:
+        for d in (home / '.jpao', folder):
+            with suppress(FileExistsError):
+                os.mkdir(d, 0o700)
+            st = os.lstat(d)
+            if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
+                raise Refusal('~/.jpao must be a private directory you own. Or pass --receipt.')
+    stem = digest(encode([str(target), identity]))[:16]
+    for n in range(1024):
+        p = folder / f'{stem}-{n}.json'
+        if not any(os.path.lexists(str(p) + suffix) for suffix in ('', '.audit')):
+            break
+    else:
+        raise Refusal('Too many receipts for this target. Pass --receipt.')
+    if create or folder.is_dir():
+        return outside(p, target)
     return p
 
 
@@ -148,7 +177,7 @@ def audit(plan, outcome, reference=None):
 
 @contextmanager
 def authorized(plan, path, authorization, payload):
-    reference = authorize(outside(authorization, Path(plan['target'])), plan['approval'])
+    reference = authorize(outside(authorization, Path(plan['target'])) if authorization else None, plan['approval'])
     # A unique owner-side receipt (or recovery generation) consumes this plan before any write.
     save(path, dict(**payload, audit=audit(plan, 'pending', reference)))
     try:
@@ -240,7 +269,7 @@ def recovery(root, target, receipt, action, token, identity, authorization=None,
     if token:
         if token != plan['approval'] or conflicts:
             raise Refusal('Changed plan or conflicting files. Preview recovery again.')
-        if clearance:
+        if clearance and managed():
             decision = signed(outside(proof, target), 'retire')
             if (decision.get('plan') != token or decision.get('requirements') not in ('removed', 'never-enforced')
                     or not isinstance(decision.get('reference'), str) or not decision['reference'].strip()

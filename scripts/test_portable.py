@@ -37,6 +37,11 @@ class SignedCase(unittest.TestCase):
         patch = mock.patch.object(authority, 'trusted_key', side_effect=self.key)
         patch.start()
         self.addCleanup(patch.stop)
+        # These suites exercise Managed mode. Individual mode has its own suite.
+        for module in (authority, transaction, host):
+            patch = mock.patch.object(module, 'managed', return_value=True)
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def sign(self, path, purpose, role='owner'):
         sig = Path(str(path) + '.sig')
@@ -64,21 +69,29 @@ class Portable(SignedCase):
         self.target.mkdir()
         self.receipt = self.tmp / "receipt"
 
+    individual = False
+
     def run_cli(self, command, *args, code=0):
-        cli = [CLI]
-        if '--approve' in args and '--authorization' not in args and code == 0:
-            args = (*args, '--authorization', self.permit(args[args.index('--approve') + 1]))
-        if any(flag in args for flag in ('--authorization', '--proof', '--scan')):
-            # Inject only test trust roots from outside the package. Real OpenSSH verifies every signature.
+        if self.individual:
+            cli = [CLI]
+        else:
+            if '--approve' in args and '--authorization' not in args and code == 0:
+                args = (*args, '--authorization', self.permit(args[args.index('--approve') + 1]))
+            # Managed mode with test trust roots injected from outside the package.
+            # Real OpenSSH verifies every signature.
             harness = """import runpy, sys, pathlib
 sys.path.insert(0, sys.argv.pop(1))
 import authority
 keys = pathlib.Path(sys.argv.pop(1))
 authority.trusted_key = lambda role: (keys / (role + '.pub')).read_bytes()
+authority.managed = lambda: True
 runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
 """
             cli = [sys.executable, '-I', '-B', '-c', harness, ROOT / 'scripts/portable', self.tmp]
-        result = subprocess.run([*cli, command, self.target, '--json', *args],
+        home = self.tmp / 'home'
+        home.mkdir(mode=0o700, exist_ok=True)
+        env = dict(os.environ, HOME=str(home))
+        result = subprocess.run([*cli, command, self.target, '--json', *args], env=env,
                                 stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, code, result.stderr + result.stdout[:600])
         return json.loads(result.stdout)
@@ -262,8 +275,9 @@ runpy.run_path(sys.path[0] + '/__main__.py', run_name='__main__')
             subprocess.run([sys.executable, ROOT / 'scripts/bundle.py', bundle], cwd=self.tmp,
                            check=True, stdout=subprocess.PIPE)
         self.assertEqual(bundles[0].read_bytes(), bundles[1].read_bytes())
+        (self.tmp / 'home').mkdir(mode=0o700, exist_ok=True)
         preview = subprocess.check_output([sys.executable, '-I', bundles[0], 'init', self.target, '--json'],
-                                         cwd=self.tmp)
+                                         cwd=self.tmp, env=dict(os.environ, HOME=str(self.tmp / 'home')))
         self.assertEqual(json.loads(preview), self.run_cli('init'))
 
     def test_profile_coverage(self):
@@ -680,6 +694,26 @@ class Host(SignedCase):
         self.args.command, self.args.approve = 'host-rollback', None
         self.assertEqual(self.manage()['settings'], preview['settings'])
 
+    def test_individual_uses_github_sign_in(self):
+        """ADR-0007 Individual: no signed supplier, evidence or authorization files."""
+        self.args.supplier = self.args.proof = self.args.proof_sha256 = self.args.receipt = None
+        home = self.tmp / 'home'
+        home.mkdir(mode=0o700)
+        with (mock.patch.object(host, 'managed', return_value=False),
+              mock.patch.object(transaction, 'managed', return_value=False),
+              mock.patch.object(authority, 'managed', return_value=False),
+              mock.patch.dict(os.environ, HOME=str(home)),
+              mock.patch.object(host, 'GitHub', return_value=self.request)):
+            preview = host.manage(self.args, self.root, self.target, 'inode', self.snapshot)
+            self.assertEqual(preview['producer'], 'checked from GitHub')
+            self.assertFalse(self.writes)
+            self.args.approve = preview['approval']
+            done = host.manage(self.args, self.root, self.target, 'inode', self.snapshot)
+        self.assertTrue(done['applied'])
+        self.assertEqual(len(self.writes), 1)
+        self.assertTrue(Path(preview['receipt']).is_relative_to(home / '.jpao' / 'receipts'))
+        self.assertTrue(Path(preview['receipt']).exists())
+
     def test_producer_evidence_required(self):
         self.assertIn('github.event.repository.default_branch', self.workflow.decode())
         self.assertNotIn('github.sha', self.workflow.decode())
@@ -915,3 +949,48 @@ class Host(SignedCase):
             inventory = check.inventory(self.root)
             self.assertEqual(check.assess(inventory, [])['recommended'], 'Advanced')
             self.assertTrue(check.validate(project.parse_record(self.root), self.root, inventory))
+
+
+class Individual(unittest.TestCase):
+    """ADR-0007 Individual mode: the confirmed plan ID is the approval, receipts are automatic."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.home = self.tmp / 'home'
+        self.home.mkdir(mode=0o700)
+        self.target = self.tmp / 'project'
+        self.target.mkdir()
+
+    def run_cli(self, command, *args, code=0):
+        result = subprocess.run([CLI, command, self.target, '--json', *args], env=dict(os.environ, HOME=str(self.home)),
+                                stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, code, result.stderr + result.stdout[:600])
+        return json.loads(result.stdout)
+
+    @unittest.skipIf(authority.managed(), 'This machine is provisioned for Managed mode')
+    def test_install_rollback_without_keys(self):
+        plan = self.run_cli('init', '--github')
+        receipt = Path(plan['receipt'])
+        self.assertTrue(receipt.is_relative_to(self.home / '.jpao' / 'receipts'))
+        self.assertFalse((self.home / '.jpao').exists(), 'A preview creates nothing')
+        self.run_cli('init', '--github', '--approve', 'f' * 64, code=2)
+        self.assertFalse(list(self.target.iterdir()))
+        done = self.run_cli('init', '--github', '--approve', plan['approval'])
+        self.assertTrue(done['applied'])
+        self.assertEqual(done['installation'], 'complete')
+        self.assertEqual(stat.S_IMODE(receipt.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(receipt.parent.stat().st_mode), 0o700)
+        self.assertTrue((self.target / transaction.WORKFLOW).exists())
+        undo = self.run_cli('rollback', '--receipt', receipt)
+        self.assertTrue(undo['requiresClearance'])
+        self.run_cli('rollback', '--receipt', receipt, '--approve', undo['approval'])
+        self.assertFalse((self.target / transaction.WORKFLOW).exists())
+        self.assertFalse((self.target / project.CHECK).exists())
+
+    @unittest.skipIf(authority.managed(), 'This machine is provisioned for Managed mode')
+    def test_shared_receipt_folder_refused(self):
+        (self.home / '.jpao').mkdir(mode=0o755)
+        plan = self.run_cli('init')
+        self.run_cli('init', '--approve', plan['approval'], code=2)
+        self.assertFalse(list(self.target.iterdir()))

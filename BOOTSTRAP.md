@@ -21,13 +21,39 @@ gh attestation verify "$asset" --repo JPAO25/JPAODevelopment \
 
 Stop on missing provenance, tool errors or mismatch. A checksum beside a download only detects corruption. In the commands below substitute `python3 -I /trusted/path/jpao.pyz` for `./jpao` when using the verified bundle. The `bundle` field identifies engine inputs for plan comparisons. It differs from the digest of the entire archive.
 
-## One-time trust setup
+## Install (Individual, the default)
+
+No signing keys, separate computers or administrator steps. Preview, read the plan, then confirm its ID:
+
+```sh
+./jpao init /path/to/repository --github --description "An application for signed-in users"
+./jpao init /path/to/repository --github --description "An application for signed-in users" --approve PLAN_ID
+```
+
+Repeat the preview's exact arguments when you approve. If anything changed since the preview, the ID no longer matches and nothing is written. The engine keeps a private recovery receipt in `~/.jpao/receipts/` (folder mode 0700, file 0600) and prints it. Undo with `./jpao rollback /path/to/repository --receipt RECEIPT`, then `--approve` the rollback plan's ID.
+
+GitHub protections work the same way. Your GitHub sign-in is the authorization: set `GH_TOKEN` to a token scoped to that one repository, then preview and approve:
+
+```sh
+./jpao host /path/to/repository --repo OWNER/REPO
+./jpao host /path/to/repository --repo OWNER/REPO --approve PLAN_ID
+```
+
+The engine still checks the merged baseline, the workflow's successful run and the rules GitHub reports back before and after the change, and never edits or removes a rule it didn't add.
+
+**What Individual doesn't protect against:** an AI agent or other program running as you can confirm a plan too. If agents work unattended on this computer, keep them on previews, or use Managed.
+
+## Managed (optional)
+
+Managed adds independent signing for teams and agent-heavy setups. It turns on when an administrator provisions `/etc/jpao/owner.pub` (`/private/etc/jpao/owner.pub` on macOS). Once that key exists, every install, recovery and host change needs a signed `--authorization`, and leaving the flag off doesn't fall back to Individual. The rest of this guide describes Managed. Choosing Individual or Managed doesn't change the tiers. See [ADR-0007](docs/adr/0007-owner-onboarding.md).
+
+## One-time trust setup (Managed)
 
 Previews and local checks work without keys. To apply changes, use an owner-controlled runner with a verified installer, trusted clock, Python and OpenSSH supporting `ssh-keygen -Y verify` at `/usr/bin/ssh-keygen`. The verifier passes the public signer record and detached signature over anonymous pipes through `/dev/fd`. If the runner cannot expose inherited descriptors, verification stops. Have its administrator provision a single Ed25519 **public** key as `/etc/jpao/owner.pub`. For Moderate and Advanced release checks, also provision a different independent scan service key as `/etc/jpao/scanner.pub`. These files and directories must belong to root with no group or other write access. Use mode 0755 for the key directory and 0644 for public keys. The CLI never provisions trust or accepts key overrides.
 
 Only the owner holds the private approval key. Keep the scanner key in the separate protected scanning service. Keep the agent out of the runner account, private receipt store, signing agents and administrative token. Grant it preview access and transfer the reviewed request to the runner. Anyone who can replace the installer or write directly with the same OS account can bypass CLI controls. Use separate OS identities or an isolated runner, never an untrusted shell in the approval account. On macOS use physical paths under `/private` for linked system locations.
 
-## Preview and install
+## Preview and install (Managed)
 
 Use an existing target directory and a new private receipt path outside the target. Use an existing owner-controlled directory with mode 0700. Use mode 0600 for every input and signature. Set `umask 077` first. The receipt contains file recovery data, including earlier copies of replaced controls. Never commit it. Omit `--github` for a local-only project. Adding it writes a CI file locally and makes no API calls.
 
