@@ -4,6 +4,10 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **One copy of each shared template.** The 137 identical template files across the three stack adapters (48 paths, plus the risk register, which was also copied to two paths) now live once in `adapters/common/templates/`, and the scaffold in `adapters/common/scaffold.mjs`. Each stack's `files.json` points there. Every stack scaffolds byte-for-byte what it did before, and projects on v3.0.0 upgrade with their own `playbook-drift.mjs` unchanged. `scripts/validate.py` now fails on a duplicated stack template or an unused shared one, replacing the "change them together" checks.
+- **Baseline cleanup.** Removed the stopped Keychain research and the 2026-12-18 handoff (it described the retired signing flow). Dependabot now also keeps the Rust engine's crates and the Go installer's modules current. The Definition of Success, `core/validation.md` and the delivery record (ADR numbers 0002 to 0004 stay reserved for Releases B to D) are up to date.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. Their `.playbook.json` records the new `src` of shared files; nothing a project contains changes.
+
 - **Fingerprint SQL guard no longer flaky.** `scripts/test-fingerprint-sql.sh` checks the ledger error with a here-string instead of `echo | grep -q`, which failed under `pipefail` when `grep` closed the pipe early. The fix itself shipped in #52; this records it.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

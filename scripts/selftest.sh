@@ -51,7 +51,7 @@ for f in glob.glob('skills/*/SKILL.md') + glob.glob('adapters/**/*.md', recursiv
     for p in re.findall(r'`((?:core|adapters|schemas|scripts|workflows|skills)/[\w./*-]+)`', open(f).read()):
         if '*' in p: p = p.split('*')[0]
         if '<' in p: continue
-        roots = ['', os.path.dirname(f)] + (['/'.join(f.split('/')[:3]), '/'.join(f.split('/')[:3]) + '/templates'] if f.startswith('adapters/') else []) + glob.glob('adapters/stack/*') + glob.glob('adapters/stack/*/templates')
+        roots = ['', os.path.dirname(f)] + (['/'.join(f.split('/')[:3]), '/'.join(f.split('/')[:3]) + '/templates'] if f.startswith('adapters/') else []) + glob.glob('adapters/stack/*') + glob.glob('adapters/stack/*/templates') + ['adapters/common', 'adapters/common/templates']
         if not any(os.path.exists(os.path.join(r, p.rstrip('/'))) for r in roots): bad.append(f'{f}: path {p}')
 for a in glob.glob('adapters/stack/*/'):
     fj = json.load(open(os.path.join(a, 'files.json')))['files']

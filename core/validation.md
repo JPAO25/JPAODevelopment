@@ -71,7 +71,7 @@ A check is only worth its result if the result is honest. These rules keep it th
 
 ## Adopting the guard tests
 
-1. A project made with the **new-project** skill has them already. For an existing repo, copy the guard tests and scripts from your stack adapter's `templates/tests/` and `templates/scripts/`.
+1. A project made with the **new-project** skill has them already. For an existing repo, the scaffold's adopt mode writes the missing ones; to copy them by hand, take each file your stack adapter's file list names, from wherever it points (some are shared by every stack).
 2. Edit `tests/playbook.config.mjs`: doc paths, palette, identities, allowlists.
 3. Run the tests. Fix what fails, or set a check to `null` or `[]` where it doesn't apply yet.
 4. **Mutate once** per guard you rely on: break the rule on purpose (hard-code a brand hex, add an unpinned action, grant a function to `anon`), see the test fail with a clear message, then restore it.
