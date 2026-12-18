@@ -77,5 +77,5 @@ a="$(sec tables)"; psql_ -c "create view public.v_fp as select 1 as x"; [ "$(sec
 b="$(sec tables)"; psql_ -c "alter view public.v_fp set (security_invoker = true)"; [ "$(sec tables)" != "$b" ] || fail "a view's options aren't in the tables section"
 
 out="$(psql "$URL" -qAt -c "drop table public.migration_ledger;" -c "do \$\$ begin if to_regclass('public.migration_ledger') is null then raise exception 'apply db/schema-fingerprint.sql first'; end if; end \$\$;" 2>&1 || true)"
-echo "$out" | grep -q "apply db/schema-fingerprint.sql first" || fail "the ledger upsert's guard doesn't name the file to apply"
+grep -q "apply db/schema-fingerprint.sql first" <<<"$out" || fail "the ledger upsert's guard doesn't name the file to apply"
 echo "✓ guard:fingerprint-sql db/schema-fingerprint.sql on Postgres $(psql_ -c 'show server_version' | cut -d' ' -f1): idempotent, private, ledger locked, default grants counted, health() returns it"
