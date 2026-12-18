@@ -29,6 +29,8 @@ const (
 	edit
 	preview
 	review
+	setup
+	instructions
 	approvalEntry
 	install
 	finish
@@ -36,6 +38,8 @@ const (
 )
 
 type model struct {
+	menu                                 int
+	attempted                            bool
 	viewing                              bool
 	saved                                int
 	o                                    options
@@ -120,6 +124,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		switch m.state {
+		case setup, instructions:
+			return m.setupKey(k)
 		case edit:
 			switch v.Type {
 			case tea.KeyEsc:
@@ -212,22 +218,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if m.o.receipt != "" || m.o.authorization != "" {
 					break
 				}
-				if _, err := os.Lstat(anchor()); err != nil {
-					m.problem = "Owner setup needed. Run jpao owner setup on the separate signing machine or use an existing owner key. Ask the runner administrator to register only its public key at " + anchor() + ". Then restart init."
-					m.state = failed
-					break
-				}
-				home, err := homeDir()
-				if err == nil {
-					m.o, err = m.o.prepare(home)
-				}
-				if err != nil {
-					m.problem = clean(err.Error())
-					m.state = failed
-					break
-				}
-				m.state = preview
-				return m, m.Init()
+				m.menu = 0
+				return m.prepareReview(registrationIssue())
 			case "esc":
 				if m.o.guided() {
 					m.o.receipt, m.o.authorization, m.o.guideDir, m.code = "", "", "", ""
@@ -244,6 +236,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.offset = max(0, m.offset-m.page())
 			case "i":
 				if m.width >= 52 && m.height >= 17 && m.ready() && m.offset == m.last() {
+					m.attempted = true
 					m.state = install
 					return m, m.Init()
 				}
@@ -256,7 +249,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	return m, nil
 }
-func color(hex, s string) string { return lip.NewStyle().Foreground(lip.Color(hex)).Render(s) }
+func color(hex, s string) string {
+	return lip.NewStyle().Foreground(lip.Color(hex)).Background(lip.Color("#090E18")).Bold(true).Render(s)
+}
 func (m model) cards() string {
 	var cards []string
 	for i, name := range names {
@@ -310,7 +305,13 @@ func (m model) lines() []string {
 		}
 		return strings.Split(ansi.Hardwrap(content.String(), max(1, m.width-3), true), "\n")
 	}
-	text := fmt.Sprintf("Target  %s\nTier    %s   /   %s\nReceipt %s\nPlan    %s\n%d local files · no host changes\n", clean(p.Target), p.Selected, p.CI, clean(p.Receipt), p.Approval, len(p.Changes))
+	text := fmt.Sprintf("Target  %s\nTier    %s   /   %s\n", clean(p.Target), p.Selected, p.CI)
+	if p.Receipt != "" {
+		text += "Recovery receipt  " + clean(p.Receipt) + "\nPlan    " + p.Approval + "\n"
+	} else {
+		text += "Preview only · recovery is set up next\n"
+	}
+	text += fmt.Sprintf("%d local files · no host changes\n", len(p.Changes))
 	for _, c := range p.Changes {
 		op := "+ "
 		if c.Before != nil {
@@ -335,6 +336,8 @@ func (m model) View() string {
 	head := accent("▰▰▰  JPAO") + "   PLAYBOOK     /     init\n" + color("#555962", strings.Repeat("─", min(103, m.width-2))) + "\n\n"
 	wrap := func(s string) string { return ansi.Hardwrap(s, m.width-2, true) }
 	switch m.state {
+	case setup, instructions:
+		return head + m.setupView()
 	case choose:
 		stacks := []string{}
 		for _, c := range m.p.Components {
@@ -369,7 +372,7 @@ func (m model) View() string {
 		lines := m.lines()
 		help := "Preview only · supply --receipt and --authorization"
 		if m.o.receipt == "" && m.o.authorization == "" {
-			help = "a  Prepare private recovery and owner review"
+			help = "a  Verify owner and prepare recovery"
 		}
 		if m.o.guided() {
 			help = "Read to the end for owner approval"
@@ -398,7 +401,7 @@ func (m model) View() string {
 	case finish:
 		return head + accent("✓  "+m.p.Selected+" installed and verified") + "\n" + wrap(fmt.Sprintf("%d files · %d deferred checks\nReceipt %s\nReview the diff. Release remains blocked.\nEnter close", len(m.p.Changes), len(m.p.Deferred), clean(m.o.receipt)))
 	case failed:
-		return head + wrap("Stopped · "+m.problem+"\nInspect any receipt before retrying.\nEnter close")
+		return head + wrap("Stopped · "+m.problem+m.failureHint()+"\nEnter close")
 	}
 	return head + accent(string([]rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")[m.frame%10])) + "  " + map[step]string{scan: "Inspecting project", preview: "Preparing exact plan", install: "Checking signature, installing and verifying"}[m.state]
 }
