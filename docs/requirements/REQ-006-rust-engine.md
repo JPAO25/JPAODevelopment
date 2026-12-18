@@ -36,4 +36,5 @@ Run the pinned Python `recommend --json` command on the same fixture with identi
 | Kind | Link |
 |---|---|
 | Decision | [ADR-0006](../adr/0006-rust-engine.md), rules 1–5 |
+| Decision | [ADR-0007](../adr/0007-owner-onboarding.md), rules 1–4 |
 | Tests | [Existing reference suite](../../scripts/test_portable.py). [Isolated assessment tests](../../engine/tests/parity.py). Production evidence pending. |

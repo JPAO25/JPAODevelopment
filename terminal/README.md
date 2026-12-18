@@ -33,6 +33,20 @@ compares its fingerprint with the owner. The fixed location is
 `/private/etc/jpao/owner.pub` on macOS or `/etc/jpao/owner.pub` on Linux.
 The installer never requests administrator passwords or installs trust anchors.
 
+### If owner verification is missing
+
+Press **a** in review. Use the arrows and **Enter** to choose a new key,
+an existing key or registration instructions. Already created a key? Choose
+**Use an existing owner key**. Keep its private half on the signing computer.
+Press **r** on the installation computer after registration. The installer
+checks again, prepares private storage and shows a fresh plan. **Esc** backs
+out without losing the selected tier. No registration screen asks for a
+password, token or private key.
+
+The [operating models](../docs/adr/0007-owner-onboarding.md) are independent
+of the selected tier. Managed installation requires an isolated environment.
+Individual users can preview on one computer. Same-account approval is disabled.
+
 ### Each installation
 
 1. On the runner, start `jpao init /path/to/project`. Choose a tier and review.

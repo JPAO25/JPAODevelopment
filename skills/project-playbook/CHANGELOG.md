@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Owner verification guidance.** The Terminal Installer keeps missing-key setup in the review flow and explains when a recovery receipt exists.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Guided Terminal Installer approval.** The installer prepares private recovery storage and guides owners through short-lived signing on a separate machine.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
