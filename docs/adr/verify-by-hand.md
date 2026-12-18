@@ -9,7 +9,8 @@ Tests use stand-ins for the outside systems a decision depends on: a model, GitH
 | [A. The agent can't approve its own gates](#a-adr-0001-the-agent-cant-approve-its-own-gates) | 0001, rule 11 (REQ-001 AC-20, AC-26) | Not run yet |
 | [B. A nightly dump that restores](#b-adr-0001-a-nightly-dump-that-restores) | 0001, rule 7 (REQ-001 AC-11 to AC-13) | Not run yet |
 | [C. The database checks and a rollback on the real platform](#c-adr-0001-the-database-checks-and-a-rollback-on-the-real-platform) | 0001, rules 4, 5, 9, 12 (REQ-001 AC-8, AC-9, AC-16, AC-26) | Not run yet |
-| [D. Initialize unrelated repositories](#d-adr-0005-initialize-unrelated-repositories) | [0005](0005-project-independent-initialization.md), rules 1–9 (REQ-005 AC-10, AC-14, SEC-2) | Proposed, not run |
+| [D. Initialize unrelated repositories](#d-adr-0005-initialize-unrelated-repositories) | [0005](0005-project-independent-initialization.md), rules 1–9 (REQ-005 AC-10, AC-14, SEC-2) | Not run yet |
+| [E. Download jpao, install, protect and undo](#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo) | [0006](0006-rust-engine.md) and [0007](0007-owner-onboarding.md) (REQ-006 AC-1, AC-4; REQ-005 AC-10) | Not run yet: needs the first release with `jpao` (v4.0.0) |
 
 Checklists A to C use one throwaway project scaffolded from v3.0.0 (cloudflare-supabase, Standard), so set it up once:
 
@@ -175,3 +176,47 @@ When every step of A, B and C passes, the **close-out** skill marks ADR-0001's R
 6. Interrupt a disposable setup between approved steps. Compare actual state with the report before resuming. Demonstrate rollback using the approved change list, preserving unrelated edits and rules.
 
 Record the date, platforms, versions, sanitized evidence, check run links and each pass or first discrepancy in the delivery record. Never include credentials. Keep the checklist pending if any step is unproven.
+
+## E. ADR-0006 and ADR-0007: download jpao, install, protect and undo
+
+**Not run yet.** Run it after the first release that publishes `jpao` (v4.0.0), on your own Mac. About 30 minutes. It proves what the tests can't: the release binary is genuine and runs on a clean computer (REQ-006 AC-1, AC-4), installing needs nothing but a confirmation (ADR-0007), and GitHub protections work on a real repository (REQ-005 AC-10).
+
+### Before you start
+| You need | Notes |
+|---|---|
+| The GitHub CLI, signed in | Only to verify the download |
+| A throwaway GitHub repository with one commit on its default branch | Public or private; delete it afterwards |
+| A fine-grained token scoped to that repository only | Metadata, contents, actions and administration: read and write. Delete it afterwards |
+| No Python, Rust or Go needed | That's part of the check |
+
+### Steps
+| # | Do | Expect |
+|---|---|---|
+| E1 | Download `jpao-macos-arm64` (or `-x86_64`) and `jpao.sha256` from the release | Both files present |
+| E2 | `gh attestation verify jpao-macos-arm64 --repo JPAO25/JPAODevelopment --signer-workflow JPAO25/JPAODevelopment/.github/workflows/release.yml --source-ref refs/heads/main` | `✓ Verification succeeded!` |
+| E3 | `chmod +x jpao-macos-arm64 && ./jpao-macos-arm64 --help` | The usage text. If macOS blocks it, allow it in System Settings → Privacy & Security and note it |
+| E4 | Clone the throwaway repository; `./jpao-macos-arm64 init <clone> --github` at a terminal | The installer screens: a recommended tier, then **i Install · v Review files · Esc Cancel** |
+| E5 | Press **Esc** | `git -C <clone> status` shows nothing changed |
+| E6 | Run it again and press **i** | "installed and verified" and an undo command naming a receipt under `~/.jpao/receipts/` |
+| E7 | Commit the new files on a branch, open a PR, merge it | The Playbook check passes on the push to the default branch |
+| E8 | `GH_TOKEN=<token> ./jpao-macos-arm64 host <clone> --repo OWNER/REPO` | A ruleset preview, the agent-token warning, and a plan ID |
+| E9 | Repeat with `--approve PLAN_ID` | `applied: true`; the ruleset shows in the repository's settings |
+| E10 | Open a PR that breaks `.playbook/check.py` | The PR can't merge: the required check fails |
+| E11 | Delete the ruleset in GitHub, then run the undo command from E6 and approve its plan ID | The playbook's files are gone from the clone; your other files are unchanged |
+| E12 | Clean up | The throwaway repository, the token and the receipt in `~/.jpao/receipts/` deleted |
+
+### The same steps as commands
+```bash
+asset=jpao-macos-arm64; repo=OWNER/REPO
+gh release download --repo JPAO25/JPAODevelopment --pattern "$asset" --pattern jpao.sha256
+gh attestation verify "$asset" --repo JPAO25/JPAODevelopment \
+  --signer-workflow JPAO25/JPAODevelopment/.github/workflows/release.yml --source-ref refs/heads/main
+chmod +x "$asset" && ./"$asset" --help
+git clone "https://github.com/$repo" demo && ./"$asset" init demo --github     # press Esc, then again and press i
+GH_TOKEN=... ./"$asset" host demo --repo "$repo"                                 # then add --approve PLAN_ID
+```
+
+### Record
+- The release version, macOS version and chip.
+- For each step: passed, or the step number and what you saw.
+- Whether macOS asked you to allow the first run (E3).

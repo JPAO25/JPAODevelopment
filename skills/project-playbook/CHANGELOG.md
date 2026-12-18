@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **ADR-0006 and ADR-0007 closed out as Implemented.** Checklist E (download `jpao`, verify it, install, protect a real repository, undo) is the hand check that makes them Verified after the first `jpao` release. The delivery record has today's follow-ups, the English-only description limit (REQ-005 AC-4) and its open question.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Dependency updates.** The engine moves to `sha2` 0.11 (hex encoding written out, since the new digest type has no hex formatting) and `cc` 1.15. The installer moves to bubbletea 1.3.11 and lipgloss 1.1.1, keeping `x/ansi` at 0.10.1, the version they require: 0.12 breaks the terminal library they use. Dependabot no longer proposes `x/ansi` minor releases ahead of them. Recorded results and every test are unchanged.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
