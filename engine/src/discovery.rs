@@ -1,6 +1,8 @@
 //! Traverse relative to open directory handles. Never construct a path to reopen.
 mod plan;
 use super::{Policy, Request, TIERS, assess, python_words};
+#[cfg(all(feature = "owner-drill", not(test)))]
+pub(crate) use plan::drill;
 use regex::{Regex, bytes};
 use rustix::fs::{self, AtFlags, Dir, FileType, Mode, OFlags, Stat};
 use serde::{Deserialize, Serialize};

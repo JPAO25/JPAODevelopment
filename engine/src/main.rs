@@ -1,4 +1,4 @@
-//! Offline discovery and assessment only. No credentials or mutation APIs.
+//! Offline by default. Only the explicit owner-drill build has a host command.
 #![forbid(unsafe_code)]
 
 mod discovery;
@@ -179,6 +179,10 @@ fn run() -> Result<serde_json::Value, &'static str> {
 }
 
 fn main() -> std::process::ExitCode {
+    #[cfg(all(feature = "owner-drill", not(test)))]
+    if std::env::args_os().nth(1).is_some_and(|v| v == "drill") {
+        return discovery::drill();
+    }
     let (output, code) = match run() {
         Ok(result) => {
             let failed = result["action"] == "check"

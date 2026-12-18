@@ -14,8 +14,10 @@ use std::{
 };
 
 mod diagnostics;
-#[cfg(test)]
+#[cfg(any(test, feature = "owner-drill"))]
 mod transaction;
+#[cfg(all(feature = "owner-drill", not(test)))]
+pub(crate) use transaction::drill;
 const VERSION: &str = include_str!("../../../skills/project-playbook/VERSION");
 const CHECK: &str = ".playbook/check.py";
 const CONTROLS: &str = ".playbook/controls.md";

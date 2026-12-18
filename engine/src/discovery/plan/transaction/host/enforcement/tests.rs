@@ -149,7 +149,7 @@ fn only_exact_additive_policy_is_confirmed() {
     assert!(r.enforce(&q, &mut m, a).is_err());
     let l = r.lock().unwrap();
     assert_eq!(
-        r.read_back(&l, &q, |path| m.get(path)),
+        r.read_back(&l, q.repo, q.supplier, |path| m.get(path)),
         Ok(Outcome::Confirmed(5))
     );
     let receipt: Receipt =
@@ -209,7 +209,7 @@ fn lost_response_requires_read_back_without_second_post() {
     let l = r.lock().unwrap();
     let reads = m.reads;
     assert_eq!(
-        r.read_back(&l, &q, |path| m.get(path)),
+        r.read_back(&l, q.repo, q.supplier, |path| m.get(path)),
         Ok(Outcome::Observed(5))
     );
     assert!(m.reads > reads);
@@ -249,7 +249,7 @@ fn changed_or_incomplete_readback_never_creates_an_audit() {
         assert!(r.home.join(JOURNAL).exists());
         if m.fault == Fault::WrongId {
             assert_eq!(
-                r.read_back(&r.lock().unwrap(), &q, |path| m.get(path)),
+                r.read_back(&r.lock().unwrap(), q.repo, q.supplier, |path| m.get(path)),
                 Ok(Outcome::Unconfirmed)
             );
         }

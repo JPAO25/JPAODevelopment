@@ -2,8 +2,13 @@
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use std::time::Duration;
+#[cfg(feature = "owner-drill")]
+mod command;
 mod strict;
+#[cfg(test)]
 mod tests;
+#[cfg(all(feature = "owner-drill", not(test)))]
+pub(crate) use command::drill;
 
 const ORIGIN: &str = "https://api.github.com";
 const INVALID: &str = "unverified GitHub response";
@@ -122,6 +127,9 @@ impl Wire for Https {
             None => builder.method("GET").body(Vec::new()),
         }
         .map_err(|_| DENIED)?;
+        if cfg!(test) {
+            return Err(DENIED);
+        }
         let response = self.agent.run(req).map_err(|_| INVALID)?;
         let headers = response.headers();
         let media = headers
@@ -184,6 +192,9 @@ impl<'a, W: Wire> Github<'a, W> {
     }
     fn exchange(&mut self, suffix: &str, payload: Option<Vec<u8>>) -> Result<Value> {
         if self.day != OffsetDateTime::now_utc().date().to_string() || self.remaining == 0 {
+            return Err(DENIED);
+        }
+        if metadata(&self.vault, "STOP")?.is_some() {
             return Err(DENIED);
         }
         self.remaining -= 1;

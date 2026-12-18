@@ -1,5 +1,7 @@
-//! Phase 3 fixture runner. Only compiled into the unit-test executable.
-use super::{CHECK, Files, WORKFLOW, digest};
+//! Shared secure file operations. Local target mutation stays test-only.
+#[cfg(test)]
+use super::Files;
+use super::{CHECK, WORKFLOW, digest};
 use crate::discovery::{self, *};
 use rustix::fs::{self, FlockOperation, RawMode};
 use serde::de::DeserializeOwned;
@@ -10,13 +12,21 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 mod host;
+#[cfg(test)]
 mod tests;
+#[cfg(all(feature = "owner-drill", not(test)))]
+pub(crate) use host::drill;
 mod trust;
 
 const DENIED: &str = "decision refused";
 const INTERRUPTED: &str = "interrupted";
+#[cfg(test)]
 const LIMIT: usize = 1024;
-const RECEIPT: &str = "receipt";
+const RECEIPT: &str = if cfg!(test) {
+    "receipt"
+} else {
+    "host.receipt"
+};
 const REQUEST: &[u8] = br#"{"schema":1,"policy":1}"#;
 
 fn encode<T: Serialize>(v: &T) -> Result<Vec<u8>> {
@@ -42,6 +52,7 @@ struct Approval {
     issued: u64,
     expires: u64,
 }
+#[cfg(test)]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Clearance {
@@ -74,6 +85,7 @@ impl Proof {
         }
         Ok(())
     }
+    #[cfg(test)]
     fn retire(&self, key: &PublicKey, id: &str, at: u64) -> Result<()> {
         let c: Clearance = self.verify(key, "jpao-retire")?;
         if c.plan != id
@@ -96,6 +108,7 @@ struct Image {
     data: String,
     mode: RawMode,
 }
+#[cfg(test)]
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Change {
@@ -103,6 +116,7 @@ struct Change {
     before: Option<Image>,
     after: Option<Image>,
 }
+#[cfg(test)]
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Plan {
@@ -117,11 +131,13 @@ struct Plan {
     clearance: bool,
     changes: Vec<Change>,
 }
+#[cfg(test)]
 impl Plan {
     fn id(&self) -> Result<String> {
         Ok(digest(&encode(self)?))
     }
 }
+#[cfg(test)]
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Journal {
@@ -227,6 +243,7 @@ fn current(root: &OwnedFd, path: &str) -> Result<Option<Image>> {
 }
 // Keep staging and displaced bytes in the private vault. A crashed
 // generation never shares its scratch name with a recovery attempt.
+#[cfg(test)]
 fn write_one(
     l: &Locked,
     c: &Change,
@@ -308,6 +325,7 @@ impl Snapshot {
         Ok(())
     }
 }
+#[cfg(test)]
 #[derive(Clone, Copy)]
 enum Task<'a> {
     Install(&'a str, &'a [u8]),
@@ -318,6 +336,8 @@ struct Runner {
     home: PathBuf,
     key: PublicKey,
     bundle: String,
+    #[cfg(not(test))]
+    binding: trust::Binding,
 }
 struct Locked {
     root: OwnedFd,
@@ -339,17 +359,24 @@ impl Runner {
         if !owned(&v) || v.st_mode & 0o777 != 0o700 || !owned(&s) {
             return Err(ERROR);
         }
+        #[cfg(test)]
         trust::verify(
             &vault,
             rustix::process::getuid().as_raw(),
             &self.key,
             &self.bundle,
         )?;
+        #[cfg(not(test))]
+        trust::recheck(self, &v)?;
         let root = child_dir(&vault, "repo", &s)?;
         fs::flock(&root, FlockOperation::NonBlockingLockExclusive)
             .map_err(|_| "target lock unavailable")?;
         let scope = json!([
-            "jpao-rust-fixture-v1",
+            if cfg!(test) {
+                "jpao-rust-fixture-v1"
+            } else {
+                "jpao-owner-drill-v1"
+            },
             self.bundle,
             self.home.join(RECEIPT),
             v.st_dev,
@@ -365,12 +392,14 @@ impl Runner {
     fn inspect(&self, action: &str, input: &[u8]) -> Result<Value> {
         discovery::discover(action, &self.home.join("repo"), input, &Policy::load()?)
     }
+    #[cfg(test)]
     fn preview(&self, task: Task) -> Result<Plan> {
         self.plan(&self.lock()?, task)
     }
     // Check the signed history before allowing another recovery. A missing
     // audit denotes interruption. A mismatched audit or displaced edit
     // requires manual inspection, even if the target now looks complete.
+    #[cfg(test)]
     fn history(&self, l: &Locked, name: &str) -> Result<(Journal, String, bool)> {
         let raw = read(&l.vault, name)?.ok_or(ERROR)?;
         if raw.mode != 0o600 {
@@ -403,6 +432,7 @@ impl Runner {
         }
         Ok((j, id, audit.is_some()))
     }
+    #[cfg(test)]
     fn plan(&self, l: &Locked, task: Task) -> Result<Plan> {
         let mut snap = Snapshot::default();
         snap.walk(&l.root, "", 0)?;
@@ -523,6 +553,7 @@ impl Runner {
         }
         Ok(p)
     }
+    #[cfg(test)]
     fn execute(
         &self,
         task: Task,

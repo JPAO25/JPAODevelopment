@@ -176,3 +176,14 @@ Only the issuer can enforce single-repository credential scope. SEC-3
 requires [owner-controlled validation](../../../engine/README.md) with a
 reviewed live entry point, explicit permission and redacted results. This
 review does not cover production cutover or close the local recovery gates.
+
+## Phase 4E review
+
+Independent static review found incomplete local evidence validation and an
+incompatible Git checkout assumption. Preflight now shares the plan checks,
+rejects Git metadata and requires a reviewed text export. Offline regressions
+verify zero requests on refusal. Reports distinguish attempt reservation
+from transmission. The follow-up review cleared offline testing only.
+Live validation requires independently verified provenance, an isolated
+runner, a single-repository credential, a freeze and owner authorization.
+See the [operator guide](../../../engine/OWNER-DRILL.md).
