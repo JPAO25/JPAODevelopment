@@ -9,6 +9,46 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+func TestMain(m *testing.M) {
+	// Most tests exercise Managed mode. TestIndividual switches it off.
+	managedMode = func() bool { return true }
+	os.Exit(m.Run())
+}
+
+func TestIndividual(t *testing.T) {
+	managedMode = func() bool { return false }
+	defer func() { managedMode = func() bool { return true } }()
+	home := physicalTemp(t)
+	if err := os.Chmod(home, 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	target := physicalTemp(t)
+	o := options{target: target, github: true}
+	p, err := o.run("Moderate", "")
+	if err != nil || p.Receipt == "" || len(p.Preview) == 0 {
+		t.Fatal("preview", err, p.Receipt)
+	}
+	m := model{state: review, width: 80, height: 24, o: o, p: p, choice: 1}
+	if !m.ready() || !strings.Contains(m.View(), "i  Install") {
+		t.Fatal("individual install not offered", m.View())
+	}
+	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
+	if cmd == nil || next.(model).state != install {
+		t.Fatal("install did not start")
+	}
+	done, err := o.run("Moderate", p.Approval)
+	if err != nil || !done.Applied {
+		t.Fatal("install", err)
+	}
+	if info, err := os.Stat(p.Receipt); err != nil || info.Mode().Perm() != 0600 || !strings.HasPrefix(p.Receipt, home) {
+		t.Fatal("receipt", err)
+	}
+	if _, err := o.run("Moderate", p.Approval); err == nil {
+		t.Fatal("accepted a stale plan after install")
+	}
+}
+
 func TestEngine(t *testing.T) {
 	target := physicalTemp(t)
 	for _, tc := range []struct{ description, want string }{{"", "Foundation"}, {"user accounts", "Moderate"}, {"payments", "Advanced"}} {

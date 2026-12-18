@@ -21,7 +21,7 @@ from check import (
     validate,
 )
 from policy import catalog, status
-from transaction import RECORD, WORKFLOW, apply, bind, changes, outside
+from transaction import RECORD, WORKFLOW, apply, bind, changes, outside, receipt_path
 
 BASE = '.playbook/base/'
 ASSESSMENT = '.playbook/assessment.json'
@@ -153,11 +153,11 @@ def local(args, root, target, identity, inv):
                   ci='github-actions' if github else 'local',
                   policy=POLICY, selected=NAMES[chosen], current=NAMES[old] if record else None,
                   authority='T1 local files only', host='No external writes. Host settings require separate T3 approval.',
-                  receipt=str(outside(args.receipt, target)) if args.receipt else None,
+                  receipt=str(receipt_path(args.receipt, target, identity)),
                   changes=changes(root, files), kept=kept, conflicts=conflicts,
                   checks=['python3 -I .playbook/check.py', 'Run existing project checks separately in isolation'],
                   rollback='Restore host rules first. Preview rollback with this private receipt, then approve unchanged paths.',
-                  next='Review the plan. Supply an external --receipt path before preview, then repeat with --approve ID --authorization FILE.')
+                  next='Review the plan, then repeat with --approve ID to install. Managed mode also needs --authorization FILE.')
     additions = [c['path'] for c in report['changes'] if c['before'] is None]
     parents = {str(parent) for path in additions for parent in Path(path).parents if str(parent) != '.'}
     growth = sum(len(files[c['path']]) - len(read(root, c['path']) or b'') for c in report['changes'])
@@ -214,9 +214,9 @@ def local(args, root, target, identity, inv):
     if args.command == 'init' and record:
         raise Refusal('Already initialized. Preview promote or upgrade instead.')
     from check import inventory
-    apply(root, report, files, outside(args.receipt, target), args.authorization,
+    apply(root, report, files, receipt_path(args.receipt, target, identity, create=True), args.authorization,
           lambda: validate(parse_record(root), root, inventory(root)))
     errors = report['errors']
     report.update(applied=True, installation='incomplete' if errors else 'complete', errors=errors,
-                  release='blocked', next='Run status. Review the diff and keep the private receipt for recovery.')
+                  release='blocked', next=f"Run status. Review the diff. To undo: jpao rollback {target} --receipt {report['receipt']}")
     return report

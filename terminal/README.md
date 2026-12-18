@@ -15,12 +15,21 @@ Put the built executable in a trusted directory on PATH to run `jpao init` from 
 
 Use **d** to describe the project, **Enter** to recommend, the arrow keys to select a tier and **g** to toggle a local GitHub Actions file. Enter opens the review. Scroll with arrows or Page Down. Escape rescans and **q** exits. No host settings change. The wizard only handles first installs.
 
-## Guided owner approval
+## Installing (Individual, the default)
 
-The Terminal Installer handles private storage, the decision document, signature
-transfer format and expiry. The owner still reviews and signs each local install.
-The production Playbook Engine verifies the signature and the exact plan before
-writing. This flow never changes GitHub settings or authorizes release.
+On a computer without a provisioned owner key, review shows **i Install**,
+**v Review files** and **Esc Cancel**. Pressing **i** installs the exact plan
+you're looking at. The engine stores a private recovery receipt under
+`~/.jpao/receipts/` and the installer prints the undo command when it exits.
+No keys, signing computer or administrator are involved.
+
+## Guided owner approval (Managed, optional)
+
+Everything below applies only when an administrator provisioned an owner key
+(see [ADR-0007](../docs/adr/0007-owner-onboarding.md)). The Terminal Installer
+then handles private storage, the decision document, signature transfer format
+and expiry. The owner reviews and signs each local install. The production
+Playbook Engine verifies the signature and the exact plan before writing.
 
 ### One-time setup
 
@@ -44,8 +53,8 @@ out without losing the selected tier. No registration screen asks for a
 password, token or private key.
 
 The [operating models](../docs/adr/0007-owner-onboarding.md) are independent
-of the selected tier. Managed installation requires an isolated environment.
-Individual users can preview on one computer. Same-account approval is disabled.
+of the selected tier. Individual is the default and installs after your
+confirmation. Managed adds independent signing on a separate computer.
 
 ### Each installation
 

@@ -7,11 +7,11 @@ import os
 import re
 from urllib.parse import quote
 
-from authority import signed
+from authority import managed, signed
 from check import IDS, NAMES, POLICY, Refusal, digest, encode, read
 from policy import reviewed_producer
 from project import BUNDLE, CHECK, VERSION, parse_record, resource
-from transaction import RECORD, WORKFLOW, authorized, bind, load, outside
+from transaction import RECORD, WORKFLOW, authorized, bind, load, outside, receipt_path
 
 CONTEXT = 'Playbook baseline'
 NAME = 'Playbook baseline (owner managed)'
@@ -140,7 +140,12 @@ def verify_producer(api, state):
 
 def manage(args, root, target, identity, inv):
     record = parse_record(root)
-    supplier = signed(outside(args.supplier, target), 'supplier')
+    strict = managed() or bool(args.supplier or args.proof)
+    if not strict and not args.repo:
+        raise Refusal('Name the repository with --repo owner/name')
+    # Individual: your GitHub sign-in (GH_TOKEN) is the authorization for contact.
+    supplier = signed(outside(args.supplier, target), 'supplier') if strict else dict(
+        origin='https://api.github.com', repo=args.repo, date=datetime.datetime.now(datetime.UTC).date().isoformat())
     if (supplier.get('origin') != 'https://api.github.com' or supplier.get('repo') != args.repo
             or supplier.get('date') != datetime.datetime.now(datetime.UTC).date().isoformat()):
         raise Refusal('Approve this supplier and repository before contact')
@@ -172,12 +177,12 @@ def manage(args, root, target, identity, inv):
     # accepting an existing rule or proposing a new one.
     plan.update(producer='unverified', next='Confirm independent workflow ownership, docs and ready-for-review runs. '
                 'Provide signed owner evidence with --proof.')
-    if not args.proof:
+    if strict and not args.proof:
         if args.approve:
             raise Refusal('Host enforcement requires separate trusted producer evidence')
         return plan
-    attestation = signed(outside(args.proof, target), 'host', args.proof_sha256)
-    if (attestation.get('repositoryId') != state['id'] or attestation.get('profile') != plan['selected']
+    attestation = signed(outside(args.proof, target), 'host', args.proof_sha256) if strict else None
+    if attestation is not None and (attestation.get('repositoryId') != state['id'] or attestation.get('profile') != plan['selected']
             or attestation.get('eligibleReviewer') is not True
             or attestation.get('repo') != args.repo or attestation.get('branch') != state['branch']
             or attestation.get('sha') != state['sha'] or not attestation.get('owner')
@@ -190,9 +195,12 @@ def manage(args, root, target, identity, inv):
     if level == 2:
         owners = api('/contents/.github/CODEOWNERS?ref=' + state['sha'])
         if (owners['type'] != 'file' or not base64.b64decode(owners['content']).strip()
-                or attestation.get('codeOwnersVerified') is not True):
+                or (attestation is not None and attestation.get('codeOwnersVerified') is not True)):
             raise Refusal('Verify code owners and access before enforcing Advanced review')
-    plan.update(producer='owner attested', proofDigest=digest(encode(attestation)))
+    if attestation is None:
+        plan.update(producer='checked from GitHub', proofDigest=None)
+    else:
+        plan.update(producer='owner attested', proofDigest=digest(encode(attestation)))
     if state['effective']:
         verify_producer(api, state)
         plan.update(changes=[], next='Required checks observed. Confirm owner-only merge policy separately.')
@@ -203,14 +211,14 @@ def manage(args, root, target, identity, inv):
     existing = api('/rulesets?per_page=100')
     if len(existing) >= 100 or any(r['name'] == NAME for r in existing):
         raise Refusal('Possible existing or partial ruleset. Inspect rules manually before retrying.')
-    plan.update(settings=desired(state['branch'], level), receipt=str(outside(args.receipt, target)),
+    plan.update(settings=desired(state['branch'], level), receipt=str(receipt_path(args.receipt, target, identity)),
                 next='Confirm eligible PR runs and permissions. Approve this additive ruleset separately.')
     bind(plan)
     if not args.approve:
         return plan
     if args.approve != plan['approval'] or inspect(api, args.repo, level) != state:
         raise Refusal('Changed host plan. Preview again.')
-    with authorized(plan, outside(args.receipt, target), args.authorization, dict(plan)):
+    with authorized(plan, receipt_path(args.receipt, target, identity, create=True), args.authorization, dict(plan)):
         created = api('/rulesets', plan['settings'])
         rule_id = int(created['id'])
         installed = api('/rulesets/' + str(rule_id))

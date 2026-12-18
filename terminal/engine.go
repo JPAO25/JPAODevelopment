@@ -63,14 +63,18 @@ func (o options) run(tier, id string) (plan, error) {
 	if o.receipt != "" {
 		args = append(args, "--receipt="+o.receipt)
 	}
+	managed := managedMode()
 	if id != "" {
-		if o.receipt == "" || o.authorization == "" {
-			return p, fmt.Errorf("receipt and authorization required")
+		args = append(args, "--approve", id)
+		if managed {
+			if o.receipt == "" || o.authorization == "" {
+				return p, fmt.Errorf("receipt and authorization required")
+			}
+			args = append(args, "--authorization="+o.authorization)
 		}
-		args = append(args, "--approve", id, "--authorization="+o.authorization)
 	} else {
 		args = append(args, "--dry-run")
-		if o.guided() {
+		if o.guided() || !managed {
 			args = append(args, "--show-files")
 		}
 	}

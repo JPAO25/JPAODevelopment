@@ -77,6 +77,9 @@ func (m model) Init() tea.Cmd {
 	})
 }
 func (m model) ready() bool {
+	if !managedMode() {
+		return !m.p.blocked() && m.p.Approval != ""
+	}
 	return (!m.o.guided() || m.code != "") && !m.p.blocked() && m.o.authorization != "" && m.o.receipt != "" && m.p.Approval != ""
 }
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -200,12 +203,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			switch k {
 			case "v":
-				if m.o.guided() && len(m.p.Preview) > 0 {
+				if (m.o.guided() || !managedMode()) && len(m.p.Preview) > 0 {
 					m.saved, m.offset = m.offset, 0
 					m.viewing = true
 				}
 			case "a":
-				if m.width < 52 || m.height < 17 || m.p.blocked() {
+				if m.width < 52 || m.height < 17 || m.p.blocked() || !managedMode() {
 					break
 				}
 				if m.o.guided() {
@@ -235,7 +238,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "pgup":
 				m.offset = max(0, m.offset-m.page())
 			case "i":
-				if m.width >= 52 && m.height >= 17 && m.ready() && m.offset == m.last() {
+				if m.width >= 52 && m.height >= 17 && m.ready() && (m.offset == m.last() || !managedMode()) {
 					m.attempted = true
 					m.state = install
 					return m, m.Init()
@@ -380,18 +383,21 @@ func (m model) View() string {
 				help = "a  Enter owner approval"
 			}
 		}
+		if !managedMode() {
+			help = "i  Install   v  Review files   Esc  Cancel"
+		}
 		if m.viewing {
 			help = "v  Return to plan"
 		} else if m.p.blocked() {
 			help = "Blocked · inspect conflicts, discovery and current installation with ./jpao init --json"
-		} else if m.ready() {
+		} else if m.ready() && managedMode() {
 			help = "Read to the end to install"
 			if m.offset == m.last() {
 				help = "i  Verify signature and install"
 			}
 		}
 		title := "02   Review changes      ↑ ↓ scroll   Esc back"
-		if m.o.guided() && !m.viewing {
+		if (m.o.guided() || !managedMode()) && !m.viewing {
 			title = "02   Review · v files   ↑ ↓ scroll   Esc back"
 		}
 		if m.viewing {
@@ -399,11 +405,11 @@ func (m model) View() string {
 		}
 		return head + title + "\n\n" + strings.Join(lines[m.offset:min(len(lines), m.offset+m.page())], "\n") + "\n\n" + accent(wrap(help)) + "\nq quit"
 	case finish:
-		return head + accent("✓  "+m.p.Selected+" installed and verified") + "\n" + wrap(fmt.Sprintf("%d files · %d deferred checks\nReceipt %s\nReview the diff. Release remains blocked.\nEnter close", len(m.p.Changes), len(m.p.Deferred), clean(m.o.receipt)))
+		return head + accent("✓  "+m.p.Selected+" installed and verified") + "\n" + wrap(fmt.Sprintf("%d files · %d deferred checks\nReceipt %s\nReview the diff. Release remains blocked.\nEnter close", len(m.p.Changes), len(m.p.Deferred), clean(m.p.Receipt)))
 	case failed:
 		return head + wrap("Stopped · "+m.problem+m.failureHint()+"\nEnter close")
 	}
-	return head + accent(string([]rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")[m.frame%10])) + "  " + map[step]string{scan: "Inspecting project", preview: "Preparing exact plan", install: "Checking signature, installing and verifying"}[m.state]
+	return head + accent(string([]rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")[m.frame%10])) + "  " + map[step]string{scan: "Inspecting project", preview: "Preparing exact plan", install: "Installing and verifying"}[m.state]
 }
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "owner" {
@@ -451,6 +457,7 @@ func main() {
 	}
 	if done.state == finish {
 		fmt.Println("Installed and verified", done.p.Selected, "in", clean(done.p.Target))
+		fmt.Println("Undo with: jpao rollback", clean(done.p.Target), "--receipt", clean(done.p.Receipt))
 	}
 	if done.state == failed {
 		fmt.Fprintln(os.Stderr, done.problem)
