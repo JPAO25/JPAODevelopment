@@ -1,12 +1,12 @@
 # ADR-0005: Initialize the playbook for any project and choose protections by risk
 
-**Status:** Proposed
+**Status:** Accepted 2026-12-18, as built and amended by ADR-0006 and ADR-0007
 **Date:** 2026-12-16
 **Deciders:** the owner. Written with Codex.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md), rules 3, 11 and 13–15, the [adoption profiles](../../core/process/adoption-profiles.md) and the [assessment report](../research/2026-12-16-project-independent-initialization.md)
 **Serves:** [Definition of Success](../definition-of-success.md), items 1–7, and [REQ-005](../requirements/REQ-005-project-independent-initialization.md)
-**Amended by:** none yet (dated rows in §15)
-**Tracked in:** this pull request
+**Amended by:** [ADR-0006](0006-rust-engine.md) (Rust engine, one `jpao` program) and [ADR-0007](0007-owner-onboarding.md) (explicit confirmation, no owner signing). Dated rows in §15
+**Tracked in:** built in #31 and #32; reshaped in #51, #52 and #54. Evidence in [REQ-005](../requirements/REQ-005-project-independent-initialization.md)
 
 *Changed 2026-12-18:* [ADR-0007](0007-owner-onboarding.md) replaced the administrator-provisioned key and signed decisions with an explicit confirmation of the plan ID, and [ADR-0006](0006-rust-engine.md) moved the engine to Rust as one `jpao` program. §16's notes on signed approvals describe the earlier implementation. The tiers, risk rules and installed files are unchanged.
 
@@ -148,10 +148,10 @@ The first milestone is a usable local baseline. The first end-to-end GitHub mile
 
 | # | Question | Options | Recommended | Decision |
 |---|---|---|---|---|
-| D1 | Which names should owners see? | Keep current labels or show Foundation, Moderate, Advanced | Show the new labels and keep stored IDs for compatibility | Open |
-| D2 | What happens when purpose is unknown? | Require an answer first or offer provisional Foundation | Allow local initialization and block release until material risks are resolved | Open |
-| D3 | What can change on the host? | Instructions only or an approved settings diff with read-back | Offer the diff where supported and fall back to instructions with verification pending | Open |
-| D4 | Which entry points ship first? | Bootstrap guide and CLI or a hosted app as well | Guide and CLI over the same local engine, with GitHub as the first optional host | Open |
+| D1 | Which names should owners see? | Keep current labels or show Foundation, Moderate, Advanced | Show the new labels and keep stored IDs for compatibility | Accepted as recommended, 2026-12-18 |
+| D2 | What happens when purpose is unknown? | Require an answer first or offer provisional Foundation | Allow local initialization and block release until material risks are resolved | Accepted as recommended, 2026-12-18 |
+| D3 | What can change on the host? | Instructions only or an approved settings diff with read-back | Offer the diff where supported and fall back to instructions with verification pending | Accepted as recommended, 2026-12-18 |
+| D4 | Which entry points ship first? | Bootstrap guide and CLI or a hosted app as well | Guide and CLI over the same local engine, with GitHub as the first optional host | Accepted as recommended, 2026-12-18 |
 
 ## 14. References
 
@@ -164,7 +164,9 @@ The first milestone is a usable local baseline. The first end-to-end GitHub mile
 
 | Date | Change | Carried out in |
 |---|---|---|
-| — | None | — |
+| 2026-12-18 | Owner approvals are an explicit confirmation of the plan ID; owner signing, the administrator key and the signed release decision are removed. Release evidence is the owner's own record; the release decision is a protected production environment | [ADR-0007](0007-owner-onboarding.md); #51, #52 |
+| 2026-12-18 | The engine is Rust and ships as one `jpao` program with the Go installer; the Python engine is removed. Projects keep the Python checker | [ADR-0006](0006-rust-engine.md); #52, #54 |
+| 2026-12-18 | Accepted by the owner as built and amended | This change |
 
 ## 16. Implementation notes
 
