@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **A README anyone can start from.** It opens with a five-minute `jpao init` walk-through: what each tier means, with real file counts. It explains the three ideas behind the playbook, then a "where to go next" table for each goal (protect a repo, start an app, use Claude or another agent, make it your own). The full skill list and repository map move into collapsible sections.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **ADR-0006 and ADR-0007 closed out as Implemented.** Checklist E (download `jpao`, verify it, install, protect a real repository, undo) is the hand check that makes them Verified after the first `jpao` release. The delivery record has today's follow-ups, the English-only description limit (REQ-005 AC-4) and its open question.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
