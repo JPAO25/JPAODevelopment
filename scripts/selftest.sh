@@ -133,6 +133,8 @@ if [ "$QUICK" = 1 ]; then echo "- scaffold skipped (--quick)"; exit 0; fi
 # The jpao command as a black box, and the project-side checker it installs (REQ-005, REQ-006). It needs the Rust
 # engine: JPAO_CLI names a build (such as a release binary), or ./jpao builds one with cargo.
 if [ -n "${JPAO_CLI:-}" ] || command -v cargo >/dev/null 2>&1 || [ -x engine/target/release/jpao ]; then
+  # Build first, with the real HOME: the tests give jpao a private, empty one.
+  [ -n "${JPAO_CLI:-}" ] || ./jpao --help > /dev/null
   python3 -B -m unittest scripts.test_portable
   echo "✓ jpao: install, recovery, status and the project checker"
 else
