@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Engineering handoff.** Recorded the Phase 4E checkpoint and the macOS Keychain evaluation plan.
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **Owner verification guidance.** The Terminal Installer keeps missing-key setup in the review flow and explains when a recovery receipt exists.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
