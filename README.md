@@ -109,8 +109,11 @@ Each skill folder holds a tool-free `SKILL.md` and its contract, `skill.json`.
 | [`docs/agent-trial.md`](docs/agent-trial.md) | The cold-start trial that proves the playbook on another AI platform, and its results |
 | [`docs/adr/`](docs/adr/) | Decisions about the playbook itself, starting with ADR-0001: the plan from the five-role SDLC review |
 | [ADR-0005](docs/adr/0005-project-independent-initialization.md) (design under review) | Initialize any repository and choose protections by risk. [Assessment and tier matrix](docs/research/2026-12-16-project-independent-initialization.md) · [Draft requirements](docs/requirements/REQ-005-project-independent-initialization.md) |
-| [ADR-0006](docs/adr/0006-rust-engine.md) (accepted) | Migrate the Playbook Engine, including Security and Recovery, to Rust. [Criteria](docs/requirements/REQ-006-rust-engine.md) · [Security review](docs/research/2026-12-17-adr-0006-review/security.md) |
+| [ADR-0006](docs/adr/0006-rust-engine.md) (accepted) | Move the Playbook Engine to Rust and ship one `jpao` program. [Criteria](docs/requirements/REQ-006-rust-engine.md) |
+| [ADR-0007](docs/adr/0007-owner-onboarding.md) (accepted) | Install with an explicit confirmation of the plan, not signing keys |
 | [`docs/requirements/`](docs/requirements/) | The requirements those decisions create, one per release, each with acceptance criteria |
+| [`engine/`](engine/) | The Rust Playbook Engine behind `jpao`, the project checker it installs, and the recorded reference its results are held to |
+| [`terminal/`](terminal/) | The `jpao` program: the installer screens, with the engine built in |
 | [`core/`](core/) | The universal standards |
 | [`skills/`](skills/) | The nineteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
 | [`adapters/`](adapters/) | Stack, CI and AI-platform adapters |

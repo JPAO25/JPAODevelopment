@@ -5,7 +5,8 @@ This repository is the playbook itself, versioned as one family:
 - `skills/`: nineteen skills, each a tool-free `SKILL.md` plus its contract, `skill.json`;
 - `workflows/`: end-to-end workflows that chain skills by ID, each checked against its schema;
 - `adapters/`: how the core is carried out on one stack (`stack/`), CI system (`ci/`) or AI platform (`ai/`);
-- `index.json` (the Level 0 index) and `schemas/` (JSON Schemas for every contract).
+- `index.json` (the Level 0 index) and `schemas/` (JSON Schemas for every contract);
+- `engine/` (the Rust Playbook Engine, the project checker it installs, and `tests/reference.json`, the results it's held to) and `terminal/` (the Go `jpao` program that embeds it). See ADR-0006 and ADR-0007.
 
 Read `core/process/playbook-versions.md` before changing anything. It holds the rules for versions, sync and seed files, and upgrades.
 

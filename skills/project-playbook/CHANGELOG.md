@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Consistency sweep after the Rust switch.** The README's repository table, AGENTS.md, CONTRIBUTING.md and the delivery record name `engine/`, `terminal/`, ADR-0006 and ADR-0007 and the new known limits. ADR-0005 has a dated note pointing to them. New self-test guards: W-13 (current guides don't describe owner signing or the Python engine) and W-14 (the README's repository table names every top-level folder).
+  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
+
 - **One `jpao` program, no Python needed (ADR-0006 stage 2).** Releases publish `jpao` for Linux and macOS (x86-64 and ARM): the installer screens with the Rust engine built in. `jpao init` at a terminal opens the screens; every other use runs the engine, so agents and scripts use the same download. Each binary is attested by the release workflow, and each native build runs the full suite before publication. The Python engine (`scripts/portable/`, `jpao.pyz`) is removed; its results for 140 cases are kept in `engine/tests/reference.json` and checked on every change. `./jpao` in a checkout now builds the engine with Rust. The project-side checker (`.playbook/check.py`) and its workflow are unchanged and moved to `engine/templates/`.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. To install or upgrade a portable project, download `jpao` from the release in place of `jpao.pyz`.
 

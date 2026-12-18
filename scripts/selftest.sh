@@ -96,6 +96,13 @@ absent("W-7", r"CDN files without integrity hashes", ["core/security/supply-chai
 absent("W-8", r"keeps a free database project from pausing", everything)
 absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)", everything)
 absent("W-12", r"string_agg\(proname \|\| md5\(prosrc\)|over public functions, which health|Add a schema-fingerprint migration", everything + glob.glob("adapters/stack/*/templates/scripts/release-check.mjs"))
+# W-13: installing needs no owner signing and no Python engine (ADR-0006, ADR-0007). Current guides don't describe them.
+install_docs = ["README.md", "BOOTSTRAP.md", "AGENTS.md", "CONTRIBUTING.md", "terminal/README.md", "engine/README.md", "docs/how-it-works.md"]
+absent("W-13", r"--authorization|--supplier\b|--proof\b|--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
+# W-14: the README's "In this repository" table names every top-level folder that holds the playbook.
+readme = open("README.md").read().split("## In this repository", 1)[1].split("\n## ", 1)[0]
+for folder in ["adapters", "core", "docs", "engine", "profiles", "schemas", "skills", "terminal", "workflows"]:
+    if f"`{folder}/" not in readme: bad.append(f"W-14 README.md: the In this repository table doesn't name `{folder}/`")
 # Lowercase snake_case names the release docs use that aren't workflow inputs (functions, settings, columns).
 RELEASE_NAMES_NOT_INPUTS = {"set_setting", "read_guard", "app_metadata", "event_drops"}
 inputs = {m for f in glob.glob("adapters/stack/*/templates/github/workflows/release.yml")
