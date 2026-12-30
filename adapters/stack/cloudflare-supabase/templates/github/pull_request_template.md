@@ -13,7 +13,7 @@ Tick what applies, and explain any "yes" below. Most changes need none of these.
 - [ ] **Data placed in the page** is escaped (`esc()`), and links are http(s) only (`safeUrl()`).
 - [ ] **New scripts, styles or connections** are added to the Content-Security-Policy deliberately, and CDN files are pinned with an SRI hash.
 - [ ] **Workflows**: no new write permissions beyond the job that needs them; new actions are pinned to a commit SHA.
-- [ ] **Migrations** are safe to run more than once, and none has been applied to the live database before merging (unless agreed). **After merge,** the author applies it to staging and records the md5 check in this pull request. Production gets it when the owner releases ([applying a migration](../docs/runbooks/migrations.md)).
+- [ ] **Migrations** are safe to run more than once, and none has been applied to the live database before merging (unless agreed). **After merge,** the author applies it to staging and records the md5 check in this pull request. Production gets it before a Release, once the owner says yes to it ([applying a migration](../docs/runbooks/migrations.md)).
 - [ ] **Registries** (the source registries): every new trusted host is the organizer's own site, opened by a person; the fetch allowlist is regenerated.
 - [ ] **Risk register** updated if this adds, closes or changes a risk.
 

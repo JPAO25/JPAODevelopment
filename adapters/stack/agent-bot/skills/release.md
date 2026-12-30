@@ -10,4 +10,4 @@ A bot has nothing to deploy: a run uses the code on `main`. A **release** is a v
 1. If the bot is doing harm, ask the owner to set `KILL_SWITCH` to `on`, and cancel any run in progress.
 2. In one pull request, revert to the last good tag **and** set `"enabled": false` for `production` in `config/environments.json`. The owner merges.
 3. Set `KILL_SWITCH` back to `off`. Production stays stopped by its config. Run on staging and read its `run.ok` line and item count; `run.stopped` means it tested nothing.
-4. In a second pull request, set production's `"enabled": true`. After the merge, run on production and read its output.
+4. In a second pull request, set production's `"enabled": true`. After the merge, the owner runs it on production and the agent reads its output.

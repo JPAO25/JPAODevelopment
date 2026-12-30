@@ -25,4 +25,4 @@ Add the `.skill` files from the playbook repository's latest GitHub Release in C
 
 ## Connectors
 
-Connecting the GitHub, database and hosting connectors lets Claude check the setup and apply migrations through the connector. Connect staging on its own. Anything that can change production (the production database, the hosting account) stays switched off, and the owner switches it on for a release or one approved action (the **apply-migration** skill). The workflow works without them, but the owner does more by hand.
+Connecting the GitHub, database and hosting connectors lets Claude check the setup and apply migrations through the connector. Connect staging on its own. Anything that can change production (the production database, the hosting account) stays switched off. Only the owner approves and switches it on, for a release or one action (the **apply-migration** skill). The workflow works without them, but the owner does more by hand.

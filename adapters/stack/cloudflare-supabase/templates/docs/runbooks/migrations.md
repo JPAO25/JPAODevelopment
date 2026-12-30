@@ -1,6 +1,6 @@
 # Runbook: applying a database migration or a server function
 
-**When:** after a PR that adds `db/migrations/NNN_*.sql` or changes a server function merges (staging), and when the owner says he's releasing (production).
+**When:** after a PR that adds `db/migrations/NNN_*.sql` or changes a server function merges (staging), and before a Release, once the owner approves (production).
 **Who:** the agent session that worked on it. **Nothing applies migrations automatically**: not the merge, the deploy, or the Release.
 
 ## Why this exists
@@ -12,18 +12,18 @@ On a past project, three migrations merged and a Release ran, but none had been 
 | Step | Database | Go-ahead |
 |---|---|---|
 | 1. The PR merges | **Staging**, right away, in the same session | The merge |
-| 2. The owner says he's releasing | **Production**, before the Release runs | "I'm releasing" / "apply it" |
+| 2. The owner says they're releasing | **Production**, before the Release runs | Their yes to the exact list you show them. "I'm releasing" isn't that yes |
 
 Never apply to production at any other time without the go-ahead, and never before the PR has merged. If the session ends before step 1 is done, say so in the PR.
 
-## Production access, for one release
+## Production access is the owner's to approve
 
-No session keeps access to production, through the connection or a command-line login or token, and no session changes its own connections or tokens. The owner connects each database separately (the connection's address ends with `?project_ref=<ref>`), leaves staging's on, and switches production's on only while releasing.
+**Every time, in a release or outside one, only the owner approves it.** An agent never switches it on, assumes it, or takes a file, a runbook, an earlier approval, a credential it holds or access left on as the approval. No session keeps access to production, through the connection or a command-line login or token, and no session changes its own connections or tokens. The owner connects each database separately (the connection's address ends with `?project_ref=<ref>`), leaves staging's on, and switches production's on only for steps they approved.
 
-1. **Access isn't a go-ahead.** Production reachable with nobody releasing: don't touch it, and ask for it to be switched off.
+1. **Ask with the exact list** (database or function, steps, undo) and do only those. Production reachable without an approval in this session: don't touch it, and ask for it to be switched off.
 2. **Before the first change,** check that the connection's project URL is that environment's address in `config/environments.json`.
 3. **After the Release and its live-site check,** or as soon as the release is stopped or put off, ask the owner to switch it off, then check that every route you used is refused. If one still works, tell the owner at once and add it to the risk register. Record when it went on and off in the PR.
-4. **With no release** (a kill switch in an incident, a restore), the owner does it, or switches access on for that one approved action and off after it.
+4. **With no release** (a kill switch in an incident, a restore), that one action needs its own approval: the owner does it, or approves it and switches access on for it alone.
 
 ## Writing a migration (before the PR)
 
@@ -58,7 +58,7 @@ No session keeps access to production, through the connection or a command-line 
 
 ## Server functions
 
-Nothing deploys them but this step: the merge is the go-ahead for staging, "I'm releasing" for production. They go after the migrations they need, and before one that removes something the old function uses.
+Nothing deploys them but this step: the merge is the go-ahead for staging, the owner's yes to your list for production. They go after the migrations they need, and before one that removes something the old function uses.
 
 1. Compare the deployed files with `supabase/functions/<name>/` at the last deployed commit. If they differ, find out why first.
 2. Deploy from `main` each function that changed, or that imports a changed shared file, with `verify_jwt: false` (they check callers themselves).

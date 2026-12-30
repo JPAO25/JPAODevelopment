@@ -18,7 +18,7 @@
     ]
   },
   "prerequisites": [
-    "read-only access to production; a staging environment for attacks"
+    "read-only access to production, if the owner approves it for this assessment; a staging environment for attacks"
   ],
   "context": [
     "core/security/security-baseline.md",

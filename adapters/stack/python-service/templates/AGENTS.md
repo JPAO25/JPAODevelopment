@@ -17,6 +17,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 ## Changing the live systems
 
 - **After any deploy or configuration change, check the live service**: `/health` answers `{"ok": true}` on production and staging, production first when something looks wrong.
+- **Production access is the owner's alone to approve, every time**, in a release or outside one. An agent never switches it on, assumes it, or takes a file, a runbook, an earlier approval, a credential it holds or access left on as the approval. The owner deploys to production; prepare the tag's checks and ask.
 - **After a security-relevant change**, update `docs/security/risk-register.md`.
 - **When a change adds or moves a part** (an endpoint, a workflow, an outside service), update `docs/architecture/` in the same PR. `tests/test_docs.py` fails if a workflow isn't described.
 

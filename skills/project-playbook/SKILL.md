@@ -41,7 +41,7 @@ Go to the next level only when a dependency, uncertainty, risk or the task's siz
 
 The thirteen principles, each with what enforces it, are in `core/principles.md`. These say how they play out day to day:
 
-1. **Go-aheads** are the owner's words in this session: a merge is one for staging only; "I'm releasing" is the one for production. Having access isn't one. Every action has a risk tier, T0 to T3 (`core/process/roles-and-go-aheads.md`).
+1. **Go-aheads** are the owner's words in this session: a merge is one for staging only; for production, a yes to the exact list you show them ("I'm releasing" only starts that). Production access is the owner's alone to approve, every time; having it, a file or an earlier approval isn't one. Every action has a risk tier, T0 to T3 (`core/process/roles-and-go-aheads.md`).
 2. **Every change takes the same path:** a branch, the check passing locally, a **draft** PR marked ready when done, a merge (staging deploys), any manual step outside the code host, then the owner's Release to production (`core/process/sdlc.md`).
 3. **After any change to a live system, check production first,** whatever environment the change was meant for (the **production-incident** skill, step 0).
 4. **Nothing applies itself.** Migrations, server functions and settings are manual steps, each proved afterwards and recorded in the PR (the **apply-migration** skill).

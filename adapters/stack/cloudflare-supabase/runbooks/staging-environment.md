@@ -7,12 +7,12 @@ The goal is that every merge is seen on a real copy before visitors see it, **wi
 | | Staging | Production |
 |---|---|---|
 | Address | `staging.<domain>` behind Cloudflare Access (the owner's email code, plus a service token for the smoke test) | `<domain>`, `www.<domain>` |
-| Built from | `main`, on every push (`SL_ENV=staging npm run site`, Worker `<project>-staging`, `wrangler deploy --env staging`) | the `production` branch (Worker `<project>`) |
+| Built from | `main`, on every push (`SITE_ENV=staging npm run site`, Worker `<project>-staging`, `wrangler deploy --env staging`) | the `production` branch (Worker `<project>`) |
 | Database | its own project (`<project>-staging`) | `<project>` |
 | Looks like | the site, with a "Staging" banner, "[Staging]" titles and `noindex` | the site |
 | Settings | `config/environments.json` → `staging` (public values only) | `→ production` |
 
-The committed built file is always **production**. `SL_ENV` changes only the `dist/` build.
+The committed built file is always **production**. `SITE_ENV` changes only the `dist/` build. **Its older name was `SL_ENV`.** A `scripts/build.mjs` from before the change ignores `SITE_ENV` and would build staging as production, open to search engines, so copy the new script before you rename the setting.
 
 ## Setup, in order (check the live site after every step that touches the platform)
 

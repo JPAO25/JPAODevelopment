@@ -7,7 +7,7 @@ description: "Write, apply and prove a database migration, or deploy a changed s
 
 When a database migration or a changed server function has to reach staging or production, or when a migration is being written. If the repository has its own `docs/runbooks/migrations.md`, that's the project's copy of these steps: follow it for what's specific to the project. It never removes a gate, the access rule or the owner's go-ahead below. The exact queries and scripts for the project's database are in its stack adapter: `adapters/stack/<stack>/skills/apply-migration.md` (the stack is named in the project's `.playbook.json`). A stack with no such file: hash each changed definition in the repository and in the database with the same query, compare them by hand, and record both.
 
-**The go-ahead decides the target.** A merged PR is the go-ahead for **staging** only. **Production** needs the owner saying he's releasing ("I'm releasing", "apply it") in this session. Never apply to production at any other time, and never before the PR has merged. Ask in a paragraph of its own: "Apply migration NNN to production?"
+**The go-ahead decides the target.** A merged PR is the go-ahead for **staging** only. **Production** needs the owner's yes, in this session, to the exact list you show them. "I'm releasing" starts a release; it isn't that yes. Never apply before the PR has merged. Ask in a paragraph of its own: "Apply migration NNN to production?"
 
 ## Why this exists
 
@@ -18,19 +18,19 @@ On a past project, three migrations merged and a Release ran, but none had been 
 | Step | Database | Go-ahead |
 |---|---|---|
 | 1. The PR merges | **Staging**, right away, in the same session | The merge |
-| 2. The owner says he's releasing | **Production**, before the Release runs | "I'm releasing" / "apply it" |
+| 2. The owner says they're releasing | **Production**, before the Release runs | Their yes to your list ("yes", "apply it") |
 
-Never apply to production at any other time without the go-ahead, and never before the PR has merged. If the session ends before step 1 is done, say so in the PR.
+If the session ends before step 1 is done, say so in the PR.
 
-## Production access, for one release
+## Production access is the owner's to approve
 
-The agent holds no standing access to production, by any route: a connection, a command-line login, a token or a key. The owner switches it on when they release and off again afterwards; the stack adapter says where. **The agent never changes its own connections, tokens or their limits.**
+**Every time, in a release or outside one, only the owner approves it** (`core/process/roles-and-go-aheads.md`). An agent never switches it on, assumes it, or takes a file, a runbook, an earlier approval, a credential it holds or access left on as the approval. It holds no standing access by any route: a connection, a command-line login, a token or a key. The owner switches it on and off; the stack adapter says where. **The agent never changes its own connections, tokens or their limits.**
 
-1. **Access isn't a go-ahead.** If production is reachable and nobody has said they're releasing, don't touch it, and ask for it to be switched off.
+1. **Ask with the exact list**: the database or function, the steps, and the undo. Do only those once the owner approves. If production is reachable without an approval in this session, don't touch it, and ask for it to be switched off.
 2. **Before the first change, prove which environment you're connected to**: compare the address or ID the connection reports with the project's own list of environments. Names alone can mislead.
 3. **Ask for it to be switched off after the Release and its live-site check**, or as soon as the release is stopped or put off or the session is ending, then check every route you used is refused or gone. If one still works, tell the owner at once and record it as a risk. Put when it went on, when it went off and that check in the PR.
 
-**Production work with no release** (a kill switch in an incident, a restore) follows the same pattern for one approved action: the owner does it, or switches access on for that action alone and off after it.
+**Production work with no release** (a kill switch in an incident, a restore) needs its own approval for that one action. The owner does it, or approves it and switches access on for that action alone.
 
 An access that can't be separated from staging's isn't given to the agent: the owner runs that step.
 
@@ -59,7 +59,7 @@ An access that can't be separated from staging's isn't given to the agent: the o
 
 ## Server functions
 
-Nothing deploys a server function but this step. The same go-aheads apply: the merge for staging, the owner's release for production.
+Nothing deploys a server function but this step. The same go-aheads apply: the merge for staging, the owner's yes to your exact list for production.
 
 1. **Order:** after the migrations the function needs, and before one that removes something the old function still uses.
 2. **Before:** compare what's deployed with the repository at the last deployed commit. If they differ, someone changed it by hand: find out why first.

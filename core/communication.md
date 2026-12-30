@@ -28,7 +28,7 @@ Don't recap the steps you took. Don't narrate tool use.
 ## Approvals and go-aheads
 
 - Ask for a go-ahead in a paragraph of its own, naming the action and its target: "Apply migration 034 to production?"
-- The owner's go-ahead words: "go", "yes", "apply it", "I'm releasing". A merge is the go-ahead for staging steps only. See `process/roles-and-go-aheads.md`.
+- The owner's go-ahead words: "go", "yes", "apply it". "I'm releasing" starts a release: list what production needs, and wait for the yes. A merge is the go-ahead for staging steps only. See `process/roles-and-go-aheads.md`.
 - Never fold a decision into a PR. Put it under **Needs you**.
 - When the owner declines an option, record it where the next session will see it: the architecture doc's "Declined by the owner (date)" table and the project's status note. Then **don't propose it again** unless asked.
 

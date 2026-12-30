@@ -2,16 +2,16 @@
 
 How the **apply-migration** skill is carried out on Supabase (Postgres 16): the SQL, the scripts and the traps. The skill's `SKILL.md` holds the stack-free procedure. Apply through the Supabase connector, or the SQL editor, as the service role. The repo's `scripts/fn-fingerprint.mjs` gives the md5s the database must match.
 
-## Production access for one release (owner)
+## Production access (the owner alone approves it)
 
 Connect the database twice, once per project, so each can be switched on and off alone ([Supabase's options](https://supabase.com/docs/guides/ai-tools/mcp)):
 
 | Connection | Address ends with | On |
 |---|---|---|
 | Staging | `?project_ref=<staging ref>` | Always |
-| Production | `?project_ref=<production ref>` | Only while releasing |
+| Production | `?project_ref=<production ref>` | Only for steps you approved |
 
-Switch the production one on for the session when you say "I'm releasing", and off after the Release, when the agent reports the live-site check. `project_ref` limits a connection to that project. A connection with no `project_ref` reaches every project in the account, production included: replace it. The address is only a setting, so keep it where the agent can't edit it.
+Switch the production one on for the session when you approve the agent's list of steps, and off after the Release, when the agent reports the live-site check. `project_ref` limits a connection to that project. A connection with no `project_ref` reaches every project in the account, production included: replace it. The address is only a setting, so keep it where the agent can't edit it.
 
 **The command line is a second route, and switching the connection off doesn't close it.** `supabase login` and an account-wide token reach every project. The agent's environment holds neither. Give it a token limited to the staging project ([personal access tokens](https://supabase.com/docs/guides/platform/personal-access-tokens)), and deploy to production through the switched-on connection, or run that command yourself. If a token can't be limited, don't give it to the agent.
 

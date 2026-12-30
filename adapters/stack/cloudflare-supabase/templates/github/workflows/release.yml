@@ -55,11 +55,12 @@ jobs:
       - name: Only the owner, from main, with the word typed
         env:
           ACTOR: ${{ github.actor }}
+          TRIGGERED_BY: ${{ github.triggering_actor }}   # who pressed re-run; ACTOR stays whoever started it first
           OWNER: ${{ github.repository_owner }}
           REF: ${{ github.ref }}
           CONFIRM: ${{ inputs.confirm }}
         run: |
-          [ "$ACTOR" = "$OWNER" ] || { echo "Only $OWNER may release (started by $ACTOR)."; exit 1; }
+          [ "$ACTOR" = "$OWNER" ] && [ "$TRIGGERED_BY" = "$OWNER" ] || { echo "Only $OWNER may release (started by $ACTOR, run by $TRIGGERED_BY)."; exit 1; }
           [ "$REF" = "refs/heads/main" ] || { echo "Run Release from main (this run is on $REF)."; exit 1; }
           [ "$CONFIRM" = "release" ] || { echo 'Type "release" in the confirm box to publish.'; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,8 +154,9 @@ jobs:
       - name: Only the owner (again, before the bot key)
         env:
           ACTOR: ${{ github.actor }}
+          TRIGGERED_BY: ${{ github.triggering_actor }}   # who pressed re-run; ACTOR stays whoever started it first
           OWNER: ${{ github.repository_owner }}
-        run: '[ "$ACTOR" = "$OWNER" ] || { echo "Only $OWNER may release."; exit 1; }'
+        run: '[ "$ACTOR" = "$OWNER" ] && [ "$TRIGGERED_BY" = "$OWNER" ] || { echo "Only $OWNER may release."; exit 1; }'
       - id: bot
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:

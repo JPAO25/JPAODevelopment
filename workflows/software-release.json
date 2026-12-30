@@ -42,7 +42,7 @@
     {
       "before": 2,
       "tier": "T3",
-      "who": "owner: \"I'm releasing\" is the go-ahead for production migrations"
+      "who": "owner: says yes to the exact list of production migrations and functions"
     },
     {
       "before": 3,

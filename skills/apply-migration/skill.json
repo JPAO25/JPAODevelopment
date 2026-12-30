@@ -19,7 +19,7 @@
   },
   "prerequisites": [
     "to apply: the pull request has merged",
-    "for production: the owner's go-ahead in this session, and access the owner switched on for this release"
+    "for production: the owner's approval in this session of these named steps, and access the owner switched on for them"
   ],
   "context": [
     "core/security/security-baseline.md",
@@ -48,7 +48,7 @@
     "never": [
       "apply to production without the owner's go-ahead",
       "apply before the pull request merges",
-      "treat access to production as the go-ahead to use it",
+      "switch on production access, or treat access, a file or an earlier approval as the owner's approval",
       "hand-edit a live function"
     ]
   },

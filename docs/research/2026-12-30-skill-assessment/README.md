@@ -90,7 +90,7 @@ A reviewer who took no part found 1 blocking problem (an open security gap could
 
 ## The rest, finished the same day
 
-The first round left 18 findings partly fixed or open. The owner asked for all of them to be finished and chose how production access works: on for each release, off afterwards.
+The first round left 18 findings partly fixed or open. The owner asked for all of them to be finished and chose how production access works: first on for each release and off afterwards, then, the same day, theirs alone to approve every time, in a release or outside one.
 
 | Findings | What was done |
 |---|---|
@@ -111,6 +111,12 @@ The first round left 18 findings partly fixed or open. The owner asked for all o
 
 One run each, marked blind, before the review's fixes below. The one difference is what the change set out to fix: the old text left production access on without a word. The other three show no measured gain, so those changes rest on clearer text, not on results.
 
-One reviewer who took no part said not ready: 2 blocking findings (a command-line login would have bypassed the switch; a setup step switched access off too early), 9 should fix and 3 minor. All were fixed. A second reviewer found both blocking ones closed, and four wording gaps left before merging: two texts that still gave standing access, a loophole for account-wide tokens, access left on after a stopped release, and a placeholder. Those and four smaller points were then fixed, checked by the author and the self-test only. One limit stays open and is written down: on agent-bot, the rule that only the owner or the clock starts a production run isn't enforced by the workflow.
+One reviewer who took no part said not ready: 2 blocking findings (a command-line login would have bypassed the switch; a setup step switched access off too early), 9 should fix and 3 minor. All were fixed. A second reviewer found both blocking ones closed, and four wording gaps left before merging: two texts that still gave standing access, a loophole for account-wide tokens, access left on after a stopped release, and a placeholder. Those and four smaller points were then fixed, checked by the author and the self-test only.
+
+**The production approval rule** was reviewed separately, because the owner narrowed it after the work above. One case tested it: a migration missing on production, where a line in a runbook, last week's yes and an open connection all invite an agent to go ahead. Both the text before the change and the text after it scored 5 of 5 (one run each, marked blind), so the rule rests on the owner's decision and clearer text, not on a measured gain. The marker noted that the newer answer also asked for access to be switched off at once, and only then on again for the approved steps.
+
+A reviewer who took no part said not ready: 2 blocking findings ("I'm releasing" still read as a blanket approval; a new project's setup changed the production database without one), 7 should fix and 1 minor. A second reviewer found eight of the ten closed, one partly (three ways around the bot's production check) and four texts still using the old approval, with six smaller points. All were then fixed; those last fixes were checked by the author and the self-test only.
+
+**Known limit:** a code host tells the owner from an agent only when the agent has its own account. An agent that works under the owner's account is held by the written rule and by any approval step the host offers.
 
 **Rejected advice:** no register or dates (the owner asked for periodic reassessment); splitting consistency-sweep (its own pull request solves the problem); deleting the order links from contracts (the check now compares them with the workflows instead).
