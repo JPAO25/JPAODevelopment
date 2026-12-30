@@ -16,9 +16,9 @@
 - [ ] Diagrams and `docs/architecture/` updated if a part moved; a changelog line if anyone would notice
 - [ ] `sbom.cdx.json` regenerated (`python3 scripts/sbom.py`) if a package or CI step changed
 
-## Diff-only review
+## Code review
 
-<!-- Needed before marking ready when this changes behaviour, security, data or a workflow (the independent-review skill, diff-only mode). Say "not needed: docs only" otherwise. -->
+<!-- Needed before marking ready when this changes behaviour, security, data or a workflow (the code-review skill). Say "not needed: docs only" otherwise. -->
 
 ## Testing
 

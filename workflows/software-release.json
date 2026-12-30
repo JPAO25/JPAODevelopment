@@ -21,7 +21,8 @@
       "skill": "apply-migration",
       "dependsOn": [
         0
-      ]
+      ],
+      "decision": "only if a merged migration isn't on production yet; otherwise skip"
     },
     {
       "skill": "release",

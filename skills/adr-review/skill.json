@@ -2,15 +2,15 @@
   "$schema": "../../schemas/skill.schema.json",
   "id": "adr-review",
   "version": "3.0.0",
-  "purpose": "Take a drafted ADR through blind reviews in separate sessions and resolution rounds to one revised ADR, with its requirements drafted, that the owner can approve",
+  "purpose": "Take a decision that is hard to undo from a draft through blind reviews and resolution rounds to one ADR, with its requirements, ready for the owner to approve",
   "triggers": [
+    "a hard-to-undo choice needs an ADR written",
     "an ADR is drafted and before the owner accepts it",
-    "the owner asks for an ADR to be challenged",
     "a review round left findings open"
   ],
   "inputs": {
     "required": [
-      "the drafted ADR (status Proposed)"
+      "the decision to make, or the drafted ADR (status Proposed)"
     ],
     "optional": [
       "reviewer roles to add",
@@ -36,7 +36,7 @@
   "validation": [
     "every finding has an outcome: accepted, rejected with evidence, or an owner decision",
     "every blocking finding is closed by its reviewer or decided by the owner",
-    "every numbered rule maps to acceptance criteria or a reason, and the docs guard passes",
+    "every numbered rule maps to acceptance criteria or a reason, counted against the Decision",
     "no more than three rounds ran"
   ],
   "guardrails": {
@@ -54,15 +54,13 @@
     "separate sessions or the strongest model aren't available"
   ],
   "composition": {
-    "after": [
+    "after": [],
+    "before": [
       "plan-implementation"
     ],
-    "before": [
-      "decompose-requirements",
-      "project-playbook"
-    ],
     "with": [
-      "independent-review"
+      "independent-review",
+      "decompose-requirements"
     ]
   },
   "adapters": [

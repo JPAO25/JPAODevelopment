@@ -6,7 +6,7 @@ How an agent on any platform uses the playbook without a skills system: it reads
 
 1. Read the project's `AGENTS.md`. It names the playbook version and holds the project's own rules.
 2. Read the project's `.playbook.json` for its profile and adapters.
-3. Read the playbook's `index.json` (Level 0). Pick the one skill whose `triggers` match the task.
+3. Read the playbook's `index.json` (Level 0). Pick the one skill whose purpose matches the task; if two could, read both descriptions at the top of their `SKILL.md`.
 4. Read that skill's `skill.json`, then load exactly the files its `context` lists (Level 1 from `core/`, Level 3 from the project), then its `SKILL.md` (Level 2).
 5. Where `SKILL.md` names a step for the stack, CI or AI platform, follow the adapter file its `adapters` lists.
 6. Stay inside the contract's `guardrails`: never act above its risk tier without the owner's go-ahead (`core/process/roles-and-go-aheads.md`), and stop at any `escalation` condition.
@@ -20,4 +20,4 @@ How an agent on any platform uses the playbook without a skills system: it reads
 | Status notes | `docs/status/<topic>.md` on a branch the owner merges, or wherever `AGENTS.md` says |
 | Rules file | `AGENTS.md` only; no pointer file needed |
 
-A second platform proves this adapter in v2.4: it must complete the feature workflow from `AGENTS.md` and `index.json` alone.
+A second platform would prove this adapter; it hasn't been run yet: it must complete the feature workflow from `AGENTS.md` and `index.json` alone.

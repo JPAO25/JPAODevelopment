@@ -1,0 +1,69 @@
+{
+  "$schema": "../../schemas/skill.schema.json",
+  "id": "skill-review",
+  "version": "3.0.0",
+  "purpose": "Show whether each skill earns its place, prove it against scenarios, and fix, merge or retire the ones that don't, with a record of why",
+  "triggers": [
+    "a skill gave a wrong result, didn't trigger, or triggered wrongly",
+    "a skill's text or contract changes",
+    "a standard or platform a skill relies on changes",
+    "before a major playbook release, or a register row past its date"
+  ],
+  "inputs": {
+    "required": [
+      "the skills to review"
+    ],
+    "optional": [
+      "the defect report",
+      "past reviews"
+    ]
+  },
+  "prerequisites": [
+    "separate sessions for assessing, fixing and checking, or the report says it isn't independent"
+  ],
+  "context": [
+    "core/process/skill-quality.md",
+    "core/process/continuous-improvement.md",
+    "core/process/playbook-versions.md",
+    "project:skills/register.json",
+    "project:evals/README.md"
+  ],
+  "procedure": "SKILL.md",
+  "outputs": [
+    "docs/research/<date>-skill-review-<scope>.md",
+    "changed skills on a draft pull request",
+    "new or changed cases in evals/",
+    "updated rows in skills/register.json"
+  ],
+  "validation": [
+    "every score cites a file and line",
+    "cases were written before the change, and run with and without it",
+    "no case is worse than before",
+    "someone who took no part reviewed the diff",
+    "the register check passes"
+  ],
+  "guardrails": {
+    "tier": "T1",
+    "never": [
+      "record a review that didn't happen",
+      "change a case so that a skill passes it",
+      "retire a skill, raise its tier or change a gate without the owner's decision",
+      "change the owner's installed skills",
+      "put private names or transcripts in a case or a report"
+    ]
+  },
+  "escalation": [
+    "a skill should be retired, merged or split",
+    "two reviewers disagree on a verdict",
+    "a fix makes any case worse"
+  ],
+  "composition": {
+    "after": [],
+    "before": [],
+    "with": [
+      "code-review",
+      "project-playbook"
+    ]
+  },
+  "adapters": []
+}

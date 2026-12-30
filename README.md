@@ -89,7 +89,7 @@ The new repository passes all its checks straight away. Swap `cloudflare-supabas
 Skills are procedures an agent loads when a task calls for them: say *"I'm releasing"* and it loads **release**. Each one is a plain `SKILL.md` plus a contract (`skill.json`) saying what it reads, produces and checks.
 
 <details>
-<summary><b>All nineteen skills</b></summary>
+<summary><b>All twenty-one skills</b></summary>
 
 | Skill | Loads when | What it does |
 |---|---|---|
@@ -98,18 +98,20 @@ Skills are procedures an agent loads when a task calls for them: say *"I'm relea
 | [`apply-migration`](skills/apply-migration/) | A migration merged, or "I'm releasing" | Applies and proves a database migration on staging or production |
 | [`release`](skills/release/) | Releasing, versions, rolling back | The owner-only Release, versions, the changelog, rollback |
 | [`production-incident`](skills/production-incident/) | Production is down or wrong | Live-site check first, smallest undo, recovery, postmortem |
-| [`consistency-sweep`](skills/consistency-sweep/) | Docs drift, or a new playbook version | Docs, diagrams and tests against reality, plus the upgrade, in one PR |
-| [`adr-review`](skills/adr-review/) | A decision record is drafted | Independent reviews in separate sessions until it's ready to approve |
-| [`independent-review`](skills/independent-review/) | Before building anything big, or before a PR is ready | SRE, developer, database, security and UX reviews; a diff-only review |
+| [`consistency-sweep`](skills/consistency-sweep/) | Docs drift, or a new playbook version | Docs, diagrams and tests against reality, plus the playbook upgrade in its own PR |
+| [`adr-review`](skills/adr-review/) | A decision is hard to undo | Drafts the record, then independent reviews in separate sessions until it's ready to approve |
+| [`independent-review`](skills/independent-review/) | Before building anything big | SRE, developer, database, security and UX reviews of the design; re-derives a stated figure |
+| [`code-review`](skills/code-review/) | Before a pull request is ready | Bugs, broken callers, fit, unused code, cost, security and tests, as deep as the risk calls for |
+| [`skill-review`](skills/skill-review/) | A skill gave a bad result, changed, or is due | Assesses, benchmarks and improves the skills themselves |
 | [`close-out`](skills/close-out/) | After a decision's PR merges | Definition of done, the check by hand, Implemented vs Verified |
 | [`assess-codebase`](skills/assess-codebase/) | Onboarding an existing repo | An evidence-backed map, the gap to the playbook, a backlog |
-| [`decompose-requirements`](skills/decompose-requirements/) | Work described as an outcome | Requirements with checkable criteria, cut into one-PR tasks |
+| [`decompose-requirements`](skills/decompose-requirements/) | Work described as an outcome | Requirements with checkable criteria and their proof |
 | [`plan-implementation`](skills/plan-implementation/) | Ready requirements, more than one small PR | The order of PRs, rollback, risks |
 | [`test-generation`](skills/test-generation/) | A criterion needs a test, or before a bug fix | Tests that fail before and pass after, for the right reason |
 | [`validate-acceptance`](skills/validate-acceptance/) | Before calling a requirement Done | Each criterion Met, Unproven or Failed, from evidence |
 | [`security-assessment`](skills/security-assessment/) | Before a busy season or sensitive data | Threat model, findings with severity and deadlines |
 | [`ux-review`](skills/ux-review/) | A new or changed page or flow | Task walk-throughs, WCAG 2.2 AA, design-system findings |
-| [`performance-review`](skills/performance-review/) | Something is slow | Measure, fix the bottleneck, measure again, guard it |
+| [`performance-review`](skills/performance-review/) | Something is slow | Assess only, or fix: measure, change, measure again, guard it |
 | [`tech-debt-review`](skills/tech-debt-review/) | An area keeps slowing changes | Debt priced by what it costs to keep, and an order to pay it back |
 | [`status-report`](skills/status-report/) | Where do things stand? | Shipped, in progress, blocked, risks, and what's left |
 
@@ -125,7 +127,8 @@ Skills are procedures an agent loads when a task calls for them: say *"I'm relea
 | Path | What it is |
 |---|---|
 | [`core/`](core/) | The universal standards, in plain Markdown, naming no tool or vendor |
-| [`skills/`](skills/) | The nineteen skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
+| [`skills/`](skills/) | The twenty-one skills and their contracts. Changelog: [`skills/project-playbook/CHANGELOG.md`](skills/project-playbook/CHANGELOG.md) |
+| [`evals/`](evals/) | Cases that show whether each skill triggers when it should and helps |
 | [`workflows/`](workflows/) | Eleven workflows that chain the skills, with their gates |
 | [`profiles/`](profiles/) | The three tiers: Foundation, Moderate and Advanced (stored as `lightweight`, `standard` and `advanced`) |
 | [`adapters/`](adapters/) | How the core runs on each stack, CI system and AI platform; [`adapters/common/`](adapters/common/README.md) holds what every stack shares |
@@ -139,6 +142,7 @@ Skills are procedures an agent loads when a task calls for them: say *"I'm relea
 | [ADR-0005](docs/adr/0005-project-independent-initialization.md) | Protect any repository, with protections chosen by risk |
 | [ADR-0006](docs/adr/0006-rust-engine.md) | One `jpao` program, with a Rust engine |
 | [ADR-0007](docs/adr/0007-owner-onboarding.md) | Install with a plain confirmation, no signing keys |
+| [ADR-0008](docs/adr/0008-governed-skills.md) | Skills are reviewed, benchmarked and registered |
 | [`scripts/`](scripts/) | The playbook's own checks (`selftest.sh`, `validate.py`) and packaging (`package.sh`) |
 | [`AGENTS.md`](AGENTS.md) | Rules for changing the playbook, for people and agents alike |
 

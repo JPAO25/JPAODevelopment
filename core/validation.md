@@ -27,7 +27,7 @@
 | **Stated figures** (projects that state numbers) | Each figure quoted in a doc reproduces from the saved results; every number in force is in the register with its evidence | a quoted-figures script and a register test (`process/evidence-and-claims.md`) | The check, CI |
 | **Test datasets** | Every file matches its registered checksum before a test reads it | the project's dataset verifier (`runbooks/test-datasets.md`) | The first step of every test run |
 | **Outside systems** | What the tests replace with stand-ins (a model, the code host, a payment provider, a cloud account) works for real | a checklist per decision in `docs/adr/verify-by-hand.md`, run by the owner | After a decision's build merges (the **close-out** skill) |
-| **Humans** | The PR security checklist, the diff-only review of a PR, independent reviews of designs, the owner's look at staging | the template, a separate review session, reviewers, the owner | Every PR (diff-only: those that change behaviour, security, data or a workflow), big designs, every Release |
+| **Humans** | The PR security checklist, the code review of a PR, independent reviews of designs, the owner's look at staging | the template, a separate review session, reviewers, the owner | Every PR (code review: those that change behaviour, security, data or a workflow), big designs, every Release |
 
 ## The check
 

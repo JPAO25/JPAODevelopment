@@ -30,11 +30,11 @@
     "Blockers reported at once"
   ],
   "validation": [
-    "each top task was walked at three widths, in light and dark, and by keyboard",
+    "each walk (width, light and dark, keyboard, screen reader) is recorded as Done, Not run or Doesn't apply; none that wasn't run is reported as passed",
     "every finding names the task it hurts or the rule it breaks, with evidence"
   ],
   "guardrails": {
-    "tier": "T0",
+    "tier": "T1",
     "never": [
       "change the interface in the review",
       "approve privacy or counting wording on the owner's behalf"
@@ -44,13 +44,13 @@
     "a Blocker: a task can't be done, or an AA failure"
   ],
   "composition": {
-    "after": [
-      "plan-implementation"
-    ],
+    "after": [],
     "before": [
-      "independent-review"
+      "code-review"
     ],
-    "with": []
+    "with": [
+      "independent-review"
+    ]
   },
   "adapters": []
 }

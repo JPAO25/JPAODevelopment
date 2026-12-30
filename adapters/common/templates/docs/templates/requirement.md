@@ -1,6 +1,6 @@
 # REQ-NNN: {{Title, as what a user can do}}
 
-**Status:** Open | Partial | Done | Cancelled (computed from the evidence below, never set by hand)
+**Status:** Open | Partial | Partial (only the check by hand is left) | Done | Cancelled (computed from the evidence below, never set by hand)
 **Owner:** {{OWNER}}. **Charter goal:** G… **Priority:** {{Must | Should | Could}} **Release:** {{vX.Y or "unplanned"}}
 **From:** {{who asked, and where: an issue, feedback, a review finding}}
 
@@ -21,9 +21,9 @@ Each criterion is a checkable statement with its proof. The requirement is Done 
 
 Fill this in if the requirement touches access, data, input, secrets, outside services or a workflow; otherwise write "None: touches none of these". The questions are in the playbook's `core/security/security-testing.md`.
 
-| ID | Who may and may not | Input accepted and refused | Limits per caller | Data stored, how long, who reads it | Sent outside, to whom | When it fails | Proof |
-|---|---|---|---|---|---|---|---|
-| SEC-1 | | | | | | | |
+| ID | Who may and may not | Input accepted and refused | Limits per caller | Data stored, how long, who reads it | Sent outside, to whom | When it fails | Proof | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| SEC-1 | | | | | | | | |
 
 ## Ready to start (Definition of Ready)
 

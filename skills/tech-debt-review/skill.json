@@ -17,7 +17,7 @@
     ]
   },
   "prerequisites": [
-    "the repository's history is available"
+    "the history reaches back three months, or the report states the period it covers"
   ],
   "context": [
     "core/engineering/technical-debt.md",
@@ -53,7 +53,8 @@
       "plan-implementation"
     ],
     "with": [
-      "consistency-sweep"
+      "consistency-sweep",
+      "code-review"
     ]
   },
   "adapters": []

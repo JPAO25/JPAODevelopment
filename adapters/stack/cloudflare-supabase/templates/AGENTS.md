@@ -27,7 +27,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 
 - **An ADR comes before anything hard to undo.** Its open questions go to the owner with a recommendation each, and nothing is built until he answers them.
 - **Build a large decision in steps**, each its own pull request from the newest `main`. Never stack one pull request on another.
-- **Before marking a pull request ready**, if it changes behaviour, security, data, a migration or a workflow, a reviewer that sees only the diff checks it (the independent-review skill, diff-only mode). Every finding is fixed with a test, or left with a reason in the PR body.
+- **Before marking a pull request ready**, if it changes behaviour, security, data, a migration or a workflow, a reviewer who didn't write it checks it (the code-review skill). Every finding is fixed with a test, or left with a reason in the PR body.
 - **Merged is Implemented, not Verified.** A decision that depends on an outside system the tests stand in for is Verified only when its checklist passes by hand. After the merge, the close-out skill writes that checklist, updates the delivery record in the ADR folder, and reports what is and isn't proven.
 
 ## Requirements and failing safely
@@ -68,7 +68,7 @@ The look follows `docs/design-system.md`: brand colours only through palette tok
 
 Plain words, the outcome first, evidence for every claim, and decisions for the owner under **Needs you**. Commits by an agent use the author `Claude <noreply@anthropic.com>`.
 
-Skills for the procedures: **apply-migration** (a migration to staging or production), **release** (releasing, versions, rolling back), **production-incident** (production is broken), **consistency-sweep** (docs, diagrams, tests and playbook drift), **independent-review** (before building anything big, and the diff-only review of a pull request), **close-out** (after a decision's pull request merges). The standards behind all of this are in the **project-playbook** skill.
+Skills for the procedures: **apply-migration** (a migration to staging or production), **release** (releasing, versions, rolling back), **production-incident** (production is broken), **consistency-sweep** (docs, diagrams, tests and playbook drift), **independent-review** (before building anything big; for a pull request, **code-review**), **close-out** (after a decision's pull request merges). The standards behind all of this are in the **project-playbook** skill.
 
 ## This project
 

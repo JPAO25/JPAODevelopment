@@ -1,13 +1,21 @@
 ---
 name: new-project
-description: Initialize a repository with protections before choosing a stack, or scaffold a new project the playbook's way, with guard tests, workflows, runbooks, staging and an owner-only Release, from a stack adapter's templates, and take it from an empty folder to its first Release. Use when starting any new project or repo.
+description: "Initialize a repository with protections before choosing a stack, or scaffold a new project the playbook's way, with guard tests, workflows, runbooks, staging and an owner-only Release, from a stack adapter's templates, and take it from an empty folder to its first Release. Use when starting any new project or repo. An existing repository is assessed first (assess-codebase)."
 ---
 
 # New project
 
+**Choose the route first. The two kinds of project record can't be converted into each other later.**
+
+| Situation | Route |
+|---|---|
+| A new application, and a stack adapter fits | "Scaffold an application" below |
+| An existing repository whose own stack has an adapter | Assess it first (the **assess-codebase** skill), then the adapter's scaffold with `--adopt`: it writes only the files that are missing. Never use another stack's adapter: it adds checks and jobs that don't fit |
+| Anything else: no adapter fits, or only protections are wanted | "Initialize protections only" |
+
 ## Initialize protections only
 
-When asked to initialize a repository, first use the portable procedure in the packaged bootstrap guide. Use the existing target and optional description. No platform account, domain, bot or application choice is required. Inspect without executing project code. State which facts are observed, which the owner declared and which remain uncertain. Explain the recommended profile, show each proposed change and ask the owner to approve the exact plan. Treat any correction as a request for a new preview.
+When asked to initialize a repository, use the portable procedure in `BOOTSTRAP.md`. Use the existing target and optional description. No platform account, domain, bot or application choice is required. Inspect without executing project code. State which facts are observed, which the owner declared and which remain uncertain. Explain the recommended profile, show each proposed change and ask the owner to approve the exact plan. Treat any correction as a request for a new preview.
 
 Apply only approved local changes. Show installation and release readiness separately. External settings need separate authorization and read-back. Stop here unless the owner also requested application scaffolding. A project with a prior record keeps its own upgrade route.
 
@@ -21,10 +29,10 @@ The scaffold, its templates and the setup steps for each platform belong to a **
 
 ## Day 0: the repo
 
-1. **Choose the stack adapter and the profile** with the owner. Each adapter's `tech-stack.md` says what it builds and what it suits; the profiles (Lightweight, Standard, Advanced) are in the project-playbook skill's `core/process/adoption-profiles.md`. Choose by the worst plausible failure, not by size; Standard is the default. Ask the owner for the values the adapter's scaffold needs (name, domain, code-host owner, bot name). Don't guess them.
+1. **Choose the stack adapter and the profile** with the owner. Each adapter's `tech-stack.md` says what it builds and what it suits; the profiles (Lightweight, Standard, Advanced) are in `core/process/adoption-profiles.md`. Choose by the worst plausible failure, not by size; Standard is the default. Ask the owner for the values the adapter's scaffold needs (name, domain, code-host owner, bot name). Don't guess them.
 2. **Run the adapter's scaffold** with `--profile`, as its `skills/new-project.md` shows. It copies the templates, fills in the values, builds, and runs the check; every check passes on a fresh scaffold. It then lists the placeholders left to fill.
-3. **Fill in the placeholders.**
-4. **Set the palette** in the starter theme **and** in `tests/playbook.config.mjs` (`palette`).
+3. **Fill in the placeholders** in the project's own files. Leave alone any it lists under `.playbook/`, `docs/templates/` or `tests/`: those are the playbook's, and editing the copies in `.playbook/` spoils later upgrades.
+4. **Set the palette**, if the stack has pages, where the adapter's page says.
 5. **Write the one-page charter with the owner:** copy `docs/templates/charter.md` to `docs/charter.md` and list it in `docs/README.md` (the docs guard requires it). The first requirement, `docs/requirements/REQ-001-<slug>.md` from `docs/templates/requirement.md`, is a tiny feature that goes all the way to the first Release, so the whole path is proved before real work starts.
 6. **Run the check, then commit.**
 
@@ -32,27 +40,21 @@ Edit **seed** files freely: they're the project's. Change **sync** files (guards
 
 ## Day 1: the platforms (owner, with the agent)
 
-Follow the adapter's Day 1 steps in order. Whatever the stack, they set up:
+Follow the adapter's Day 1 steps in order. Not every stack has every part: do the ones its page has, and don't invent the rest. They set up:
 1. **The code host:** the repository, a bot identity limited to pushing `main` and `production`, a rule that `main` takes changes only through a pull request with the check passing, read-only CI by default, and protected environments for secrets.
 2. **The database:** a production and a staging database. The agent applies the first migration to both and proves it with the **apply-migration** skill, and puts each database's salt and health token in its secret store.
 3. **Hosting:** production and staging sites built from the repository, staging behind an access gate, and a token the smoke test can use to pass that gate. **Check the live site after every step.**
 
 ## Day 2: production behind Release
 
-Follow the adapter's Day 2 steps. They put production behind a protected `production` branch that only the bot may push, switch the production site to build from it, add the schema fingerprint the Release compares, and finish the smoke test. Then the owner makes **the first Release** with the **release** skill: bump `patch` to `v1.0.0`, then check the live site.
+If the adapter has Day 2 steps, follow them. They put production behind a protected `production` branch that only the bot may push, switch the production site to build from it, add the schema fingerprint the Release compares, and finish the smoke test. Then the owner makes **the first Release** with the **release** skill: bump `patch` to `v1.0.0`, then check the live site.
 
 ## Ongoing
 
 - Every change takes the path in the project-playbook skill (`core/process/sdlc.md`).
 - Write an ADR for anything hard to undo, with independent reviews for anything big.
-- Before marking a pull request ready that changes behaviour, security, data or a workflow: the **independent-review** skill's diff-only review.
+- Before marking a pull request ready that changes behaviour, security, data or a workflow: the **code-review** skill.
 - After a decision's pull request merges: the **close-out** skill (definition of done, the check by hand, the delivery record).
 - Before each busy season: a security review against the baseline, then update the risk register.
 - After any change that moved a part, and when a new playbook version is out: the **consistency-sweep** skill (it also upgrades the playbook files).
 - If the project has scheduled AI or scraping work: the project-playbook skill's untrusted-data-pipeline runbook.
-
-## Making a new playbook version (for whoever maintains these skills)
-
-1. Change the templates in the stack adapter. If a file is added or removed, update its `files.json` (`sync` for playbook-owned files, `seed` for copy-once files).
-2. Bump every `VERSION` file: this skill's, the project-playbook skill's and each stack adapter's. **Major** when projects must change something by hand, **minor** for new templates, guards or runbooks, **patch** for wording. Add a section to project-playbook's `CHANGELOG.md` that says what each project must do after upgrading.
-3. Scaffold a fresh project and run its check. Then upgrade a project scaffolded from the previous version (`node scripts/playbook-drift.mjs --playbook <the adapter folder> --apply`) and run its check.

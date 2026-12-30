@@ -25,13 +25,14 @@
       "decision": "project-specific: a guard or rule in this project; reusable: propose it to the playbook"
     },
     {
-      "skill": "independent-review",
+      "skill": "project-playbook",
       "dependsOn": [
         2
-      ]
+      ],
+      "decision": "reusable: a pull request to the playbook itself; project-specific: apply the standards here"
     },
     {
-      "skill": "project-playbook",
+      "skill": "code-review",
       "dependsOn": [
         3
       ]
@@ -44,7 +45,7 @@
       "who": "owner: agrees the lesson is worth a guard"
     },
     {
-      "before": 4,
+      "before": 3,
       "tier": "T1",
       "who": "owner: accepts a change to the universal playbook, only after it held on two or more projects"
     }

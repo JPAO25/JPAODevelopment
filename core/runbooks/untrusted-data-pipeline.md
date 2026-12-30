@@ -34,9 +34,12 @@ flowchart LR
 8. **Missed-night alert:** a daily check that `main` and `production` both carry today's data.
 9. **The task's instructions are a file in the repo** (`docs/runbooks/` or the project's procedures folder). The scheduled task's prompt only says to read and follow that file, so a change to the task is a reviewed change to the file.
 10. **Every run states its date, its time zone and the tools it had** at the top of its run record. On a past project one run had no code-host tool at all, and another took the UTC date as today.
-11. **A run's output is read before it's called good** (`process/work-tracking.md`). If it seems to have pushed nothing, list the remote branches first: it may have pushed to its own branch.
+11. **Compare records by their own updated time**, never a whole file by when it was made: an older file can hold newer rows.
+12. **A run's output is read before it's called good** (`process/work-tracking.md`). If it seems to have pushed nothing, list the remote branches first: it may have pushed to its own branch.
 
 ## When something looks wrong
+
+Steps 1, 2 and 5 change production: an agent asks the owner first, naming the one action.
 
 1. **Stop the next run:** pause the scheduled task.
 2. **Fix what visitors see:** correct or remove the bad item in the data file on the data branch, or push the previous night's file. The gate publishes it.

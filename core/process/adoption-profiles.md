@@ -7,8 +7,8 @@ A project takes on as much of the playbook as its risk needs, and no more. It pi
 | Profile | What it adds | Suits |
 |---|---|---|
 | **Lightweight** | The principles, the one-command check, pull requests the owner merges, ADRs for what's hard to undo, an owner-only Release, and proof after each migration | Solo prototypes, scripts and bots, internal tools with few users |
-| **Standard** | Lightweight, plus staging before Release, the security baseline's guards, diff-only and design reviews, traceability, close-out and hourly health | Products with users, anything holding personal data. The default |
-| **Advanced** | Standard, plus a RACI and review by path, an independent diff-only review of every merge, evidence for stated figures, and cost per accepted task | Multi-agent builds, products that state figures people act on, security tooling |
+| **Standard** | Lightweight, plus staging before Release, the security baseline's guards, code and design reviews, traceability, close-out and hourly health | Products with users, anything holding personal data. The default |
+| **Advanced** | Standard, plus a RACI and review by path, an independent code review of every merge, evidence for stated figures, and cost per accepted task | Multi-agent builds, products that state figures people act on, security tooling |
 
 Each profile is a file, `profiles/<id>.json`, listing its skills and its **gates**: the checks and approvals it requires, each with its risk tier. A gate a profile marks not required can still be used; it just isn't expected. A stack adapter can give a lighter profile more than its gates require, when the templates depend on each other.
 

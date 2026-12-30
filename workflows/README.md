@@ -4,17 +4,17 @@ Each workflow chains skills into one end-to-end process. It names skills only by
 
 | Workflow | Purpose | Steps | Gates |
 |---|---|---|---|
-| [`architecture-modernization`](architecture-modernization.json) | Change how a system is built without breaking what it does: decide, plan in releasable steps, and prove each | assess-codebase → performance-review → tech-debt-review → plan-implementation → adr-review → test-generation → project-playbook → apply-migration → close-out → release → consistency-sweep | 3 |
-| [`bug-resolution`](bug-resolution.json) | Fix a bug with a test that failed before the fix, and prevent its return | production-incident → test-generation → project-playbook → independent-review → apply-migration → release → status-report | 3 |
+| [`architecture-modernization`](architecture-modernization.json) | Change how a system is built without breaking what it does: decide, plan in releasable steps, and prove each | assess-codebase → performance-review → tech-debt-review → adr-review → plan-implementation → test-generation → project-playbook → code-review → apply-migration → validate-acceptance → close-out → release → consistency-sweep | 3 |
+| [`bug-resolution`](bug-resolution.json) | Fix a bug with a test that failed before the fix, and prevent its return | production-incident → test-generation → project-playbook → code-review → apply-migration → release → status-report | 3 |
 | [`existing-project-onboarding`](existing-project-onboarding.json) | Bring an existing repository onto the playbook: assess it, adopt the playbook's files for a chosen profile, and work through what fails | assess-codebase → security-assessment → tech-debt-review → new-project → plan-implementation → project-playbook → consistency-sweep → status-report | 2 |
-| [`feature-development`](feature-development.json) | Build a feature from a request to production, proved criterion by criterion | decompose-requirements → plan-implementation → adr-review → test-generation → project-playbook → independent-review → apply-migration → validate-acceptance → close-out → release | 4 |
-| [`lessons-learned-integration`](lessons-learned-integration.json) | Turn what a piece of work taught into a guard, a template or a standard, and promote only what holds across projects | close-out → status-report → consistency-sweep → independent-review → project-playbook | 2 |
-| [`new-project-initialization`](new-project-initialization.json) | Take a new idea to a scaffolded repository, a first thin requirement, and its first Release | new-project → decompose-requirements → plan-implementation → test-generation → project-playbook → independent-review → apply-migration → validate-acceptance → release | 3 |
+| [`feature-development`](feature-development.json) | Build a feature from a request to production, proved criterion by criterion | decompose-requirements → adr-review → plan-implementation → test-generation → project-playbook → code-review → apply-migration → validate-acceptance → close-out → release | 4 |
+| [`lessons-learned-integration`](lessons-learned-integration.json) | Turn what a piece of work taught into a guard, a template or a standard, and promote only what holds across projects | close-out → status-report → consistency-sweep → project-playbook → code-review | 2 |
+| [`new-project-initialization`](new-project-initialization.json) | Take a new idea to a scaffolded repository, a first thin requirement, and its first Release | new-project → decompose-requirements → plan-implementation → test-generation → project-playbook → code-review → apply-migration → validate-acceptance → release | 3 |
 | [`project-health-assessment`](project-health-assessment.json) | Check how healthy a project is across code, security, performance, UX, debt and delivery, and agree what to do next | status-report → consistency-sweep → security-assessment → performance-review → ux-review → tech-debt-review → status-report | 1 |
-| [`security-remediation`](security-remediation.json) | Fix security findings within their deadlines, each with a test that proves the fix | security-assessment → plan-implementation → test-generation → project-playbook → independent-review → apply-migration → release → validate-acceptance → status-report | 3 |
+| [`security-remediation`](security-remediation.json) | Fix security findings within their deadlines, each with a test that proves the fix | security-assessment → plan-implementation → test-generation → project-playbook → code-review → apply-migration → validate-acceptance → release → status-report | 3 |
 | [`software-release`](software-release.json) | Release a staged, smoke-tested commit to production with its migrations applied and a rollback ready | validate-acceptance → security-assessment → apply-migration → release → status-report | 2 |
-| [`tech-debt-reduction`](tech-debt-reduction.json) | Pay back the debt that costs most to keep, in small reviewed pieces | tech-debt-review → plan-implementation → test-generation → project-playbook → independent-review → release → tech-debt-review | 2 |
-| [`ux-improvement`](ux-improvement.json) | Make a task easier for users, accessible to WCAG 2.2 AA, and consistent with the design system | ux-review → decompose-requirements → plan-implementation → test-generation → project-playbook → ux-review → independent-review → release → validate-acceptance | 3 |
+| [`tech-debt-reduction`](tech-debt-reduction.json) | Pay back the debt that costs most to keep, in small reviewed pieces | tech-debt-review → plan-implementation → test-generation → project-playbook → code-review → release → tech-debt-review | 2 |
+| [`ux-improvement`](ux-improvement.json) | Make a task easier for users, accessible to WCAG 2.2 AA, and consistent with the design system | ux-review → decompose-requirements → plan-implementation → test-generation → project-playbook → ux-review → code-review → validate-acceptance → release | 3 |
 
 ## Reading a workflow
 
@@ -58,10 +58,11 @@ The files are JSON. Here is one of them in JSON and in YAML; open either.
       ]
     },
     {
-      "skill": "independent-review",
+      "skill": "code-review",
       "dependsOn": [
         2
-      ]
+      ],
+      "decision": "the owner merges either way; then, does it carry a migration? yes: the next step; no: skip it"
     },
     {
       "skill": "apply-migration",
@@ -130,8 +131,9 @@ steps:
     dependsOn: [0]
   - skill: project-playbook
     dependsOn: [1]
-  - skill: independent-review
+  - skill: code-review
     dependsOn: [2]
+    decision: "the owner merges either way; then, does it carry a migration? yes: the next step; no: skip it"
   - skill: apply-migration
     dependsOn: [3]
   - skill: release

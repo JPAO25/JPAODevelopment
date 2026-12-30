@@ -15,4 +15,4 @@ git init -q -b main 2>/dev/null || git init -q
 npm run check
 echo
 echo "Placeholders still to fill:"
-grep -rno '{{[A-Z_]*}}' . --exclude-dir=.git --exclude=.playbook.json | sort -u || echo "  none"
+grep -rno '{{[A-Z_]*}}' . --exclude-dir=.git --exclude-dir=.playbook --exclude-dir=tests --exclude-dir=templates --exclude=.playbook.json | sort -u || echo "  none"

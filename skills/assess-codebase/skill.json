@@ -25,6 +25,9 @@
     "project:README.md",
     "project:AGENTS.md"
   ],
+  "package": [
+    "core/security/security-baseline.md"
+  ],
   "procedure": "SKILL.md",
   "outputs": [
     "docs/research/<date>-codebase-assessment.md",
@@ -33,13 +36,13 @@
   ],
   "validation": [
     "every finding cites a file, a command's output or a measurement read in this session",
-    "the repository's own build and tests were run, and their result recorded",
-    "each playbook area is rated Met, Partly or Missing with evidence"
+    "the repository's own build and tests were run in isolation with no credentials, or recorded as not run with the reason",
+    "each playbook area is rated Met, Partly, Missing, Unverified or Doesn't apply, with evidence"
   ],
   "guardrails": {
     "tier": "T0",
     "never": [
-      "change the assessed repository",
+      "change the assessed repository; run its code where credentials or live systems can be reached",
       "run anything against live systems",
       "repeat a found secret in the report"
     ]
@@ -52,6 +55,7 @@
   "composition": {
     "after": [],
     "before": [
+      "new-project",
       "plan-implementation",
       "security-assessment",
       "tech-debt-review"
@@ -60,7 +64,5 @@
       "project-playbook"
     ]
   },
-  "adapters": [
-    "adapters/stack/cloudflare-supabase/skills/new-project.md"
-  ]
+  "adapters": []
 }

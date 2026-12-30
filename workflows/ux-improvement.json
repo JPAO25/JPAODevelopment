@@ -41,19 +41,19 @@
       ]
     },
     {
-      "skill": "independent-review",
+      "skill": "code-review",
       "dependsOn": [
         5
       ]
     },
     {
-      "skill": "release",
+      "skill": "validate-acceptance",
       "dependsOn": [
         6
       ]
     },
     {
-      "skill": "validate-acceptance",
+      "skill": "release",
       "dependsOn": [
         7
       ]
@@ -71,7 +71,7 @@
       "who": "owner: approves wording visitors read about privacy or counting"
     },
     {
-      "before": 7,
+      "before": 8,
       "tier": "T3",
       "who": "owner: presses Release"
     }

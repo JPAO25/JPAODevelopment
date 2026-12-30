@@ -31,6 +31,8 @@ A lesson enters the universal playbook only when all of these hold, and the pull
 - **It's in the right layer**: a rule about tools goes in an adapter, not in `core/`.
 - **The owner approves it**, and the changelog says what each project must do after upgrading.
 
+**A defect in a skill isn't a lesson waiting for a second project.** One report is enough to fix a wrong step or a wrong trigger (`process/skill-quality.md`).
+
 A lesson that recurs after its guard is moved to "did not hold" and its guard is redesigned (`process/scaling-and-measurement.md`, "Lessons"). A playbook rule that stops earning its place — no hits in a year, or more exceptions than projects following it — is proposed for removal the same way.
 
 ## Measuring it

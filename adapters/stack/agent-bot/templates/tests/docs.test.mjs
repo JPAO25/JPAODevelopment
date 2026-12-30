@@ -148,8 +148,10 @@ test("the database page shows every scheduled job", { skip: !C.databasePage || !
 
 // ── Decision → requirements trace (playbook: process/decisions-and-reviews.md, "From decision to requirements") ──
 // Every numbered rule of an accepted ADR is carried by acceptance criteria in a requirement, or says why not;
-// each requirement names the ADR back; an Implemented ADR's requirements are all Done or Cancelled.
+// each requirement names the ADR back; a built ADR's requirements are all Done or Cancelled.
 const LATER = /^(Accepted|Implemented|Verified|Complete)/, BUILT = /^(Implemented|Verified|Complete)/;
+// An Implemented ADR may wait for the check by hand, which is what makes it Verified. Nothing else may be missing.
+const HAND_ONLY = /^Partial \(only the check by hand is left\)/;
 const section = (md, name) => {
   const m = md.match(new RegExp(`^##\\s+(?:\\d+\\.\\s+)?${name}\\b.*$`, "m"));
   if (!m) return null;
@@ -163,7 +165,7 @@ export function traceProblems(adrs, reqs, from) {
   const problems = [], byId = new Map();
   for (const r of reqs) {
     const id = (r.file.match(/REQ-\d+/) || [])[0];
-    if (id) byId.set(id, { ...r, status: ((r.text.match(/\*\*Status:\*\*\s*(\w+)/) || [])[1] || ""), adrs: adrNumbers(r.text) });
+    if (id) byId.set(id, { ...r, status: ((r.text.match(/\*\*Status:\*\*\s*(\w+)/) || [])[1] || ""), handOnly: HAND_ONLY.test((r.text.match(/\*\*Status:\*\*\s*(.*)/) || [])[1] || ""), adrs: adrNumbers(r.text) });
   }
   const listed = new Map();
   for (const a of adrs) {
@@ -186,7 +188,7 @@ export function traceProblems(adrs, reqs, from) {
         const r = byId.get(id);
         if (!r) { problems.push(`${where}: ${id} has no file in docs/requirements/`); continue; }
         if (!r.adrs.has(num)) problems.push(`${r.file}: doesn't name ADR-${num} back in its Trace`);
-        if (BUILT.test(status) && !/^(Done|Cancelled)$/.test(r.status)) problems.push(`${where} is ${status.split(/\s/)[0]} but ${id} is ${r.status || "unset"}`);
+        if (BUILT.test(status) && !/^(Done|Cancelled)$/.test(r.status) && !(/^Implemented/.test(status) && r.handOnly)) problems.push(`${where} is ${status.split(/\s/)[0]} but ${id} is ${r.status || "unset"}`);
       }
       for (const ac of acCell.match(/\b(?:AC|SEC)-\d+\b/g) || []) {
         if (ids.length && !ids.some((id) => byId.get(id) && new RegExp(`\\|\\s*${ac}\\s*\\|`).test(byId.get(id).text))) problems.push(`${where}: ${ac} isn't a criterion of ${ids.join(", ")}`);
@@ -214,6 +216,9 @@ test("the trace checker catches a rule with no requirement and a one-way link", 
   assert.equal(traceProblems([adr("Accepted (2027-01-01)", ok)], [req("Open", "ADR-0009")], 2).length, 1, "no link back");
   assert.equal(traceProblems([adr("Accepted (2027-01-01)", "| 1 | REQ-001 | AC-7 | |\n| 2 | No requirement: x | — | |")], [req("Open")], 2).length, 1, "unknown criterion");
   assert.equal(traceProblems([adr("Implemented (merged 2027-02-01)", ok)], [req("Partial")], 2).length, 1, "built before Done");
+  assert.deepEqual(traceProblems([adr("Implemented (merged 2027-02-01)", ok)], [req("Partial (only the check by hand is left)")], 2), [], "Implemented may wait for the check by hand");
+  assert.equal(traceProblems([adr("Verified (checked by hand 2027-02-01)", ok)], [req("Partial (only the check by hand is left)")], 2).length, 1, "Verified may not");
+  assert.equal(traceProblems([adr("Implemented (merged 2027-02-01)", ok)], [{ ...req("Open"), text: req("Open").text + "\n**Status:** Partial (only the check by hand is left)\n" }], 2).length, 1, "only the first status line counts");
   assert.equal(traceProblems([{ file: "docs/adr/0003-y.md", text: "# ADR-0003: y\n\n**Status:** Accepted\n\n## 2. Decision\n\n1. x\n" }], [], 2).length, 1, "no table");
   assert.deepEqual(traceProblems([{ file: "docs/adr/0001-b.md", text: "# ADR-0001: b\n\n**Status:** Accepted\n\n## Decision\n\n1. x\n" }], [], 2), [], "before the starting number");
   assert.deepEqual(traceProblems([adr("Proposed", "| 1 | REQ-… | AC-1 | |")], [], 2), [], "a draft isn't held to coverage");

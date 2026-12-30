@@ -7,7 +7,7 @@ Who is Responsible, Accountable, Consulted and Informed for each recurring activ
 | Accept a requirement | A | R | C | C | C | |
 | Write and accept an ADR | A | R | C | C | C | |
 | Build a task | I | C | R | | | |
-| Diff-only review of a PR | I | | | R | C | |
+| Code review of a PR | I | | | R | C | |
 | Merge a PR | A | I | I | C | | |
 | Apply a migration to staging | I | | R | | | |
 | Release to production | A, R | I | I | | | R (bot push) |

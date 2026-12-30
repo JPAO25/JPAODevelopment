@@ -25,7 +25,7 @@ How the **apply-migration** skill is carried out on Supabase (Postgres 16): the 
 For every function the migration restates:
 
 ```sh
-git checkout <commit-before-the-migration> && node scripts/fn-fingerprint.mjs fn_a fn_b
+git worktree add /tmp/before <commit-before-the-migration> && (cd /tmp/before && node scripts/fn-fingerprint.mjs fn_a fn_b); git worktree remove /tmp/before
 ```
 ```sql
 select proname, md5(prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

@@ -1,6 +1,6 @@
 # AI adapter: Claude
 
-How Claude uses the playbook: as nineteen skills added in Claude's skills settings, with Claude Code sessions doing the work and a Claude Project keeping status notes between sessions.
+How Claude uses the playbook: as twenty-one skills added in Claude's skills settings, with Claude Code sessions doing the work and a Claude Project keeping status notes between sessions.
 
 ## Skills
 

@@ -32,17 +32,20 @@
     "Critical and High findings reported at once"
   ],
   "validation": [
-    "every baseline rule is rated Holds, Fails or Unverified with evidence",
+    "every baseline rule is rated Holds, Fails, Unverified or Doesn't apply, with evidence",
     "every attack attempt is recorded with its result",
-    "every finding has a severity, a deadline and the test that will prove its fix"
+    "every finding has a severity, a deadline and the test that will prove its fix",
+    "for a product that uses a model or an agent: its tools, planted instructions, output and supply chain were checked",
+    "nothing exploitable and unfixed is where outsiders can read it"
   ],
   "guardrails": {
-    "tier": "T0",
+    "tier": "T1",
     "never": [
       "change or load production",
       "copy real customer data",
       "paste a found secret anywhere",
-      "accept a risk on the owner's behalf"
+      "accept a risk on the owner's behalf",
+      "publish an open Critical or High finding, or a working attack, where outsiders can read it"
     ]
   },
   "escalation": [
@@ -55,11 +58,11 @@
       "assess-codebase"
     ],
     "before": [
-      "test-generation",
+      "plan-implementation",
       "release"
     ],
     "with": [
-      "independent-review"
+      "code-review"
     ]
   },
   "adapters": [

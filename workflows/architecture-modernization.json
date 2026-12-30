@@ -14,7 +14,8 @@
       "skill": "performance-review",
       "dependsOn": [
         0
-      ]
+      ],
+      "decision": "assess mode: report only"
     },
     {
       "skill": "tech-debt-review",
@@ -23,15 +24,14 @@
       ]
     },
     {
-      "skill": "plan-implementation",
+      "skill": "adr-review",
       "dependsOn": [
         1,
         2
-      ],
-      "decision": "an ADR with independent reviews, then the steps"
+      ]
     },
     {
-      "skill": "adr-review",
+      "skill": "plan-implementation",
       "dependsOn": [
         3
       ]
@@ -49,27 +49,40 @@
       ]
     },
     {
-      "skill": "apply-migration",
+      "skill": "code-review",
       "dependsOn": [
         6
-      ]
+      ],
+      "decision": "the owner merges either way; then, does it carry a migration? yes: the next step; no: skip it"
     },
     {
-      "skill": "close-out",
+      "skill": "apply-migration",
       "dependsOn": [
         7
       ]
     },
     {
-      "skill": "release",
+      "skill": "validate-acceptance",
       "dependsOn": [
         8
       ]
     },
     {
-      "skill": "consistency-sweep",
+      "skill": "close-out",
       "dependsOn": [
         9
+      ]
+    },
+    {
+      "skill": "release",
+      "dependsOn": [
+        10
+      ]
+    },
+    {
+      "skill": "consistency-sweep",
+      "dependsOn": [
+        11
       ]
     }
   ],
@@ -77,15 +90,15 @@
     {
       "before": 4,
       "tier": "T3",
-      "who": "owner: accepts the ADR"
+      "who": "owner: accepts the ADR, after its reviews"
     },
     {
-      "before": 7,
+      "before": 8,
       "tier": "T2",
       "who": "owner: merges each step"
     },
     {
-      "before": 9,
+      "before": 11,
       "tier": "T3",
       "who": "owner: presses Release for each step that ships"
     }

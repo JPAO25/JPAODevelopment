@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking a look. This repository is a development playbook: universal standards in `core/`, nineteen skills with contracts in `skills/`, workflows in `workflows/`, adapters in `adapters/`, and the `jpao` installer (`engine/` in Rust, `terminal/` in Go), versioned together. Ideas, fixes and questions are welcome.
+Thanks for taking a look. This repository is a development playbook: universal standards in `core/`, twenty-one skills with contracts in `skills/`, workflows in `workflows/`, adapters in `adapters/`, and the `jpao` installer (`engine/` in Rust, `terminal/` in Go), versioned together. Ideas, fixes and questions are welcome.
 
 ## Suggesting a change
 

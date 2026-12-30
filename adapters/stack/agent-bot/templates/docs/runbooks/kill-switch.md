@@ -4,8 +4,8 @@
 
 | Step | Where | Go-ahead |
 |---|---|---|
-| 1. Set the `KILL_SWITCH` variable to `on` | The repository's Actions variables | Anyone on the team, at once |
-| 2. Cancel any run in progress | Actions → Run | Anyone on the team |
+| 1. Set the `KILL_SWITCH` variable to `on` | The repository's Actions variables | Any person on the team, at once. An agent asks the owner first |
+| 2. Cancel any run in progress | Actions → Run | The same |
 | 3. Set `"enabled": false` for the environment in `config/environments.json` | A pull request | The owner merges |
 
 ## Checks after

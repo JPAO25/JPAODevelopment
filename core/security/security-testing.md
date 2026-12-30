@@ -23,10 +23,10 @@ Every requirement that touches access, data, input, secrets, outside services or
 | **Hostile-input tests** per control (baseline rule 26) | Injection, path tricks, Unicode tricks, oversized input | Every change; rerun when the control changes |
 | **Behaviour tests** as an anonymous caller, rolled back | Grants and limits that don't hold in the real database | After each migration (the **apply-migration** skill) |
 | **Dependency and secret scans** | Known-vulnerable packages, leaked credentials | Every change, and on a clock (`security/supply-chain.md`) |
-| **Diff-only attack** of security changes | What the author didn't think of | Every pull request that changes a security control (the **independent-review** skill) |
+| **Attack in review** of security changes | What the author didn't think of | Every pull request that changes a security control (the **code-review** skill) |
 | **Security review** against the baseline | Drift, new risks, expired acceptances | Before each busy season, and after any change to who can reach what |
 | **Penetration test** by an outsider | What insiders stopped seeing | Before handling payments or sensitive personal data, then yearly |
 
 ## Enforced by
 
-review: the requirement template has a security acceptance criteria section, and a requirement isn't Ready without it when it touches any of the areas above (`process/requirements-and-traceability.md`). The guard tests, hostile-input tests and behaviour tests run as listed; the diff-only review records its attack in the pull request.
+review: the requirement template has a security acceptance criteria section, and a requirement isn't Ready without it when it touches any of the areas above (`process/requirements-and-traceability.md`). The guard tests, hostile-input tests and behaviour tests run as listed; the code review records its attack in the pull request.

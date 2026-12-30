@@ -2,15 +2,14 @@
   "$schema": "../../schemas/skill.schema.json",
   "id": "independent-review",
   "version": "3.0.0",
-  "purpose": "Give an independent verdict with evidence on a design, a pull request's diff, or a test result before anything is built, merged or changed",
+  "purpose": "Give an independent verdict with evidence on a design before it's built, or on a test result before a stated number changes",
   "triggers": [
     "before building anything big or hard to undo",
-    "before marking ready a PR that changes behaviour, security, data or a workflow",
     "before a stated number changes"
   ],
   "inputs": {
     "required": [
-      "the design, the diff, or the test plan and report"
+      "the design, or the test plan and report"
     ],
     "optional": [
       "the reviewer roles to use"
@@ -27,18 +26,18 @@
   "procedure": "SKILL.md",
   "outputs": [
     "a review per role: go, go with conditions, or no-go",
-    "findings with file and line, each with a condition or a fix and its test"
+    "findings with file and line, each with a condition and its test",
+    "for a result: each figure, re-derived, agree or differ"
   ],
   "validation": [
     "every finding cites a source read in this session",
-    "every blocking issue has a condition with a test",
-    "the diff-only review is recorded in the PR body"
+    "every blocking issue has a condition with a test"
   ],
   "guardrails": {
     "tier": "T0",
     "never": [
       "build what it reviews",
-      "review with the author's context in diff-only mode",
+      "hand the reviewer the author's reasoning, or the analysis script it's checking",
       "accept a finding without evidence"
     ]
   },
@@ -48,13 +47,14 @@
     "a figure does not reproduce"
   ],
   "composition": {
-    "after": [
-      "project-playbook"
-    ],
+    "after": [],
     "before": [
-      "close-out"
+      "plan-implementation"
     ],
-    "with": []
+    "with": [
+      "adr-review",
+      "ux-review"
+    ]
   },
   "adapters": []
 }

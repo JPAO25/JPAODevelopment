@@ -9,22 +9,40 @@
   ],
   "steps": [
     {
-      "skill": "status-report"
+      "skill": "status-report",
+      "decision": "which areas apply to this product (an interface, data, speed)? skip the others, with the reason"
     },
     {
-      "skill": "consistency-sweep"
+      "skill": "consistency-sweep",
+      "dependsOn": [
+        0
+      ],
+      "decision": "report only: list what it would fix, and change nothing"
     },
     {
-      "skill": "security-assessment"
+      "skill": "security-assessment",
+      "dependsOn": [
+        0
+      ]
     },
     {
-      "skill": "performance-review"
+      "skill": "performance-review",
+      "dependsOn": [
+        0
+      ],
+      "decision": "assess mode: report only"
     },
     {
-      "skill": "ux-review"
+      "skill": "ux-review",
+      "dependsOn": [
+        0
+      ]
     },
     {
-      "skill": "tech-debt-review"
+      "skill": "tech-debt-review",
+      "dependsOn": [
+        0
+      ]
     },
     {
       "skill": "status-report",

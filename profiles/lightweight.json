@@ -14,6 +14,7 @@
     "apply-migration",
     "release",
     "production-incident",
+    "code-review",
     "independent-review",
     "assess-codebase",
     "decompose-requirements",
@@ -61,7 +62,7 @@
     },
     {
       "id": "diff-only-review",
-      "what": "A reviewer that sees only the diff checks PRs that change behaviour, security, data or a workflow",
+      "what": "A reviewer who didn't write it checks PRs that change behaviour, security, data or a workflow",
       "required": false,
       "tier": "T1"
     },

@@ -1,0 +1,155 @@
+{
+  "about": "Requests in a user's words and the skill that should load, or null for none. A fresh session sees only the names and descriptions. See the skill-review skill, step 3.",
+  "cases": [
+    {
+      "id": "T-01",
+      "request": "Review PR 42 before I merge",
+      "expect": "code-review"
+    },
+    {
+      "id": "T-02",
+      "request": "Is this ten-line change to the login check safe?",
+      "expect": "code-review"
+    },
+    {
+      "id": "T-03",
+      "request": "Write an ADR for moving our jobs to a queue",
+      "expect": "adr-review"
+    },
+    {
+      "id": "T-04",
+      "request": "Get ADR-0012 reviewed so I can approve it",
+      "expect": "adr-review"
+    },
+    {
+      "id": "T-05",
+      "request": "Is the export feature finished?",
+      "expect": "validate-acceptance"
+    },
+    {
+      "id": "T-06",
+      "request": "What's left on ADR-0012 now its last pull request merged?",
+      "expect": "close-out"
+    },
+    {
+      "id": "T-07",
+      "request": "What's left on the project?",
+      "expect": "status-report"
+    },
+    {
+      "id": "T-08",
+      "request": "The dashboard takes nine seconds to load",
+      "expect": "performance-review"
+    },
+    {
+      "id": "T-09",
+      "request": "The site is showing wrong prices right now",
+      "expect": "production-incident"
+    },
+    {
+      "id": "T-10",
+      "request": "Last night's job didn't run",
+      "expect": "production-incident"
+    },
+    {
+      "id": "T-11",
+      "request": "The export drops the last row. Write the test that proves it before we fix it",
+      "expect": "test-generation"
+    },
+    {
+      "id": "T-12",
+      "request": "This module has become painful to change. What should we refactor first?",
+      "expect": "tech-debt-review"
+    },
+    {
+      "id": "T-13",
+      "request": "Upgrade us to the new playbook version",
+      "expect": "consistency-sweep"
+    },
+    {
+      "id": "T-14",
+      "request": "Our docs no longer match how the system works",
+      "expect": "consistency-sweep"
+    },
+    {
+      "id": "T-15",
+      "request": "I'm releasing",
+      "expect": "release"
+    },
+    {
+      "id": "T-16",
+      "request": "Roll back yesterday's release",
+      "expect": "release"
+    },
+    {
+      "id": "T-17",
+      "request": "The migration pull request merged, put it on staging",
+      "expect": "apply-migration"
+    },
+    {
+      "id": "T-18",
+      "request": "Review this landing page mockup",
+      "expect": "ux-review"
+    },
+    {
+      "id": "T-19",
+      "request": "Review this event-queue design before we build it",
+      "expect": "independent-review"
+    },
+    {
+      "id": "T-20",
+      "request": "Recompute the 63% accuracy figure yourself before we publish it",
+      "expect": "independent-review"
+    },
+    {
+      "id": "T-21",
+      "request": "How secure is this product before our busy season?",
+      "expect": "security-assessment"
+    },
+    {
+      "id": "T-22",
+      "request": "We want customers to be able to pay by invoice",
+      "expect": "decompose-requirements"
+    },
+    {
+      "id": "T-23",
+      "request": "The invoice requirements are accepted. What order do we build them in?",
+      "expect": "plan-implementation"
+    },
+    {
+      "id": "T-24",
+      "request": "Put my existing repository on the playbook",
+      "expect": "assess-codebase"
+    },
+    {
+      "id": "T-25",
+      "request": "Start a new app called Acme",
+      "expect": "new-project"
+    },
+    {
+      "id": "T-26",
+      "request": "Is our release skill any good?",
+      "expect": "skill-review"
+    },
+    {
+      "id": "T-27",
+      "request": "The migration skill told the agent to do the wrong thing",
+      "expect": "skill-review"
+    },
+    {
+      "id": "T-28",
+      "request": "Which rule says who may change production settings here?",
+      "expect": "project-playbook"
+    },
+    {
+      "id": "T-29",
+      "request": "Translate this paragraph into Spanish",
+      "expect": null
+    },
+    {
+      "id": "T-30",
+      "request": "Write a cheerful update for our investors",
+      "expect": null
+    }
+  ]
+}

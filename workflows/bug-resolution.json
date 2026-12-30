@@ -24,10 +24,11 @@
       ]
     },
     {
-      "skill": "independent-review",
+      "skill": "code-review",
       "dependsOn": [
         2
-      ]
+      ],
+      "decision": "the owner merges either way; then, does it carry a migration? yes: the next step; no: skip it"
     },
     {
       "skill": "apply-migration",
