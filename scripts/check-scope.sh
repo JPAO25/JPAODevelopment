@@ -9,4 +9,7 @@ set -euo pipefail
 # --no-renames: a file moved into the docs counts where it was, too. quotePath: names keep their letters.
 files="$(git -c core.quotePath=false diff --no-renames --name-only "$1" "$2")" || { echo full; exit 0; }   # can't tell: run everything
 [ -n "$files" ] || { echo quick; exit 0; }
-if printf '%s\n' "$files" | grep -qE '^(jpao$|BOOTSTRAP.md$|adapters/stack/|adapters/common/|adapters/ai/|skills/new-project/|scripts/|\.github/workflows/|skills/project-playbook/(VERSION|CHANGELOG\.md)$)'; then echo full; else echo quick; fi
+# From a variable, never a pipe: grep -q stops at its first match, and the writer it leaves behind would fail the pipe and
+# read as "no match". Only a clean "no match" (1) gets the short check.
+r=0; grep -qE '^(jpao$|BOOTSTRAP.md$|adapters/stack/|adapters/common/|adapters/ai/|skills/new-project/|scripts/|\.github/workflows/|skills/project-playbook/(VERSION|CHANGELOG\.md)$)' <<< "$files" || r=$?
+if [ "$r" = 1 ]; then echo quick; else echo full; fi

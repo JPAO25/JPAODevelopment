@@ -165,6 +165,8 @@ class Scope(unittest.TestCase):
                 self.assertEqual(self.scope(run, {S: real}, {"scripts/a.sh": "y\n"}), "full", "a code change")
                 code, moved = "scripts/café.sh", "echo a line long enough for git to call it a rename\n" * 5
                 self.assertEqual(self.scope(run, {S: real}, {"adapters/stack/x/é.sh": "y\n"}), "full", "a name outside ASCII")
+                many = {"adapters/stack/x/a.sh": "y\n", **{f"docs/{'long-name-' * 6}{n}.md": "y\n" for n in range(1500)}}   # more than a pipe holds
+                self.assertEqual(self.scope(run, {S: real}, many), "full", "one code file, first in a very long list")
                 self.assertEqual(self.scope(run, {S: real, code: moved}, {code: None, "docs/old.md": moved}), "full", "code moved into the docs")
                 self.assertEqual(self.scope(run, {S: real}, {S: f"echo {small}\n", "scripts/a.sh": "y\n"}), "full", "a pull request that rewrites the script")
                 self.assertEqual(self.scope(run, {}, {S: f"echo {small}\n"}), "full", "no script in the base")
