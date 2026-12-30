@@ -68,12 +68,24 @@ struct Patterns {
     protected: Regex,
     rules: BTreeMap<String, (usize, String)>,
     facts: RegexSet,
+    languages: Vec<(String, Regex)>,
 }
 static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| {
     let config: Config = serde_json::from_str(include_str!("../discovery.json")).unwrap();
     let rules: BTreeMap<String, (usize, String)> =
         serde_json::from_str(include_str!("../rules.json")).unwrap();
+    // The same facts in other languages (REQ-005 AC-4), written without accents: `plain` drops them.
+    let languages: BTreeMap<String, BTreeMap<String, String>> =
+        serde_json::from_str(include_str!("../languages.json")).unwrap();
     Patterns {
+        languages: languages
+            .into_iter()
+            .map(|(fact, by)| {
+                let all = by.into_values().collect::<Vec<_>>().join("|");
+                let pattern = format!(r"(?i-u)\b(?:{all})\b");
+                (fact, Regex::new(&pattern).unwrap())
+            })
+            .collect(),
         private: bytes::RegexBuilder::new(&config.private)
             .unicode(false)
             .build()
@@ -198,6 +210,47 @@ fn python_words(text: &str) -> String {
             _ => '!',
         })
         .collect()
+}
+
+/// Text without accents, precomposed or combining, so "médicos" reads the same however it was typed.
+fn plain(text: &str) -> String {
+    static MARK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{M}").unwrap());
+    // "ae" keeps the German for counting (Zählung) apart from the one for payment (Zahlung).
+    let text = text
+        .replace(['ä', 'Ä'], "ae")
+        .replace("a\u{308}", "ae")
+        .replace("A\u{308}", "ae");
+    let bare: String = text
+        .chars()
+        .map(|c| match c {
+            'à'..='ã' | 'å' | 'À'..='Ã' | 'Å' => 'a',
+            'ç' | 'Ç' => 'c',
+            'è'..='ë' | 'È'..='Ë' => 'e',
+            'ì'..='ï' | 'Ì'..='Ï' => 'i',
+            'ñ' | 'Ñ' => 'n',
+            'ò'..='ö' | 'Ò'..='Ö' => 'o',
+            'ù'..='ü' | 'Ù'..='Ü' => 'u',
+            '\u{2019}' => '\'',
+            c => c,
+        })
+        .collect();
+    python_words(&MARK.replace_all(&bare, ""))
+}
+
+/// The facts in the owner's own description, in any of the languages the engine knows. Project files are read with
+/// `facts` alone: there a foreign word is often a name, a link or a translation, and the project's own checker reads
+/// only English. No entry says "low risk", so another language can raise the tier but never lowers it or drops a question.
+pub fn described(text: &str) -> BTreeSet<String> {
+    let other = plain(text);
+    let mut out = facts(text);
+    out.extend(
+        PATTERNS
+            .languages
+            .iter()
+            .filter(|(_, pattern)| pattern.is_match(&other))
+            .map(|(fact, _)| fact.clone()),
+    );
+    out
 }
 
 pub fn facts(text: &str) -> BTreeSet<String> {
@@ -724,6 +777,22 @@ mod tests {
         assert!(facts("signed-in users").contains("accounts"));
         assert!(!facts("accountsé").contains("accounts"));
         assert!(facts("İnternal LOGIN").contains("accounts"));
+        // Accents, combining accents, capitals and both apostrophes read the same.
+        for text in ["datos médicos", "datos me\u{301}dicos", "DATOS MÉDICOS"] {
+            assert!(described(text).contains("health"), "{text}");
+        }
+        assert!(described("déplace de l’argent").contains("money"));
+        assert!(
+            facts("datos médicos").is_empty(),
+            "project files are read in English only"
+        );
+        for text in ["impagosable", "Erzählung", "Aufza\u{308}hlung"] {
+            assert!(!described(text).contains("money"), "{text}");
+        }
+        // Every fact named in another language is one the rules know.
+        for (fact, _) in &PATTERNS.languages {
+            assert!(rules().contains_key(fact) && fact != "low-risk", "{fact}");
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! One plan for the terminal installer, agents and people at a shell.
 use crate::check::{
-    Error, IDS, MAX_BYTES, MAX_FILE, MAX_FILES, NAMES, POLICY, R, assess, digest, encode, facts,
-    level_of, read, refuse, strings, truthy, validate,
+    Error, IDS, MAX_BYTES, MAX_FILE, MAX_FILES, NAMES, POLICY, R, assess, described, digest,
+    encode, level_of, read, refuse, strings, truthy, validate,
 };
 use crate::policy::{CATALOG, catalog, status};
 use crate::transaction::{
@@ -33,6 +33,7 @@ pub static BUNDLE: LazyLock<String> = LazyLock::new(|| {
         "workflow.yml": digest(WORKFLOW_YML),
         "templates.json": digest(include_bytes!("../templates.json")),
         "rules.json": digest(include_bytes!("../rules.json")),
+        "languages.json": digest(include_bytes!("../languages.json")),
         "discovery.json": digest(include_bytes!("../discovery.json")),
     });
     digest(&encode(&parts))
@@ -225,7 +226,7 @@ pub fn local(args: &Args, root: &OwnedFd, target: &Path, identity: &str, inv: &V
         return refuse("Unsupported assessment format");
     }
     let mut declared = strings(&stored["declared"])?;
-    declared.extend(facts(&args.description));
+    declared.extend(described(&args.description));
     declared.extend(args.fact.iter().cloned());
     let mut report = assess(inv, &declared)?;
     if args.stack != "auto" {
