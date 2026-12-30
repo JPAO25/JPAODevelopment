@@ -102,7 +102,7 @@
     },
     "optIns": {
       "type": "object",
-      "description": "What a new scaffold sets in .playbook.json's optIns (checked by scripts/validate.py against project.schema.json). An upgraded project sets nothing until it opts in."
+      "description": "What a new scaffold sets in .playbook.json's optIns (checked by scripts/validate.py against project.schema.json). An upgraded or adopted project sets the same keys, or excuses one for at most 90 days (REQUIRED in the stack's playbook-guards script)."
     }
   }
 }

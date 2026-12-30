@@ -17,6 +17,17 @@ import sys
 # .playbook.json's top-level keys, and the opt-ins with their types.
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
 OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean"}
+# The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
+REQUIRED = ["controlFiles", "dependencyGuard", "openApi"]
+# How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
+HOW = {
+    "controlFiles": "true, once .github/CODEOWNERS gives the owner a line for each control file (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed .github/CODEOWNERS). guard:control-files names any missing",
+    "migrationGuardsFrom": "the number your next migration will have",
+    "schemaFingerprint": "true, only after the steps in docs/runbooks/migrations.md, \"Turning on the schema fingerprint\": set early, Release refuses",
+    "productionData": "true, once a restore drill is done and recorded as 'Last restore drill: YYYY-MM-DD, …' in docs/runbooks/backup-and-restore.md (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed docs/runbooks/backup-and-restore.md). Set early, Health and Release fail on a project older than 92 days",
+    "dependencyGuard": "true, once each direct dependency has an exact version, a lockfile entry and, if you keep docs/architecture/tech-stack.md, a row there. Then regenerate the SBOM",
+    "openApi": "true, once docs/api/openapi.json describes every interface (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed docs/api/openapi.json). The tests can't see what only your own jobs call: list it in INTERNAL_ROUTES, and hosts built at run time in OUTBOUND_HOSTS (tests/playbook_config.py)",
+}
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [
     "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check.sh", "scripts/check-scope.sh",
@@ -49,17 +60,15 @@ def _live(record, key, today):
                for e in record.get("exceptions") or [])
 
 
-def opt_in_problems(record, today=None):
-    """The record's own problems: unknown keys (failures once the project has opted in, warnings before, so an upgrade
-    never needs a hand fix), unknown or wrongly typed opt-ins, an opt-in left off without a live exception, and opt-in
-    exceptions that last too long. Returns (problems, warnings)."""
+def opt_in_problems(record, today=None, required=None):
+    """The record's own problems: unknown keys, unknown or wrongly typed opt-ins, a required opt-in that isn't set or is
+    off without a live exception, and opt-in exceptions that last too long. Returns (problems, warnings)."""
+    required = REQUIRED if required is None else required
     today = today or _today()
     problems, warnings = [], []
     unknown = [f'.playbook.json: unknown key "{k}" (allowed: {", ".join(TOP_LEVEL)})' for k in record if k not in TOP_LEVEL]
-    opt = record.get("optIns")
-    (warnings if opt is None else problems).extend(unknown)
-    if opt is None:
-        return problems, warnings
+    opt = record.get("optIns", {})
+    problems.extend(unknown)
     if not isinstance(opt, dict):
         return problems + ["optIns is an object"], warnings
     for k, v in opt.items():
@@ -74,7 +83,13 @@ def opt_in_problems(record, today=None):
         m = re.fullmatch(r"optIns\.(\w+)", e.get("rule", "") if isinstance(e, dict) else "")
         if m and isinstance(e.get("expires"), str) and e["expires"] > limit:
             problems.append(f"exception {e.get('id')}: it lowers optIns.{m.group(1)}, so it expires within {OPT_IN_EXCEPTION_DAYS} days (by {limit}), not {e['expires']}")
-    warnings += [f"optIns.{k} isn't set: its guard is off" for k in OPT_INS if k not in opt]
+    for k in required:
+        if k in opt:
+            continue
+        if _live(record, k, today):
+            warnings.append(f"optIns.{k} isn't set: its guard is off while its exception lasts")
+        else:
+            problems.append(f'''optIns.{k} isn't set, and every guard is on from playbook v4.0.0. Set it to {HOW[k]}. Not ready? Add to exceptions: {{ "id": "EX-…", "rule": "optIns.{k}", "owner": …, "reason": …, "expires": a date within {OPT_IN_EXCEPTION_DAYS} days }}''')
     return problems, warnings
 
 
@@ -144,6 +159,7 @@ def uncovered(root, items=None, owner=None):
             if covers(pattern, p):
                 last = (pattern, owners)
         if (not last or CATCH_ALL.match(last[0]) or not last[1]
+                or any("{{" in o for o in last[1])  # a placeholder nobody filled in
                 or (owner and not any(o.lower() == f"@{owner}".lower() for o in last[1]))
                 or (not owner and not any("@" in o for o in last[1]))):
             bad.append(p)

@@ -45,8 +45,10 @@ const values = {
 const profile = opt("--profile", pb.defaults.profile);
 if (!["lightweight", "standard", "advanced"].includes(profile)) { console.error(`--profile is lightweight, standard or advanced, not ${profile}`); process.exit(2); }
 const files = filesFor(pb, profile);
-// A new project opts into every new guard; an adopted one opts into nothing until its owner chooses (D2: no hand steps).
-const manifest = { playbook: pb.version, scaffolded: values.TODAY, profile, adapters: pb.defaults.adapters, values, exceptions: [], ...(adopt ? {} : { optIns: { ...pb.optIns } }), files: {} };
+// A new project sets every opt-in. An adopted one starts with each excused for 90 days, so it can take them on one by one.
+const until = new Date(new Date(`${values.TODAY}T00:00:00Z`).getTime() + 89 * 86400000).toISOString().slice(0, 10);
+const excused = Object.keys(pb.optIns).map((k, n) => ({ id: `EX-${n + 1}`, rule: `optIns.${k}`, owner, reason: "Adopting the playbook: not set up yet", expires: until }));
+const manifest = { playbook: pb.version, scaffolded: values.TODAY, profile, adapters: pb.defaults.adapters, values, exceptions: adopt ? excused : [], optIns: adopt ? {} : { ...pb.optIns }, files: {} };
 const written = [], kept = [], offered = [];
 for (const f of files) {
   const text = renderFrom(pb, f, { ...values, PROFILE: profile }), p = join(target, f.dest);
@@ -61,6 +63,7 @@ writeFileSync(join(target, ".playbook.json"), JSON.stringify(manifest, null, 2) 
 if (adopt) {
   console.log(`Adopted playbook ${pb.version} (${profile} profile) in ${target}: wrote ${written.length} file(s), kept ${kept.length} of the project's own, left ${offered.length} optional seed file(s) for --apply to offer.`);
   if (kept.length) console.log(`Kept as the project's (drift shows them as edited):\n  ${kept.join("\n  ")}`);
+  console.log(`Every opt-in guard is off for 90 days (exceptions until ${until} in .playbook.json): set each key in optIns as the project is ready for it, and remove its exception.`);
   console.log("Next: run the tests; each failure is fixed, or recorded as an exception in .playbook.json with an owner and an expiry.");
 } else console.log(`Scaffolded ${name} (playbook ${pb.version}, ${profile} profile) in ${target}: ${files.length} files.`);
 }

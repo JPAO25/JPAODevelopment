@@ -14,6 +14,17 @@ import { fileURLToPath } from "node:url";
 // .playbook.json's top-level keys, and the opt-ins with their types.
 export const TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"];
 export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean" };
+// The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
+export const REQUIRED = ["controlFiles", "migrationGuardsFrom", "schemaFingerprint", "productionData", "dependencyGuard", "openApi"];
+// How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
+export const HOW = {
+  controlFiles: "true, once .github/CODEOWNERS gives the owner a line for each control file (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed .github/CODEOWNERS). guard:control-files names any missing",
+  migrationGuardsFrom: "the number your next migration will have",
+  schemaFingerprint: "true, only after the steps in docs/runbooks/migrations.md, \"Turning on the schema fingerprint\": set early, Release refuses",
+  productionData: "true, once a restore drill is done and recorded as 'Last restore drill: YYYY-MM-DD, …' in docs/runbooks/backup-and-restore.md (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed docs/runbooks/backup-and-restore.md). Set early, Health and Release fail on a project older than 92 days",
+  dependencyGuard: "true, once each direct dependency has an exact version, a lockfile entry and, if you keep docs/architecture/tech-stack.md, a row there. Then regenerate the SBOM",
+  openApi: "true, once docs/api/openapi.json describes every interface (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed docs/api/openapi.json). The tests can't see what only your own jobs call: list it in internalFunctions, and hosts built at run time in outboundHosts (tests/playbook.config.mjs)",
+};
 // What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 export const CONTROL_FILES = [
   "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check-scope.sh", "scripts/playbook-guards.mjs",
@@ -29,17 +40,15 @@ const day = (d) => new Date(`${d}T00:00:00Z`).getTime();
 const addDays = (d, n) => new Date(day(d) + n * 86400000).toISOString().slice(0, 10);
 const typeOf = (v) => Number.isInteger(v) ? "integer" : typeof v;
 
-// The record's own problems: unknown keys (failures once the project has opted in, warnings before, so an upgrade
-// never needs a hand fix), unknown or wrongly typed opt-ins, an opt-in left off without a live exception, and opt-in
-// exceptions that last too long. Returns { problems, warnings }.
-export function optInProblems(record, today = new Date().toISOString().slice(0, 10)) {
-  const problems = [], warnings = [];
+// The record's own problems: unknown keys, unknown or wrongly typed opt-ins, a required opt-in that isn't set or is
+// off without a live exception, and opt-in exceptions that last too long. Returns { problems, warnings }.
+export function optInProblems(record, today = new Date().toISOString().slice(0, 10), required = REQUIRED) {
+  const problems = [], warnings = [], optIns = record.optIns ?? {};
   const unknown = Object.keys(record).filter((k) => !TOP_LEVEL.includes(k)).map((k) => `.playbook.json: unknown key "${k}" (allowed: ${TOP_LEVEL.join(", ")})`);
-  (record.optIns === undefined ? warnings : problems).push(...unknown);
-  if (record.optIns === undefined) return { problems, warnings };
-  if (typeof record.optIns !== "object" || record.optIns === null || Array.isArray(record.optIns)) return { problems: [...problems, "optIns is an object"], warnings };
+  problems.push(...unknown);
+  if (record.optIns !== undefined && (typeof record.optIns !== "object" || record.optIns === null || Array.isArray(record.optIns))) return { problems: [...problems, "optIns is an object"], warnings };
   const live = (k) => (record.exceptions ?? []).some((e) => e && typeof e === "object" && e.rule === `optIns.${k}` && typeof e.expires === "string" && e.expires >= today);
-  for (const [k, v] of Object.entries(record.optIns)) {
+  for (const [k, v] of Object.entries(optIns)) {
     if (!(k in OPT_INS)) problems.push(`optIns: unknown key "${k}" (allowed: ${Object.keys(OPT_INS).join(", ")})`);
     else if (typeOf(v) !== OPT_INS[k] || (k === "migrationGuardsFrom" && v < 1)) problems.push(`optIns.${k} is ${OPT_INS[k] === "integer" ? "a whole number, 1 or more" : "true or false"}`);
     else if (v === false && !live(k)) problems.push(`optIns.${k} is off with no live exception: turn it back on, or add an exception for optIns.${k} (owner, reason, an expiry within ${OPT_IN_EXCEPTION_DAYS} days)`);
@@ -49,7 +58,10 @@ export function optInProblems(record, today = new Date().toISOString().slice(0, 
     if (key && typeof e.expires === "string" && e.expires > addDays(today, OPT_IN_EXCEPTION_DAYS))
       problems.push(`exception ${e.id}: it lowers optIns.${key}, so it expires within ${OPT_IN_EXCEPTION_DAYS} days (by ${addDays(today, OPT_IN_EXCEPTION_DAYS)}), not ${e.expires}`);
   }
-  for (const k of Object.keys(OPT_INS)) if (!(k in record.optIns)) warnings.push(`optIns.${k} isn't set: its guard is off`);
+  for (const k of required) if (!(k in optIns)) {
+    if (live(k)) warnings.push(`optIns.${k} isn't set: its guard is off while its exception lasts`);
+    else problems.push(`optIns.${k} isn't set, and every guard is on from playbook v4.0.0. Set it to ${HOW[k]}. Not ready? Add to exceptions: { "id": "EX-…", "rule": "optIns.${k}", "owner": …, "reason": …, "expires": a date within ${OPT_IN_EXCEPTION_DAYS} days }`);
+  }
   return { problems, warnings };
 }
 
@@ -100,7 +112,7 @@ export function uncovered(root, list = CONTROL_FILES, owner = null) {
   const lines = existsSync(f) ? codeowners(readFileSync(f, "utf8")) : [];
   return list.filter((p) => existsSync(join(root, p))).filter((p) => {
     const l = ownerOf(lines, p);
-    return !l || CATCH_ALL.test(l.pattern) || !l.owners.length || (owner ? !l.owners.some((o) => o.toLowerCase() === `@${owner}`.toLowerCase()) : !l.owners.some((o) => o.includes("@")));
+    return !l || CATCH_ALL.test(l.pattern) || !l.owners.length || l.owners.some((o) => o.includes("{{")) || (owner ? !l.owners.some((o) => o.toLowerCase() === `@${owner}`.toLowerCase()) : !l.owners.some((o) => o.includes("@")));
   });
 }
 

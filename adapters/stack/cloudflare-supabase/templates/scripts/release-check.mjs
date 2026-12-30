@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILE_VERSION = Number(/'version',\s*(\d+)/.exec(readFileSync(join(ROOT, "db/schema-fingerprint.sql"), "utf8"))?.[1] ?? 0);
-const STEP = "apply db/schema-fingerprint.sql to both databases, point health() at playbook_schema(), then set optIns.schemaFingerprint in .playbook.json";
+const STEP = "apply db/schema-fingerprint.sql and the health() change as docs/runbooks/migrations.md says (\"Turning on the schema fingerprint\"): staging first, production only with the owner's yes, then optIns.schemaFingerprint in .playbook.json";
 const SECTIONS = ["functions", "tables", "rls", "grants", "extensions", "ledger"];
 
 // Compare what staging and production report. Returns { ok, lines }.

@@ -28,6 +28,19 @@ const GUARDED = Number.isInteger(CUTOFF) ? FILES.filter((f) => f.n >= CUTOFF) : 
 const skip = Number.isInteger(CUTOFF) ? false : "optIns.migrationGuardsFrom isn't set in .playbook.json";
 const git = (args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 
+// A cutoff past the next migration would switch the guards off for the ones in between.
+export function cutoffProblem(cutoff, numbers) {
+  const next = Math.max(0, ...numbers) + 1;
+  return Number.isInteger(cutoff) && cutoff > next ? `optIns.migrationGuardsFrom is ${cutoff}, but the next migration is ${next}: set it to ${next} or less` : null;
+}
+test("guard:migration-contract: the cutoff is no later than the next migration", () => {
+  assert.equal(cutoffProblem(4, [1, 2, 3]), null);
+  assert.equal(cutoffProblem(1, []), null);
+  assert.ok(cutoffProblem(5, [1, 2, 3]));
+  assert.ok(cutoffProblem(999, []));
+  assert.equal(cutoffProblem(CUTOFF, FILES.map((f) => f.n)), null);
+});
+
 // The problems for one migration, given the function signatures earlier migrations define and the files before it.
 export function contractProblems(f, earlierFns, earlierFiles) {
   const header = contractHeader(f.sql), why = flagged(f.sql, earlierFns), out = [];

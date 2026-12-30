@@ -161,6 +161,8 @@ for s in stacks:
     if got_opt != want_opt: errors.append(f"{mods[0]}: OPT_INS {got_opt} isn't project.schema.json's optIns {want_opt}")
     if lst("CONTROL_FILES") != aj.get("controlFiles"): errors.append(f"{mods[0]}: CONTROL_FILES differs from {a}/adapter.json controlFiles")
     if mods[0].endswith(".mjs") and "package.json" not in (aj.get("controlFiles") or []): errors.append(f"{a}/adapter.json: a Node stack's control files include package.json (its check script)")
+    # A key a minor release adds may be missing from REQUIRED until the next major; a required one is always scaffolded.
+    if not lst("REQUIRED") or not set(lst("REQUIRED")) <= set(aj.get("optIns") or {}): errors.append(f"{mods[0]}: REQUIRED {lst('REQUIRED')} isn't within {a}/adapter.json optIns: a new scaffold sets every required key")
     for k, v in (aj.get("optIns") or {}).items():
         if k not in want_opt or (want_opt[k] == "boolean") != isinstance(v, bool) or (want_opt[k] == "integer" and not (isinstance(v, int) and not isinstance(v, bool) and v >= 1)):
             errors.append(f"{a}/adapter.json: optIns.{k}={v!r} isn't a valid opt-in ({want_opt})")
