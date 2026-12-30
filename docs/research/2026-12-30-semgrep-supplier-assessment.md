@@ -14,7 +14,7 @@ For ADR-0004 rule 9 and its decision D2 (a): the analyzer that scans every code 
 | What an install sends | The names and versions of its packages, to the public Python package index |
 | What it could do with our data | It can read the code in the job that runs it. That job holds no secret and no saved token |
 | What comes in | **67 packages, 346 MB.** Each is pinned to an exact version with a hash, prebuilt, and at least 14 days old. The version is 1.189.0, from 2026-12-09. The newest, 1.190.0, is 13 days old |
-| The packages' licences | MIT, BSD, Apache 2.0, PSF, MPL 2.0 (`certifi`), and LGPL (Semgrep itself). `face` and `peewee` name none in the index |
+| The packages' licences | MIT, BSD, Apache 2.0, PSF, MPL 2.0 (`certifi`), and LGPL (Semgrep itself). `face` and `peewee` name none in the index; their packages carry a BSD and an MIT text |
 | Time | 12 seconds to install, about 3 to scan a small project |
 | Leaving it | Low: delete `tools/sast/` and one step. The rules are ours, but in its format |
 
