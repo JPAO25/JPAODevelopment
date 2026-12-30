@@ -16,7 +16,7 @@ export const SAFE = new Set(["github.sha", "github.run_id", "github.run_number",
 export const OUTSIDER = new Set(["issue_comment", "issues", "discussion", "discussion_comment", "workflow_run", "pull_request_target",
   "pull_request_review", "pull_request_review_comment", "fork", "watch", "gollum", "check_run", "check_suite", "status"]);
 // An action's input that is itself a script or a command line.
-const SCRIPT_INPUT = /script(?!ion)|command|cmd|(?<!build-)args|entrypoint|^run$/;
+const SCRIPT_INPUT = /(?:(?<!type)(?<!java)(?<!tran)script|commands?|cmd|(?<!build)(?<!build-)args|entrypoint)$|^run$/;
 const KEY = /^([A-Za-z_][\w.-]*):(?: +(.*))?$/;
 // Line breaks other than a newline, and control characters: another reader may see lines here that this one doesn't.
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029\ufeff]/;
@@ -242,31 +242,38 @@ function expressions(text) {
 // Who started a run, and who re-ran it: as an expression, and as a name every script has.
 const STARTED = [String.raw`github(?:\.actor(?:_id)?|\[ *'actor(?:_id)?' *\]|\.event\.sender\.(?:login|id))(?![A-Za-z0-9_])`, ["GITHUB_ACTOR", "GITHUB_ACTOR_ID"]];
 const RERAN = [String.raw`github(?:\.triggering_actor|\[ *'triggering_actor' *\])(?![A-Za-z0-9_])`, ["GITHUB_TRIGGERING_ACTOR"]];
-const A_TEST = /(?:^|[\s;&|(!])(?:\[\[?|test|case|grep)\s|[!=]=|\.includes\(/;
+const A_TEST = /(?:^|[;&|(!{]|\b(?:if|then|while|until|do|else|elif)\s)\s*(?:\[\[?|test|case|e?grep)\s|[!=]=|\.includes\(/;
 
 // True when the job decides something by who that is: in an `if:`, or on a line of a script that tests it. Leaving out a
-// bot's own runs ('name[bot]') doesn't count.
+// bot's own runs ('name[bot]') doesn't count; letting one in does.
 function checks(job, topEnv, who) {
   const [expr, names] = who, steps = job.steps ?? [];
-  const bot = new RegExp(`${expr} *[!=]= *'[^']*\\[bot\\]'|'[^']*\\[bot\\]' *[!=]= *${expr}`, "gi");
+  const bot = new RegExp(`${expr} *!= *'[^']*\\[bot\\]'|'[^']*\\[bot\\]' *!= *${expr}|! *(?:endsWith|contains)\\( *${expr} *, *'[^']*\\[bot\\]' *\\)`, "gi");
   if ([job, ...steps].some((x) => new RegExp(expr, "i").test(String(x.if ?? "").replace(bot, "")))) return true;
   const whole = new RegExp(`^${expr}$`, "i");
   return steps.some((step) => {
     const mine = Object.entries({ ...topEnv, ...job.env, ...step.env }).filter(([, v]) => typeof v === "string" && expressions(v).some((e) => whole.test(e))).map(([k]) => k.replace(/[.]/g, "\\."));
     const named = new RegExp(`(?:\\$\\{?|process\\.env\\.)(?:${[...names, ...mine].join("|")})(?![A-Za-z0-9_])${who === STARTED ? "|context\\.actor(?![A-Za-z0-9_])" : ""}`);
+    const noBot = new RegExp(`["']?(?:${named.source})[^\\s"']*["']? *!==? *["']?[^\\s"']*\\[bot\\]["']?`, "g");
     return [step.run, ...Object.values(step.with ?? {})].some((script) => typeof script === "string"
-      && script.split("\n").some((line) => named.test(line) && A_TEST.test(line) && !line.includes("[bot]")));
+      && script.split("\n").some((line) => A_TEST.test(line) && named.test(line.replace(noBot, ""))));
   });
 }
 
 // The pull request's own copy of the scope script, by any of its usual names.
-const PR_SCOPE = /^(?:(?:\.\/|\$\{?GITHUB_WORKSPACE\}?\/)?scripts\/|\.\/)check-scope\.sh$/;
+const PR_SCOPE = /^(?:(?:\.\/|\$\{?(?:GITHUB_WORKSPACE|PWD)\}?\/)?scripts\/|\.\/)?check-scope\.sh$/;
+const SHELL = /^(?:(?:\/[a-z/]+\/)?(?:bash|sh)|source|\.)$/;
 const runsPrScope = (script) => commands(script).some((words) => {
-  const plain = words.map((x) => x.replace(/["']/g, ""));
-  return (["bash", "sh", "source", "."].includes(plain[0]) ? plain : plain.slice(0, 1)).some((x) => PR_SCOPE.test(x));
+  let plain = words.map((x) => x.replace(/["']/g, ""));
+  if (SHELL.test(plain[0])) {
+    plain = plain.slice(1);
+    while (plain[0]?.startsWith("-")) plain = plain[0] === "-n" ? [] : plain.slice(plain[0].endsWith("o") ? 2 : 1);   // -n only reads it
+  }
+  return PR_SCOPE.test(plain[0] ?? "");
 });
 
-export function problems(file, text, idTokenJobs = []) {
+export function problems(file, raw, idTokenJobs = []) {
+  const text = raw.replaceAll("\r\n", "\n");
   let w;
   try { w = read(text); shape(w, text); } catch (e) {
     if (!(e instanceof Unreadable)) throw e;
@@ -285,9 +292,11 @@ export function problems(file, text, idTokenJobs = []) {
     const scripts = [w.defaults, job.defaults].map((d) => ["shell:", d?.run?.shell]);
     for (const step of steps) scripts.push(["run:", step.run], ["shell:", step.shell],
       ...Object.entries(step.with ?? {}).filter(([k]) => SCRIPT_INPUT.test(k.toLowerCase())).map(([k, v]) => [`a script input (${k})`, v]));
-    for (const [where, script] of scripts)
+    for (const [where, script] of scripts) {
+      const how = where.includes("input") ? "Check it in a step of its own first, or read it from env: if the action's script can" : 'Pass it through env:, and use "$NAME"';
       for (const e of typeof script === "string" ? expressions(script) : [])
-        if (!SAFE.has(e)) add(`puts \${{ ${e} }} straight into ${where} (whoever chooses that value can run commands). Pass it through env:, and use "$NAME"`);
+        if (!SAFE.has(e)) add(`puts \${{ ${e} }} straight into ${where} (whoever chooses that value can run commands). ${how}`);
+    }
     for (const step of steps) {
       const given = Object.fromEntries(Object.entries(step.with ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
       if ((step.uses ?? "").toLowerCase().startsWith("actions/checkout@") && String(given["persist-credentials"] ?? "").toLowerCase() !== "false" && !steps.some((s) => pushes(s.run ?? "")))

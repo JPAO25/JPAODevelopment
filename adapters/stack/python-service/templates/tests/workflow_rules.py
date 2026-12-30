@@ -19,7 +19,7 @@ SAFE = {"github.sha", "github.run_id", "github.run_number", "github.run_attempt"
 OUTSIDER = {"issue_comment", "issues", "discussion", "discussion_comment", "workflow_run", "pull_request_target",
             "pull_request_review", "pull_request_review_comment", "fork", "watch", "gollum", "check_run", "check_suite", "status"}
 # An action's input that is itself a script or a command line.
-SCRIPT_INPUT = re.compile(r"script(?!ion)|command|cmd|(?<!build-)args|entrypoint|^run$")
+SCRIPT_INPUT = re.compile(r"(?:(?<!type)(?<!java)(?<!tran)script|commands?|cmd|(?<!build)(?<!build-)args|entrypoint)$|^run$")
 KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_.-]*):(?: +(.*))?$")
 # Line breaks other than a newline, and control characters: another reader may see lines here that this one doesn't.
 CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029\ufeff]")
@@ -324,14 +324,14 @@ def expressions(text):
 # Who started a run, and who re-ran it: as an expression, and as a name every script has.
 STARTED = (r"github(?:\.actor(?:_id)?|\[ *'actor(?:_id)?' *\]|\.event\.sender\.(?:login|id))(?![A-Za-z0-9_])", ["GITHUB_ACTOR", "GITHUB_ACTOR_ID"])
 RERAN = (r"github(?:\.triggering_actor|\[ *'triggering_actor' *\])(?![A-Za-z0-9_])", ["GITHUB_TRIGGERING_ACTOR"])
-A_TEST = re.compile(r"(?:^|[\s;&|(!])(?:\[\[?|test|case|grep)\s|[!=]=|\.includes\(")
+A_TEST = re.compile(r"(?:^|[;&|(!{]|\b(?:if|then|while|until|do|else|elif)\s)\s*(?:\[\[?|test|case|e?grep)\s|[!=]=|\.includes\(")
 
 
 def _checks(job, top_env, who):
     """True when the job decides something by who that is: in an `if:`, or on a line of a script that tests it. Leaving
-    out a bot's own runs ('name[bot]') doesn't count."""
+    out a bot's own runs ('name[bot]') doesn't count; letting one in does."""
     expr, names = who
-    bot = re.compile(rf"{expr} *[!=]= *'[^']*\[bot\]'|'[^']*\[bot\]' *[!=]= *{expr}", re.I)
+    bot = re.compile(rf"{expr} *!= *'[^']*\[bot\]'|'[^']*\[bot\]' *!= *{expr}|! *(?:endsWith|contains)\( *{expr} *, *'[^']*\[bot\]' *\)", re.I)
     steps = job.get("steps") or []
     if any(re.search(expr, bot.sub("", str(x.get("if") or "")), re.I) for x in [job, *steps]):
         return True
@@ -339,26 +339,33 @@ def _checks(job, top_env, who):
         env = {**(top_env or {}), **(job.get("env") or {}), **(step.get("env") or {})}
         mine = names + [k for k, v in env.items() if isinstance(v, str) and any(re.fullmatch(expr, e, re.I) for e in expressions(v))]
         named = re.compile(r"(?:\$\{?|process\.env\.)(?:%s)(?![A-Za-z0-9_])%s" % ("|".join(map(re.escape, mine)), r"|context\.actor(?![A-Za-z0-9_])" if who is STARTED else ""))
+        no_bot = re.compile(rf"[\"']?(?:{named.pattern})[^\s\"']*[\"']? *!==? *[\"']?[^\s\"']*\[bot\][\"']?")
         for script in [step.get("run"), *(step.get("with") or {}).values()]:
             for line in (script if isinstance(script, str) else "").split("\n"):
-                if named.search(line) and A_TEST.search(line) and "[bot]" not in line:
+                if A_TEST.search(line) and named.search(no_bot.sub("", line)):
                     return True
     return False
 
 
 # The pull request's own copy of the scope script, by any of its usual names.
-PR_SCOPE = re.compile(r"(?:(?:\./|\$\{?GITHUB_WORKSPACE\}?/)?scripts/|\./)check-scope\.sh")
+PR_SCOPE = re.compile(r"(?:(?:\./|\$\{?(?:GITHUB_WORKSPACE|PWD)\}?/)?scripts/|\./)?check-scope\.sh")
+SHELL = re.compile(r"(?:/[a-z/]+/)?(?:bash|sh)|source|\.")
 
 
 def runs_pr_scope(script):
     for words in commands(script):
         plain = [re.sub("[\"']", "", x) for x in words]
-        if any(PR_SCOPE.fullmatch(x) for x in (plain if plain[0] in ("bash", "sh", "source", ".") else plain[:1])):
+        if SHELL.fullmatch(plain[0]):
+            plain = plain[1:]
+            while plain and plain[0].startswith("-"):
+                plain = [] if plain[0] == "-n" else plain[2 if plain[0].endswith("o") else 1:]   # -n only reads it
+        if plain and PR_SCOPE.fullmatch(plain[0]):
             return True
     return False
 
 
 def problems(file, text, id_token_jobs=()):
+    text = text.replace("\r\n", "\n")
     try:
         w = read(text)
         _shape(w, text)
@@ -387,9 +394,10 @@ def problems(file, text, id_token_jobs=()):
             scripts += [("run:", step.get("run")), ("shell:", step.get("shell"))]
             scripts += [(f"a script input ({k})", v) for k, v in (step.get("with") or {}).items() if SCRIPT_INPUT.search(k.lower())]
         for where, script in scripts:
+            how = "Check it in a step of its own first, or read it from env: if the action's script can" if "input" in where else 'Pass it through env:, and use "$NAME"'
             for e in expressions(script) if isinstance(script, str) else []:
                 if e not in SAFE:
-                    add(f"puts ${{{{ {e} }}}} straight into {where} (whoever chooses that value can run commands). Pass it through env:, and use \"$NAME\"")
+                    add(f"puts ${{{{ {e} }}}} straight into {where} (whoever chooses that value can run commands). {how}")
         for step in steps:
             given = {k.lower(): v for k, v in (step.get("with") or {}).items()}
             if (step.get("uses") or "").lower().startswith("actions/checkout@") and str(given.get("persist-credentials", "")).lower() != "false" \

@@ -2048,6 +2048,173 @@
     "    steps:",
     "      - run: chmod +x scripts/check-scope.sh"
    ]
+  },
+  {
+   "name": "the owner check that also lets a bot in",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - env:",
+    "          ACTOR: ${{ github.actor }}",
+    "          RERUN: ${{ github.triggering_actor }}",
+    "          OWNER: ${{ github.repository_owner }}",
+    "        run: |",
+    "          if [ \"$ACTOR\" != \"$OWNER\" ] && [ \"$ACTOR\" != \"acme-bot[bot]\" ]; then exit 1; fi"
+   ]
+  },
+  {
+   "name": "a script that leaves out a bot",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - env:",
+    "          ACTOR: ${{ github.actor }}",
+    "          RERUN: ${{ github.triggering_actor }}",
+    "          OWNER: ${{ github.repository_owner }}",
+    "        run: |",
+    "          [ \"$ACTOR\" != \"acme-bot[bot]\" ] || exit 0"
+   ]
+  },
+  {
+   "name": "a job that leaves out every bot",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    if: ${{ !endsWith(github.actor, '[bot]') }}",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "a job only a bot may start",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    if: github.actor == 'acme-bot[bot]'",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "a message with the word test in it",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: echo \"Smoke test started by $GITHUB_ACTOR\""
+   ]
+  },
+  {
+   "name": "Windows line endings",
+   "problems": [],
+   "workflow": [
+    "name: X\r",
+    "on: push\r",
+    "permissions:\r",
+    "  contents: read\r",
+    "jobs:\r",
+    "  a:\r",
+    "    runs-on: ubuntu-slim\r",
+    "    timeout-minutes: 5\r",
+    "    steps:\r",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "more inputs that only sound like scripts",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: acme/x@0000000000000000000000000000000000000000 # v2",
+    "        with:",
+    "          command_timeout: ${{ vars.T }}",
+    "          typescript-version: ${{ vars.V }}",
+    "          transcript: ${{ vars.W }}",
+    "          build-args: ${{ vars.B }}"
+   ]
+  },
+  {
+   "name": "the pull request's own scope script, by its bare name",
+   "problems": [
+    "could shrink its own check"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: cd scripts && /bin/bash -eo pipefail check-scope.sh a b"
+   ]
+  },
+  {
+   "name": "the scope script only read",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: bash -n scripts/check-scope.sh && bash scripts/lint.sh scripts/check-scope.sh"
+   ]
   }
  ]
 }

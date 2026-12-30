@@ -48,12 +48,12 @@ Measured on a real project, the minutes went on checking PRs (about 65%) and smo
 | It finds | Do this |
 |---|---|
 | "can't be fully read" | Write it as the playbook's workflows are: jobs indented two spaces, plain keys, `\|` for scripts, spaces rather than tabs, each step with a `run` or a `uses`, no anchors or nested `{ }` |
-| An expression in `run:`, `shell:` or an action's script, command, args or entrypoint input | Put it in `env:` and use `"$NAME"`. These may stay: `github.sha`, `github.repository`, `github.repository_owner`, `github.run_id`, `github.run_number`, `github.run_attempt`, `github.event.number`, `github.event.pull_request.number`, `runner.os`, `runner.arch`, `runner.temp`, `job.status` |
+| An expression in `run:`, `shell:` or an action's script, command, args or entrypoint input | Put it in `env:` and use `"$NAME"`; for an action's input, check the value in a step of its own first. These may stay: `github.sha`, `github.repository`, `github.repository_owner`, `github.run_id`, `github.run_number`, `github.run_attempt`, `github.event.number`, `github.event.pull_request.number`, `runner.os`, `runner.arch`, `runner.temp`, `job.status` |
 | A checkout that keeps its token | `persist-credentials: false`, unless a step of the same job runs `git push` |
 | `id-token: write` | Name the job in `idTokenJobs` (`tests/playbook.config.mjs`) or `ID_TOKEN_JOBS` (`tests/playbook_config.py`), as `"release.yml:publish"` |
 | `write-all` | Name each permission |
 | A job started by `issues`, `issue_comment`, `discussion`, `workflow_run` and similar, with write access or a secret | Split it: the job an outsider starts only reads. A `workflow_run` job that must write is better started on a schedule or by hand |
-| Who started a run decides something, and who re-ran it doesn't | Test `github.triggering_actor` beside `github.actor`, in the same way: a re-run keeps the first person's name in `github.actor`. Leaving out a bot (`github.actor != 'name[bot]'`) is fine |
+| Who started a run decides something, and who re-ran it doesn't | Test `github.triggering_actor` beside `github.actor`, in the same way: a re-run keeps the first person's name in `github.actor`. Leaving out a bot (`github.actor != 'name[bot]'`) is fine; letting one in (`==`) counts |
 | `scripts/check-scope.sh` run from the pull request | Run the base's copy, as `ci.yml` does: `git show HEAD^1:scripts/check-scope.sh` |
 
 **What it can't see:** what a script or an action does once it runs, a check on who started a run whose name was first copied to another variable, and a called workflow's own jobs when an outsider starts the caller. The guard is part of the pull request it checks, so a pull request can change it. The owner's review of control files stops that.
