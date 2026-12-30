@@ -1,6 +1,6 @@
 """Workflow guard (core/process/ci-standard.md): read-only by default, every action pinned to a commit SHA with its
 version, no pull_request_target, nothing that can push or holds a secret on a pull request, a timeout on every job,
-and Check skipping drafts and cancelling superseded runs."""
+and Check never skipped for a draft and cancelling superseded runs."""
 import os
 import re
 import unittest
@@ -31,6 +31,33 @@ def jobs(y):
     return out
 
 
+NOT_DRAFT = "steps.draft.outputs.draft != 'true'"
+
+
+def steps(body):
+    return [s for s in re.split(r"\n(?=\s*- )", body) if re.match(r"^\s*- ", s)]
+
+
+def draft_problems(y):
+    """GitHub counts a skipped required check as passed. On a past project, a job-level if on the event's draft flag,
+    with runs that cancel each other, let two pull requests merge with nothing tested. So the job always starts, its
+    first step reads the pull request's draft state as it is now, and every later step waits on that."""
+    job = jobs(no_comments(y)).get("check", "")
+    head, _, body = job.partition("    steps:")
+    all_steps, out = steps(body), []
+    first = all_steps[0] if all_steps else ""
+    if re.search("draft", head, re.I):
+        out.append("the check job reads the draft flag before its steps: a skipped required check counts as passed")
+    if not re.search(r"^\s*id:\s*draft\s*$", first, re.M) or "github.event.pull_request.url" not in first:
+        out.append("the first step doesn't read the pull request's draft state")
+    if "github.event.pull_request.draft" in job:
+        out.append("the check job uses the event's draft flag, which can be out of date")
+    for s in all_steps[1:]:
+        if not re.search(r"^\s*(?:- )?if:\s*" + re.escape(NOT_DRAFT) + r"(?: && [^|\n]*)?$", s, re.M):
+            out.append(f"a step doesn't wait on the draft step: {s.strip().splitlines()[0]}")
+    return out
+
+
 class Workflows(unittest.TestCase):
     def test_guard_workflows_each_workflow(self):
         for f in FILES:
@@ -48,10 +75,10 @@ class Workflows(unittest.TestCase):
                         self.assertNotRegex(body, r"contents:\s*write|\$\{\{(?:(?!\}\}).)*\bsecrets\b|^\s*secrets:\s*inherit", f"job {name} on a pull request can push or holds a secret")
 
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
-    def test_check_skips_drafts_and_cancels_superseded_runs(self):
+    def test_guard_workflows_check_is_never_skipped_for_a_draft_and_cancels_superseded_runs(self):
+        self.assertEqual(draft_problems(open(os.path.join(D, "ci.yml")).read()), [])
         y = no_comments(open(os.path.join(D, "ci.yml")).read())
         self.assertIn("ready_for_review", y)
-        self.assertIn("pull_request.draft", y)
         self.assertIn("cancel-in-progress:", y)
         self.assertNotRegex(y.split("\npermissions:")[0], r"\bpaths(-ignore)?\s*:", "never filter Check by path")
         if C.BOT_ACTOR:
@@ -62,14 +89,14 @@ class Workflows(unittest.TestCase):
     @staticmethod
     def missing_guard_runs(y, mods, command=r"^python3 -m unittest "):
         """The guards no stack may drop run by name in one step of the check job that runs the test command itself:
-        no if:, no continue-on-error, nothing after ||."""
+        no if: but the draft one, no continue-on-error, nothing after ||."""
         body = jobs(no_comments(y)).get("check", "")
         for step in [s for s in re.split(r"\n(?=\s*- )", body) if re.match(r"^\s*- ", s)]:
             m = re.search(r"^\s*(?:- )?run:\s*\|?\s*\n?([\s\S]*?)(?=\n\s*[\w-]+:|$)", step, re.M)
             run = re.sub(r"\s*\n\s*", " ", m.group(1).strip()) if m else ""
             if not all(x in run.split() for x in mods):
                 continue
-            if not re.match(command, run) or re.search(r"\|\||;|&", run) or re.search(r"^\s*(?:- )?(if|continue-on-error):", step, re.M):
+            if not re.match(command, run) or re.search(r"\|\||;|&", run) or re.search(r"^\s*(?:- )?(if|continue-on-error):", re.sub(r"(?m)^\s*(?:- )?if:\s*" + re.escape(NOT_DRAFT) + r"\s*$", "", step), re.M):
                 return ["the step must run the test command itself, unconditionally"]
             return []
         return list(mods)
@@ -83,6 +110,19 @@ class Workflows(unittest.TestCase):
                     "      - if: false\n        run: python3 -m unittest tests.a tests.b\n", "      - continue-on-error: true\n        run: python3 -m unittest tests.a tests.b\n"):
             self.assertEqual(len(self.missing_guard_runs(job(bad), mods)), 1, bad)
         self.assertEqual(self.missing_guard_runs(job("      - name: x\n        run: |\n          python3 -m unittest tests.a tests.b\n"), mods), [])
+
+        gated = f"      - name: x\n        if: {NOT_DRAFT}\n        run: python3 -m unittest tests.a tests.b\n"
+        self.assertEqual(self.missing_guard_runs(job(gated), mods), [], "the draft step's own condition is allowed")
+        self.assertEqual(len(self.missing_guard_runs(job(gated.replace("'true'", "'true' && false")), mods)), 1)
+
+    def test_the_draft_checker_catches_a_skipped_job_a_stale_flag_and_an_ungated_step(self):
+        first = "      - name: d\n        id: draft\n        run: curl ${{ github.event.pull_request.url }}\n"
+        ok = f"      - run: x\n        if: {NOT_DRAFT}\n"
+        y = lambda top, st: f"on: x\njobs:\n  check:\n{top}    steps:\n{st}"
+        self.assertEqual(draft_problems(y("", first + ok)), [])
+        for bad in (y("    if: ${{ !github.event.pull_request.draft }}\n", first + ok), y("", ok), y("", first + "      - run: x\n"),
+                    y("", first + "      - run: x\n        if: github.event.pull_request.draft == false\n"), y("", first + f"      - run: x\n        if: {NOT_DRAFT} || true\n")):
+            self.assertTrue(draft_problems(bad), bad)
 
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
     def test_guard_workflows_the_required_job_runs_the_guards_no_check_script_can_drop(self):

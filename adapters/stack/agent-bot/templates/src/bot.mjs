@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { budget, chainAllowed, cleanItem, killed } from "./guard.mjs";
+import { budget, chainAllowed, cleanItem, hostAllowed, killed } from "./guard.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
@@ -20,7 +20,7 @@ export async function run({ config, sources, fetchJson, now = new Date() }) {
   const items = [];
   for (const source of sources.sources) {
     spend.fetch();
-    const { chain, body } = await fetchJson(source.url);
+    const { chain, body } = await fetchJson(source.url, sources.allowlist);
     if (!chainAllowed(chain, sources.allowlist)) throw new Error(`refused: ${source.id} redirected off the allowlist`);
     spend.bytes(JSON.stringify(body).length);
     for (const raw of Array.isArray(body?.items) ? body.items : []) { const it = cleanItem(raw); if (it) items.push({ ...it, source: source.id }); }
@@ -29,13 +29,16 @@ export async function run({ config, sources, fetchJson, now = new Date() }) {
   return { status: "ok", items, fetchedAt: now.toISOString() };
 }
 
-async function realFetch(url) {
-  const chain = [url];
-  let res = await fetch(url, { redirect: "manual" });
+// Every address is checked before it is requested: a redirect off the allowlist is never followed, not just reported.
+export async function realFetch(url, allowlist, fetchFn = fetch) {
+  const chain = [url], check = (u) => { if (!hostAllowed(u, allowlist)) throw new Error(`refused: ${chain[0]} redirected off the allowlist, or isn't on it`); };
+  check(url);
+  let res = await fetchFn(url, { redirect: "manual" });
   for (let hops = 0; res.status >= 300 && res.status < 400 && hops < 5; hops++) {
     const next = new URL(res.headers.get("location"), chain.at(-1)).href;
+    check(next);
     chain.push(next);
-    res = await fetch(next, { redirect: "manual" });
+    res = await fetchFn(next, { redirect: "manual" });
   }
   if (!res.ok) throw new Error(`fetch failed: ${res.status} ${chain.at(-1)}`);
   return { chain, body: await res.json() };

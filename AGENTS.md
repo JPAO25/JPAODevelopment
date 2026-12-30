@@ -34,7 +34,7 @@ Read `core/process/playbook-versions.md` before changing anything. It holds the 
 9. **Work on a branch and open a pull request against `main`.** Commits by an agent use the author `Claude <noreply@anthropic.com>`. Prefer separate pull requests that each target `main` over stacked ones. If one must build on another, change its base to `main` as soon as the first merges, before merging it: a pull request merged into another branch never reaches `main`.
 10. **Spend Actions runs carefully:**
    - run `./scripts/selftest.sh` (or `--quick` for docs) before pushing;
-   - open pull requests as drafts and mark them ready when done (Check skips drafts);
+   - open pull requests as drafts and mark them ready when done (on a draft, Check stops after its first step);
    - push your commits together.
 
    Check runs only on pull requests. It does the full scaffold only when `scripts/check-scope.sh` says the change can affect a scaffolded project. Don't add workflows or schedules without a reason written in the PR.

@@ -4,7 +4,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 
 ## The bot's rules: follow them in every change
 
-1. **Fetch only through the guard** (`src/guard.mjs`): https only, a host on the allowlist in `config/sources.json`, checked again on every redirect hop. Never fetch a URL that came from fetched content.
+1. **Fetch only through the guard** (`src/guard.mjs`): https only, a host on the allowlist in `config/sources.json`, and every redirect checked before it is followed. Never fetch a URL that came from fetched content.
 2. **A new host is a supplier decision** (security baseline rule 34): a short assessment and the owner's approval before it goes on the allowlist.
 3. **Every run has a budget** of fetches and bytes (`config/environments.json`). Going over stops the run loudly.
 4. **An empty run is a failure**, not a quiet success. So is a refused host or a redirect off the allowlist.

@@ -30,7 +30,8 @@ On a past project, checking pull requests and smoke-testing every merge used abo
 - **Run the check yourself before every push.** CI is the backstop.
 - **Narrow the steps, never the trigger.** Docs-only changes run only the docs guards, chosen by a scope step inside the job. A required check that never reports blocks the pull request.
 - **Expensive jobs run only when their code changes**, chosen by the same scope step, and run in full on a manual start or when dependencies or the workflow change.
-- **Open pull requests as drafts.** Check skips drafts, and a newer push cancels the older run.
+- **Open pull requests as drafts.** On a draft, Check starts, sees that it's still a draft and stops before the tests; a newer push cancels the older run.
+- **Never skip a required check, for a draft or anything else.** Some CI systems count a skipped required check as passed. On a past project, that and runs cancelling each other let two pull requests merge with nothing tested. The job always starts, and its first step reads the pull request's state as it is now, not as it was when the run was triggered. Turn on automatic merging only after the ready run has started.
 - **Check once per change:** on pull requests and main, not on branch pushes or the bot's own pushes.
 - **Smoke-test staging at Release, not after every merge.**
 - **Choose the runner on purpose**: the smallest that fits, with a timeout on every job.

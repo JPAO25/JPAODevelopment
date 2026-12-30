@@ -1,5 +1,5 @@
 // The fetch guard (playbook: core/runbooks/untrusted-data-pipeline.md). Pure functions, so every rule is tested
-// without the network: only https, only allowlisted hosts (checked again after every redirect), a budget of fetches
+// without the network: only https, only allowlisted hosts (every redirect is checked before it is followed), a budget of fetches
 // and bytes per run, and a kill switch that stops the run before anything is fetched.
 
 // A host is allowed when it equals an allowlisted host, or is a subdomain of one listed as "*.example.org".

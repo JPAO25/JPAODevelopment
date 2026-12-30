@@ -4,6 +4,13 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **A required check is never skipped for a draft.** The standards said Check skips drafts, and the three stack templates did it with the job's own `if`. GitHub counts a skipped required check as passed, and on a past project that let two pull requests merge with nothing tested. Check now always starts; its first step reads the pull request's draft state from GitHub at that moment and, on a draft, stops there. If it can't read the state, it tests. `tests/workflows.test.mjs` and `tests/test_workflows.py` now fail if the skip comes back, or if a step doesn't wait on that first step. A draft's run still ends green without testing, so turn auto-merge on only after the ready run has started. A push to a draft costs about one billed minute instead of none.
+- **A redirect is checked before it is followed.** The standards said an address is "checked again after redirects", which is after the request has gone out. The agent-bot template's fetch did the same; it now refuses the redirect without requesting it, with a test.
+  - **After upgrading** with `playbook-drift.mjs --apply`:
+    1. Read the new `.github/workflows/ci.yml`. If you kept your own Check workflow, move its draft condition out of the job's `if` and into the first step, as the template does, and give that job `pull-requests: read`.
+    2. If a step of your own was added to Check, give it `if: steps.draft.outputs.draft != 'true'`; the guard test names any that lack it.
+    3. If your code fetches addresses from outside, check that each redirect is refused before it is requested. Agent-bot projects own `src/bot.mjs`, so copy the new `realFetch` from the template.
+
 - **A README anyone can start from.** It opens with a five-minute `jpao init` walk-through: what each tier means, with real file counts. It explains the three ideas behind the playbook, then a "where to go next" table for each goal (protect a repo, start an app, use Claude or another agent, make it your own). The full skill list and repository map move into collapsible sections.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 

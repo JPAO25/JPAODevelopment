@@ -6,7 +6,7 @@ name: Check
 #
 # To save Actions minutes (private repository):
 #   * a branch's pushes are checked once, through its pull request, not again as pushes;
-#   * draft pull requests are skipped until they are marked ready for review;
+#   * on a draft, the job starts, reads that it's still a draft and stops; the tests run when it is marked ready;
 #   * a newer commit on a pull request cancels the older one's run;
 #   * the bot's own pushes to main are not checked again;
 #   * a change that's only documentation (Markdown, docs/, LICENSE, issue and PR templates) runs only the docs and
@@ -30,22 +30,39 @@ concurrency:
 
 jobs:
   check:
-    if: >-
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-      && (github.event_name != 'push' || github.actor != '{{BOT_LOGIN}}[bot]')
+    # Never add the draft flag here: GitHub counts a skipped required check as passed (the first step decides).
+    if: github.event_name != 'push' || github.actor != '{{BOT_LOGIN}}[bot]'
+    permissions:
+      contents: read
+      pull-requests: read   # the first step reads whether the pull request is still a draft
     runs-on: ubuntu-slim
     env:
       # The opt-in ratchet's base (guard:opt-in). A pull request's checkout is a merge whose first parent is the base.
       PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
     timeout-minutes: 12
     steps:
+      # The pull request's state now, not when the event was sent. A skipped required check counts as passed, so this job
+      # is never skipped for a draft: it stops here, and tests when the pull request is marked ready. Any doubt tests.
+      - name: Still a draft?
+        id: draft
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.url }}
+        run: |
+          if curl -fsS --max-time 15 -H "authorization: Bearer $GH_TOKEN" -H "accept: application/vnd.github+json" "$PR_URL" | grep -Eq '"draft": *true'; then
+            echo "draft=true" >> "$GITHUB_OUTPUT"; echo "**Still a draft:** nothing was tested. The tests run when it's marked ready." >> "$GITHUB_STEP_SUMMARY"
+          else echo "draft=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.draft.outputs.draft != 'true'
         with:
           fetch-depth: 2   # the change and its parent, to see what changed
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.draft.outputs.draft != 'true'
         with:
           node-version: "22"
       - name: Which checks this change needs
+        if: steps.draft.outputs.draft != 'true'
         id: scope
         env:
           EVENT: ${{ github.event_name }}
@@ -54,18 +71,20 @@ jobs:
           echo "scope=$s" >> "$GITHUB_OUTPUT"
           echo "Checks: $s"
       - name: Playbook guards no check script can drop
+        if: steps.draft.outputs.draft != 'true'
         run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs tests/dependencies.test.mjs tests/quarantine.test.mjs
       - name: Dependency age (guard:dependency-age; waits for optIns.dependencyGuard)
+        if: steps.draft.outputs.draft != 'true'
         timeout-minutes: 5
         run: node scripts/dependencies.mjs --age
       - name: Control files and opt-ins in this change
-        if: github.event_name == 'pull_request'
+        if: steps.draft.outputs.draft != 'true' && github.event_name == 'pull_request'
         run: node scripts/playbook-guards.mjs summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"
       - name: Docs-only change, docs and playbook guards
-        if: steps.scope.outputs.scope == 'docs'
+        if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'docs'
         run: node --test tests/docs.test.mjs tests/playbook.test.mjs
       - name: npm run check
-        if: steps.scope.outputs.scope != 'docs'
+        if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope != 'docs'
         run: npm run check
 
   publish:

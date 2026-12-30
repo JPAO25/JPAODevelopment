@@ -5,7 +5,7 @@ name: Check
 # To use as few Actions runs and minutes as possible:
 #   * pull requests only, not pushes to main: a merge was already checked as its PR, and Release runs the full
 #     self-test again before it publishes anything, so main can't ship untested;
-#   * draft pull requests are skipped until they're marked ready; a newer push cancels the older run;
+#   * on a draft, the job starts, reads that it's still a draft and stops, until it's marked ready; a newer push cancels the older run;
 #   * docs-only changes (README, docs/, the skills' text, community files) get the quick checks, a few seconds with
 #     no Node; the scaffold runs only when something that can change a scaffolded project changed
 #     (scripts/check-scope.sh). The job always runs, so the required check always reports.
@@ -19,9 +19,11 @@ permissions:
 
 jobs:
   selftest:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    # At the job, not the workflow: a run skipped as a draft (a push just before "Ready for review") must not cancel
-    # the ready run.
+    # Never skipped for a draft: GitHub counts a skipped required check as passed. The first step decides.
+    permissions:
+      contents: read
+      pull-requests: read   # the first step reads whether the pull request is still a draft
+    # At the job, not the workflow: only runs of this job cancel each other, and each one reads the pull request's state for itself.
     concurrency:
       group: check-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
@@ -31,12 +33,26 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 25
     steps:
+      # The pull request's state now, not when the event was sent. A skipped required check counts as passed, so this job
+      # is never skipped for a draft: it stops here, and tests when the pull request is marked ready. Any doubt tests.
+      - name: Still a draft?
+        id: draft
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.url }}
+        run: |
+          if curl -fsS --max-time 15 -H "authorization: Bearer $GH_TOKEN" -H "accept: application/vnd.github+json" "$PR_URL" | grep -Eq '"draft": *true'; then
+            echo "draft=true" >> "$GITHUB_OUTPUT"; echo "**Still a draft:** nothing was tested. The tests run when it's marked ready." >> "$GITHUB_STEP_SUMMARY"
+          else echo "draft=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.draft.outputs.draft != 'true'
         with:
           fetch-depth: 2   # the pull request's merge commit and its base, to see what changed
           fetch-tags: true # the last release tag, for the upgrade test (guard:upgrade)
           persist-credentials: false
       - name: Which checks this change needs
+        if: steps.draft.outputs.draft != 'true'
         id: scope
         env:
           EVENT: ${{ github.event_name }}
@@ -55,19 +71,19 @@ jobs:
           echo "Self-test: $s"
           git diff --name-only HEAD^1 HEAD 2>/dev/null | sed 's/^/  /' || true
       - name: Quick checks (versions, skills, links, nothing project-specific)
-        if: steps.scope.outputs.scope == 'quick'
+        if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'quick'
         run: ./scripts/selftest.sh --quick
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.scope.outputs.scope == 'full'
+        if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'full'
         with:
           node-version: "22"
       - name: Postgres 16 for guard:fingerprint-sql (only when the database templates change)
-        if: steps.scope.outputs.scope == 'full' && steps.scope.outputs.db == 'yes'
+        if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'full' && steps.scope.outputs.db == 'yes'
         run: |
           S=""; [ "$(id -u)" = 0 ] || S=sudo
           $S apt-get update -qq && $S apt-get install -y -qq postgresql-16 > /dev/null
       - name: Full self-test (with a fresh scaffold)
-        if: steps.scope.outputs.scope == 'full'
+        if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'full'
         env:
           PLAYBOOK_REQUIRE_PG: ${{ steps.scope.outputs.db == 'yes' && '1' || '' }}
         run: |

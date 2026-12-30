@@ -77,10 +77,34 @@ for (const f of FILES) {
   });
 }
 
-test("Check skips draft pull requests and cancels superseded runs", { skip: !FILES.includes("ci.yml") }, () => {
+// GitHub counts a skipped required check as passed. On a past project, a job-level `if` on the event's draft flag, with
+// runs that cancel each other, let two pull requests merge with nothing tested. So the job always starts, its first
+// step reads the pull request's draft state as it is now, and every later step waits on that.
+export const NOT_DRAFT = "steps.draft.outputs.draft != 'true'";
+export function draftProblems(yaml) {
+  const job = jobs(noComments(yaml)).check ?? "", out = [];
+  const [head, body = ""] = job.split(/^\s*steps:\s*$/m), [first = "", ...rest] = steps(body);
+  if (/draft/i.test(head)) out.push("the check job reads the draft flag before its steps: a skipped required check counts as passed");
+  if (!/^\s*id:\s*draft\s*$/m.test(first) || !/github\.event\.pull_request\.url/.test(first)) out.push("the first step doesn't read the pull request's draft state");
+  if (/github\.event\.pull_request\.draft/.test(job)) out.push("the check job uses the event's draft flag, which can be out of date");
+  for (const s of rest) if (!new RegExp(`^\\s*(?:- )?if:\\s*${NOT_DRAFT.replace(/[.]/g, "\\.")}(?: && [^|]*)?$`, "m").test(s)) out.push(`a step doesn't wait on the draft step: ${s.trim().split("\n")[0]}`);
+  return out;
+}
+
+test("the draft checker catches a skipped job, a stale flag and an ungated step", () => {
+  const first = "      - name: d\n        id: draft\n        run: curl ${{ github.event.pull_request.url }}\n", ok = `      - run: x\n        if: ${NOT_DRAFT}\n`;
+  const y = (top, st) => `on: x\njobs:\n  check:\n${top}    steps:\n${st}`;
+  assert.deepEqual(draftProblems(y("", first + ok)), []);
+  assert.deepEqual(draftProblems(y("", first + `      - run: x\n        if: ${NOT_DRAFT} && github.event_name == 'push'\n`)), []);
+  for (const bad of [y("    if: ${{ !github.event.pull_request.draft }}\n", first + ok), y("", ok), y("", first + "      - run: x\n"),
+    y("", first + "      - run: x\n        if: github.event.pull_request.draft == false\n"), y("", first + `      - run: x\n        if: ${NOT_DRAFT} || true\n`)])
+    assert.ok(draftProblems(bad).length, bad);
+});
+
+test("guard:workflows: Check is never skipped for a draft, and cancels superseded runs", { skip: !FILES.includes("ci.yml") }, () => {
   const y = noComments(read("ci.yml"));
   assert.match(y, /ready_for_review/, "run when a draft is marked ready");
-  assert.match(y, /pull_request\.draft/, "skip drafts");
+  assert.deepEqual(draftProblems(read("ci.yml")), []);
   assert.match(y, /cancel-in-progress:/, "a newer commit cancels the older run");
   if (C.botActor) assert.ok(y.includes(C.botActor), "skip the bot's own pushes");
 });
@@ -102,7 +126,7 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
 });
 
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step
-// that runs the test command itself: no `if:`, no `continue-on-error`, nothing after `||`. A project's own check
+// that runs the test command itself: no `if:` but the draft one, no `continue-on-error`, nothing after `||`. A project's own check
 // script can't leave them out, and the step can't be switched off.
 export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs"];
 export function steps(jobBody) {
@@ -112,7 +136,7 @@ export function missingGuardRuns(yaml, files = MUST_RUN, command = /^node --test
   for (const step of steps(jobs(noComments(yaml)).check ?? "")) {
     const run = /^\s*(?:- )?run:\s*\|?\s*\n?([\s\S]*?)(?=\n\s*[\w-]+:|$)/m.exec(step)?.[1]?.trim().replace(/\s*\n\s*/g, " ") ?? "";
     if (!files.every((f) => run.split(/\s+/).includes(f))) continue;
-    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step)) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
+    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step.replace(new RegExp(`^\\s*(?:- )?if:\\s*${NOT_DRAFT.replace(/[.]/g, "\\.")}\\s*$`, "m"), ""))) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
     return [];
   }
   return files;
@@ -123,9 +147,10 @@ test("the guard-run checker wants the real command, always on", () => {
   const all = "tests/a.test.mjs tests/b.test.mjs";
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), []);
   assert.deepEqual(missingGuardRuns(job(`      - run: node --test tests/a.test.mjs\n      # - run: node --test tests/b.test.mjs\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), ["tests/a.test.mjs", "tests/b.test.mjs"]);
-  for (const bad of [`      - run: echo ${all}\n`, `      - run: node --test ${all} || true\n`, `      - if: false\n        run: node --test ${all}\n`,
+  for (const bad of [`      - run: echo ${all}\n`, `      - run: node --test ${all} || true\n`, `      - if: false\n        run: node --test ${all}\n`, `      - if: ${NOT_DRAFT} && false\n        run: node --test ${all}\n`,
     `      - continue-on-error: true\n        run: node --test ${all}\n`])
     assert.equal(missingGuardRuns(job(bad), ["tests/a.test.mjs", "tests/b.test.mjs"]).length, 1, bad);
+  assert.deepEqual(missingGuardRuns(job(`      - name: x\n        if: ${NOT_DRAFT}\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "the draft step's own condition is allowed");
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        run: |\n          node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "a multi-line run block");
 });
 

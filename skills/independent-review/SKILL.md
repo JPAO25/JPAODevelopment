@@ -16,7 +16,7 @@ It has three modes: a **design review** before building (below), a **diff-only r
 | **SRE** | Unbounded loops and time (cap iterations **and** milliseconds), when code runs relative to rendering, layout shift on the landing page, kill switches that a redeploy or nightly publish silently undoes, blast radius, monitoring, rollback |
 | **Developer** | Correctness against the real code (cite file:line), state handling, edge cases, the test strategy, and claims in the design that are wrong against the code |
 | **Database** | Function signatures (a new argument makes an overload that gets default public grants), grants restated, per-caller limits and caps, idempotent migrations, the blast radius of replacing a hot function, "nothing applies itself" |
-| **Security** | The project's security baseline rule by rule, injection (HTML, JSON in `<script>`, line-based formats like iCalendar), outbound fetches allowlisted and re-checked after redirects, secrets, workflow tokens and triggers. Findings go to the risk register |
+| **Security** | The project's security baseline rule by rule, injection (HTML, JSON in `<script>`, line-based formats like iCalendar), outbound fetches allowlisted, with each redirect checked before it is followed, secrets, workflow tokens and triggers. Findings go to the risk register |
 | **UI/UX** | Consistency with the design system, phone layouts at 390px, contrast measured in both modes (not eyeballed), focus and keyboard, reduced motion, missing states (empty, loading, error, too few, ended) |
 
 For a security-sensitive or customer-facing change, use at least SRE, developer and security.

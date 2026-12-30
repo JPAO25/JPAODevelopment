@@ -38,7 +38,7 @@ flowchart LR
 | 2 | **Change** the sources, tests and docs together | Agent or person | Logic has tests, diagrams and the docs index are updated, a changelog line is added if anyone would notice, and the risk register is updated if the change is security-relevant | The PR template checklist, `docs.test`, `design.test`, `baseline.test` |
 | 3 | **Build** | Agent | Built files match the sources | `build --check` in the check |
 | 4 | **Check locally** | Agent | The check passes | You. CI is the backstop, not the first look |
-| 5 | **Draft PR** | Agent | Opened as a draft from `main` (never stacked), reviewed from its diff alone if it changes behaviour, security, data or a workflow, then marked ready. CI Check passes | CI skips drafts, and a newer commit cancels the older run. The **independent-review** skill (diff-only mode) |
+| 5 | **Draft PR** | Agent | Opened as a draft from `main` (never stacked), reviewed from its diff alone if it changes behaviour, security, data or a workflow, then marked ready. CI Check passes | CI stops early on a draft, and a newer commit cancels the older run. The **independent-review** skill (diff-only mode) |
 | 6 | **Merge** | Owner, or an agent with the owner's say-so | Merged into `main`. Staging builds automatically | Required status `check` |
 | 7 | **Manual steps on staging** | Agent, right after the merge (the merge is the go-ahead) | Migration applied and proved, function deployed, recorded in the PR | the **apply-migration** skill |
 | 8 | **Look at staging** | Owner | It looks right | Staging is behind Access, with its own database |
