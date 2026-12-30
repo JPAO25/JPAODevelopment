@@ -147,6 +147,7 @@
     "schemaFingerprint": true,
     "productionData": true,
     "dependencyGuard": true,
-    "openApi": true
+    "openApi": true,
+    "workflowHardening": true
   }
 }

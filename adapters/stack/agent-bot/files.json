@@ -313,6 +313,16 @@
    "mode": "sync"
   },
   {
+   "src": "../../../common/templates/tests/workflow-cases.json",
+   "dest": "tests/workflow-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/workflow-rules.mjs",
+   "dest": "tests/workflow-rules.mjs",
+   "mode": "sync"
+  },
+  {
    "src": "tests/guard.test.mjs",
    "dest": "tests/guard.test.mjs",
    "mode": "sync"

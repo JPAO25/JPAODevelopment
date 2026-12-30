@@ -314,6 +314,16 @@
    "mode": "sync"
   },
   {
+   "src": "../../../common/templates/tests/workflow-cases.json",
+   "dest": "tests/workflow-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/workflow_rules.py",
+   "dest": "tests/workflow_rules.py",
+   "mode": "sync"
+  },
+  {
    "src": "tests/test_baseline.py",
    "dest": "tests/test_baseline.py",
    "mode": "sync"

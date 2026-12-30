@@ -41,7 +41,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 |---|---|---|
 | 13 | **No secrets in the repository**: no keys, tokens or `.env` files. This matters more when the repo is private and free secret scanning doesn't apply. The publishable key and project URL are public by design | `guard:secrets` |
 | 14 | **Changes reach `main` only through PRs** with `check` green. Only the bot pushes directly | review: the "Protect main" ruleset |
-| 15 | **Workflows are read-only by default.** Writes are granted per job, never to PR runs. Actions are pinned to commit SHAs, and a dependency bot proposes updates. Environments are limited to `main` and use `deployment: false` | `guard:workflows` |
+| 15 | **Workflows are read-only by default.** Writes are granted per job, never to PR runs. Actions are pinned to commit SHAs, and a dependency bot proposes updates. Environments are limited to `main` and use `deployment: false`. Outside values never go straight into a script, and an outsider can start only jobs with no secret and no write access (`process/ci-standard.md`) | `guard:workflows` |
 | 16 | **Data from the web is untrusted input.** It goes only to a data branch, a gate validates it, and new link hosts are held for a person to look at | `guard:fetch-allowlist`, `guard:untrusted-items` where the stack ships a fetch pipeline; review: the gate, `runbooks/untrusted-data-pipeline.md` |
 
 ### Process

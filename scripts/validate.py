@@ -202,16 +202,9 @@ for sid, c in contracts.items():
 
 # 2e. One copy of each template: a file every stack scaffolds the same lives once in adapters/common/templates/ and
 #     each files.json names it there, so a fix reaches every stack. Two stack templates with the same bytes is a copy
-#     to move there; a shared template no stack uses is dead.
-seen = {}
-for f in sorted(glob.glob("adapters/stack/*/templates/**/*", recursive=True) + glob.glob("adapters/common/templates/**/*", recursive=True)):
-    if os.path.isfile(f) and os.path.getsize(f) > 0:
-        seen.setdefault(open(f, "rb").read(), []).append(f)
-for copies in seen.values():
-    if len(copies) > 1: errors.append(f"duplicate templates {', '.join(copies)}: keep one in adapters/common/templates/ and point each files.json at it")
-used = {os.path.normpath(f"adapters/stack/{s}/templates/{e['src']}") for s in stacks for e in (load(f"adapters/stack/{s}/files.json") or {}).get("files", [])}
-for f in sorted(glob.glob("adapters/common/templates/**/*", recursive=True)):
-    if os.path.isfile(f) and os.path.normpath(f) not in used: errors.append(f"{f}: no stack's files.json uses this shared template")
+#     to move there; a shared template no adapter uses is dead. An AI adapter's
+#     files.json and templates are held to the same rules.
+errors.extend(guards.template_problems())
 
 # 3. Workflows: each matches its schema, names only real skills, depends only on earlier steps, and is in the index.
 listed_workflows = {e.get("id") for e in (idx or {}).get("workflows", []) if isinstance(e, dict)} if isinstance(idx, dict) else set()

@@ -30,7 +30,7 @@ How this adapter carries out the playbook's CI standard (`core/process/ci-standa
 Measured on a real project, the minutes went on checking PRs (about 65%) and smoke-testing every merge (about 22%), not on the scheduled data pipeline (about 6%). These rules cut usage by about two-thirds:
 
 - **Run `npm run check` yourself before every push.** CI is the backstop.
-- **Docs-only changes run only the docs guards.** `scripts/check-scope.sh` sends Markdown, `docs/`, `LICENSE` and template-only changes to `tests/docs.test.mjs` and `tests/playbook.test.mjs`. Everything else runs `npm run check`. Narrow the steps inside the job, **never** with a `paths` filter on the workflow: a required check that never reports blocks the pull request (`tests/workflows.test.mjs` enforces this).
+- **Docs-only changes run only the docs guards.** `scripts/check-scope.sh`, taken from the pull request's base, sends Markdown, `docs/`, `LICENSE` and template-only changes to `tests/docs.test.mjs` and `tests/playbook.test.mjs`. Everything else runs `npm run check`. Narrow the steps inside the job, **never** with a `paths` filter on the workflow: a required check that never reports blocks the pull request (`tests/workflows.test.mjs` enforces this).
 - **Expensive platform jobs run only when their code changes.** A project with Docker, macOS or browser jobs gives the first job a scope step whose outputs say which jobs the diff can affect, and each expensive job has `if:` on that output (a job skipped by `if:` still counts as passed, so never make one of these the required check). Put the rules in a comment table at the top of the workflow. These jobs also skip drafts, and run everything on a manual start or when dependencies or the workflow change.
 - **Open PRs as drafts.** On a draft, Check stops after its first step, about a billed minute, and `concurrency` with `cancel-in-progress` on PRs drops the older run.
 - **Never put the draft flag in the required job's `if:`.** GitHub counts a skipped required check as passed, and a run started by a draft-time event can cancel the ready run and leave only "skipped". The first step asks the API for the pull request's `draft` state now (`github.event.pull_request.draft` is the state when the event was sent), and every later step waits on `steps.draft.outputs.draft != 'true'`. The job needs `contents: read` and `pull-requests: read`. If the call fails, or the run was started by "Ready for review", the tests run. Give the job no `needs:` either: when the other job fails, this one is skipped. A draft's run ends green without testing, so turn auto-merge on only after the ready run has started.
@@ -40,5 +40,24 @@ Measured on a real project, the minutes went on checking PRs (about 65%) and smo
 - **Don't add schedules to GitHub.** Its cron drifts by hours or skips runs. Have the database's `pg_cron` dispatch workflows (the "workflow clock") instead. The nightly Dump is the exception: it can't depend on the database it backs up, and Health catches a missed night.
 - **Don't re-run a failed workflow to see if it passes.** Read the log.
 - **Tests must not depend on the runner's speed.** Measure work done (draws, iterations), not wall-clock time, or loosen the clock budget on slim runners.
+
+## Workflows that are hard to turn against the project
+
+`guard:workflows` reads each workflow (`tests/workflow-rules.mjs`; `tests/workflow_rules.py` on Python). Until `optIns.workflowHardening` is on it warns; then it fails. New projects start with it on.
+
+| It finds | Do this |
+|---|---|
+| "can't be fully read" | Write it as the playbook's workflows are: jobs indented two spaces, plain keys, `\|` for scripts, spaces rather than tabs, each step with a `run` or a `uses`, no anchors or nested `{ }` |
+| An expression in `run:`, `shell:` or an action's script, command, args or entrypoint input | Put it in `env:` and use `"$NAME"`; for an action's input, check the value in a step of its own first. These may stay: `github.sha`, `github.repository`, `github.repository_owner`, `github.run_id`, `github.run_number`, `github.run_attempt`, `github.event.number`, `github.event.pull_request.number`, `runner.os`, `runner.arch`, `runner.temp`, `job.status` |
+| A checkout that keeps its token | `persist-credentials: false`, unless a step of the same job runs `git push` |
+| `id-token: write` | Name the job in `idTokenJobs` (`tests/playbook.config.mjs`) or `ID_TOKEN_JOBS` (`tests/playbook_config.py`), as `"release.yml:publish"` |
+| `write-all` | Name each permission |
+| A job started by `issues`, `issue_comment`, `discussion`, `workflow_run` and similar, with write access or a secret | Split it: the job an outsider starts only reads. A `workflow_run` job that must write is better started on a schedule or by hand |
+| Who started a run decides something, and who re-ran it doesn't | Test `github.triggering_actor` beside `github.actor`, in the same way: a re-run keeps the first person's name in `github.actor`. Leaving out a bot (`github.actor != 'name[bot]'`) is fine; letting one in (`==`) counts |
+| `scripts/check-scope.sh` run from the pull request | Run the base's copy, as `ci.yml` does: `git show HEAD^1:scripts/check-scope.sh` |
+
+**What it can't see:** what a script or an action does once it runs, a check on who started a run whose name was first copied to another variable, and a called workflow's own jobs when an outsider starts the caller. The guard is part of the pull request it checks, so a pull request can change it. The owner's review of control files stops that.
+
+## Kept from drifting back
 
 `tests/workflows.test.mjs` keeps these from drifting back: Check is never skipped for a draft, and stops early on one; it skips the bot's own pushes, staging smoke runs only at Release, and short jobs are on slim with a timeout.

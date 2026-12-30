@@ -16,9 +16,9 @@ import sys
 
 # .playbook.json's top-level keys, and the opt-ins with their types.
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
-OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean"}
+OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean"}
 # The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
-REQUIRED = ["controlFiles", "dependencyGuard", "openApi"]
+REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"]
 # How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
 HOW = {
     "controlFiles": "true, once .github/CODEOWNERS gives the owner a line for each control file (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed .github/CODEOWNERS). guard:control-files names any missing",
@@ -27,6 +27,7 @@ HOW = {
     "productionData": "true, once a restore drill is done and recorded as 'Last restore drill: YYYY-MM-DD, …' in docs/runbooks/backup-and-restore.md (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed docs/runbooks/backup-and-restore.md). Set early, Health and Release fail on a project older than 92 days",
     "dependencyGuard": "true, once each direct dependency has an exact version, a lockfile entry and, if you keep docs/architecture/tech-stack.md, a row there. Then regenerate the SBOM",
     "openApi": "true, once docs/api/openapi.json describes every interface (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed docs/api/openapi.json). The tests can't see what only your own jobs call: list it in INTERNAL_ROUTES, and hosts built at run time in OUTBOUND_HOSTS (tests/playbook_config.py)",
+    "workflowHardening": "true, once guard:workflows gives no hardening warning: it names each workflow and job to fix. A job that must prove it is this project to another service (id-token: write) is named in ID_TOKEN_JOBS (tests/playbook_config.py)",
 }
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [

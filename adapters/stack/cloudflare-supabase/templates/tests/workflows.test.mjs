@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import C from "./playbook.config.mjs";
+import { problems as hardeningProblems } from "./workflow-rules.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = join(ROOT, ".github/workflows");
@@ -430,4 +431,21 @@ test("Release takes main's newest commit, or one released before, and nothing el
     assert.deepEqual(run("new", { smoked: "production" }), [0, "smoked=false"], "a production pass doesn't");
     assert.match(read("smoke.yml"), /^run-name: Smoke test \$\{\{ inputs\.env \|\| 'production' \}\}/m, "smoke.yml names its runs the way Release looks for them");
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Workflows are harder to turn against the project (ADR-0002 rule 9; tests/workflow-rules.mjs): a warning until
+// optIns.workflowHardening is on, then a failure.
+test("guard:workflows: the hardening rules catch what they should", () => {
+  for (const c of JSON.parse(readFileSync(join(ROOT, "tests/workflow-cases.json"), "utf8")).cases) {
+    const found = hardeningProblems("x.yml", c.workflow.join("\n"), c.idTokenJobs);
+    assert.equal(found.length, c.problems.length, `${c.name}: ${found.join("; ") || "nothing found"}`);
+    c.problems.forEach((p, i) => assert.ok(found[i].includes(p), `${c.name}: ${found[i]}`));
+  }
+});
+
+test("guard:workflows: no workflow can be turned against the project", () => {
+  const record = existsSync(join(ROOT, ".playbook.json")) ? JSON.parse(readFileSync(join(ROOT, ".playbook.json"), "utf8")) : {};
+  const found = FILES.flatMap((f) => hardeningProblems(f, read(f), C.idTokenJobs));
+  if (record.optIns?.workflowHardening === true) assert.ok(!found.length, found.join("\n"));
+  else for (const p of found) console.log(`guard:workflows (warning, a failure once optIns.workflowHardening is on): ${p}`);
 });

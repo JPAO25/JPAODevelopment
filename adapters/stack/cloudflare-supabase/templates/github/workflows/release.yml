@@ -102,7 +102,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.pick.outputs.sha }}
         run: |
-          n=$(gh api "repos/${{ github.repository }}/actions/workflows/smoke.yml/runs?head_sha=$SHA&status=success&per_page=100" --jq '[.workflow_runs[] | select(.display_title == "Smoke test staging")] | length')
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/smoke.yml/runs?head_sha=$SHA&status=success&per_page=100" --jq '[.workflow_runs[] | select(.display_title == "Smoke test staging")] | length')
           if [ "${n:-0}" -gt 0 ]; then echo "smoked=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # Only a staging run counts: a production one, started by hand, is recorded against main's commit too.
           # A normal Release tests staging in this workflow's own job, not in smoke.yml. Its tag is the proof that it passed.

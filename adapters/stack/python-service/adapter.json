@@ -142,6 +142,7 @@
   "optIns": {
     "controlFiles": true,
     "dependencyGuard": true,
-    "openApi": true
+    "openApi": true,
+    "workflowHardening": true
   }
 }
