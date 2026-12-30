@@ -2,7 +2,7 @@
   "$schema": "../../schemas/skill.schema.json",
   "id": "performance-review",
   "version": "3.0.0",
-  "purpose": "Make something measurably faster: budgets, a measured bottleneck, the smallest change that moves it, and the same measurement after",
+  "purpose": "Find what makes something slow, and when asked, make it measurably faster: budgets, a measured bottleneck, the smallest change that moves it, and the same measurement after",
   "triggers": [
     "a page or job is slow",
     "before raising a performance budget",
@@ -26,12 +26,13 @@
   ],
   "procedure": "SKILL.md",
   "outputs": [
-    "a pull request per change with before and after numbers",
+    "assess mode: a report with the measurements and bottlenecks, and no change",
+    "fix mode: a pull request per change with before and after numbers",
     "a tightened budget or a work-counting test"
   ],
   "validation": [
-    "the same measurement before and after, at least three runs",
-    "the change kept only if the number moved past noise",
+    "the same measurement before and after, at least three runs (100 requests each for response times)",
+    "the change kept only if the before and after runs don't overlap",
     "a guard stops it creeping back"
   ],
   "guardrails": {
@@ -51,8 +52,7 @@
       "assess-codebase"
     ],
     "before": [
-      "independent-review",
-      "release"
+      "code-review"
     ],
     "with": [
       "project-playbook"

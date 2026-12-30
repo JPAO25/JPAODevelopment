@@ -74,7 +74,10 @@ echo "✓ guard:project-independent"
 
 # 5b. The guard checks themselves catch what they should (scripts/guards.py, used by validate.py).
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py 2>&1 | tail -1 | grep -q '^OK' || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py; exit 1; }
-echo "✓ guard:guard-checks registries and the Enforced-by grammar catch their fixtures"
+for t in test_skill_register test_links; do
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "scripts/$t.py" 2>&1 | tail -1 | grep '^OK' > /dev/null || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "scripts/$t.py"; exit 1; }
+done
+echo "✓ guard:guard-checks registries, the Enforced-by grammar, the skill register and the link checker catch their fixtures"
 
 # 5c. Wrong claims stay fixed (ADR-0001 rule 2, REQ-001's list W-1 to W-12): the old text of each fixed claim is absent,
 #     and no runbook or skill names a Release input the Release workflow doesn't have. Release A's later pull requests
@@ -94,14 +97,14 @@ absent("W-4", r"\b(security|site)\.test\b", ["core/security/security-baseline.md
 absent("W-6", r"import-boundary test or linter, named in that ADR|A layer guard \(`validation\.md`\) enforces", core)
 absent("W-7", r"CDN files without integrity hashes", ["core/security/supply-chain.md"])
 absent("W-8", r"keeps a free database project from pausing", everything)
-absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)", everything)
+absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)|LLM Applications 2025", everything)
 absent("W-12", r"string_agg\(proname \|\| md5\(prosrc\)|over public functions, which health|Add a schema-fingerprint migration", everything + glob.glob("adapters/stack/*/templates/scripts/release-check.mjs"))
 # W-13: installing needs no owner signing and no Python engine (ADR-0006, ADR-0007). Current guides don't describe them.
 install_docs = ["README.md", "BOOTSTRAP.md", "AGENTS.md", "CONTRIBUTING.md", "terminal/README.md", "engine/README.md", "docs/how-it-works.md"]
 absent("W-13", r"--authorization|--supplier\b|--proof\b|--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
 # W-14: the README's "In this repository" table names every top-level folder that holds the playbook.
 readme = open("README.md").read().split("## In this repository", 1)[1].split("\n## ", 1)[0]
-for folder in ["adapters", "core", "docs", "engine", "profiles", "schemas", "skills", "terminal", "workflows"]:
+for folder in ["adapters", "core", "docs", "engine", "evals", "profiles", "schemas", "skills", "terminal", "workflows"]:
     if f"`{folder}/" not in readme: bad.append(f"W-14 README.md: the In this repository table doesn't name `{folder}/`")
 # Lowercase snake_case names the release docs use that aren't workflow inputs (functions, settings, columns).
 RELEASE_NAMES_NOT_INPUTS = {"set_setting", "read_guard", "app_metadata", "event_drops"}

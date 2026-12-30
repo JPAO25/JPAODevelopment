@@ -33,7 +33,7 @@
   ],
   "validation": [
     "the project's check passes locally and in CI",
-    "the PR body completes the security checklist",
+    "the PR body fills in the project's own template, security checklist included where it has one",
     "the report ends with the What's left block"
   ],
   "guardrails": {
@@ -50,17 +50,19 @@
     "the repo's rules and the playbook conflict outside ## This project"
   ],
   "composition": {
-    "after": [],
+    "after": [
+      "test-generation"
+    ],
     "before": [
-      "independent-review",
-      "close-out"
+      "code-review"
     ],
     "with": [
       "apply-migration",
       "release",
       "production-incident",
       "consistency-sweep",
-      "new-project"
+      "new-project",
+      "skill-review"
     ]
   },
   "adapters": [

@@ -37,7 +37,7 @@
   "guardrails": {
     "tier": "T1",
     "never": [
-      "mark a criterion Met from reading code or a branch's result",
+      "mark a criterion Met from reading code or a branch's result; write or close anything in read-only mode",
       "reinterpret a criterion that can't be proved",
       "close an issue that isn't Done"
     ]
@@ -48,14 +48,15 @@
   ],
   "composition": {
     "after": [
-      "test-generation",
-      "close-out"
+      "test-generation"
     ],
     "before": [
-      "status-report",
+      "close-out",
       "release"
     ],
-    "with": []
+    "with": [
+      "status-report"
+    ]
   },
   "adapters": []
 }

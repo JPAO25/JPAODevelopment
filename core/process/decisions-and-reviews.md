@@ -20,7 +20,7 @@ Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Ne
 10. **Decisions for the owner:** a numbered table (D1, D2…) of open questions, each with options and a recommendation. The owner answers them all before building starts, and the answers are recorded in the table with the date ("All four accepted as recommended on 2027-03-14").
 11. **References.**
 12. **Amendments:** a dated table of later owner decisions that change the scope without reversing the decision (below).
-13. **Implementation notes:** one dated section per build step or follow-up, added when it merges: what differs from the decision, its diff-only review, and its known limits.
+13. **Implementation notes:** one dated section per build step or follow-up, added when it merges: what differs from the decision, its code review, and its known limits.
 
 ### Keeping ADRs honest
 
@@ -49,9 +49,9 @@ Tests use stand-ins for outside systems (a model, the code host, a payment provi
 
 ## From decision to requirements
 
-Every numbered rule in an ADR's Decision is carried by acceptance criteria, or says why not (`No requirement: <reason>`, for a rule an existing guard already enforces). The requirements are drafted while the ADR is Proposed (the **decompose-requirements** skill), so the owner approves the decision and what it creates together. The ADR's **Requirements** table maps Rule | Requirement | Acceptance criteria; each requirement's Trace names the ADR back. Build pull requests name their `REQ-NNN`, **validate-acceptance** computes each status, and the ADR becomes Implemented only when every requirement it lists is Done or Cancelled. A criterion that changes what a rule means is an amendment, not a quiet edit.
+Every numbered rule in an ADR's Decision is carried by acceptance criteria, or says why not (`No requirement: <reason>`, for a rule an existing guard already enforces). The requirements are drafted while the ADR is Proposed (the **decompose-requirements** skill), so the owner approves the decision and what it creates together. The ADR's **Requirements** table maps Rule | Requirement | Acceptance criteria; each requirement's Trace names the ADR back. Build pull requests name their `REQ-NNN`, **validate-acceptance** computes each status, and the ADR becomes Implemented only when every requirement it lists is Done, Cancelled or `Partial (only the check by hand is left)`, and Verified only when every one is Done or Cancelled. A criterion that changes what a rule means is an amendment, not a quiet edit.
 
-**Enforced by** `guard:adr-trace`, for ADRs from the project's starting number on (and any with a Requirements table): once Accepted, every rule has a row, every named requirement exists, names the ADR back and has the listed criteria, and an Implemented, Verified or Complete ADR has every listed requirement Done or Cancelled.
+**Enforced by** `guard:adr-trace`, for ADRs from the project's starting number on (and any with a Requirements table): once Accepted, every rule has a row, every named requirement exists, names the ADR back and has the listed criteria, an Implemented ADR's requirements are each Done, Cancelled or waiting only on the check by hand, and a Verified or Complete one's are all Done or Cancelled.
 
 ## Independent reviews
 
@@ -72,7 +72,7 @@ For anything sizable (a new public endpoint, a randomizer on the landing page, a
 - **C. Nice to have**;
 - **E. Claims in the ADR that are wrong against the code**.
 
-The ADR then gets a **Reviews** section mapping each condition to its resolution, and the build PR shows it. For a big or contested design, reviews go in rounds and every finding gets an ID (`SRE-01`, `SRE-R2-03`) that the Reviews table traces to its resolution (the **independent-review** skill).
+The ADR then gets a **Reviews** section mapping each condition to its resolution, and the build PR shows it. For a big or contested design, reviews go in rounds and every finding gets an ID (`SRE-01`, `SRE-R2-03`) that the Reviews table traces to its resolution (the loop below, which works for any design document).
 
 ### The review loop (the **adr-review** skill)
 
@@ -82,7 +82,7 @@ ADR reviews run as a loop that ends in one draft the owner can approve. Reviewer
 
 **Results get re-derived.** Before the owner is asked to change a number people act on, or a figure is shown as tested for the first time, a separate reviewer reproduces every figure in its own code from the plan and the raw data (the **independent-review** skill, re-derivation mode; `process/evidence-and-claims.md`).
 
-**Pull requests get a review too.** Before a PR that changes behaviour, security, data, a migration or a workflow is marked ready, a reviewer that sees only its diff checks it, and security changes are attacked. Every finding is fixed with a test or left with a reason in the PR body (the **independent-review** skill, diff-only mode).
+**Pull requests get a review too.** Before a PR that changes behaviour, security, data, a migration or a workflow is marked ready, a reviewer who didn't write it reads the diff first, then the code around it, and security changes are attacked. Every finding is fixed with a test or left with a reason in the PR body (the **code-review** skill).
 
 ## Declined options
 

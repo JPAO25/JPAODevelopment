@@ -1,0 +1,214 @@
+{
+  "skills": [
+    {
+      "id": "adr-review",
+      "why": "Undoing a design after it's built costs far more than a week of review; no other skill takes a decision to the owner",
+      "measure": "Decisions whose review found nothing blocking that later had to be reversed or amended",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "a14776e1e1360bd4"
+    },
+    {
+      "id": "apply-migration",
+      "why": "A wrong migration can lose data and isn't undone by redeploying; it needs steps no code review covers",
+      "measure": "Migrations that needed a second one to repair them, and differences found between the database and the repo",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-06-28",
+      "fingerprint": "8116f526f081b0f0"
+    },
+    {
+      "id": "assess-codebase",
+      "why": "Standards applied to an unknown codebase without a baseline waste the first weeks on the wrong things",
+      "measure": "Backlog items from the assessment still judged right a month later",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "3db6c1d6e56b44bb"
+    },
+    {
+      "id": "close-out",
+      "why": "Merged isn't finished: without it, checks by hand and leftovers are forgotten",
+      "measure": "Decisions marked Verified that were later found unfinished",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "ff407fcf6ec82387"
+    },
+    {
+      "id": "code-review",
+      "why": "Tests only prove what someone thought to test; a fresh reviewer finds the rest before it ships",
+      "measure": "Defects reaching main that a reviewer could have seen, and the share of findings judged real",
+      "verdict": "new",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "f817de3567bb1d8b"
+    },
+    {
+      "id": "consistency-sweep",
+      "why": "Docs, diagrams and tests drift from the system between changes, and no single change owns the drift",
+      "measure": "Stale statements found per sweep, falling over time",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "a57095c8940997eb"
+    },
+    {
+      "id": "decompose-requirements",
+      "why": "A requirement without a checkable criterion can't be proven Done",
+      "measure": "Criteria rewritten after building started",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "fec6e48d6bf6499b"
+    },
+    {
+      "id": "independent-review",
+      "why": "Designs and stated numbers need a judge who didn't make them; its code half is now code-review",
+      "measure": "Conditions that changed a design or a number, against conditions dropped as wrong",
+      "verdict": "split",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "c10cf8d81575c968"
+    },
+    {
+      "id": "new-project",
+      "why": "Protections added on day one cost minutes; added later they cost a migration",
+      "measure": "Projects whose own checks pass on the first run, and the time to a first Release",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-06-28",
+      "fingerprint": "01618a5d56bbc6e9"
+    },
+    {
+      "id": "performance-review",
+      "why": "Speed work without a measured bottleneck usually changes the wrong thing",
+      "measure": "Changes with a before and after measurement that moved the number they aimed at",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "45ce0a3c36e01121"
+    },
+    {
+      "id": "plan-implementation",
+      "why": "The order of pull requests decides whether each one can be undone alone",
+      "measure": "Pull requests that had to be reordered, split or reverted together",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "282de482ba1c80be"
+    },
+    {
+      "id": "production-incident",
+      "why": "During an outage nobody reads a manual; it has to say the smallest safe undo first",
+      "measure": "Time from the report to recovery, and incidents whose cause came back",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-06-28",
+      "fingerprint": "348601917939fee3"
+    },
+    {
+      "id": "project-playbook",
+      "why": "It's the entry point: which rules apply, who decides, and which skill does the rest",
+      "measure": "Pull requests sent back for breaking a rule it states",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-06-28",
+      "fingerprint": "befb2a540edc30cf"
+    },
+    {
+      "id": "release",
+      "why": "Production changes are the owner's alone, and a rollback has to be ready before they happen",
+      "measure": "Releases rolled back or fixed within a day, and rollbacks that worked the first time",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-06-28",
+      "fingerprint": "b452e01697a73520"
+    },
+    {
+      "id": "security-assessment",
+      "why": "A change-by-change review never looks at what's already exposed",
+      "measure": "Findings closed by their deadline, and exposures found some other way",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "2467154ed535bc45"
+    },
+    {
+      "id": "skill-review",
+      "why": "Skills go stale quietly; without a repeatable review nobody notices until one gives bad advice",
+      "measure": "Benchmark cases a changed skill wins, and defects in skills found by reviews rather than in use",
+      "verdict": "new",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "55c2f43739858c50"
+    },
+    {
+      "id": "status-report",
+      "why": "The owner decides from it, so it has to come from evidence rather than memory",
+      "measure": "Statements in a report that turned out wrong, and decisions it surfaced that got made",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "e1c3dbf0da9567f1"
+    },
+    {
+      "id": "tech-debt-review",
+      "why": "Debt noticed one change at a time is never ranked against the rest",
+      "measure": "Items paid back in the order recommended, and items that turned out not to matter",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "8b7a3b98181f5db6"
+    },
+    {
+      "id": "test-generation",
+      "why": "A test that never failed proves nothing",
+      "measure": "Generated tests that fail when the rule they name is broken on purpose",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "7dcea2eb4d0478f5"
+    },
+    {
+      "id": "ux-review",
+      "why": "Usability and accessibility problems pass every automated check",
+      "measure": "Findings confirmed with a real user or assistive technology, and problems users report afterwards",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "966e0aabec10c2cb"
+    },
+    {
+      "id": "validate-acceptance",
+      "why": "Whoever built it shouldn't be the one to call it Done",
+      "measure": "Requirements reopened after being called Done",
+      "verdict": "improve",
+      "reviewed": "2026-12-30",
+      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "nextReview": "2027-12-28",
+      "fingerprint": "b51fc0563d870444"
+    }
+  ]
+}

@@ -74,7 +74,7 @@ A large decision is built in numbered steps, each its own pull request from the 
 
 ## 11. Requirements
 
-Every numbered rule in §2 is carried by acceptance criteria, or says why not. Drafted while this ADR is Proposed (the **decompose-requirements** skill), and approved with it. Each requirement's Trace names this ADR and its rules. The docs guard checks this table once the ADR is Accepted, and that every requirement is Done or Cancelled before it's Implemented.
+Every numbered rule in §2 is carried by acceptance criteria, or says why not. Drafted while this ADR is Proposed (the **decompose-requirements** skill), and approved with it. Each requirement's Trace names this ADR and its rules. The docs guard checks this table once the ADR is Accepted, and that every requirement is Done, Cancelled or waiting only on the check by hand before it's Implemented, and Done or Cancelled before it's Verified.
 
 | Rule (§2) | Requirement | Acceptance criteria | Notes |
 |---|---|---|---|
@@ -120,6 +120,6 @@ One dated section per build step or follow-up, added when its pull request merge
 
 What was built, and anything that differs from §2.
 
-**Diff-only review:** N findings (blocking, should fix, minor), each fixed with a test: … Left as they are, with why: …
+**Code review:** N findings (blocking, should fix, minor), each fixed with a test: … Left as they are, with why: …
 
 **Known limits:** …

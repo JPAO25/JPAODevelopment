@@ -1,6 +1,6 @@
 ---
 name: project-playbook
-description: The owner's standards for building and shipping software (v3.0): principles, the delivery path, go-aheads and risk tiers, adoption profiles and exceptions, context loading, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done.
+description: "The owner's standards for building and shipping software: principles, the delivery path, go-aheads and risk tiers, adoption profiles and exceptions, context loading, requirements and traceability, work tracking, evidence for stated figures, security baseline, fail-loud operations, design system, validation, docs, CI, scaling and measurement, agent teams and how to report. Use for any change in a repo that follows the playbook, or a question about how work is done."
 ---
 
 # Project playbook v3.0.0
@@ -11,29 +11,13 @@ The playbook has three layers. The **universal core** (`core/`) names no tool, v
 
 ## The family
 
-| Skill | Loads when |
-|---|---|
-| **project-playbook** (this one) | Any change in a repo that follows the playbook; questions about how work is done |
-| **new-project** | Starting a new project or repo: scaffolds it and takes it to its first Release |
-| **apply-migration** | A migration PR merged (staging), or the owner says he's releasing (production) |
-| **release** | Releasing, versions, rolling back, a Release that fails |
-| **production-incident** | Production down or wrong, a health or smoke alert, a security worry |
-| **consistency-sweep** | Docs, diagrams and tests drift, and **upgrading a repo to a newer playbook** |
-| **adr-review** | An ADR is drafted: blind reviews, resolution rounds and its requirements, ready for the owner to approve |
-| **independent-review** | Before building anything big or hard to undo, and the diff-only review of a pull request before it's marked ready |
-| **close-out** | After a decision's pull request merges: definition of done, the check by hand, the delivery record |
-| **assess-codebase** | Onboarding an existing repository, or before a large change to code you haven't read |
-| **decompose-requirements** | Work described as an outcome: requirements with checkable criteria, cut into tasks |
-| **plan-implementation** | Ready requirements bigger than one small pull request: the order, the proof, the rollback |
-| **test-generation** | A criterion names a test that doesn't exist, or before fixing a bug |
-| **validate-acceptance** | Before calling a requirement Done: its status computed from evidence on `main` |
-| **security-assessment** | Before a busy season, after a change to who can reach what, or before handling sensitive data |
-| **ux-review** | Before building or changing a page or flow, or when users are confused |
-| **performance-review** | Something is slow, or before raising a budget |
-| **tech-debt-review** | Changes in an area keep getting slower, or before planning a quarter |
-| **status-report** | Where things stand, from the tracker, the repository and CI |
+`index.json` lists every skill in one line. The ones an agent reaches for most: **decompose-requirements** then **plan-implementation** before building, **test-generation** while building, **code-review** before a pull request is ready, **apply-migration** and **release** to ship, **production-incident** when it breaks, **close-out** after a decision merges, **consistency-sweep** when docs drift or a new playbook is out, and **skill-review** when a skill itself is wrong.
 
-**Workflows** (`workflows/*.json`) chain these skills end to end: new-project initialization, existing-project onboarding, feature development, bug resolution, architecture modernization, security remediation, UX improvement, tech-debt reduction, software release, project health assessment, and lessons-learned integration. Each names its entry criteria, its steps by skill ID, what may run in parallel, its decision points and approval gates, and when it's complete. Pick the workflow from `index.json`, then load each skill as its step comes.
+**Workflows** (`workflows/*.json`) chain these skills end to end: new-project initialization, existing-project onboarding, feature development, bug resolution, architecture modernization, security remediation, UX improvement, tech-debt reduction, software release, project health assessment, and lessons-learned integration. Each names its entry criteria, its steps by skill ID, what may run in parallel, its decision points and approval gates, and when it's complete. Pick the workflow from `index.json`, then load each skill as its step comes. `workflows/`, `profiles/` and the other stacks' adapters are in the playbook's repository, not in this package.
+
+**When a workflow sends you here to build:** take one task and its failing test, change only what the task names, make the test pass, run the check, and open the draft pull request (`core/process/sop-pull-request.md`). If the plan turns out wrong, stop and correct it first (the **plan-implementation** skill).
+
+**In a project with only the portable protections** (its record says the stack is universal), `.playbook/controls.md` and its own pull request template say what applies. Staging, migrations and the owner's Release apply only if the project has them.
 
 Each skill has a contract beside it, `skill.json`: its purpose, triggers, inputs, the context it needs, outputs, validation, guardrails with its highest risk tier, escalation, the skills it composes with, and the adapters that supply its tool-specific steps.
 
@@ -63,7 +47,7 @@ They rest on thirteen principles, each with what enforces it: `core/principles.m
 6. **Nothing applies itself.** Migrations, function deploys and settings are manual steps. Each one gets proved afterwards and recorded in the PR (the **apply-migration** skill).
 7. **Docs change with the code.** Diagrams, the docs index, the changelog line and the risk register are updated in the same PR. Current docs get fixed. Historical docs are never rewritten. See `core/process/documentation-standard.md`.
 8. **Decisions are written down and closed out:** an ADR for anything hard to undo, and "Declined by the owner, don't propose again" for options turned down. Merged is Implemented; a decision that depends on an outside system is Verified only when its check by hand passes, and the delivery record shows which is which (the **close-out** skill). See `core/process/decisions-and-reviews.md`.
-9. **Nothing grades itself.** Independent reviews come before building big things, and a reviewer that sees only the diff checks every PR that changes behaviour, security, data or a workflow (the **independent-review** skill).
+9. **Nothing grades itself.** Independent reviews come before building big things (the **independent-review** skill), and a reviewer who didn't write it checks every PR that changes behaviour, security, data or a workflow (the **code-review** skill). The skills are held to the same rule (the **skill-review** skill).
 10. **Write for the owner:** plain words, the outcome first, evidence you read in this session and where it was checked, and a **What's left** block drawn from the tracker, with decisions under "Needs you". Open work lives in one tracker and closes only on evidence. See `core/communication.md` and `core/process/work-tracking.md`.
 
 ## Which file for which job
@@ -90,6 +74,7 @@ They rest on thirteen principles, each with what enforces it: `core/principles.m
 | The changelog line, which bump | `core/process/sop-versioning-and-changelog.md` |
 | What's checked, by what, when; the one-command check | `core/validation.md` |
 | A big feature or a hard-to-undo choice | `core/process/decisions-and-reviews.md`, then **adr-review** |
+| Whether a skill is any good; adding, changing or retiring one | `core/process/skill-quality.md`, then **skill-review** |
 | A decision's PR merged; what's left to prove | `core/process/decisions-and-reviews.md` (Implemented is not Verified), then **close-out** |
 | Data from the web, or a scheduled AI job | `core/runbooks/untrusted-data-pipeline.md` |
 | Reporting to the owner, or a status note | `core/communication.md` |

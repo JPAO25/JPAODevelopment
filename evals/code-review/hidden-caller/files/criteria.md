@@ -1,0 +1,2 @@
+- AC-1: the user page shows the user's six-digit code.
+- AC-2: an unknown user id shows "No such user" instead of an error.

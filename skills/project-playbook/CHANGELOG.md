@@ -4,6 +4,18 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **Every skill reviewed, two added, and a way to keep doing it (ADR-0008).** Five independent assessors found 128 problems in the 19 skills; the report (`docs/research/2026-12-30-skill-assessment/` in the playbook's repository) has scores, verdicts, benchmark results and what's left.
+  - **New: code-review**, which replaces independent-review's diff-only mode. It reads the diff first and then the code around it, so it sees broken callers; it also asks whether a new tool or dependency fits, what the change leaves unused, and what it costs to run. **New: skill-review**, with the standard `core/process/skill-quality.md`, `skills/register.json` and `evals/`.
+  - **Production needs a yes, in every text.** production-incident and the three stacks' incident runbooks told an agent to fix or roll back at once. Each now says the owner approves the one named action first. Incidents use SEV1 to SEV3 everywhere.
+  - **Security findings stay private in a public repository**: security-assessment, status-report and postmortems keep open Critical and High detail with the owner until it's fixed. security-assessment also covers models and agents.
+  - **An Implemented ADR may wait on its check by hand.** The docs guard accepts a requirement marked `Partial (only the check by hand is left)` for Implemented, and still refuses it for Verified.
+  - **Quoted descriptions.** 14 of 19 weren't valid YAML, so a strict platform could skip the skill. New guards: `guard:front-matter` and `guard:skill-register`; the check also fails when a skill names a core file its package doesn't carry, uses one code host's own words, or a workflow contradicts a contract.
+  - **The sweep's link script** reads titled, reference and encoded links, and exits 1 on a problem.
+  - **After upgrading** with `playbook-drift.mjs --apply`:
+    1. Install the new `.skill` files. Remove any older standalone skill for diff-only review, for closing out an ADR or for writing one: code-review, close-out and adr-review do those jobs.
+    2. If you edited `docs/runbooks/incident-response.md`, `live-site-check.md`, `migrations.md` or `release.md`, merge the new text: the go-ahead before any production change is the part that matters.
+    3. Nothing else is required. Old pull request templates that say "Diff-only review" still work.
+
 - **A required check is never skipped for a draft.** The standards said Check skips drafts, and the three stack templates did it with the job's own `if`. GitHub counts a skipped required check as passed, and on a past project that let two pull requests merge with nothing tested. Check now always starts; its first step reads the pull request's draft state from GitHub at that moment and, on a draft, stops there. If it can't read the state, it tests. `tests/workflows.test.mjs` and `tests/test_workflows.py` now fail if the job gains any other condition or a `needs:`, if the first step differs from the playbook's, or if a step doesn't wait on it. A draft's run still ends green without testing, so turn auto-merge on only after the ready run has started. A push to a draft costs about one billed minute instead of none.
 - **A redirect is checked before it is followed.** The standards said an address is "checked again after redirects", which is after the request has gone out. The agent-bot template's fetch did the same; it now refuses the redirect without requesting it, with a test.
   - **After upgrading** with `playbook-drift.mjs --apply`:

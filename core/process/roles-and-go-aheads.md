@@ -22,7 +22,7 @@
 | Delete a file, a branch or data | An explicit yes. Report cleanup candidates instead |
 | Make a function public, add a CDN host, add a workflow write permission | A security decision, stated in the PR, which the owner accepts by merging |
 | Change text visitors read about privacy or counting | The owner approves the exact wording |
-| An ADR's status | The owner |
+| An ADR's status: Accepted, Superseded, Verified | The owner (Verified, by reporting the check by hand passed). Implemented follows from the evidence |
 
 ## Risk tiers
 
@@ -42,7 +42,7 @@ The go-ahead table above is the T2 and T3 rows in detail.
 - Anything that changes behaviour visitors see, beyond what was asked
 - Security posture (who can call what, what's stored, which hosts are trusted)
 - Cost (new paid services, plan changes, more CI minutes)
-- An ADR's decision or status
+- An ADR's decision, or its status beyond Implemented
 - Removing anything
 
 Put these under **Needs you**, with options and a recommendation.

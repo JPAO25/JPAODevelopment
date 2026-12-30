@@ -1,11 +1,11 @@
 ---
 name: release
-description: Release to production the playbook's way: database prerequisites, the owner-only Release workflow, semantic version and changelog, live-site check, and rolling back. Use when the owner says he's releasing, asks how to release or roll back, or a Release fails.
+description: "Release to production the playbook's way: database prerequisites, the owner-only Release workflow, semantic version and changelog, live-site check, and rolling back. Use when the owner says he's releasing, asks how to release or roll back, or a Release fails."
 ---
 
 # Release and roll back
 
-Merged PRs go to **staging**. They reach visitors only when the owner presses **Release**. If the repository has its own `docs/runbooks/release.md`, follow it where it differs (project-specific inputs or checks). Where to start the workflow, the dashboard steps and the exact commands are in the CI and stack adapters: `adapters/ci/<ci>/` and `adapters/stack/<stack>/skills/release.md`.
+Merged PRs go to **staging**. They reach visitors only when the owner presses **Release**. If the repository has its own `docs/runbooks/release.md`, follow it where it differs (project-specific inputs or checks). The steps below are for a stack with a Release workflow. A stack without one releases by tag: follow its page, and keep from here only who decides, the version, the live check and the rollback choices. Where to start the workflow, the dashboard steps and the exact commands are in the CI and stack adapters: `adapters/ci/<ci>/` and `adapters/stack/<stack>/skills/release.md`.
 
 **Before the owner presses Release:** if any merged migration or server-function change isn't on production yet, "I'm releasing" is the go-ahead to apply them there first (the **apply-migration** skill). Release refuses while the two databases' schema fingerprints differ.
 
@@ -31,7 +31,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 
 | Need | Do |
 |---|---|
-| **Fastest, the site only** | The hosting platform's rollback to the previous production deployment (the stack adapter shows where). It lasts until the next deploy (including the nightly data publish) |
+| **Fastest, the site only** | The hosting platform's rollback to the previous production deployment (the stack adapter shows where). **Not past a migration that removed something**: the older code needs what's gone, so check the ledger first. It lasts until the next deploy (including the nightly data publish) |
 | **Properly** | Run **Release** with `commit` set to the last good commit on `main` (normally the previous release). Release won't smoke-test an older commit, because staging runs only `main`'s newest, so use one that was released before |
 | **A feature misbehaving** | Its **kill switch** in settings (the stack adapter shows the command), on the affected environment. It needs no deploy and survives redeploys. Don't use the platform rollback for this, because the nightly publish brings the feature back |
 | **A database change** | A new migration that undoes it, staging first |
@@ -41,13 +41,13 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | Message | Do |
 |---|---|
 | Staging smoke failed | Open the `staging` issue, fix it in a PR, and release again |
-| Staging "shows an access sign-in page" or "token not set" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
+| Staging "shows … sign-in page" | Check the service token in the `staging` environment, its expiry, and the access policy that accepts it. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
 | "Blocks Release" with a risk-register row | Fix it, or accept a High for at most 30 days with a reason, in a pull request. A rollback to a commit released before can pass an open High with the **rollback** input; a Critical never passes |
 | "production is behind" (the ledger) | Apply the migration it names to production, then release again |
 | A dated check is past due (a restore drill, say) | Do it and record it, then release again. A rollback to a commit released before only warns |
-| Tagging failed after the push | Production is out. Tag its commit before anything else is released (the bot's identity where the tag ruleset requires it): `git tag -a vX.Y.Z <commit> -m "…"`, push it, and create the release page from the changelog. Until then, rollbacks and dated guards can't see that release |
+| Tagging failed after the push | Production is out. Tag the commit at the tip of `production` before anything else is released (the bot's identity where the tag ruleset requires it): `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the release page from the changelog. Until then, rollbacks and dated guards can't see that release |
 | A `production` smoke issue | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the stack adapter's staging runbook has the detail)
@@ -58,4 +58,4 @@ The `production` branch is created from `main`, with a "Protect production" rule
 
 - **The bump:** **patch** for fixes, **minor** for something new visitors or the owner will notice, **major** for a change people must adapt to (new addresses, saved data that doesn't carry over). The owner picks it in the Release form. The number comes from the highest existing tag and the versions already in `CHANGELOG.md`, so none is used twice.
 - **The lines:** each PR that changes something noticeable adds one plain-words line under `## Unreleased` with its PR number. Release moves only the lines the released commit had into `## vX.Y.Z` ("Released <date> (main `<sha>`)"). A Release with nothing listed still gets a section.
-- **After it runs:** report the version, the production commit, whether the production smoke test passed, and the live-site check.
+- **After it runs:** answer the eight lessons questions (`core/process/continuous-improvement.md`), and report the version, the production commit, whether the production smoke test passed, and the live-site check.

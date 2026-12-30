@@ -2,7 +2,8 @@
 
 This repository is the playbook itself, versioned as one family:
 - `core/`: the universal standards, naming no tool, vendor or AI platform;
-- `skills/`: nineteen skills, each a tool-free `SKILL.md` plus its contract, `skill.json`;
+- `skills/`: twenty-one skills, each a tool-free `SKILL.md` plus its contract, `skill.json`, and `register.json`, which records why each exists and when it was last reviewed;
+- `evals/`: cases that show whether a skill triggers and helps, run by the **skill-review** skill, never by the check;
 - `workflows/`: end-to-end workflows that chain skills by ID, each checked against its schema;
 - `adapters/`: how the core is carried out on one stack (`stack/`), CI system (`ci/`) or AI platform (`ai/`);
 - `index.json` (the Level 0 index) and `schemas/` (JSON Schemas for every contract);
@@ -22,7 +23,7 @@ Read `core/process/playbook-versions.md` before changing anything. It holds the 
    - `seed` for copy-once files the project owns.
 4. **Project-independent.** No project names, owner handles, incident dates or secrets in any skill, in `core/` or in `adapters/`. Lessons are written as "on a past project". The README's "Projects that inspired the playbook" is the one place projects are named.
 5. **Tool-free core.** `core/` and every `SKILL.md` name no tool, vendor or AI platform; `scripts/validate.py` fails if they do. A step that needs a particular tool goes in an adapter, and the skill's `skill.json` lists that adapter.
-6. **Contracts stay true.** A changed skill updates its `skill.json`; a changed purpose is copied to `index.json`; a new standard is listed in `index.json`. `scripts/validate.py` checks all three.
+6. **Contracts stay true, and changed skills are reviewed.** A changed skill gets a **skill-review**, and its row in `skills/register.json` is updated (`python3 scripts/skill_register.py --help`): the check fails until it is. A changed skill updates its `skill.json`; a changed purpose is copied to `index.json`; a new standard is listed in `index.json`. `scripts/validate.py` checks all three.
 7. **Each skill stands alone.** A skill refers to another one by its name (for example "the **apply-migration** skill"), never by a path into its folder. `scripts/package.sh` copies into each `.skill` the core and adapter files its contract names.
 8. **Prove it before merging:** `scripts/selftest.sh` must pass:
    - it scaffolds a fresh project from each stack adapter and runs all its checks;
@@ -48,5 +49,6 @@ Release when a body of related work is done, not after every pull request. A rel
 2. Bump every `VERSION` file, and the `version` in every `skills/*/skill.json`, `profiles/*.json`, `workflows/*.json` and `index.json`, to the same number.
 3. Turn `## Unreleased` into `## vX.Y.Z` with one opening line, merge its "After upgrading" items into one list in the order a project should do them, and leave an empty `## Unreleased` above it.
 4. Run `./scripts/selftest.sh`, then upgrade a project scaffolded from the last released version (`--apply`, then its check) and say so in the pull request.
+5. Before a major release, every skill has been reviewed; before any release, no row in `skills/register.json` is past its date (the check lists them).
 
 **After it merges,** the owner runs **Actions → Release → Run workflow** from `main`, typing `release`. It self-tests, tags `vX.Y.Z`, and publishes a GitHub Release with the `.skill` files and the `CHANGELOG.md` section as notes. Re-add the changed skills in Claude from that release (or build them locally with `scripts/package.sh`).

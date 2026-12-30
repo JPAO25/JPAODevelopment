@@ -18,13 +18,17 @@
     ]
   },
   "prerequisites": [
-    "the pull request has merged",
+    "to apply: the pull request has merged",
     "for production: the owner's go-ahead in this session"
   ],
   "context": [
     "core/security/security-baseline.md",
     "core/process/roles-and-go-aheads.md",
+    "core/engineering/data-evolution.md",
     "project:docs/runbooks/migrations.md"
+  ],
+  "package": [
+    "core/runbooks/backup-and-restore.md"
   ],
   "procedure": "SKILL.md",
   "outputs": [

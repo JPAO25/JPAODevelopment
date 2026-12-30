@@ -4,18 +4,21 @@
 
 | Severity | Means | Act |
 |---|---|---|
-| **Full outage** | Visitors can't use the site | Fix now, tell the owner now |
-| **Partial** | One feature broken or wrong (bad data, a dead link-out) | Kill switch or roll back within the hour |
-| **Silent** | Something quietly not happening (events dropped, a job failing, a missed nightly publish) | Find the scope, then fix in a PR |
-| **Security** | A possible steered run, exposure, or unexpected push | the scheduled pipeline's runbook, then rotate secrets (project playbook: untrusted data pipeline, secrets rotation) |
+| **SEV1** | Visitors can't use the site, or data is exposed | Tell the owner now, with the undo you recommend |
+| **SEV2** | One feature broken or wrong (bad data, a dead link-out) | The same, within the hour |
+| **SEV3** | Minor, or internal only | Fix in a PR |
+
+Two kinds change what comes first, at any severity. **Silent** (events dropped, a job failing, a missed nightly publish): find how long and how much. **Security** (a possible steered run, exposure, or unexpected push): copy the logs and run records somewhere safe, ask to revoke the credential at its issuer, contain, then rotate secrets (project playbook: untrusted data pipeline, secrets rotation).
 
 **Check production first** ([live-site check](live-site-check.md)). Read the page title: it often tells you the layer at once (an Access page, a platform error, or your app).
 
 ## 2. Stop the harm, by the smallest undo
 
+**Each of these changes production, so the owner approves it first.** An agent asks for one action on one target, with who is affected and what it costs visitors, and never acts alone.
+
 In order of preference:
 1. **Undo the last live change** (delete the misapplied setting, flip a kill switch).
-2. **Platform rollback** to the previous deployment.
+2. **Platform rollback** to the previous deployment, unless a contract migration has reached production since: the old code needs what it removed.
 3. **Release an older commit.**
 4. **Pause the scheduled job** that writes bad data, and push the last good data through the gate.
 
@@ -40,6 +43,8 @@ Use `docs/templates/postmortem.md`, saved as `docs/security/YYYY-MM-DD-<slug>.md
 - **Contributing factors**, numbered: instructions that didn't match the UI, missing checks, monitoring too slow, a risk the ADR didn't name;
 - **What went well;**
 - **Actions:** a table with each action's status (done in this PR / open, owner's choice).
+
+An open security hole isn't written up where outsiders can read it: keep that postmortem with the owner until the fix is live.
 
 Then update the risk register, `AGENTS.md` if a rule changes, the runbook that misled, and monitoring (frequency, coverage).
 

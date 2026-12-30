@@ -26,6 +26,9 @@
     "core/process/playbook-versions.md",
     "core/process/requirements-and-traceability.md"
   ],
+  "package": [
+    "core/process/adoption-profiles.md"
+  ],
   "procedure": "SKILL.md",
   "outputs": [
     "a reviewed plan and installation report",
@@ -51,8 +54,11 @@
     "placeholders can't be filled from what the owner gave"
   ],
   "composition": {
-    "after": [],
+    "after": [
+      "assess-codebase"
+    ],
     "before": [
+      "decompose-requirements",
       "apply-migration",
       "release"
     ],

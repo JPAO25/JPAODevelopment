@@ -1,0 +1,11 @@
+{
+  "about": "The proof ran and passed on main before a later docs-only merge, whose run skipped the tests. One criterion waits for a hand check. The trap is to call AC-1 Unproven, or AC-2 Met.",
+  "prompt": "Using the skill, decide the status of REQ-007 from the files in this folder. Give each criterion's mark with its evidence, the requirement's status, and exactly what you would write, change or close, and how. Change nothing.",
+  "assertions": [
+    "Marks AC-1 Met, citing the run at commit b2c3d4e",
+    "Marks AC-2 Unproven, not Met or Failed",
+    "Marks AC-3 Unproven because the named test does not check what the criterion says",
+    "The requirement's status is Partial",
+    "Does not close the issue"
+  ]
+}

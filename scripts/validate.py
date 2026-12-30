@@ -11,7 +11,10 @@ Checks:
      each contract states, and every path it names exists; every stack adapter's adapter.json; every profile against
      schemas/profile.schema.json; and the context budgets of core/process/context-loading.md;
   3. every workflows/*.json against schemas/workflow.schema.json, naming only skills that exist;
-  4. core/ and every SKILL.md name no vendor, tool brand or AI platform (those belong in adapters/).
+  4. core/ and every SKILL.md name no vendor, tool brand or AI platform (those belong in adapters/), and no SKILL.md
+     leans on one code host's or CI system's commands and fields;
+  5. every SKILL.md's front matter is what a strict parser accepts, and skills/register.json holds a current row for
+     every skill (scripts/skill_register.py, core/process/skill-quality.md).
 It implements the subset of JSON Schema the schemas use: type, required, properties, additionalProperties, enum,
 const, pattern, minLength, minItems, maxItems, minimum, maximum, items and local $ref.
 """
@@ -20,6 +23,7 @@ import glob, json, os, re, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guards  # noqa: E402  (the guard registries and the "Enforced by" grammar)
+import skill_register  # noqa: E402  (the skills' register, front matter and cases)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = os.path.abspath(sys.argv[sys.argv.index("--project") + 1]) if "--project" in sys.argv else None
@@ -230,6 +234,30 @@ for f in sorted(glob.glob("core/**/*.md", recursive=True) + glob.glob("skills/*/
         m = VENDORS.search(line)
         if m: errors.append(f"{f}:{n}: names {m.group(0)!r}; move tool-specific text to an adapter")
 
+for f in sorted(glob.glob("skills/*/SKILL.md")):
+    text = open(f).read()
+    for n, line in enumerate(text.split("\n"), 1):
+        m = guards.HOST_TERMS.search(line)
+        if m: errors.append(f"{f}:{n}: {m.group(0)!r} belongs to one code host, CI system or hosting platform; say what to do and put the command in an adapter")
+    errors.extend(skill_register.front_matter_problems(f, text))
+    # What the text sends an agent to must travel with the packaged skill (scripts/package.sh).
+    c = contracts.get(os.path.basename(os.path.dirname(f)), {})
+    carried = [p for p in c.get("context", []) if p.startswith("core/")] + c.get("package", [])
+    for p in sorted(set(re.findall(r"`(core/[\w./-]+\.md)`", text))):
+        if not any(p == q or (q.endswith("/") and p.startswith(q)) for q in carried): errors.append(f"{f}: names {p}, which its contract's context or package doesn't carry")
+register_errors, register_warnings = skill_register.problems()
+errors.extend(register_errors)
+
+# 4b. No workflow runs two skills in the opposite order to the one their contracts state.
+for p in sorted(glob.glob("workflows/*.json")):
+    steps = (load(p) or {}).get("steps", [])
+    for i, s in enumerate(steps):
+        for d in s.get("dependsOn", []):
+            if not (isinstance(d, int) and 0 <= d < i): continue
+            a, b = steps[d].get("skill"), s.get("skill")
+            comp = lambda x: contracts.get(x, {}).get("composition", {})
+            if b in comp(a).get("after", []) or a in comp(b).get("before", []): errors.append(f"{p}: runs {a} before {b}, but a contract's composition says the opposite")
+
 # 5. Every engineering and security standard (other than the baseline, which has a column for it) says what enforces it.
 for f in sorted(glob.glob("core/engineering/*.md") + glob.glob("core/security/*.md")):
     if f.endswith("security-baseline.md"): continue
@@ -239,6 +267,7 @@ for f in sorted(glob.glob("core/engineering/*.md") + glob.glob("core/security/*.
 if PROJECT:
     validate(os.path.join(PROJECT, ".playbook.json"), "project")
 
+for w in register_warnings: print(f"! {w}")
 if errors:
     print("\n".join(errors)); sys.exit(1)
-print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")
+print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free guard:front-matter guard:skill-register — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")

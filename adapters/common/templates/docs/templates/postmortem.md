@@ -1,8 +1,10 @@
 # Incident YYYY-MM-DD: {{what visitors saw, in a few words}}
 
+<!-- An open security hole isn't written up where outsiders can read it: keep this with the owner until the fix is live. -->
+
 **Summary:** For about N minutes, roughly HH:MM to HH:MM {{TZ}}, {{who}} saw {{what}} instead of {{the product}}. {{The cause in one sentence.}} {{What wasn't involved (code, database, data).}} {{What ended it.}}
 
-**Severity:** full outage | partial | silent | security. **Detected by:** {{who or what}}, N minutes after it began. **Written by:** Claude, with {{OWNER}}.
+**Severity:** SEV1 | SEV2 | SEV3{{, silent or security if it was}}. **Detected by:** {{who or what}}, N minutes after it began. **Written by:** {{the agent}}, with {{OWNER}}.
 
 ## Impact
 - **Visitors:** which pages and addresses, with telemetry evidence (the last event before, the first after).

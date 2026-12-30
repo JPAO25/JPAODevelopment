@@ -26,6 +26,8 @@ def without_code(text):
 
 LATER = re.compile(r"^(Accepted|Implemented|Verified|Complete)")
 BUILT = re.compile(r"^(Implemented|Verified|Complete)")
+# An Implemented ADR may wait for the check by hand, which is what makes it Verified. Nothing else may be missing.
+HAND_ONLY = "Partial (only the check by hand is left)"
 
 
 def section(md, name):
@@ -47,8 +49,8 @@ def trace_problems(adrs, reqs, start):
     for f, t in reqs:
         m = re.search(r"REQ-\d+", f)
         if m:
-            st = re.search(r"\*\*Status:\*\*\s*(\w+)", t)
-            by_id[m.group(0)] = (f, t, st.group(1) if st else "", adr_numbers(t))
+            st = re.search(r"\*\*Status:\*\*\s*(\w+)(.*)", t)   # the first status line is the one that counts
+            by_id[m.group(0)] = (f, t, st.group(1) if st else "", adr_numbers(t), bool(st) and (st.group(1) + st.group(2)).startswith(HAND_ONLY))
     for f, t in adrs:
         m = re.match(r"# ADR-(\d+)", t)
         if not m:
@@ -80,10 +82,10 @@ def trace_problems(adrs, reqs, start):
                 if i not in by_id:
                     problems.append(f"{where}: {i} has no file in docs/requirements/")
                     continue
-                rf, _, rs, back = by_id[i]
+                rf, _, rs, back, hand_only = by_id[i]
                 if num not in back:
                     problems.append(f"{rf}: doesn't name ADR-{num} back in its Trace")
-                if BUILT.match(status) and rs not in ("Done", "Cancelled"):
+                if BUILT.match(status) and rs not in ("Done", "Cancelled") and not (status.startswith("Implemented") and hand_only):
                     problems.append(f"{where} is {status.split()[0]} but {i} is {rs or 'unset'}")
             for ac in re.findall(r"\b(?:AC|SEC)-\d+\b", acs):
                 if ids and not any(i in by_id and re.search(r"\|\s*" + ac + r"\s*\|", by_id[i][1]) for i in ids):
@@ -93,7 +95,7 @@ def trace_problems(adrs, reqs, start):
                 if int(n) not in covered:
                     problems.append(f"{where}: rule {n} of the Decision has no row in the Requirements table")
             listed[num] = here
-    for i, (rf, rt, _, _) in by_id.items():
+    for i, (rf, rt, _, _, _) in by_id.items():
         row = re.search(r"^\|\s*Decision\s*\|.*$", rt, flags=re.M)
         for n in adr_numbers(row.group(0) if row else ""):
             if n in listed and i not in listed[n]:
@@ -120,6 +122,11 @@ class Docs(unittest.TestCase):
         self.assertEqual(len(trace_problems([_adr(acc, ok)], [_req("Open", "ADR-0009")], 2)), 1, "no link back")
         self.assertEqual(len(trace_problems([_adr(acc, "| 1 | REQ-001 | AC-7 | |\n| 2 | No requirement: x | — | |")], [_req("Open")], 2)), 1)
         self.assertEqual(len(trace_problems([_adr("Implemented (merged 2027-02-01)", ok)], [_req("Partial")], 2)), 1, "built before Done")
+        self.assertEqual(trace_problems([_adr("Implemented (merged 2027-02-01)", ok)], [_req("Partial (only the check by hand is left)")], 2), [], "Implemented may wait for the check by hand")
+        self.assertEqual(len(trace_problems([_adr("Verified (checked by hand 2027-02-01)", ok)], [_req("Partial (only the check by hand is left)")], 2)), 1, "Verified may not")
+        quoted = _req("Open")
+        quoted = (quoted[0], quoted[1] + "\n**Status:** Partial (only the check by hand is left)\n")
+        self.assertEqual(len(trace_problems([_adr("Implemented (merged 2027-02-01)", ok)], [quoted], 2)), 1, "only the first status line counts")
         self.assertEqual(len(trace_problems([("docs/adr/0003-y.md", "# ADR-0003: y\n\n**Status:** Accepted\n\n## 2. Decision\n\n1. x\n")], [], 2)), 1)
         self.assertEqual(trace_problems([("docs/adr/0001-b.md", "# ADR-0001: b\n\n**Status:** Accepted\n\n## Decision\n\n1. x\n")], [], 2), [])
         self.assertEqual(trace_problems([_adr("Proposed", "| 1 | REQ-… | AC-1 | |")], [], 2), [])

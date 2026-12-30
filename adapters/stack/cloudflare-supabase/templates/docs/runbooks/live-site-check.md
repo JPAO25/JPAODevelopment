@@ -19,8 +19,12 @@ confirm:
 3. **it isn't an Access or SSO sign-in page**, a platform error page (5xx, 1xxx), or a 403/429 interstitial.
 
 ```sh
+t="$(mktemp -d)"; n=0
 for u in https://example.com/ https://www.example.com/ https://example.com/data/index.json; do
-  printf '%s  ' "$u"; curl -s -o /tmp/b -w '%{http_code}  ' "$u"; grep -o '<title>[^<]*' /tmp/b | head -1 || head -c 80 /tmp/b; echo
+  n=$((n+1)); b="$t/$n"; : > "$b"   # a fresh file each time: a dead address must not show the last page's title
+  r="$(curl -sSL --max-time 20 -o "$b" -w '%{http_code} %{url_effective}' "$u" 2>&1)" || r="NO ANSWER  $r"
+  title="$(grep -o '<title>[^<]*' "$b" | head -1)"
+  printf '%s\n  %s  %s\n' "$u" "$r" "${title:-starts: $(head -c 80 "$b")}"
 done
 ```
 
@@ -31,6 +35,6 @@ Or run the production smoke test by hand (Actions → Smoke test → production)
 
 ## If it fails
 
-1. **Undo the last live change first.** Don't revert code unless the code is the cause. For example: delete the Access app, roll back the deployment, flip the kill switch.
+1. **Undo the last live change first.** Don't revert code unless the code is the cause. For example: delete the Access app, roll back the deployment, flip the kill switch. An agent asks the owner first, naming the one action.
 2. Confirm recovery from outside, then in a browser.
 3. Open an incident ([incident response](incident-response.md)).

@@ -22,7 +22,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 
 | Need | Do |
 |---|---|
-| **Fastest, the site only** | Hosting dashboard → the production Worker → Deployments → the previous one → **Rollback**. It lasts until the next deploy (including the nightly data publish) |
+| **Fastest, the site only** | Hosting dashboard → the production Worker → Deployments → the previous one → **Rollback**. It lasts until the next deploy (including the nightly data publish). Not past a contract migration: the old code needs what it removed |
 | **Properly** | Run **Release** with `commit` set to the last good commit on `main` (normally the previous release). Release won't smoke-test an older commit, because staging runs only `main`'s newest, so use one that was released before |
 | **A feature misbehaving** | Its **kill switch** in settings (`select set_setting('<feature>_on','false')`), on the affected environment. It needs no deploy and survives redeploys. Don't use the platform rollback for this, because the nightly publish brings the feature back |
 | **A database change** | A new migration that undoes it, staging first |
@@ -32,10 +32,10 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | Message | Do |
 |---|---|
 | Staging smoke failed | Open the `staging` issue, fix it in a PR, and release again |
-| Staging "shows an Access sign-in page" or "token not set" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
+| Staging "shows an Access sign-in page" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
-| Tagging failed after the push | Production is out. Tag by hand: `git tag -a vX.Y.Z <commit> -m "…"`, push it, and create the Release page from the changelog |
+| Tagging failed after the push | Production is out. Tag by hand: `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the Release page from the changelog |
 | A `production` smoke issue | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the project playbook's staging runbook has the detail)

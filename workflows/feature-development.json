@@ -8,39 +8,40 @@
   ],
   "steps": [
     {
-      "skill": "decompose-requirements"
-    },
-    {
-      "skill": "plan-implementation",
-      "dependsOn": [
-        0
-      ],
-      "decision": "hard to undo? yes: an ADR and independent design reviews first; no: build"
+      "skill": "decompose-requirements",
+      "decision": "hard to undo? yes: an ADR first; no: skip to the plan"
     },
     {
       "skill": "adr-review",
       "dependsOn": [
+        0
+      ]
+    },
+    {
+      "skill": "plan-implementation",
+      "dependsOn": [
+        0,
         1
       ]
     },
     {
       "skill": "test-generation",
       "dependsOn": [
-        1
+        2
       ]
     },
     {
       "skill": "project-playbook",
       "dependsOn": [
-        2,
         3
       ]
     },
     {
-      "skill": "independent-review",
+      "skill": "code-review",
       "dependsOn": [
         4
-      ]
+      ],
+      "decision": "the owner merges either way; then, does it carry a migration? yes: the next step; no: skip it"
     },
     {
       "skill": "apply-migration",
@@ -74,7 +75,7 @@
       "who": "owner: accepts the requirements"
     },
     {
-      "before": 4,
+      "before": 2,
       "tier": "T3",
       "who": "owner: accepts any ADR"
     },
@@ -91,7 +92,7 @@
   ],
   "outputs": [
     "requirements with their evidence",
-    "merged pull requests with diff-only reviews",
+    "merged pull requests with independent code reviews",
     "the feature live"
   ],
   "completion": [

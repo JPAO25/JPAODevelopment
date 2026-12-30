@@ -27,6 +27,9 @@
     "project:docs/runbooks/release.md",
     "project:CHANGELOG.md"
   ],
+  "package": [
+    "core/process/continuous-improvement.md"
+  ],
   "procedure": "SKILL.md",
   "outputs": [
     "production on the released commit",
@@ -63,6 +66,8 @@
   },
   "adapters": [
     "adapters/stack/cloudflare-supabase/skills/release.md",
+    "adapters/stack/python-service/skills/release.md",
+    "adapters/stack/agent-bot/skills/release.md",
     "adapters/ci/github-actions/README.md"
   ]
 }

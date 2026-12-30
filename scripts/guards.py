@@ -14,6 +14,9 @@ import re
 # Names that tie text to one vendor, tool brand or AI platform. core/ and SKILL.md stay free of them.
 VENDORS = re.compile(r"\b(claude|anthropic|cloudflare|wrangler|supabase|github|dependabot|playwright|openai|codex|gemini|copilot|vercel|netlify|aws|azure)\b", re.I)
 
+# One code host's, CI system's or hosting platform's own words, which carry no brand name.
+HOST_TERMS = re.compile(r"\bgh (?:pr|api|run|issue)\b|\bmergeable_state\b|\bworkflow_run\b|\bService Auth\b|\b1xxx\b|\bREST API\b")
+
 TYPES = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool, "number": (int, float)}
 
 

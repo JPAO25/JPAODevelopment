@@ -1,6 +1,6 @@
 ---
 name: close-out
-description: Close out a decision after its pull request merges: check the definition of done, write the check-by-hand list, update the delivery record and the ADR, and report what is and isn't proven. Use after an ADR's build step merges, or when asked what's left to finish.
+description: "Close out a decision after its pull request merges: check the definition of done, write the check-by-hand list, update the delivery record and the ADR, and report what is and isn't proven. Use after an ADR's build step merges, or when asked what's left to finish on a decision. Not for the state of the whole project (status-report)."
 ---
 
 # Close-out
@@ -20,21 +20,21 @@ It runs after a decision's pull request merges (each build step, and the last on
 
 ### 1. Gather
 
-Read the ADR, its plan, its reviews and its decisions table. List the pull requests that built it (`gh pr list --state merged --search "ADR-NNNN"`, plus any the ADR or the owner names), the tests they added, and the CI result on `main` after the last merge.
+Read the ADR, its plan, its reviews and its decisions table. List the pull requests that built it (search the code host for merged ones naming the ADR, plus any the ADR or the owner names), the tests they added, and the CI result on `main` after the last merge.
 
 ### 2. Definition of done
 
-Check each item and report it as done, missing, or not applicable:
+Each pull request already met the Definition of Done in the project-playbook skill's `core/process/sdlc.md`. This list is for the decision. Report each item as done, missing, or not applicable:
 
 - [ ] Every question in the ADR's "Decisions for the owner" has an answer, recorded with the date
 - [ ] Each step was its own pull request from the newest `main`, none stacked on another
-- [ ] Every pull request that changed behaviour, security, data or a workflow had a diff-only review (the **independent-review** skill), its findings fixed with tests or left with a reason
+- [ ] Every pull request that changed behaviour, security, data or a workflow had an independent review (the **code-review** skill), its findings fixed with tests or left with a reason
 - [ ] The full check and every CI job that applies passed on `main` after the merge
 - [ ] Every review condition in the ADR has a resolution
-- [ ] Before the status becomes Implemented, every requirement in the ADR's Requirements table is Done or Cancelled (the **validate-acceptance** skill); the docs guard fails otherwise
+- [ ] Before the status becomes Implemented, every requirement in the ADR's Requirements table is Done, Cancelled, or Partial with only the check by hand outstanding, written `Partial (only the check by hand is left)` (the **validate-acceptance** skill). Before Verified, every one is Done or Cancelled. The docs guard checks both
 - [ ] Docs, diagrams, the docs index, the changelog line and the risk register were updated where they apply
 - [ ] Manual steps on staging were done and recorded (the **apply-migration** skill)
-- [ ] The ADR has a dated implementation note for this step, ending with its diff-only review and known limits
+- [ ] The ADR has a dated implementation note for this step, ending with its code review and known limits
 - [ ] A check by hand exists if the decision depends on an outside system (step 3)
 - [ ] The ADR's tracker issue has this step ticked with a dated note and its evidence (commit, PR, test count), and any owner decision is in the decision log
 
@@ -51,7 +51,7 @@ Ask: does this decision depend on something the tests replace with a stand-in, a
 
 Link the checklist from the ADR's last plan phase and from its row in the delivery record. If nothing outside needs checking, say so in the record ("Not needed: …") rather than leaving the cell empty.
 
-When the owner reports that every step passed, tick the plan phase, set the ADR's status to **Verified (checked by hand YYYY-MM-DD)**, and date the record. When a step failed, that step is the finding: write it up and offer a fix as its own pull request.
+When the owner reports that every step passed, run the **validate-acceptance** skill again so the requirements that waited on it become Done, tick the plan phase, set the ADR's status to **Verified (checked by hand YYYY-MM-DD)**, and date the record. When a step failed, that step is the finding: write it up and offer a fix as its own pull request.
 
 ### 4. The delivery record
 
@@ -70,7 +70,9 @@ If the decision added or moved a part (a workflow, a service, a table, a schedul
 
 ### 6. Open the pull request and report
 
-One draft pull request, `docs/close-out-adr-NNNN`, with the record, the ADR note and any checklist. Mark it ready when the check passes.
+After the last step, or when a check by hand comes back: one draft pull request, `docs/close-out-adr-NNNN`, with the record, the ADR note and any checklist. Mark it ready when the check passes. For an earlier step, put the note and the record in the next step's pull request instead of opening one for them.
+
+Answer the eight lessons questions (`core/process/continuous-improvement.md`) and add a row for each lesson worth keeping.
 
 Report in this shape, and don't recap the steps:
 

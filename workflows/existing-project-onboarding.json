@@ -31,7 +31,7 @@
         1,
         2
       ],
-      "decision": "adopt mode: the stack adapter's scaffold with --adopt writes the playbook's files that don't exist yet and records the rest as the project's"
+      "decision": "does the repository's own stack have an adapter? yes: its scaffold with --adopt, which writes only what's missing; no: the portable protections. The two can't be converted later"
     },
     {
       "skill": "plan-implementation",

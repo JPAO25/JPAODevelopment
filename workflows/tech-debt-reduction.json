@@ -29,7 +29,7 @@
       ]
     },
     {
-      "skill": "independent-review",
+      "skill": "code-review",
       "dependsOn": [
         3
       ]

@@ -30,7 +30,7 @@
     "one line per test in the pull request: claim, level, failed before and passes after"
   ],
   "validation": [
-    "each test failed before the change, or with its rule broken",
+    "each test failed before the change, or with its rule broken, on the assertion about its claim; the message is recorded",
     "each passes after, on the assertion about its claim",
     "the full check passes"
   ],
@@ -48,16 +48,14 @@
   ],
   "composition": {
     "after": [
-      "decompose-requirements",
       "plan-implementation"
     ],
     "before": [
-      "validate-acceptance",
-      "independent-review"
+      "project-playbook",
+      "code-review",
+      "validate-acceptance"
     ],
-    "with": [
-      "project-playbook"
-    ]
+    "with": []
   },
   "adapters": []
 }

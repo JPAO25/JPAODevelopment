@@ -71,7 +71,7 @@ Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude 
 
 ## One-time setup
 
-1. **Add the skills to Claude** (with another agent, see `adapters/ai/generic/README.md`). Download the nineteen `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
+1. **Add the skills to Claude** (with another agent, see `adapters/ai/generic/README.md`). Download the twenty-one `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
 2. **Keep a checkout of this repo**, or of your fork (see [Make it yours](#make-it-yours)). The scaffold and the drift check run from its stack adapter folder, `adapters/stack/cloudflare-supabase`.
 3. **Create a Claude Project** for each product you build, and attach its repo. Claude reads and writes its status notes there (`claude/<topic>-status.md`).
 4. **Decide your defaults** once: your GitHub owner name, your bot's name (`<project>-bot`), your time zone. The scaffold asks for them.
@@ -112,13 +112,13 @@ What you say, which skill takes it, and what happens next:
 
 | Situation | Say | Skill | Claude does | You do |
 |---|---|---|---|---|
-| A feature or fix | "Add a search box that filters by date." | project-playbook, independent-review | Branch, code, tests, docs, a changelog line, `npm run check`, a diff-only review by a separate session if it changes behaviour, then a draft PR marked ready when done | Review and merge |
+| A feature or fix | "Add a search box that filters by date." | project-playbook, code-review | Branch, code, tests, docs, a changelog line, `npm run check`, a code review by a separate session if it changes behaviour, then a draft PR marked ready when done | Review and merge |
 | A database change | "Count how often people use the date filter." | project-playbook, then apply-migration | Writes the migration with grants and limits, and tests it locally. After your merge, applies it to staging and proves it | Merge |
-| Something big or hard to undo | "Let's add user accounts. Write it up first." | project-playbook, independent-review | An ADR, then separate SRE, developer, database, security and UI reviews, each "go, with conditions" | Accept the ADR and answer "Needs you" |
+| Something big or hard to undo | "Let's add user accounts. Write it up first." | adr-review, independent-review | An ADR, then separate SRE, developer, database, security and UI reviews, each "go, with conditions" | Accept the ADR and answer "Needs you" |
 | A decision's PR merged | "Close out ADR-0004." | close-out | Checks the definition of done, writes the check-by-hand list for anything the tests stand in for, updates the delivery record, and reports what's proven and what isn't | Run the checklist; Claude marks it Verified |
 | Ready to ship | "I'm releasing." | release, apply-migration | Applies pending migrations to production and proves them, then tells you it's ready | Actions → Release → `release`, pick patch, minor or major |
 | Something's broken | "The site's down" (or a health issue opens) | production-incident | Checks production first, then the smallest undo, recovery, and a same-day postmortem | Approve the undo |
-| Docs feel stale, or a new playbook version is out | "Run a consistency sweep." | consistency-sweep | Fixes docs, diagrams and tests, upgrades the playbook files, and opens one PR with what needs you | Merge and decide |
+| Docs feel stale, or a new playbook version is out | "Run a consistency sweep." | consistency-sweep | Fixes docs, diagrams and tests, upgrades the playbook files, and opens a PR for each with what needs you | Merge and decide |
 | Picking work back up | "Where are we on search?" | (the Project) | Reads the status note and the repo, then answers with the state and what's next | Carry on |
 
 Claude ends every piece of work the same way: the result, the evidence, and a **Needs you** list of decisions only you can make. It doesn't recap its steps.

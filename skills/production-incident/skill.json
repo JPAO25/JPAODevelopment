@@ -23,6 +23,9 @@
     "core/communication.md",
     "project:docs/runbooks/incident-response.md"
   ],
+  "package": [
+    "core/process/continuous-improvement.md"
+  ],
   "procedure": "SKILL.md",
   "outputs": [
     "production restored",
@@ -37,9 +40,9 @@
   "guardrails": {
     "tier": "T3",
     "never": [
-      "undo anything on production without the owner's go-ahead",
+      "undo anything on production without the owner's go-ahead for that action",
       "rewrite history to hide a misstep",
-      "delete evidence"
+      "delete evidence, or publish an open security hole"
     ]
   },
   "escalation": [

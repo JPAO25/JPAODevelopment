@@ -30,10 +30,11 @@
       ]
     },
     {
-      "skill": "independent-review",
+      "skill": "code-review",
       "dependsOn": [
         3
-      ]
+      ],
+      "decision": "the owner merges either way; then, does it carry a migration? yes: the next step; no: skip it"
     },
     {
       "skill": "apply-migration",
@@ -42,13 +43,13 @@
       ]
     },
     {
-      "skill": "release",
+      "skill": "validate-acceptance",
       "dependsOn": [
         5
       ]
     },
     {
-      "skill": "validate-acceptance",
+      "skill": "release",
       "dependsOn": [
         6
       ]
@@ -72,7 +73,7 @@
       "who": "owner: merges each fix"
     },
     {
-      "before": 6,
+      "before": 7,
       "tier": "T3",
       "who": "owner: presses Release"
     }

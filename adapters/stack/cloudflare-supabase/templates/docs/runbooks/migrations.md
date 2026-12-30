@@ -30,26 +30,27 @@ Never apply to production at any other time without the go-ahead, and never befo
 1. **Read the migration file whole**, from `main`.
 2. **Before applying,** for every function it restates:
    ```sh
-   git checkout <commit-before-the-migration> && node scripts/fn-fingerprint.mjs fn_a fn_b
+   git worktree add /tmp/before <commit-before-the-migration> && (cd /tmp/before && node scripts/fn-fingerprint.mjs fn_a fn_b); git worktree remove /tmp/before
    ```
    ```sql
    select proname, md5(prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and proname in ('fn_a','fn_b') order by 1;
    ```
    If the md5s differ, find out why before going on. An older body may have been applied with its comments stripped, so compare the logic.
-3. **Apply** with the file's own text, **in number order, every missing one**. If a later migration restates the same function, you may apply only the newest body, and say so.
-4. **Check after:**
+3. **For production,** apply `db/schema-fingerprint.sql` first if it changed, and run `node scripts/release-check.mjs --pre-apply db/migrations/NNN_name.sql --db-version <version>`. It stops a migration that removes something too early.
+4. **Apply** with the file's own text, **in number order, every missing one**. Never skip one because a later file restates the same function: it leaves a gap in the ledger, and can lose a table or a grant.
+5. **Check after:**
    - **Text:** `node scripts/fn-fingerprint.mjs …` on `main` equals the database's `md5(prosrc)` for every function touched.
    - **Grants:** `has_function_privilege('anon', 'public.fn(args)', 'execute')` and the same for `authenticated` match what the migration says.
    - **Behaviour:** `begin; set local role anon; select public.fn(…); … rollback;` Check that what should be accepted is and what should be refused is, so nothing is left behind.
    - **Canary** for a hot-path function (like the one that counts events): count events before. Fifteen minutes after applying to production, check that they still arrive. A quiet quarter-hour proves little; the rolled-back call is the real test.
-5. **Check the live site** ([live-site check](live-site-check.md)).
-6. **Record it** in the PR: which database, which migrations, the md5s, the grant check, the behaviour test.
+6. **Check the live site** ([live-site check](live-site-check.md)).
+7. **Record it** in the PR: which database, which migrations, the md5s, the grant check, the behaviour test.
 
 ## Undoing
 
-Undoing takes a **new** migration that restores the old bodies, applied to staging first. Never hand-edit a live function.
+Undoing takes a **new** migration that restores the old bodies, applied to staging first. Never hand-edit a live function. If the migration dropped or narrowed something, the data is gone from the live database: that takes a restore ([backup and restore](backup-and-restore.md)), and the owner's decision.
 
 ## Afterwards
 
-Release compares the staging and production **schema fingerprints** (a private function returning a hash of every function body and grant). That shows the two match **each other**. Step 4 is what shows they match **the repo**.
+Release compares the staging and production **schema fingerprints** (a private function returning a hash of every function body and grant). That shows the two match **each other**. Step 5 is what shows they match **the repo**.

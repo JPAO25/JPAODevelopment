@@ -23,7 +23,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 ## Decisions, reviews and close-out
 
 - **An ADR comes before anything hard to undo.** Its open questions go to the owner with a recommendation each, and nothing is built until he answers them.
-- **Before marking a pull request ready**, if it changes behaviour, security, data or a workflow, a reviewer that sees only the diff checks it (the independent-review skill, diff-only mode). Every finding is fixed with a test, or left with a reason in the PR body.
+- **Before marking a pull request ready**, if it changes behaviour, security, data or a workflow, a reviewer who didn't write it checks it (the code-review skill). Every finding is fixed with a test, or left with a reason in the PR body.
 - **Merged is Implemented, not Verified.** After the merge, the close-out skill writes the check by hand and updates the delivery record in the ADR folder.
 
 ## Requirements and tracking work
@@ -47,7 +47,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 
 Plain words, the outcome first, evidence for every claim, and decisions for the owner under **Needs you**. Commits by an agent use the author `Claude <noreply@anthropic.com>`.
 
-Skills for the procedures: **release**, **production-incident**, **consistency-sweep**, **independent-review**, **close-out**. The standards behind all of this are in the **project-playbook** skill.
+Skills for the procedures: **release**, **production-incident**, **consistency-sweep**, **independent-review** (designs), **code-review** (pull requests), **close-out**. The standards behind all of this are in the **project-playbook** skill.
 
 ## This project
 
