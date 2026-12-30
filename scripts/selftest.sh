@@ -20,6 +20,13 @@ grep -q "^## v$a\$" skills/project-playbook/CHANGELOG.md || { echo "CHANGELOG.md
 heads="$(grep -E '^## ' skills/project-playbook/CHANGELOG.md | head -2 | tr '\n' '|')"
 [ "$heads" = "## Unreleased|## v$a|" ] || { echo "CHANGELOG.md must start with '## Unreleased' then '## v$a' (found: $heads)"; exit 1; }
 grep -q "playbook v$a\|v$a" skills/project-playbook/SKILL.md || { echo "project-playbook SKILL.md doesn't name v$a"; exit 1; }
+# The engine's recorded results hold the version too, and Check and Release compare them with the built program.
+python3 - <<'PYR'
+import json, sys
+want = open("skills/project-playbook/VERSION").read().strip()
+got = sorted({v[1]["version"] for v in json.load(open("engine/tests/reference.json")).values() if isinstance(v, list) and len(v) == 2 and isinstance(v[1], dict) and "version" in v[1]})
+if got != [want]: sys.exit(f"engine/tests/reference.json was recorded at {', '.join(got) or 'no version'}, not {want}: record it again (engine/README.md, \"At a release\")")
+PYR
 echo "✓ guard:versions version $a"
 
 # 2. Every skill has a SKILL.md with a name that matches its folder, and a description.

@@ -49,3 +49,11 @@ cd .. && python3 -B -m unittest scripts.test_portable   # through ./jpao
 ```
 
 `tests/reference.json` records what the retired Python engine returned for 140 cases: every command on twelve kinds of project, three real installs with their files, modes, receipts, status and rollback, and the refusals. `tests/reference.py` requires the Rust engine to return the same, apart from the engine identity and the IDs derived from it, so any change in behaviour shows as a diff to review. `templates/` holds the project-side checker and CI workflow that installs copy into each project; projects run them with Python.
+
+**At a release,** the recorded results change with the version. Before bumping it, run `python3 -IB tests/reference.py`: it must pass. After the bump, record and compare:
+
+```sh
+cargo build --frozen
+python3 -IB tests/reference.py --record target/debug/jpao
+git diff --word-diff tests/reference.json   # only the version, and the SHA-256 of .playbook.json, which holds it
+```
