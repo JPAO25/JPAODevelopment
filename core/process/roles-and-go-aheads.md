@@ -5,24 +5,32 @@
 | Role | Who | Can | Can't |
 |---|---|---|---|
 | **Owner** | The repository owner | Decide, merge, press Release, approve ADRs and wording visitors read, change live settings | (Nothing is withheld.) He's the only person who can run Release |
-| **Agent** | An AI agent session (or a contributor) | Branch, build, test, open draft PRs, write ADRs, reviews and docs, apply migrations **to staging after the merge**, read live systems | Push `main` or `production`, apply anything to production without the go-ahead, delete files without the go-ahead, change security posture on its own |
+| **Agent** | An AI agent session (or a contributor) | Branch, build, test, open draft PRs, write ADRs, reviews and docs, apply migrations **to staging after the merge**, read staging and production's public pages. Anything more on production only once the owner has approved it and switched access on | Push `main` or `production`, apply anything to production without the go-ahead, delete files without the go-ahead, change security posture on its own |
 | **Bot** | `<project>-bot`, an app identity on the code host | Push `main` (rebuilt files, nightly data, changelog stamp) and `production` (Release, nightly data) | Anything else. Its key lives only in the `publish` environment, which only `main` may use |
 | **Scheduled task** | The nightly agent run | Push the data branch only, through a fetch guard | Push code, touch workflows, use connectors |
-| **Reviewers** | Independent agent sessions (SRE, developer, database, security, financial, UI/UX) | Give a verdict, "go, with conditions" | Build what they review |
+| **Reviewers** | Independent agent sessions (SRE, developer, database, security, financial, architecture, UI/UX) | Give a verdict, "go, with conditions" | Build what they review |
 
 ## What counts as a go-ahead
 
 | Action | Go-ahead |
 |---|---|
 | Apply a merged migration to **staging** | **The merge itself** |
-| Redeploy a merged server function to staging | The merge, with the owner's yes for production |
-| Apply a migration to **production** | The owner saying he's releasing ("I'm releasing", "apply it") in the session |
-| Anything on production at any other time | An explicit yes for that action |
+| Deploy a merged server function to **staging** | **The merge itself** |
+| Apply a migration or deploy a server function to **production** | The owner's yes, in the session, to the exact list the agent shows. **"I'm releasing" starts a release; it isn't that yes.** The owner alone switches access on for it and off after |
+| Anything on production at any other time | An explicit yes for that action. The owner does it, or switches access on for it alone and off after |
 | Change hosting, DNS, access or zone settings | An explicit yes, **and** a live-site check right after |
 | Delete a file, a branch or data | An explicit yes. Report cleanup candidates instead |
 | Make a function public, add a CDN host, add a workflow write permission | A security decision, stated in the PR, which the owner accepts by merging |
 | Change text visitors read about privacy or counting | The owner approves the exact wording |
 | An ADR's status: Accepted, Superseded, Verified | The owner (Verified, by reporting the check by hand passed). Implemented follows from the evidence |
+
+## Production access
+
+**Production access is the owner's alone to approve, every time**, in a release or outside one. An agent never switches it on, assumes it, or takes a file, a runbook, an earlier approval, a credential it holds or access left on as the approval. An approval covers the named steps, on the named target, in this session. For anything else, the agent asks again. So when the owner says "I'm releasing", the agent replies with the list (each migration and function, the target, the undo) and waits for a yes to it. Once it's approved, the agent does those steps, proves them, and the owner switches access off.
+
+**A fixed automatic job is the one exception:** a nightly dump, a data publish through its gate or a scheduled run that the owner set up and recorded keeps to its schedule without a new yes. An agent never starts, widens or changes one without the owner's approval.
+
+Where the platform can enforce this (a protected environment with the owner as its reviewer, a check on who started a run), it does. It can only tell people and agents apart if the agent has its own identity, so an agent never works under the owner's account where that can be avoided; where it can't, record it as a risk.
 
 ## Risk tiers
 

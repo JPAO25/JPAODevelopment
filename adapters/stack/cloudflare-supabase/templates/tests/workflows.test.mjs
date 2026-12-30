@@ -144,6 +144,7 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
   const y = read("release.yml");
   assert.match(y, /workflow_dispatch:/);
   assert.match(y, /github\.repository_owner/);
+  assert.equal(y.split('[ "$ACTOR" = "$OWNER" ] && [ "$TRIGGERED_BY" = "$OWNER" ]').length, 3, "both jobs check who started it and who re-ran it");
   assert.match(y, /refs\/heads\/main/);
   assert.match(y, /inputs\.confirm/);
   assert.match(y, /cancel-in-progress:\s*false/, "two Releases never run at once");

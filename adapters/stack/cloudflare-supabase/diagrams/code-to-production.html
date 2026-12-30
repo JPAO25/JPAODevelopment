@@ -37,7 +37,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}
   <p class="lede">How code goes from a branch to the live site in a project run the playbook's way. Machines check everything they can. People make the decisions. Nothing applies itself.</p>
   <ul class="kf">
     <li><b>5</b><span>automatic gates: local check, CI Check, staging smoke, database match, production smoke</span></li>
-    <li><b>2</b><span>go-aheads: the merge (staging) and "I'm releasing" (production)</span></li>
+    <li><b>2</b><span>go-aheads: the merge (staging) and a yes to the exact list (production)</span></li>
     <li><b>0</b><span>migrations applied by themselves; each is proved against the repo</span></li>
     <li><b>1</b><span>identity that can push <code>main</code> or <code>production</code>: the bot</span></li>
   </ul>
@@ -124,7 +124,7 @@ figcaption{font-size:14px;color:var(--ink2);margin-top:10px;max-width:none}
 
         <use href="#own" x="870" y="250"/>
         <text x="870" y="290" font-size="13" font-weight="700" text-anchor="middle">"I'm releasing"</text>
-        <text x="870" y="305" font-size="11" text-anchor="middle" fill="var(--ink2)">prod migrations first</text>
+        <text x="870" y="305" font-size="11" text-anchor="middle" fill="var(--ink2)">yes to the list first</text>
         <use href="#gate" x="935" y="250"/>
         <text x="935" y="214" font-size="13" font-weight="700" text-anchor="middle">Staging smoke</text>
         <text x="935" y="198" font-size="11" text-anchor="middle" fill="var(--ink2)">this exact commit</text>
@@ -201,7 +201,7 @@ td:first-child{font-weight:700;white-space:nowrap}
       <li>CI Check fails: read the log and fix the cause. Never re-run to see if it passes.</li>
       <li>The PR conflicts: rebase only your commits, re-run the checks, force-push with a lease.</li></ol></div>
     <div class="card"><h3>Release refuses</h3><ol>
-      <li>"The databases differ": apply the production migration, then release again.</li>
+      <li>"The databases differ": once the owner says yes to it, apply the production migration, then release again.</li>
       <li>"Hasn't passed the staging smoke test": release <code>main</code>'s newest commit.</li>
       <li>Staging shows an Access page: check the service token in the <code>staging</code> environment.</li></ol></div>
     <div class="card"><h3>Production breaks</h3><ol>
@@ -230,7 +230,7 @@ td:first-child{font-weight:700;white-space:nowrap}
     ["Merge","Owner (or agent with his say-so)","The owner merges","Only the bot pushes main directly","own"],
     ["Staging","Hosting platform","Automatic on merge","Behind Access, its own database, banner and noindex","auto"],
     ["Manual steps","Agent","The merge","Migration applied in order; md5(prosrc) = repo; grants; rolled-back anon test; recorded in the PR","you"],
-    ["\"I'm releasing\"","Owner, then agent","The owner's words","Production migrations and function deploys applied and proved first","own"],
+    ["\"I'm releasing\"","Owner, then agent","The owner's yes to the agent's list","Production migrations and function deploys applied and proved first","own"],
     ["Release","Owner only","Typed \"release\" from main","Staging smoke for this commit; DB schema fingerprints match; data not older","own"],
     ["Production","Bot, then hosting","Release","production tree = the commit; tag, Release page, changelog stamp","auto"],
     ["Verify","Automatic + agent","None needed","Production smoke test; live-site check of every address; hourly Health issue","auto"]

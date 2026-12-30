@@ -33,7 +33,7 @@ About 30 minutes. Proves rule 11's code-host half: the agent's own identity can'
 | The throwaway repository above | Private, with `controlFiles: true` in `.playbook.json` (a new scaffold sets it) |
 | A second GitHub account for the agent | Write access to the throwaway repo only. Not a code owner, and not in any ruleset's bypass list |
 | A fine-grained token for that account | This repository only: Contents read and write, Pull requests read and write |
-| The two rulesets from the stack's new-project steps | "Protect main" (pull request required, code-owner review, dismiss stale approvals, approval of the most recent push, no bypass for the agent) and "Protect release tags" on `refs/tags/v*` (restrict creation, update and deletion; only the bot bypasses) |
+| The two rulesets from the stack's new-project steps | "Protect main" (pull request required, code-owner review, dismiss stale approvals, approval of the most recent push, no bypass for the agent) and "Protect release tags" on `refs/tags/v*` (restrict creation, update and deletion; only the bot bypasses, or the owner's admin role on the stacks where the owner tags) |
 
 ### Steps
 

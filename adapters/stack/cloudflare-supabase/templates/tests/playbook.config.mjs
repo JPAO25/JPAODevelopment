@@ -12,7 +12,7 @@ export default {
   // Paths that exist only in the built site (dist/), not in the repo.
   builtPaths: [],
   // docs/README.md must link every .md page in these docs/ subfolders ("" = docs/ itself).
-  indexedDocFolders: ["", "architecture", "runbooks", "adr", "security", "research"],
+  indexedDocFolders: ["", "architecture", "runbooks", "adr", "security", "research", "plans"],
   // Architecture pages that must name every part of a kind. Set a value to null to skip that check.
   ciPage: "docs/architecture/ci-cd.md",                  // names every file in .github/workflows/
   functionsDir: "supabase/functions",                    // every folder here ...

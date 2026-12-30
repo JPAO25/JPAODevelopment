@@ -279,6 +279,7 @@ Three rounds, five roles (developer, security, SRE, database, architect), every 
 | 2026-12-06 | Release A ships as **v2.6.0**, not 2.5.0: the owner released v2.5.0 for the adr-review work (#18) before Release A's first part merged. D2's decision (minor, no hand steps) is unchanged; only the number moved | The Release A release pull request |
 | 2026-12-07 | Release A ships as **v3.0.0**, not 2.6.0. D2 decided a minor release with no hand steps, but the build added two: D7 (a) turns the risk-register gate on from the upgrade, and the SBOM must be regenerated once. AGENTS.md rule 1 makes that a major bump. The owner was told before the release pull request | The Release A release pull request |
 | 2026-12-30 | **Release C (ADR-0003, REQ-003) is deferred by the owner**, with no date. Phase 2's four-week target no longer applies to it. ADR-0002 and ADR-0004 go ahead | The ADR-0005 close-out pull request |
+| 2026-12-30 | The **architecture reviewer role** (REQ-004, P-2) ships before ADR-0004, an exception to rule 15's order. The owner asked for every finding left by the skill assessment to be finished, this one included, rather than wait for Release D. Rule 15 stands for the rest of Release D | The pull request that closes the assessment's findings |
 
 ## 16. Implementation notes
 

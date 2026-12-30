@@ -4,6 +4,12 @@ name: Run
 # CI schedulers can drift by hours). Read-only: it fetches through the guard, validates, and reports. Publishing the
 # data is the project's data gate (core/runbooks/untrusted-data-pipeline.md): add it as its own job, in the protected
 # "publish" environment, when the project has one. The kill switch (config, or the KILL_SWITCH variable) stops it.
+#
+# Production is the owner's alone: its job waits in the "production" environment (set the owner as required reviewer,
+# and main as its only branch), then refuses a run the owner didn't start or re-run, or one from another branch. A
+# branch can carry its own copy of this file without that check, so every production secret goes in that environment,
+# which only main can use, never at repository level. The clock starts production with the owner's own credential. In
+# an organization, put the owner's login in OWNER.
 on:
   workflow_dispatch:
     inputs:
@@ -11,6 +17,8 @@ on:
         description: "staging or production"
         required: true
         default: staging
+        type: choice
+        options: [staging, production]
 
 permissions:
   contents: read
@@ -20,7 +28,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  run:
+  staging:
+    if: github.event.inputs.env == 'staging'
     runs-on: ubuntu-slim
     timeout-minutes: 15
     steps:
@@ -32,6 +41,34 @@ jobs:
           node-version: "22"
       - name: Run the bot
         env:
-          RUN_ENV: ${{ github.event.inputs.env }}
           KILL_SWITCH: ${{ vars.KILL_SWITCH }}
-        run: node src/bot.mjs --env "$RUN_ENV"
+        run: node src/bot.mjs --env staging
+
+  production:
+    if: github.event.inputs.env == 'production'
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - name: Only the owner, from main
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERED_BY: ${{ github.triggering_actor }}
+          OWNER: ${{ github.repository_owner }}
+          REF: ${{ github.ref }}
+        run: |
+          [ "$ACTOR" = "$OWNER" ] && [ "$TRIGGERED_BY" = "$OWNER" ] || { echo "Only $OWNER may run production (started by $ACTOR, run by $TRIGGERED_BY)."; exit 1; }
+          [ "$REF" = "refs/heads/main" ] || { echo "Run production from main (this run is on $REF)."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # a re-run, or one that waited, uses main as it is now
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Run the bot
+        env:
+          KILL_SWITCH: ${{ vars.KILL_SWITCH }}
+        run: node src/bot.mjs --env production

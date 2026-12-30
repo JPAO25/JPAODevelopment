@@ -42,7 +42,7 @@ Edit **seed** files freely: they're the project's. Change **sync** files (guards
 
 Follow the adapter's Day 1 steps in order. Not every stack has every part: do the ones its page has, and don't invent the rest. They set up:
 1. **The code host:** the repository, a bot identity limited to pushing `main` and `production`, a rule that `main` takes changes only through a pull request with the check passing, read-only CI by default, and protected environments for secrets.
-2. **The database:** a production and a staging database. The agent applies the first migration to both and proves it with the **apply-migration** skill, and puts each database's salt and health token in its secret store.
+2. **The database:** a production and a staging database. The agent applies and proves the first migration on staging with the **apply-migration** skill, and sets its salt and health token. Then it asks the owner with the exact list for production, and does only that once they say yes and switch access on.
 3. **Hosting:** production and staging sites built from the repository, staging behind an access gate, and a token the smoke test can use to pass that gate. **Check the live site after every step.**
 
 ## Day 2: production behind Release
