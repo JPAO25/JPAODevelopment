@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "code-review",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "purpose": "Decide from evidence whether a code change is safe to merge: correct, secure, tested against its criteria, fit for purpose, and leaving nothing unused behind",
   "triggers": [
     "before marking ready a pull request that changes behaviour, security, data or a workflow",

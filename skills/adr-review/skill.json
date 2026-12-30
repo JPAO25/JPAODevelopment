@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "adr-review",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "purpose": "Take a decision that is hard to undo from a draft through blind reviews and resolution rounds to one ADR, with its requirements, ready for the owner to approve",
   "triggers": [
     "a hard-to-undo choice needs an ADR written",
