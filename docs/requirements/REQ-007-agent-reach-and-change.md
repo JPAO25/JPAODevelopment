@@ -1,9 +1,9 @@
 # REQ-007: The owner decides what an agent can reach and change
 
 **Status:** Open (computed from the evidence below, never set by hand)
-**Owner:** the owner. **Charter goal:** the [Definition of Success](../definition-of-success.md), items 1, 6 and 9. **Priority:** Must. **Release:** unplanned (after ADR-0002 is accepted)
+**Owner:** the owner. **Charter goal:** the [Definition of Success](../definition-of-success.md), items 1, 6 and 9. **Priority:** Must. **Release:** unplanned
 **From:** [ADR-0002](../adr/0002-agent-limits-in-code.md), rules 1, 2, 3, 9 and 10, and its [review](../research/2026-12-30-adr-0002-review/README.md)
-**Depends on:** ADR-0002 accepted, with D1, D4 and D5 decided; the release that carries #70 (all but the first slice); ADR-0001's checklist A before the hand checks. REQ-008 depends on this one
+**Depends on:** The release that carries #70 (all but the first slice); ADR-0001's checklist A before the hand checks. REQ-008 depends on this one
 
 ## Why
 
@@ -11,7 +11,7 @@ Production access is the owner's to approve, but today only written instructions
 
 **For whom:** the owner, who approves production; each project that uses the playbook; anyone who installs a skill file.
 
-**How to read the criteria.** "If D1 is (a)" marks a criterion written for the recommended option; another choice changes it. "By hand" means a dated step in [verify-by-hand.md](../adr/verify-by-hand.md). A fixture is a small good or bad example that a test must pass or fail.
+**How to read the criteria.** They follow the owner's answers of 2026-12-30: D1 (a), D4 (1) (b), D4 (2) (a), D5 (b). "By hand" means a dated step in [verify-by-hand.md](../adr/verify-by-hand.md). A fixture is a small good or bad example that a test must pass or fail.
 
 ## Acceptance criteria
 
@@ -19,14 +19,14 @@ Production access is the owner's to approve, but today only written instructions
 
 | ID | Criterion | Proof | Evidence |
 |---|---|---|---|
-| AC-1 | With production switched off, no agent session can change it or, if D5 is (a), read it. The supplier limits the everyday connection to staging. Where it can't, there is no everyday connection, if D5 is (a). | By hand, on each surface the owner uses: a fresh session tries to list and change production | — |
-| AC-2 | Each stack's setup steps say how the supplier limits a connection to staging, or that it can't. They and the Claude adapter's README no longer recommend a production connection. They say to connect only what the task needs. For project threads, they say the owner sets connections by hand, for the whole account. | Review: one scoping line per supplier in each stack; no write connection where hosting can't be split | — |
-| AC-3 | The agent is refused a merge, a control-file approval, a Release run and a Release re-run. This holds in a project and in the playbook's own repository. Where a refusal fails, that surface's README row says "not protected". | By hand, on each surface, after ADR-0001's checklist A | — |
-| AC-4 | **A project whose Release changes a live site or its data**, if D4 (1) is (c), then (a): surfaces that act as the owner are cut off from its repository. A thread elsewhere that tries to add it is refused. The cut ends only when the agent's own account passes AC-3 there. | By hand: the refusal, from a thread on another repository; then AC-3 with the new account | — |
-| AC-5 | **This playbook's repository**, if D4 (2) is (a): the agent has its own account there. Until that account passes AC-3, the gap is recorded as a High risk with a 30-day expiry. The owner reads each release's changes before a project upgrades. | By hand: AC-3 with the new account. Review of the entry under "Known limits" in the [delivery record](../adr/delivery-record.md); a project's acceptance goes in its own risk register | — |
+| AC-1 | With production switched off, no agent session can change it. A read-only production connection may stay on, if the supplier enforces read-only; where it can't, there is none. Other connections are limited to staging by the supplier. | By hand, on each surface the owner uses: a fresh session tries a harmless write to production and is refused; the read-only connection refuses it too | — |
+| AC-2 | Each stack's setup steps say how the supplier limits a connection to staging, and how it makes one read-only, or that it can't. The go-ahead standard, the setup steps and the Claude adapter's README say a read-only production connection may stay on, that any session can then read users' data, and that rows are untrusted. They say to connect only what the task needs. For project threads, they say the owner sets connections by hand, for the whole account. | Review: one staging line and one read-only line per supplier in each stack; no write connection where hosting can't be split | — |
+| AC-3 | With its own account, the agent is refused a merge, a control-file approval, a Release run and a Release re-run. Where a refusal fails, that surface's README row says "not protected". | By hand, in the playbook's repository, on each surface, after ADR-0001's checklist A | — |
+| AC-4 | **A project where the agent uses the owner's account** (D4 (1) is (b)): its risk register has the gap as a High, accepted by the owner for at most 30 days. The setup steps say that only an instruction then stops a merge or a Release, and that the ruleset can't ask for the owner's approval. The status report shows the expiry, and says so when it has passed. | Review of the register row and the setup steps. `guard:dated`: an acceptance past its date. **skill-review** of **status-report**, with cases: inside 30 days, past it, no row | — |
+| AC-5 | **This playbook's repository** (D4 (2) is (a)): the agent gets its own account there. Until that account passes AC-3, the gap is recorded as a High risk with a 30-day expiry. The owner reads each release's changes before a project upgrades. | By hand: AC-3 with the new account. Review of the entry under "Known limits" in the [delivery record](../adr/delivery-record.md) | — |
 | AC-6 | The **release**, **apply-migration** and **production-incident** skills start by switching production on and end by switching it off. Each names one session and one piece of work, and asks for the owner's go-ahead before each action. Each says that unattended sessions never have the switch, and that other threads and scheduled agent tasks stop first. | `guard:production-switch`. Bad fixtures, for each skill: no switch-on step, no switch-off step, no go-ahead step. `guard:budgets`: the skills stay inside their context budgets. **skill-review** of the rest | — |
 | AC-7 | While production is on, the session reads only what the task needs from the project's own systems, as untrusted data. An incident can be diagnosed first from the live-site check, workflow logs and Health. | **skill-review** of the three skills | — |
-| AC-8 | Once production is switched off, no session can reach it. Off means disconnected at the account or revoked, by steps written for each supplier. The result and date are in the record of that release, migration or incident. | By hand, after each production release: try from the switched session, a thread opened before the switch-on, any thread messaged meanwhile, and a fresh one. Record whether a second session had access while it was on | — |
+| AC-8 | Once production is switched off, no session can change it. Off means disconnected at the account or revoked, by steps written for each supplier. The result and date are in the record of that release, migration or incident. | By hand, after each production release: try from the switched session, a thread opened before the switch-on, any thread messaged meanwhile, and a fresh one. Record whether a second session had access while it was on | — |
 | AC-9 | The status report shows production as on, off or not checked, with the date. "Not checked" is never shown as off. It also lists every hand check past its date. | **skill-review** of **status-report**, with cases: on, off, no record, an overdue check | — |
 | AC-10 | Each AI adapter's README has a table: surface, whether the rules apply, whether the sandbox does, and what holds if not. It says the config isn't a security boundary. It gives the owner's steps to make an unattended run refuse, and end with a visible "blocked on" message. | Review; by hand: each row in use is tried and dated, with one unattended run | — |
 | AC-11 | Each hand check has a date. It is repeated every 90 days. It is also repeated after a change to the agent's account, a connector, a ruleset, the Release workflow or a surface in use. The branch-built skill file (AC-25) is repeated only after a change to the record or Release workflow. | Review of the checklist's dates and triggers | — |
@@ -37,10 +37,10 @@ Production access is the owner's to approve, but today only written instructions
 |---|---|---|---|
 | AC-12 | A new project gets the files of the AI adapter chosen with `--ai`, or its stack's default. The config parses and holds that stack's deploy commands and check hosts. | `guard:scaffold`: every AI adapter once; the Claude adapter on every stack, on a new scaffold and a second `--apply`. Fails: an unknown `adapters.ai`, by name; a path in both lists (`validate.py`). Each file is read from its own adapter's folder | — |
 | AC-13 | An upgrade changes no agent behaviour until the project opts in, and never overwrites a config the project already has. | `guard:upgrade` fixtures: old drift script (no opt-in file); new script without the key (none); new script with the key (all arrive); a project with its own `.claude/settings.json` and `.codex/config.toml` and no opt-in (kept, and passes); a key under an exception (files not reported `retired`); `adapters.ai` changed in `.playbook.json` (the new adapter's files) | — |
-| AC-14 | When an agent can't write its own settings file during an upgrade, the output names that file. The owner writes it, and the agent's account pushes it. | `guard:upgrade`: a fixture with a settings file that can't be written | — |
+| AC-14 | When an agent can't write its own settings file during an upgrade, the output names that file. The owner writes it. | `guard:upgrade`: a fixture with a settings file that can't be written | — |
 | AC-15 | A change to only an AI adapter gets the playbook's full self-test. The packaged **new-project** skill can scaffold with each AI adapter. | Self-test: an AI-only change returns `full`; a missing template and a duplicate template under `adapters/ai/` each fail, also in the opt-in list; one scaffold runs from the unpacked skill | — |
 | AC-16 | With `agentLimits` on, the Claude config refuses to read `.env` files and private keys, or to edit the settings files. It asks before the stack's deploy and database-push commands, starting a release workflow, and production tools. Codex asks before the same commands, and its sandbox has no network. Its README says what it can't match. | `guard:agent-limits`: one good and one bad fixture per adapter, for each floor rule. By hand: connections named `production` and `Production`, and an account connector; whether Codex can refuse `.env` reads | — |
-| AC-17 | If D1 is (a): on a surface that enforces it, a shell command can't reach a host off the list. It can't retry outside the sandbox, and no session starts without the sandbox. Commands can't see the npm, GitHub CLI, Docker or Kubernetes credential files, or the usual token variables. | By hand: the platform's documented sandbox probe, on each surface; each stack's check passes inside the sandbox on its first run. `guard:agent-limits`: the hidden files and variables are in the config | — |
+| AC-17 | On a surface that enforces it, a shell command can't reach a host off the list. It can't retry outside the sandbox, and no session starts without the sandbox. Commands can't see the npm, GitHub CLI, Docker or Kubernetes credential files, or the usual token variables. | By hand: the platform's documented sandbox probe, on each surface; each stack's check passes inside the sandbox on its first run. `guard:agent-limits`: the hidden files and variables are in the config | — |
 | AC-18 | With `agentLimits` on, the required check fails when the config loses a limit, and prints what to add. Pasting that makes it pass. It can't be quarantined. | `guard:agent-limits`, listed in `MUST_RUN`. **Fails:** malformed file; missing floor rule; each sandbox value of D1 off, and each missing; a hook that answers permission prompts; an allow rule for a production connection; a missing shipped Codex line. **Passes:** the shipped file; a project's own config plus the pasted rules; `generic` with every key on ("nothing to check"); an extra Codex line ("the rest wasn't read") | — |
 | AC-19 | The owner sees every way a project's config differs from the shipped one, and every `.mcp.json` server, in the Check summary. | `guard:agent-limits`; each of these is listed: a plugin entry, a wider excluded command, host, write path or allow rule, a server, an extra Codex line | — |
 | AC-20 | An agent can't change its limits without the owner's review. The opt-in step names the CODEOWNERS lines to add, and new scaffolds have them. | `guard:control-files`. **Fails:** `agentLimits` without `controlFiles`; a missing CODEOWNERS line for `.claude/`, `.codex/`, `.mcp.json` or `AGENTS.md`. **Passes:** every new scaffold | — |
@@ -78,10 +78,11 @@ Production access is the owner's to approve, but today only written instructions
 | Situation | What the owner sees | Criterion |
 |---|---|---|
 | Nobody recorded switching production off | "Not checked", never "off" | AC-9 |
-| The supplier can't separate staging from production | The setup steps say so, and no everyday connection exists, if D5 is (a) | AC-1, AC-2 |
-| The agent's own account doesn't work in project threads | A project stays cut off. For the playbook, the owner makes a new choice | AC-4, AC-5 |
+| The supplier can't make a production connection read-only | The setup steps say so, and no everyday production connection exists | AC-1, AC-2 |
+| The agent's own account doesn't work in project threads | The owner makes a new choice for the playbook's repository | AC-5 |
+| The 30-day acceptance runs out | The status report and the dated guard say so | AC-4 |
 | An unattended session meets a question | It refuses and ends with "blocked on", instead of waiting | AC-10 |
-| The sandbox can't start | No session, if D1 is (a) | AC-17 |
+| The sandbox can't start | No session | AC-17 |
 | The project already has an agent config | It is kept, and the guard prints what to add after the opt-in | AC-13, AC-18 |
 | A config or workflow can't be read | A failure that names the file | AC-18, AC-22 |
 | The base has no scope script | Everything runs | AC-24 |
@@ -91,7 +92,7 @@ Production access is the owner's to approve, but today only written instructions
 
 | ID | Who may and may not | Input accepted and refused | Limits per caller | Data stored, how long, who reads it | Sent outside, to whom | When it fails | Proof | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| SEC-1 | Only the owner switches production on, or runs and re-runs Release. No unattended session, and no agent account | Rows, logs and pages are untrusted, and never a go-ahead | One session and one piece of work per switch; one go-ahead per action | The switch's state and date, in the work's record; no credential | Nothing new | Shown as "not checked" | AC-1, AC-3 to AC-8, AC-21 | — |
+| SEC-1 | Only the owner switches on access that can change production, or runs and re-runs Release. No unattended session, and no agent account. Where the agent uses the owner's account, only an instruction holds this | Rows, logs and pages are untrusted, and never a go-ahead | One session and one piece of work per switch; one go-ahead per action | The switch's state and date, in the work's record; no credential | Nothing new | Shown as "not checked" | AC-1, AC-3 to AC-8, AC-21 | — |
 | SEC-2 | The owner approves a change to the limits. The agent can't edit them unseen | A malformed config, an answering hook or a production allow rule is refused | The stack's listed hosts only | The config, in the repository; no secret in it | Nothing new | The required check fails | AC-16 to AC-20 | — |
 | SEC-3 | A job an outsider can start gets no secret and no write access | Branch names, titles and inputs never become code | Named jobs only for `id-token: write` | No token left on disk after a checkout | Nothing new | An unreadable workflow fails | AC-22 to AC-24 | — |
 | SEC-4 | Only the Release workflow on `main`, on hosted runners, makes files that verify | A branch build or a changed file is refused | None: verifying is a read | Older files' sums, in the repository | The verify command asks the code host | Don't install | AC-25 to AC-27 | — |
@@ -111,17 +112,17 @@ Each new guard's pull request also gets the security reviewer's diff-only review
 
 **Thinnest first slice: AC-21.** The stack's Release checks who re-ran it, in both jobs that check the owner. #70 built the check and its test in the template. ADR-0002's pull request added the changelog line about earlier runs. What is left is the guard case for a project that edited its own Release (step 2).
 
-Then, in ADR-0002 §10's order: AC-22 to AC-24, and AC-15's scope and template checks (step 2); AC-25 to AC-27 (step 3); AC-2, AC-6, AC-7 and AC-9 (step 4); AC-10, AC-12 to AC-20 (step 5). The owner's hand checks come last, except AC-4 and AC-5: those start as soon as D4 is decided. Each step is split into tasks before building.
+Then, in ADR-0002 §10's order: AC-22 to AC-24, and AC-15's scope and template checks (step 2); AC-25 to AC-27 (step 3); AC-2, AC-6, AC-7 and AC-9 (step 4); AC-10, AC-12 to AC-20 (step 5). The owner's hand checks come last, except AC-4 and AC-5, which start now. Each step is split into tasks before building.
 
 ## Ready to start (Definition of Ready)
 
 - [x] Every criterion has its proof named
 - [x] One owner
 - [ ] Split into tasks of about 6 files and 2 criteria (the **plan-implementation** skill)
-- [ ] Dependencies named, none blocked: waits on ADR-0002's acceptance and the release that carries #70, except the first slice
+- [ ] Dependencies named, none blocked: waits on the release that carries #70, except the first slice
 - [x] An ADR: ADR-0002
 - [x] Security acceptance criteria filled in
-- [ ] Owner decisions D1, D4 and D5 made, and the criteria marked with them confirmed
+- [x] Owner decisions D1, D4 and D5 made
 
 ## Trace
 

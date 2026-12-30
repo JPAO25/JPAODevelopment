@@ -139,7 +139,7 @@ Skills are procedures an agent loads when a task calls for them: say *"I'm relea
 | [`docs/`](docs/) | [How it works](docs/how-it-works.md), the [definition of success](docs/definition-of-success.md) and the [agent trial](docs/agent-trial.md) |
 | [`docs/adr/`](docs/adr/) | Decisions about the playbook itself, and the [delivery record](docs/adr/delivery-record.md) of what's built and proven |
 | [ADR-0001](docs/adr/0001-sdlc-practices-from-five-role-review.md) | The plan from a five-role review of the development lifecycle |
-| [ADR-0002](docs/adr/0002-agent-limits-in-code.md) | Agent limits: reach, config and code host (Proposed) |
+| [ADR-0002](docs/adr/0002-agent-limits-in-code.md) | Agent limits: reach, config and code host |
 | [ADR-0005](docs/adr/0005-project-independent-initialization.md) | Protect any repository, with protections chosen by risk |
 | [ADR-0006](docs/adr/0006-rust-engine.md) | One `jpao` program, with a Rust engine |
 | [ADR-0007](docs/adr/0007-owner-onboarding.md) | Install with a plain confirmation, no signing keys |
