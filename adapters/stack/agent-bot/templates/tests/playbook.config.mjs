@@ -5,7 +5,7 @@ export default {
   currentDocs: ["README.md", "AGENTS.md", "docs/README.md", "docs/development.md", "docs/architecture", "docs/runbooks"],
   pathPrefixes: ["docs", "scripts", "src", "tests", "data", "config", ".github"],
   builtPaths: [],
-  indexedDocFolders: ["", "architecture", "runbooks", "adr", "security", "research"],
+  indexedDocFolders: ["", "architecture", "runbooks", "adr", "security", "research", "plans"],
   ciPage: "docs/architecture/ci-cd.md",   // names every file in .github/workflows/
   functionsDir: null, functionsPage: null, migrationsDir: null, databasePage: null,
   minDiagrams: 1,

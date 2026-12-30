@@ -11,7 +11,7 @@ A structured pass that makes docs, decision records, diagrams, tests and code co
 
 - Follow the repo's `AGENTS.md`: work on a branch, run the full local check (the project's one check command) before pushing, and push once.
 - **Fix current docs; don't rewrite historical ones.** Current: README, AGENTS, the docs index, development and design-system guides, architecture pages, runbooks, and code comments. Historical: ADRs, research notes, dated reviews and postmortems. In a historical doc, fix only broken links or typos, or add a dated note ("*Changed YYYY-MM-DD:* ..."). An ADR also gets a dated amendment when what's built has moved on (step 3); its original decision is never rewritten.
-- **Every claim you write comes from a source you read in this session**: code, a migration, a workflow, or the live platform read through a connector. Never describe something from memory or from its name.
+- **Every claim you write comes from a source you read in this session**: code, a migration, a workflow, or the live platform read through a connector (production only if the owner approves it). Never describe something from memory or from its name.
 - **Don't delete anything that isn't plainly dead, and never without the owner's go-ahead.** Report it instead.
 - **Decisions belong to the owner**: behaviour, security posture, an ADR's status, removals. Put them under "Needs you", not in the PR.
 - **A sweep only reads live systems.** It never applies migrations, deploys or changes settings.

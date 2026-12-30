@@ -63,14 +63,14 @@ For anything sizable (a new public endpoint, a randomizer on the landing page, a
 | **Developer** | Correctness against the real code (line references), test strategy, edge cases, claims in the ADR that are wrong against the code |
 | **Database** | Signatures (overloads get default grants), grants, per-caller limits, caps, idempotent migrations, the blast radius of replacing a hot function (such as the event-counting one) |
 | **Security** | The baseline rules, injection (HTML, calendar text, JSON in `<script>`), outbound fetches, secrets, workflow tokens. Findings go in the risk register |
+| **Architecture** | For a new service, a boundary between parts, a public interface or the data model: whether the split is needed, who owns each piece of data, what callers break, what happens when one part is down, and what it costs to undo |
 | **Financial** | For a trading rule, strategy or position size: whether the edge is proven, the worst day, and whether the orders could be filled. A go is never a go to trade, or to state a figure |
 | **UI/UX** | Consistency with the design system, phone layouts, accessibility (contrast measured), missing states (empty, error, loading, too few) |
 
 **The format** (`docs/templates/review-template.md`):
 - a **Verdict**: *go*, *go with conditions*, or *no-go*, in one paragraph;
 - **A. Blocking issues**, numbered, each with the evidence (file:line, a measurement) and a concrete **Condition**;
-- **B. Should fix**;
-- **C. Nice to have**;
+- **B. Should fix**, and **C. Nice to have**;
 - **E. Claims in the ADR that are wrong against the code**.
 
 The ADR then gets a **Reviews** section mapping each condition to its resolution, and the build PR shows it. For a big or contested design, reviews go in rounds and every finding gets an ID (`SRE-01`, `SRE-R2-03`) that the Reviews table traces to its resolution (the loop below, which works for any design document).

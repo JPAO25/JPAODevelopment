@@ -21,7 +21,7 @@ Release D's practices need their own decisions (platform settings as code, the a
 | ID | Practice | Draft v1 criterion, with round-1 amendments |
 |---|---|---|
 | P-1 | BP-02 | The charter ranks quality attributes; QAS-nn scenarios in the requirement template; **validate-acceptance** treats them like criteria (in a new standard file: validate-acceptance's Level 1 is 286 of 300) |
-| P-2 | BP-03 | An Architecture row in the design-review roster, used by **adr-review** for public interfaces, the data model and new services (in a new standard file: adr-review's Level 1 is 295 of 300) |
+| P-2 | BP-03 | An Architecture row in the design-review roster, used by **adr-review** for public interfaces, the data model and new services (in a new standard file: adr-review's Level 1 is 295 of 300). *Done early 2026-12-30:* the Architecture row and its use by **adr-review** and **independent-review** shipped at the owner's request (ADR-0001, Amendments). ADR-0004 still decides P-1's quality attributes for it |
 | P-3 | BP-04 | ADRs carry "Revisit when" and "Review by"; Rejected and Deprecated statuses; a passed review date follows ADR-0001 rule 12 |
 | P-4 | BP-05 | An arc42-lite overview template with a container table whose folders the check verifies |
 | P-5 | BP-06 | Tech-stack tables carry ring, review date and exit cost; the charter names the data region |

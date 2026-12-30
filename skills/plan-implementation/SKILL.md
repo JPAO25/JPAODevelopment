@@ -20,7 +20,7 @@ A short plan a builder can follow without exploring, and a reviewer can check ag
 
 ## Output
 
-`docs/plans/<date>-<topic>.md`: the goal and the requirements it serves; the design-to-build table; the order, with parallel groups; the rollback per live step; the risks; the questions for the owner. On an agent team, the plan becomes the feature brief (`docs/templates/feature-brief.md`) and handoffs point to it.
+`docs/plans/<date>-<topic>.md`, linked from the docs index: the goal and the requirements it serves; the design-to-build table; the order, with parallel groups; the rollback per live step; the risks; the questions for the owner. It's current until its last pull request merges; then write "Finished <date>" at the top and leave it as history. On an agent team, the plan becomes the feature brief (`docs/templates/feature-brief.md`) and handoffs point to it.
 
 ## Guardrails
 
