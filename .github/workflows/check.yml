@@ -30,6 +30,7 @@ jobs:
     outputs:
       engine: ${{ steps.scope.outputs.engine }}
       terminal: ${{ steps.scope.outputs.terminal }}
+      sast: ${{ steps.scope.outputs.sast }}
     runs-on: ubuntu-slim
     timeout-minutes: 15   # ubuntu-slim stops every job at 15 minutes
     steps:
@@ -70,6 +71,8 @@ jobs:
           if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- terminal engine scripts/test_portable.py .github/workflows/check.yml; then
             echo "terminal=yes" >> "$GITHUB_OUTPUT"
           fi
+          # The code scan's own files, the lockfile guards it shares, or a stack's Check changed: guard:sast-rules runs it for real.
+          if [ "$EVENT" != "pull_request" ] || git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD | grep -E '^(adapters/common/templates/(tools/sast/|scripts/)|adapters/stack/[^/]+/templates/(scripts/|github/workflows/ci\.yml$)|scripts/(sast-samples/|test_sast\.py$)|\.github/workflows/check\.yml$)' > /dev/null; then echo "sast=yes" >> "$GITHUB_OUTPUT"; fi
           # The database templates changed: guard:fingerprint-sql needs a real Postgres, so install one and require it.
           if [ "$EVENT" != "pull_request" ] || git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD | grep -qE '^(adapters/stack/cloudflare-supabase/templates/db/|scripts/test-fingerprint-sql\.sh$)'; then db=yes; else db=no; fi
           echo "db=$db" >> "$GITHUB_OUTPUT"
@@ -95,6 +98,23 @@ jobs:
           git config --global user.email "ci@example.invalid"
           git config --global user.name "ci"
           ./scripts/selftest.sh
+
+  sast:
+    needs: selftest
+    if: needs.selftest.outputs.sast == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The code scan's rules, on their samples and on hostile projects (guard:sast-rules)
+        env:
+          PLAYBOOK_REQUIRE_SAST: "1"
+        run: python3 scripts/test_sast.py
 
   engine:
     needs: selftest

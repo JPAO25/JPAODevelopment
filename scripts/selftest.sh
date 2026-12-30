@@ -153,6 +153,9 @@ fi
 # 5e. The cloudflare-supabase schema fingerprint and ledger on a real Postgres (scripts/test-fingerprint-sql.sh). With no
 #     Postgres it says it did not run; Check makes it required when the database templates change.
 scripts/test-fingerprint-sql.sh
+# 5f. The code scan's rules on their samples and on hostile projects, with the real scanner (scripts/test_sast.py). It
+#     needs Python 3.12 and the package index, or says it did not run; on GitHub, Check's own job runs and requires it.
+if [ "${GITHUB_ACTIONS:-}" = true ]; then echo "- guard:sast-rules runs in Check's sast job"; else python3 scripts/test_sast.py; fi
 git config --global init.defaultBranch main >/dev/null 2>&1 || true
 for A in adapters/stack/*/; do
   for P in lightweight standard advanced; do
@@ -292,6 +295,8 @@ guard = open(glob.glob("scripts/playbook[-_]guards.*")[0]).read()
 paths = re.findall(r'"([^"]+)": "\w+"', re.search(r"CONTROL_FILE_KEYS = \{(.*?)\}", guard, re.S).group(1))
 open(".github/CODEOWNERS", "a").write("".join(f"/{p} @me\n" for p in paths))
 STEPS
+    # contractExamples: the project writes its examples. This fixture never changed the page, so it takes the new template's.
+    if grep -q '"contractExamples"' "$ROOT/$A/adapter.json"; then rm docs/api/openapi.json; node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --seed docs/api/openapi.json > /dev/null; fi
     python3 - "$ROOT/$A/adapter.json" <<'SET'
 import json, sys
 want = json.load(open(sys.argv[1]))["optIns"]; p = ".playbook.json"; r = json.load(open(p)); o = r.setdefault("optIns", {})
