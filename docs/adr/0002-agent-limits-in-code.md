@@ -5,7 +5,7 @@
 **Deciders:** the owner. Written with Claude.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md) (rules 3, 11, 12, 14 and 15), [ADR-0006](0006-rust-engine.md), [ADR-0007](0007-owner-onboarding.md), [ADR-0008](0008-governed-skills.md)
 **Serves:** the [Definition of Success](../definition-of-success.md), items 1, 6 and 9; [REQ-002](../requirements/REQ-002-release-b-agent-era.md)
-**Amended by:** (none yet; dated rows in §15)
+**Amended by:** (none yet)
 
 ## 1. Context
 
@@ -15,15 +15,13 @@ The owner's rule, 2026-12-30: "production access should just be reserved to me a
 
 - **No AI adapter ships a file to a project.**
 - **Production access is a written instruction.** Nothing checks it, and the Claude adapter's README still recommends connecting the database and hosting accounts.
-- **An agent platform's project config is a partial limit.** `Bash(git push *)` misses `git -C . push`. Rules in `.claude/settings.json` are **not applied in cloud threads of a Claude Project**, nor in a cloud session with several repositories ([settings](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions), [projects](https://code.claude.com/docs/en/claude-projects#what-threads-pick-up-from-your-repositories)). No session Anthropic hosts enforces the shell sandbox ([reference](https://code.claude.com/docs/en/settings-reference#sandbox-failifunavailable)). This playbook is developed in such threads.
+- **An agent platform's project config is a partial limit.** `Bash(git push *)` misses `git -C . push`. Rules in `.claude/settings.json` are **not applied in cloud threads of a Claude Project**, nor in a cloud session with several repositories ([settings](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions), [projects](https://code.claude.com/docs/en/claude-projects#what-threads-pick-up-from-your-repositories)). No session Anthropic hosts enforces the shell sandbox ([reference](https://code.claude.com/docs/en/settings-reference#sandbox-failifunavailable)).
 - **An agent can be the owner to the code host.** Hosted sessions reach GitHub as the account the owner connected ([GitHub proxy](https://code.claude.com/docs/en/cloud-environments#github-proxy)). ADR-0001 rule 11 asks for a separate identity; its hand check hasn't been run.
 - **Others can re-run Release.** The stack's Release checks who started a run, not who re-ran it. Anyone with write access can, for 30 days ([re-running](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)), and it then takes the newest `main`.
 
 **What has to stay true:** ADR-0001's rule 3 (upgrades stay hands-free; new guards wait for an opt-in), rule 15 (no context budget is raised), a tool-free core, and the 2026-12-18 decision that owner signing is dropped.
 
 ## 2. Decision
-
-**How the parts interact:**
 
 ```mermaid
 flowchart LR
@@ -62,13 +60,13 @@ flowchart LR
 4. **Features that call a model follow a standard**, the new `core/engineering/ai-features.md`: the model and prompt are versioned in the repository; an evaluation set with hostile inputs runs before either changes; outside text and the model's output are untrusted; a prompt holds no secret or other user's data; tools get the least access; a person says yes before anything that can't be undone; each call and each day has a cap; a kill switch works without a deploy. *Enforced by* `guard:secrets` for keys, and `review`.
 5. **A pull request's record is checked against what it changed**, from the `prRecord` opt-in, as D2 decides.
    - **Where:** its own workflow, which arrives only with the opt-in. It has no secrets, takes its rules from the base when it can, and never echoes the body. It runs on every push, body edit and change to ready, and always reports; a draft passes with a notice.
-   - **It blocks a merge** only once the owner's ruleset requires both this check and code-owner approval of the latest commit, on every path. The opt-in step sets both.
+   - **It blocks a merge** only once the owner's ruleset requires both this check and code-owner approval of the latest commit, on every path. The opt-in step sets both, and names the workflow on the project's CI page.
    - **Depth** comes from the changed paths, never from the body: control files, migrations, workflows, dependency files, and the access and interface paths each stack lists mean high. The output never says "low risk".
    - **It wants**, unless only docs other than control files changed: a requirement, ADR or risk ID; a "Code review" section naming the reviewed commit, with only such docs or clean merges from `main` since; two reviewers for high depth; and a reason if a test was removed. Over 400 changed lines (lock and generated files left out), it warns unless the body says why.
    - **Exception 1, urgent:** a revert naming the pull request it undoes, which the job compares, or a fix naming its incident, shown as the author's claim. It passes as "review owed", with a tracker item due within five working days. Only a review of the merged commit, recorded on the pull request, closes it.
-   - **Exception 2, the dependency bot:** only versions in dependency files, action pins and the regenerated bill of materials changed. Every commit is the bot's, except one that changes only that bill, which `guard:sbom` proves. It passes as "the owner's approval is the review".
+   - **Exception 2, the dependency bot:** only versions in dependency files, their lock files, action pins and the regenerated bill of materials changed. Every commit is the bot's or a clean merge from `main`, except one that changes only that bill, which `guard:sbom` proves. It passes as "the owner's approval is the review".
    - **Both still need the owner's approval, and show in the summary.** The status report lists every open owed review, and any urgent fix merged without a tracker item, whatever the period.
-   - **The owner always has a way to merge.** The agent's account opens an urgent fix, so the owner can approve it. GitHub allows no approval of a pull request opened as the owner, so no ruleset can ask for one there. The summary says "no separate approval", and the owner's merge is the only yes (D4). If the job breaks, the owner stops requiring it for a while; the status report says whether it's required.
+   - **The owner always has a way to merge.** The agent's account opens an urgent fix and pushes last, so the owner can approve it. If the owner did either, nobody can: the agent's account opens it again, or the owner stops requiring approval, merges, and requires it again. Where the agent uses the owner's account (D4), the ruleset doesn't require approval. The summary says "no separate approval": the merge is the only yes, and the agent could press it as the owner. If the job breaks, the owner stops requiring it for a while. The status report says whether each is required.
 
    *Enforced by* `guard:pr-record` (new, project), `guard:workflows`, and `review` for the ruleset (§10).
 6. **Work stays small and moving.** A refactor gets its own pull request. The **status-report** skill lists branches with no commit for two working days. *Enforced by* `review`.
@@ -95,33 +93,33 @@ It doesn't configure repositories protected by `jpao init` alone, or Claude Proj
 
 ### Answers to REQ-002
 
-P-1: rules 1 to 3, D1, D4, D5. P-2: rule 4. P-3: rule 5, D2. P-4: rules 5 and 6. P-5: rule 7. P-6: rule 8, D3. P-7: rule 9. P-8: rule 10. Q-1: (a), as layer 2. The [round 2 resolution](../research/2026-12-30-adr-0002-review/round2-resolution.md#answers-to-req-002) maps the findings carried from ADR-0001's review.
+Q-1: (a), as layer 2. The [round 2 resolution](../research/2026-12-30-adr-0002-review/round2-resolution.md#answers-to-req-002) maps each practice (P-1 to P-8) and carried finding to its rule.
 
 ## 3. Options considered
 
 | Option | Verdict |
 |---|---|
 | **A: Do nothing; keep written instructions** | Rejected: production would rest on every session reading it |
-| **B: Repository config only** (REQ-002's draft answer to Q-1) | Rejected as the main control: it can be sidestepped, and doesn't apply in project threads. Kept as layer 2 |
+| **B: Repository config only** | Rejected as the main control: it can be sidestepped, and doesn't apply in project threads. Kept as layer 2 |
 | **C: Three layers, reach first (chosen)** | Reach holds on every surface |
-| **D: A hook script that judges every command** | Rejected for now: it has the same gaps as B, with more code to maintain |
-| **E: Managed settings on the owner's machine** | Rejected: the owner dropped the managed model on 2026-12-18, and it doesn't reach cloud sessions |
+| **D: A hook script that judges every command** | Rejected for now: B's gaps, with more code to maintain |
+| **E: Managed settings on the owner's machine** | Rejected: the owner dropped it on 2026-12-18, and it doesn't reach cloud sessions |
 | **F: List agent files in each stack's `files.json`** | Rejected: three copies per AI adapter |
 
 ## 4. Security (against the baseline)
 
-Baseline rules 15, 27, 35, 36 and 37 apply. Switching production on adds access for a while; rule 1 bounds it.
+Baseline rules 15, 27, 35, 36 and 37 apply.
 
 | Asset | Entry point | Trust boundary | Threat | Mitigation (test) and what's left over |
 |---|---|---|---|---|
 | Production database and hosting | A connection or token | Session → cloud account | A change without a yes (ASI02) | Rule 1 (`guard:production-switch`, hand check); rule 3 (`guard:agent-limits`). **Left over:** while it's on, only the owner keeps other threads out |
 | Production through Release | The owner's account, or a re-run | Session → code host | The agent merges or releases as the owner (ASI03) | Rule 1 and D4 (hand check; ADR-0001's checklist A); rule 9 (`guard:workflows`) |
-| The agent's own goal | Issues, pages, rows, messages | Outside text → session | Hostile text steers it (ASI01), or sends data out | **Left over:** nothing here stops the steering. Rule 1 and the owner's review limit the damage |
+| The agent's own goal | Issues, pages, rows, messages | Outside text → session | Hostile text steers it (ASI01), or sends data out | **Left over:** nothing here stops the steering. Rule 1 and the owner's review limit it |
 | Secrets on disk | Files, shell commands | Files → agent → network | A key ends up in a chat, log or request | Rule 3 (`guard:agent-limits`); `guard:secrets`. **Left over:** without the sandbox a script can still read them, so no production secret is kept where the agent runs |
 | The agent's own limits | An edit to the config | Session → `main` | The agent loosens its rules (ASI03) | Rule 3 (`guard:control-files`, `guard:agent-limits`). **Left over:** a local settings file outranks the shared one, and no guard sees it |
 | The review record | The pull request body | Author → owner's merge | A false, missing or old review | Rule 5 (`guard:pr-record`). **Left over:** the body is a claim, not proof |
 | Workflow tokens | Branch names, titles, inputs | Pull request → runner | Script injection; a token left on disk | Rule 9 (`guard:workflows`, `guard:own-workflows`). **Left over:** a pull request can change the guard itself; the owner's review stops that |
-| `.skill` files | A release asset | Release → owner's agent | A tampered file (ASI04) | Rule 10 (`guard:own-workflows`; hand check). **Left over:** a bad change merged to `main` still verifies |
+| `.skill` files | A release asset | Release → owner's agent | A tampered file (ASI04) | Rule 10 (`guard:own-workflows`; hand check). **Left over:** a bad change merged to `main`, or a release pressed as the owner (D4), still verifies and reaches projects on upgrade |
 
 ## 5. Privacy
 
@@ -129,10 +127,10 @@ Nothing new is collected. Model features (rule 4) say what a request sends out a
 
 ## 6. Reliability
 
-- **Turning the config off:** a person can turn the sandbox off in local settings. A bad ask or deny rule takes a pull request.
+- **Turning config off:** the sandbox, in local settings. A bad ask or deny rule takes a pull request.
 - **A blocked session:** an unattended session refuses what it would have to ask, and ends with a visible "blocked on" message. Each adapter's README says how the owner sets that.
-- **The record job** has a two-minute limit and one API call, retried once. If that still fails, the job fails.
-- **Rollback: first the owner stops requiring the record check**, which would never report on the rollback and so block it. Then one pull request reverts "Playbook vX.Y.Z" and removes the opted-in files and the new keys, each key with a dated exception. After upgrading again, the owner requires the check again. `core/process/playbook-versions.md` gives the steps. `guard:upgrade` runs the file steps; the ruleset steps are checked by hand.
+- **The record job** has a two-minute limit and one API call, retried once, then fails.
+- **Rollback: first the owner stops requiring the record check**, which would never report on the rollback and so block it. Then one pull request reverts "Playbook vX.Y.Z" and removes the opted-in files and the new keys, each key with a dated exception. After upgrading again, the owner requires the check again. `core/process/playbook-versions.md` gives the steps. `guard:upgrade` runs the file steps; §10 covers the rest.
 
 ## 7. Accessibility
 
@@ -145,19 +143,18 @@ No change.
 
 ## 9. Consequences
 
-- **The agent can't update its own settings file.** The owner runs that part of an upgrade.
-- **The record job costs about a billed minute per run**, only after the opt-in. A busy pull request can cost 20. A newer run cancels the older one.
-- **Three platform formats will change under us.** The repeated hand checks (§10) catch the drift.
+- **The agent can't update its own settings file.** The owner runs that part of an upgrade, and the agent's account pushes it (rule 5).
+- **Three platform formats will change.** §10's repeated checks catch it.
 
 **Exit cost.** Rules 1, 4, 6, 8 and 10 have nothing to opt out of; editing the standard retires them (10: a new ADR). Rule 2: choose the `generic` adapter; removing the lists retires it. Rules 3, 5, 7 and 9: don't set the key; once set, an expiring exception. Removing the guard's cases retires them, for rule 5 after the owner stops requiring the check.
 
 ## 10. Plan
 
-Each step is its own pull request from the newest `main`. Step 1 waits for nothing; the others follow pull request #70 and its release. The agent builds; the owner merges.
+Each step is its own pull request. Step 1 waits for nothing; the others follow pull request #70 and its release.
 
 | Step | What | Exit condition |
 |---|---|---|
-| 1 | The stack's Release checks who re-ran it, in both jobs that check the owner. After upgrading, the owner deletes earlier Release runs, because a re-run uses its old workflow | A fixture without either check fails |
+| 1 | The stack's Release checks who re-ran it, in both jobs that check the owner. After upgrading, the owner deletes earlier Release runs, which would re-run the old workflow | A fixture without either check fails |
 | 2 | Rule 9 and fixed templates; the self-test covers `adapters/ai/`; Check and Release get job limits their runners honour | `guard:own-workflows` fails on each bad fixture and passes here |
 | 3 | Rule 10 | The self-test fails on each weakened command or job |
 | 4 | Rule 1's skill steps; the Claude README and `new-project.md` corrected | `guard:production-switch` passes |
@@ -169,11 +166,12 @@ Each step is its own pull request from the newest `main`. Step 1 waits for nothi
 On each surface the owner uses:
 - After switching off, neither a thread opened before the switch-on nor a fresh one can reach production. Whether a second session gets it while it's on is recorded.
 - The agent is refused a merge, a control-file approval, and a run or re-run of Release, in a project and in the playbook's repository.
+- Under D4 (c), a thread elsewhere is refused when it tries to add the repository.
 - The table of what applies where is right.
-- An empty record, and a claimed revert without the owner's approval, can't be merged. One rollback works with the check required.
+- An empty record, and a claimed revert without the owner's approval, can't be merged. One rollback works, starting with the check required; the owner changes the settings file.
 - A `.skill` file verifies, and one attested from a branch is refused. Immutable releases are on.
 
-Each check is dated. It is repeated every 90 days, and after a change to the agent's account, a connector, a ruleset, the Release workflow or a surface in use. The production check also follows each of the project's releases. The status report lists those past due.
+Each check is dated. The rollback and the branch file are repeated only after a change to the record or Release workflow; the rest every 90 days, and after a change to the agent's account, a connector, a ruleset, the Release workflow or a surface in use. The production check also follows each of the project's releases. The status report lists those past due.
 
 ## 11. Requirements
 
@@ -190,15 +188,14 @@ Each check is dated. It is repeated every 90 days, and after a change to the age
 | # | Question | Options | Recommended | Decision |
 |---|---|---|---|---|
 | D1 | Turn the shell sandbox on by default in the shipped Claude config? | (a) On, with no retry outside it, and no session if it can't start (b) On, but carry on without it if it can't start (c) Ship only the ask and deny rules | (a): only the sandbox limits what a script does, and one that fails quietly protects nobody. It costs prompts for new hosts (some modes block them). Native Windows, or Linux missing two packages, must install it or turn it off locally | |
-| D2 | Should a pull request with no recorded review be blocked? | (a) Block, once a project opts in and you require the check and your approval (b) Show it in the summary only (c) Skip it | (a): you merge on that record, so a missing one should be loud. It costs about a minute per push or body edit, and two ruleset steps | |
+| D2 | Should a pull request with no recorded review be blocked? | (a) Block, once a project opts in and you require the check and your approval (b) Show it in the summary only (c) Skip it | (a): you merge on that record, so a missing one should be loud. It costs about a billed minute per push or body edit, and two ruleset steps | |
 | D3 | Build automatic mutation testing now? | (a) Not now; revisit when an Advanced project has pure logic that moves money or states figures (b) Add an outside tool (c) Write a small one | (a): the stacks have no dependencies today, and a mutation tool would be the first | |
-| D4 | Where the agent can only act as your GitHub account, it may be able to merge or press Release as you, by mistake or steered by hostile text. What then? | (a) Give it its own account, and accept the gap as a High for 30 days until that works; until then you are as exposed as under (b) (b) Keep your account and renew that acceptance every 30 days. Nothing to set up. But only an instruction protects production, and your review of control files no longer separates you from the agent (c) Don't use those surfaces on a repository that can release. Closed now, but no project threads there | **(c) now, then (a)** once the new account passes its hand check there. Only (c) keeps your production rule from today. It pauses project threads on those repositories, this playbook's included. The account is untried in threads: if it fails, stay on (c) or choose (b). Record any acceptance, with its expiry, in the project's risk register; for this playbook, under "Known limits" in the [delivery record](delivery-record.md) | |
+| D4 | Where the agent can only act as your GitHub account, it may be able to merge or press Release as you, by mistake or steered by hostile text. What then? Choose for **(1)** a project whose Release changes a live service or its data, and **(2)** this playbook's repository | (a) Give it its own account. Until that works, accept the gap as a High risk for 30 days, as exposed as under (b) (b) Keep your account and renew that acceptance every 30 days. Nothing to set up. But only an instruction protects production, and your review of control files no longer separates you from the agent (c) Cut those surfaces off from the repository: remove it, and any token you sent, from the platform's GitHub access, or disconnect GitHub there. Closed once a thread that tries to add the repository is refused. But no hosted sessions there, in a project or not | **(1): (c) now, then (a)** once the new account passes its hand check. Only (c) keeps your production rule, from the day that refusal is seen. Agents then work there only from a machine with their own account. If that refusal needs GitHub disconnected, the playbook's threads stop too. **(2): (a) now.** Its Release publishes skill files and programs, with no production database or hosting. (c) would stop the threads developing it, including the one meant to build this ADR. **Left over:** a bad release reaches projects when they upgrade, guards and workflows included. Until the account works, read each release's changes before a project upgrades. If the account fails in threads, where it's untried, (1) stays on (c), and (2) needs a new choice. Record any acceptance, with its expiry, in the project's risk register; for this playbook, under "Known limits" in the [delivery record](delivery-record.md) | |
 | D5 | Does "production access" include reading it? | (a) Yes: no production connection until you switch it on (b) No: a read-only one stays on. Diagnosis is quicker, but any session, also a steered one, can read users' data | (a): the plain reading of your rule. Incidents start from the live-site check, workflow logs and Health, which need no connection | |
 
 ## 14. References
 
-- [REQ-002](../requirements/REQ-002-release-b-agent-era.md), with the findings carried from ADR-0001's review
-- This ADR's review and resolutions: [2026-12-30-adr-0002-review](../research/2026-12-30-adr-0002-review/README.md)
+- Review and resolutions: [2026-12-30-adr-0002-review](../research/2026-12-30-adr-0002-review/README.md)
 - Claude Code: [permissions](https://code.claude.com/docs/en/permissions), [sandboxing](https://code.claude.com/docs/en/sandbox-reference), [settings](https://code.claude.com/docs/en/settings); Codex: [rules](https://learn.chatgpt.com/docs/agent-configuration/rules), [connections](https://learn.chatgpt.com/docs/extend/mcp.md), [permissions](https://learn.chatgpt.com/docs/permissions), [config](https://learn.chatgpt.com/docs/config-file/config-basic). All read 2026-12-30
 - OWASP Agentic Top 10 (ASI01 to ASI04)
 
