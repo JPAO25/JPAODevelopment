@@ -1,6 +1,6 @@
 # REQ-003: Release C (v3.2): ADR-0003 decides how production is watched, recovered and run
 
-**Status:** Open (computed from the evidence below, never set by hand)
+**Status:** Open (computed from the evidence below, never set by hand). **Deferred by the owner on 2026-12-30**, with no date: ADR-0003 isn't drafted until they take it up again
 **Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v3.2 (or later; any order after Release A)
 **From:** ADR-0001 rule 15, from the five-role SDLC review of v2.4.0 (draft v3, after round 2)
 **Depends on:** Release A only (REQ-001: AC-13's fail-loud Health, AC-14's SBOM fix for P-6)

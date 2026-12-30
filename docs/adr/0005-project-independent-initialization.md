@@ -1,6 +1,6 @@
 # ADR-0005: Initialize the playbook for any project and choose protections by risk
 
-**Status:** Accepted 2026-12-18, as built and amended by ADR-0006 and ADR-0007
+**Status:** Implemented (2026-12-30). Accepted 2026-12-18, as built and amended by ADR-0006 and ADR-0007. Not yet checked by hand ([checklist D](verify-by-hand.md#d-adr-0005-initialize-unrelated-repositories))
 **Date:** 2026-12-16
 **Deciders:** the owner. Written with Codex.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md), rules 3, 11 and 13–15, the [adoption profiles](../../core/process/adoption-profiles.md) and the [assessment report](../research/2026-12-16-project-independent-initialization.md)
@@ -167,6 +167,7 @@ The first milestone is a usable local baseline. The first end-to-end GitHub mile
 | 2026-12-18 | Owner approvals are an explicit confirmation of the plan ID; owner signing, the administrator key and the signed release decision are removed. Release evidence is the owner's own record; the release decision is a protected production environment | [ADR-0007](0007-owner-onboarding.md); #51, #52 |
 | 2026-12-18 | The engine is Rust and ships as one `jpao` program with the Go installer; the Python engine is removed. Projects keep the Python checker | [ADR-0006](0006-rust-engine.md); #52, #54 |
 | 2026-12-18 | Accepted by the owner as built and amended | This change |
+| 2026-12-30 | Closed out at the owner's request. Descriptions are understood in Spanish, French, Portuguese, German and Italian as well as English (rule 3, AC-4). Only the checks that need real accounts are left | This change |
 
 ## 16. Implementation notes
 

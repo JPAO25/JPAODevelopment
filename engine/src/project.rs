@@ -33,6 +33,7 @@ pub static BUNDLE: LazyLock<String> = LazyLock::new(|| {
         "workflow.yml": digest(WORKFLOW_YML),
         "templates.json": digest(include_bytes!("../templates.json")),
         "rules.json": digest(include_bytes!("../rules.json")),
+        "languages.json": digest(include_bytes!("../languages.json")),
         "discovery.json": digest(include_bytes!("../discovery.json")),
     });
     digest(&encode(&parts))

@@ -68,12 +68,24 @@ struct Patterns {
     protected: Regex,
     rules: BTreeMap<String, (usize, String)>,
     facts: RegexSet,
+    languages: Vec<(String, Regex)>,
 }
 static PATTERNS: LazyLock<Patterns> = LazyLock::new(|| {
     let config: Config = serde_json::from_str(include_str!("../discovery.json")).unwrap();
     let rules: BTreeMap<String, (usize, String)> =
         serde_json::from_str(include_str!("../rules.json")).unwrap();
+    // The same facts in other languages (REQ-005 AC-4), written without accents: `plain` drops them.
+    let languages: BTreeMap<String, BTreeMap<String, String>> =
+        serde_json::from_str(include_str!("../languages.json")).unwrap();
     Patterns {
+        languages: languages
+            .into_iter()
+            .map(|(fact, by)| {
+                let all = by.into_values().collect::<Vec<_>>().join("|");
+                let pattern = format!(r"(?i-u)\b(?:{all})\b");
+                (fact, Regex::new(&pattern).unwrap())
+            })
+            .collect(),
         private: bytes::RegexBuilder::new(&config.private)
             .unicode(false)
             .build()
@@ -200,14 +212,41 @@ fn python_words(text: &str) -> String {
         .collect()
 }
 
+/// Text without accents, precomposed or combining, so "médicos" reads the same however it was typed.
+fn plain(text: &str) -> String {
+    static MARK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{M}").unwrap());
+    let bare: String = text
+        .chars()
+        .map(|c| match c {
+            'à'..='å' | 'À'..='Å' => 'a',
+            'ç' | 'Ç' => 'c',
+            'è'..='ë' | 'È'..='Ë' => 'e',
+            'ì'..='ï' | 'Ì'..='Ï' => 'i',
+            'ñ' | 'Ñ' => 'n',
+            'ò'..='ö' | 'Ò'..='Ö' => 'o',
+            'ù'..='ü' | 'Ù'..='Ü' => 'u',
+            '\u{2019}' => '\'',
+            c => c,
+        })
+        .collect();
+    python_words(&MARK.replace_all(&bare, ""))
+}
+
 pub fn facts(text: &str) -> BTreeSet<String> {
     let p = &*PATTERNS;
+    let other = plain(text);
     let matches = p.facts.matches(&python_words(text));
     p.rules
         .keys()
         .enumerate()
         .filter(|(i, _)| matches.matched(*i))
         .map(|(_, k)| k.clone())
+        .chain(
+            p.languages
+                .iter()
+                .filter(|(_, pattern)| pattern.is_match(&other))
+                .map(|(fact, _)| fact.clone()),
+        )
         .collect()
 }
 
@@ -724,6 +763,16 @@ mod tests {
         assert!(facts("signed-in users").contains("accounts"));
         assert!(!facts("accountsé").contains("accounts"));
         assert!(facts("İnternal LOGIN").contains("accounts"));
+        // Accents, combining accents, capitals and both apostrophes read the same.
+        for text in ["datos médicos", "datos me\u{301}dicos", "DATOS MÉDICOS"] {
+            assert!(facts(text).contains("health"), "{text}");
+        }
+        assert!(facts("déplace de l’argent").contains("money"));
+        assert!(!facts("impagosable").contains("money"));
+        // Every fact named in another language is one the rules know.
+        for (fact, _) in &PATTERNS.languages {
+            assert!(rules().contains_key(fact), "{fact}");
+        }
     }
 
     #[test]

@@ -80,6 +80,36 @@ class Portable(unittest.TestCase):
                 self.assertEqual(p['recommended'], profile)
         self.assertFalse(list(self.target.iterdir()))
 
+    def test_policy_languages(self):
+        """REQ-005 AC-4: the report's examples, said in another language, get the same tier for the same reasons."""
+        examples = {
+            'offline reference manual': ['manual de referencia sin conexión', 'manuel de référence hors ligne', 'manual de referência offline', 'Referenzhandbuch: ein Handbuch ohne Netz', 'manuale di riferimento offline'],
+            'UI prototype': ['prototipo de interfaz', "prototype d'interface", 'protótipo de interface', 'Prototyp einer Oberfläche', 'prototipo di interfaccia'],
+            'public service storing account details': ['servicio público que guarda datos de cuentas', 'service public qui stocke le détail des comptes', 'serviço público que guarda dados de contas', 'öffentlicher Dienst, der Benutzerkonten speichert', 'servizio pubblico che conserva i dettagli degli account'],
+            'authentication for real users': ['autenticación para usuarios reales', 'authentification pour des utilisateurs réels', 'autenticação para usuários reais', 'Authentifizierung für echte Nutzer', 'autenticazione per utenti reali'],
+            'personal information': ['información personal', 'informations personnelles', 'informações pessoais', 'persönliche Informationen', 'informazioni personali'],
+            'moves funds': ['mueve fondos', 'transfère des fonds', 'movimenta fundos', 'bewegt Geld', 'trasferisce fondi'],
+            'sensitive financial records': ['registros financieros sensibles', 'données financières sensibles', 'registros financeiros sensíveis', 'sensible Finanzdaten', 'documenti finanziari sensibili'],
+            'health records': ['historiales médicos', 'dossiers médicaux', 'registros de saúde', 'Gesundheitsakten', 'cartelle cliniche'],
+            'privileged scheduling agent': ['agente privilegiado que programa tareas', 'agent privilégié de planification', 'agente privilegiado de agendamento', 'privilegierter Agent für Termine', 'agente privilegiato di pianificazione'],
+            'multi-agent build': ['desarrollo con varios agentes', 'développement avec plusieurs agents', 'desenvolvimento com vários agentes', 'Entwicklung mit mehreren Agenten', 'sviluppo con più agenti'],
+            'figures people act on': ['cifras con las que la gente actúa', 'chiffres sur lesquels les gens agissent', 'números com base nos quais as pessoas agem', 'Zahlen, nach denen Menschen handeln', 'numeri in base ai quali le persone agiscono'],
+            'security tooling': ['herramientas de seguridad', 'outils de sécurité', 'ferramentas de segurança', 'Sicherheitswerkzeuge', 'strumenti di sicurezza'],
+            'card payments': ['pagos con tarjeta', 'paiements par carte', 'pagamentos com cartão', 'Kartenzahlungen', 'pagamenti con carta']}
+        for english, others in examples.items():
+            want = self.run_cli('recommend', '--description', english)
+            for goal in others:
+                with self.subTest(goal=goal):
+                    got = self.run_cli('recommend', '--description', goal)
+                    self.assertEqual((got['recommended'], got['reasons'], got['questions']),
+                                     (want['recommended'], want['reasons'], want['questions']))
+        # A language it doesn't know asks; it never settles on the lowest tier in silence.
+        for goal in ('betalingen met een kaart', 'カード決済', 'оплата картой'):
+            with self.subTest(goal=goal):
+                got = self.run_cli('recommend', '--description', goal)
+                self.assertEqual(got['confidence'], 'low')
+                self.assertTrue(got['questions'])
+
     def test_stale_plan(self):
         args = ['--receipt', self.receipt]
         token = self.run_cli('init', *args)['approval']
