@@ -78,6 +78,7 @@
     {"id": "ux-and-accessibility", "path": "core/design/ux-and-accessibility.md", "purpose": "UX rules, accessibility, mockups and the UI review"},
     {"id": "coding-and-naming", "path": "core/engineering/coding-and-naming.md", "purpose": "Module boundaries, small functions, no dead code, and naming conventions"},
     {"id": "api-design", "path": "core/engineering/api-design.md", "purpose": "Contract first, private by default, validated input, stable errors, retries, versioning, one interface document for every interface"},
+    {"id": "events-and-webhooks", "path": "core/engineering/events-and-webhooks.md", "purpose": "Events with stable IDs and versions; signed webhooks, replays refused, secrets rotated, and the hostile cases to test"},
     {"id": "data-evolution", "path": "core/engineering/data-evolution.md", "purpose": "Expand then contract, a migration ledger, whole-schema fingerprints, row-level security on every table, and trusted release tags"},
     {"id": "logging", "path": "core/engineering/logging.md", "purpose": "Structured logs with correlation IDs, levels, and no secrets or personal data"},
     {"id": "configuration", "path": "core/engineering/configuration.md", "purpose": "Public config per environment with the same keys, secrets in stores, safe defaults"},
@@ -86,6 +87,7 @@
     {"id": "security-baseline", "path": "core/security/security-baseline.md", "purpose": "The security baseline rules and how each is enforced"},
     {"id": "supply-chain", "path": "core/security/supply-chain.md", "purpose": "Dependencies as decisions, pinning, a checked SBOM, scans, vulnerability deadlines"},
     {"id": "security-testing", "path": "core/security/security-testing.md", "purpose": "Security acceptance criteria per requirement, and the kinds of security test and when each runs"},
+    {"id": "ssdf-map", "path": "core/security/ssdf-map.md", "purpose": "Each practice of the Secure Software Development Framework 1.1, the rule that carries it out, and what isn't covered"},
     {"id": "untrusted-data-pipeline", "path": "core/runbooks/untrusted-data-pipeline.md", "purpose": "Scheduled AI or scraping jobs: guard, gate, kill switches"},
     {"id": "test-datasets", "path": "core/runbooks/test-datasets.md", "purpose": "Test data: registry, checksums, mirror, verify before use"},
     {"id": "backup-and-restore", "path": "core/runbooks/backup-and-restore.md", "purpose": "RPO and RTO, the platform's backups first, an encrypted nightly dump as an exception, a monitor that fails loud, and a restore drill every 92 days"}

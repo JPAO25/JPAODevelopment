@@ -56,7 +56,7 @@ What it creates:
    - a ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the bot bypass;
    - the agent's environment holds no production key (only the owner switches production's connection on, for steps they approved), no `BOT_PRIVATE_KEY` and no publish secret;
    - check by hand once, and record the date in `docs/decisions.md`: the agent's identity is refused a merge with no approval, refused after pushing one commit past the owner's approval, and refused a `v*` tag push.
-5. **Settings → Actions:** workflow permissions read-only. Leave "Allow GitHub Actions to create and approve pull requests" unchecked.
+5. **Settings → Actions:** workflow permissions read-only. Leave "Allow GitHub Actions to create and approve pull requests" unchecked. In a public repository, also turn on private vulnerability reporting (Settings → Advanced Security), which `SECURITY.md` points to. A private one doesn\'t have it: there, the file asks people to contact the owner first.
 6. **Environments `staging` and `health`**, with deployment branches set to `main` only, for their secrets (later).
 
 ## Day 1: Supabase (owner + agent)

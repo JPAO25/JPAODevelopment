@@ -32,7 +32,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 |---|---|---|
 | 11 | **All data placed in HTML is escaped** (`esc()`), and **links from data are http(s) only** (`safeUrl()`). JSON placed inside `<script>` escapes `<`, `>`, `&`, U+2028 and U+2029. Calendar or other text formats strip lone CRs | `guard:html-escape` |
 | 12 | **A strict CSP:** one inline script pinned by hash, named hosts only, and **SRI on every CDN file** (exact version). A new host is a security decision | review: the build pins the inline script's hash; SRI and hosts in review |
-| 12b | **Response headers stay on:** `nosniff`, HSTS with `includeSubDomains`, `frame-ancestors 'self'` (`'none'` for admin), a Permissions-Policy, and `no-store` plus `no-referrer` on admin | review |
+| 12b | **Response headers stay on:** `nosniff`, HSTS with `includeSubDomains`, `frame-ancestors 'self'` (`'none'` for admin), a Permissions-Policy, and `no-store` plus `no-referrer` on admin | review: a test of the deployed site, which Release waits for where the stack has one |
 | 12c | **No second public copy:** `workers_dev: false`, `preview_urls: false` | review |
 
 ### The repository and its automation

@@ -9,7 +9,7 @@ A risk-based review of one project, against the security baseline (`core/securit
 
 ## Steps (keep a task list)
 
-1. **Set the scope**: the parts in and out, the environments (production first: its public side, and read-only access only if the owner approves it for this assessment), and the standard (baseline rule 21 names the defaults, or what a customer or law requires). If anything in the product uses a model or an agent, the LLM and agentic lists in that rule are in scope too. The standard is the reference: what's checked here is the playbook's baseline, so don't claim a level of it unless each of its requirements has a row.
+1. **Set the scope**: the parts in and out, the environments (production first: its public side, and read-only access only if the owner approves it for this assessment), and the standard (baseline rule 21 names the defaults, or what a customer or law requires). If anything in the product uses a model or an agent, the LLM and agentic lists in that rule are in scope too. The standard is the reference: what's checked here is the playbook's baseline, so don't claim a level of it unless each of its requirements has a row. Asked about the Secure Software Development Framework, answer from `core/security/ssdf-map.md`: mapped to it, never compliant with it.
    **Before writing anything down, check who can read the repository.** If outsiders can, open Critical and High findings and every working attack stay with the owner, or in the code host's private advisory, until the fix is live. Committed files (the report and the risk register) then hold only each finding's ID, severity, status and due date, with "details withheld", so Release still stops on it.
 2. **Model the threats.** List the assets (data, money, accounts, the ability to act), the entry points, the trust boundaries, and who might attack each (a visitor, a bot, a compromised dependency, an insider, an agent reading untrusted text). For each threat, name the control that's meant to stop it.
 3. **Check each baseline rule**, one row each, as Holds, Fails, Unverified (say who can check it) or Doesn't apply (say what makes that true, and group those rows), with evidence: a test that passes, a query's result, a setting read back, a file and line.
@@ -20,7 +20,7 @@ A risk-based review of one project, against the security baseline (`core/securit
    - follow the model's output to every place it goes: a page, a query, a command, another tool. Each treats it as untrusted input;
    - record the source and version of each model, prompt, skill and tool server, and who can change it;
    - check there's a cap on spend and turns, and a way to stop it that has been tried.
-6. **Check the supply chain** (`core/security/supply-chain.md`): the SBOM is current, every CI step pinned, dependencies scanned, no secrets in the history.
+6. **Check the supply chain** (`core/security/supply-chain.md`): the SBOM is current, every CI step pinned, dependencies scanned, no secrets in the history, and a `SECURITY.md` whose way to report works.
 7. **Check the data**: classification, retention, encryption, backups restored (baseline rules 29–33).
 8. **Rate each finding**: Critical, High, Medium, Low or Info, with its OWASP category and the deadline from baseline rule 23 (none for Info). Each finding names the fix and the test that will prove it.
 9. **Update the risk register**: new findings, re-checked accepted risks (each expired one goes to the owner), and closed ones with their evidence.

@@ -161,6 +161,7 @@ for A in adapters/stack/*/; do
     grep -E "^# (pass|fail)|^Ran [0-9]+ tests|^OK$" "$T.log" | tr '\n' ' ' || true
     python3 scripts/validate.py --project "$T" > /dev/null || python3 scripts/validate.py --project "$T"
     (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
+    grep -q '@me' "$T/SECURITY.md" && ! grep -q '{{' "$T/SECURITY.md" || { echo "SECURITY.md isn't filled in ($(basename "$A"), $P)"; exit 1; }
     echo "✓ guard:scaffold ($(basename "$A"), $P)"
   done
   # Onboarding: --adopt brings in a repository the playbook didn't make, without overwriting its files.

@@ -12,6 +12,11 @@
    "mode": "seed"
   },
   {
+   "src": "../../../common/templates/SECURITY.md",
+   "dest": "SECURITY.md",
+   "mode": "seed"
+  },
+  {
    "src": "../../../common/templates/CLAUDE.md",
    "dest": "CLAUDE.md",
    "mode": "sync"

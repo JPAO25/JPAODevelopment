@@ -22,6 +22,6 @@ Then write the first endpoint's contract in `docs/architecture/overview.md`, the
    - a ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the owner's admin role bypass, because on this stack the owner tags each release;
    - the agent's environment holds no production key (the owner deploys each release on the host, so the agent needs none), no `BOT_PRIVATE_KEY` and no publish secret;
    - check by hand once, and record the date in `docs/decisions.md`: the agent's identity is refused a merge with no approval, refused after pushing one commit past the owner's approval, and refused a `v*` tag push.
-3. Settings → Actions: workflow permissions read-only.
+3. Settings → Actions: workflow permissions read-only. In a public repository, also turn on private vulnerability reporting (Settings → Advanced Security), which `SECURITY.md` points to. A private one doesn\'t have it: there, the file asks people to contact the owner first.
 4. Choose the host by ADR (any WSGI host). Put `HASH_SALT` and any other secret in its secret store, and set production and staging addresses in `config/environments.json`.
 5. Check `/health` on staging, then production.

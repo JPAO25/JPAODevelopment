@@ -23,6 +23,7 @@
     "core/security/security-baseline.md",
     "core/engineering/coding-and-naming.md",
     "core/security/supply-chain.md",
+    "core/engineering/events-and-webhooks.md",
     "project:AGENTS.md"
   ],
   "procedure": "SKILL.md",

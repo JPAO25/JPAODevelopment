@@ -12,6 +12,11 @@
    "mode": "seed"
   },
   {
+   "src": "../../../common/templates/SECURITY.md",
+   "dest": "SECURITY.md",
+   "mode": "seed"
+  },
+  {
    "src": "README.md",
    "dest": "README.md",
    "mode": "seed"
@@ -608,6 +613,16 @@
   {
    "src": "../../../common/templates/tests/contract-cases.json",
    "dest": "tests/contract-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/site-headers.mjs",
+   "dest": "scripts/site-headers.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/site-headers.test.mjs",
+   "dest": "tests/site-headers.test.mjs",
    "mode": "sync"
   },
   {

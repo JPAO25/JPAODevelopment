@@ -2,7 +2,7 @@
 
 For ADR-0004 rule 9 and its decision D2 (a): the analyzer that scans every code change. Baseline rule 34 asks for this page and the owner's approval before it's built in.
 
-**Decision:** waiting for the owner.
+**Decision:** approved by the owner on 2026-12-30, for this use only. Review by 2027-06-30.
 
 | Question | Answer |
 |---|---|
