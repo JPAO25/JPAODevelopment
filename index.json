@@ -63,6 +63,7 @@
     {"id": "decisions-and-reviews", "path": "core/process/decisions-and-reviews.md", "purpose": "ADRs, Implemented vs Verified, the delivery record, reviews, declined options"},
     {"id": "documentation-standard", "path": "core/process/documentation-standard.md", "purpose": "Which docs exist, current vs historical, diagrams, runbooks"},
     {"id": "requirements-and-traceability", "path": "core/process/requirements-and-traceability.md", "purpose": "Charter, requirements, acceptance criteria, Definition of Ready, decision rights, RAID"},
+    {"id": "quality-attributes", "path": "core/process/quality-attributes.md", "purpose": "Which quality wins when two conflict, ranked in the charter, and scenarios with a number as criteria"},
     {"id": "fail-loud-and-observability", "path": "core/process/fail-loud-and-observability.md", "purpose": "Fail closed, fail loud, fail safe; logs, health, severity"},
     {"id": "scaling-and-measurement", "path": "core/process/scaling-and-measurement.md", "purpose": "Small batches, parallel work, metrics, cost guardrails, lessons"},
     {"id": "work-tracking", "path": "core/process/work-tracking.md", "purpose": "One tracker closed on evidence, the decision log, the What's left block"},

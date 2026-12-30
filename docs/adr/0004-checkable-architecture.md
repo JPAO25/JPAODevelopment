@@ -321,7 +321,7 @@ All five accepted as recommended on 2026-12-30.
 
 | Date | Change | Carried out in |
 |---|---|---|
-| | | |
+| 2026-12-30 | **All three parts ship in v4.0.0, and building starts now.** The owner, in the project chat: "build in all the open items for v4.0". This replaces the wait in §10 (building starts once PR 70 is released) and phase 4 (a playbook release of its own). What a project meets doesn't change: the five keys arrive off in v4.0.0, and the next major release requires them (rule 1) | §10; REQ-009 to REQ-011, "Release" |
 
 ## 16. Implementation notes
 

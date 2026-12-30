@@ -1,9 +1,9 @@
 # REQ-009: A project declares its architecture, and the check says when the code or the decisions drift from it
 
 **Status:** Open (computed from the evidence below, never set by hand)
-**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** Release D's own playbook release (ADR-0004, plan)
+**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v4.0.0 ([ADR-0004](../adr/0004-checkable-architecture.md), §15)
 **From:** [ADR-0004](../adr/0004-checkable-architecture.md), rules 1 to 6
-**Depends on:** ADR-0004 accepted, and pull request 70 merged and released (it adds the architecture reviewer)
+**Depends on:** ADR-0004 accepted, and pull requests 70 (the architecture reviewer) and 76 (the workflow guard it builds on) merged
 
 ## Why
 
@@ -41,8 +41,8 @@ Projects without a stack adapter; a parser for JavaScript; a security boundary (
 
 - [x] Every criterion has its proof named
 - [x] One owner
-- [ ] Split into tasks of about 6 files and 2 criteria. First slice: AC-1, AC-2 and SEC-1 for the `techStack` key, with AC-8, on one stack
-- [ ] Dependencies: ADR-0004 accepted; pull request 70 merged and released
+- [x] Split: the owner asked for all of ADR-0004 in v4.0.0, one pull request for each of its three parts. This is the first
+- [x] Dependencies: ADR-0004 accepted; pull request 70 merged
 - [x] An ADR
 - [x] Security acceptance criteria filled in
 

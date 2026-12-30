@@ -8,7 +8,7 @@ Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Ne
 
 ### What an ADR holds
 
-1. **The header:** the status (Proposed, Accepted, Accepted in part, Implemented, Verified, Complete with closing date, Superseded; see below), the date, deciders ("<owner> (owner). Written with <agent>."), what it builds on, and what amends it.
+1. **The header:** the status (Proposed, Accepted, Accepted in part, Implemented, Verified, Complete with closing date, Superseded, Rejected, Deprecated; see below), the date, deciders ("<owner> (owner). Written with <agent>."), what it builds on, what amends it, **Revisit when** (the event that would change the answer) and **Review by** (a date, or "none" with the reason).
 2. **Context:** what's true now, the problem, with evidence, what must stay true, and the charter goal and requirements it serves.
 3. **Decision:** a **"How the parts interact"** Mermaid diagram first (the parts, how a request flows, where it touches earlier ADRs), then numbered rules or steps, each with *how it's enforced* (a test, a checklist item, a runbook).
 4. **Options considered:** a table of option and verdict, with the reason each was rejected.
@@ -27,12 +27,12 @@ Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Ne
 - An ADR is **historical**. Once accepted, its decision isn't rewritten. A change of mind needs a new ADR that says why.
 - **Amendments:** a later owner decision that narrows, extends or re-scopes the ADR without reversing it gets a dated row in the ADR's **Amendments** table (date | change | where it's carried out). The decision text above stays as it was.
 - **The Amendments table is not a work log.** Build progress goes in the implementation notes, runs and checks go on the tracker issue. On a past project an ADR's Amendments table grew past twenty rows of run results, and readers couldn't find what had actually been decided. If an ADR gathers more than about ten amendments, write a new ADR that consolidates them.
-- Update the status line, and its row in `docs/README.md`, when it closes.
+- Update the status line, and its row in `docs/README.md`, when it closes. From 14 days before its **Review by** date, the check warns (`guard:dated`) and the status report lists it; an old decision never blocks a fix. The owner keeps it with a new date, or a new ADR replaces it.
 - If an ADR was drafted but never committed, rebuild it from the project notes and say so in its status line.
 
 ### Implemented is not Verified
 
-Statuses move one way: **Proposed → Accepted → Implemented → Verified → Complete** (or Superseded).
+Statuses move one way: **Proposed → Accepted → Implemented → Verified → Complete** (or Superseded). Two more end the road early. **Rejected:** considered and refused, kept so it isn't proposed again; it needs no requirements. **Deprecated (built YYYY-MM-DD; …):** still in force where it's used, but not for new work. Only a built ADR can become Deprecated, and it keeps the trace an Implemented one needs.
 
 | Status | Means |
 |---|---|
@@ -51,7 +51,7 @@ Tests use stand-ins for outside systems (a model, the code host, a payment provi
 
 Every numbered rule in an ADR's Decision is carried by acceptance criteria, or says why not (`No requirement: <reason>`, for a rule an existing guard already enforces). The requirements are drafted while the ADR is Proposed (the **decompose-requirements** skill), so the owner approves the decision and what it creates together. The ADR's **Requirements** table maps Rule | Requirement | Acceptance criteria; each requirement's Trace names the ADR back. Build pull requests name their `REQ-NNN`, **validate-acceptance** computes each status, and the ADR becomes Implemented only when every requirement it lists is Done, Cancelled or `Partial (only the check by hand is left)`, and Verified only when every one is Done or Cancelled. A criterion that changes what a rule means is an amendment, not a quiet edit.
 
-**Enforced by** `guard:adr-trace`, for ADRs from the project's starting number on (and any with a Requirements table): once Accepted, every rule has a row, every named requirement exists, names the ADR back and has the listed criteria, an Implemented ADR's requirements are each Done, Cancelled or waiting only on the check by hand, and a Verified or Complete one's are all Done or Cancelled.
+**Enforced by** `guard:adr-trace`, for ADRs from the project's starting number on (and any with a Requirements table): once Accepted, every rule has a row, every named requirement exists, names the ADR back and has the listed criteria, an Implemented ADR's requirements are each Done, Cancelled or waiting only on the check by hand, and a Verified or Complete one's are all Done or Cancelled. `guard:dated`: a review date that can't be read, or "none" with no reason, fails.
 
 ## Independent reviews
 
@@ -63,7 +63,7 @@ For anything sizable (a new public endpoint, a randomizer on the landing page, a
 | **Developer** | Correctness against the real code (line references), test strategy, edge cases, claims in the ADR that are wrong against the code |
 | **Database** | Signatures (overloads get default grants), grants, per-caller limits, caps, idempotent migrations, the blast radius of replacing a hot function (such as the event-counting one) |
 | **Security** | The baseline rules, injection (HTML, calendar text, JSON in `<script>`), outbound fetches, secrets, workflow tokens. Findings go in the risk register |
-| **Architecture** | For a new service, a boundary between parts, a public interface or the data model: whether the split is needed, who owns each piece of data, what callers break, what happens when one part is down, and what it costs to undo |
+| **Architecture** | For a new service, a boundary between parts, a public interface or the data model: whether the split is needed, who owns each piece of data, what callers break, what happens when one part is down, what it costs to undo, and whether it serves a lower-ranked quality in the charter at a higher one's cost |
 | **Financial** | For a trading rule, strategy or position size: whether the edge is proven, the worst day, and whether the orders could be filled. A go is never a go to trade, or to state a figure |
 | **UI/UX** | Consistency with the design system, phone layouts, accessibility (contrast measured), missing states (empty, error, loading, too few) |
 

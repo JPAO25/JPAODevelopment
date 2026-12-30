@@ -19,6 +19,7 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`process/decisions-and-reviews.md`](process/decisions-and-reviews.md) | ADRs, Implemented vs Verified, the delivery record, reviews, declined options |
 | [`process/documentation-standard.md`](process/documentation-standard.md) | Which docs exist, current vs historical, diagrams |
 | [`process/requirements-and-traceability.md`](process/requirements-and-traceability.md) | Charter, requirements and acceptance criteria, Definition of Ready, decision rights, escalations, RAID log |
+| [`process/quality-attributes.md`](process/quality-attributes.md) | Which quality wins when two conflict, and scenarios with a number as criteria |
 | [`process/fail-loud-and-observability.md`](process/fail-loud-and-observability.md) | Fail closed, fail loud, fail safe; logs, health and signals; severity levels |
 | [`process/scaling-and-measurement.md`](process/scaling-and-measurement.md) | Small batches, records that don't collide, flow, metrics, cost guardrails, lessons, anti-patterns |
 | [`process/work-tracking.md`](process/work-tracking.md) | One tracker, closing on evidence, the decision log, the "What's left" block, what a session can't do |

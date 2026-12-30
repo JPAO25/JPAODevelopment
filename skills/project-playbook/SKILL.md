@@ -61,6 +61,7 @@ The thirteen principles, each with what enforces it, are in `core/principles.md`
 | Loading only what a task needs | `core/process/context-loading.md` |
 | A lesson worth keeping, in this project or for every project | `core/process/continuous-improvement.md` |
 | A charter, a requirement, acceptance criteria, an escalation, the RAID log | `core/process/requirements-and-traceability.md` |
+| Which quality wins a conflict; a scenario with a number | `core/process/quality-attributes.md` |
 | Errors, retries, alerts, logs, health checks, severity levels | `core/process/fail-loud-and-observability.md` |
 | Task size, parallel work, WIP, metrics, cost budgets, lessons | `core/process/scaling-and-measurement.md` |
 | A team of AI agents: roles, handoffs, context and cost | `core/process/agent-teams.md` |
