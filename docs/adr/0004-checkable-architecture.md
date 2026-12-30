@@ -1,10 +1,10 @@
 # ADR-0004: Make the architecture checkable, compare platform settings with what's declared, and compute the measures
 
-**Status:** Proposed. Reviewed in 2 rounds; ready for the owner
+**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 2 rounds; not built yet
 **Date:** 2026-12-30
 **Deciders:** the owner. Written with Claude.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md), rules 1, 3, 11, 12, 14 and 15, and its 2026-12-30 amendment (the architecture reviewer ships early)
-**Amends:** ADR-0001, which gets a dated row on acceptance: rule 3 (a new scaffold leaves `platformDrift` off until its setup is done); rule 13 (rolling back also takes out the new keys, §6); and, under D5 (a), rule 12 (review dates of ADRs and technologies only warn)
+**Amends:** ADR-0001 (dated row in its §15): rule 3 (a new scaffold leaves `platformDrift` off until its setup is done); rule 13 (rolling back also takes out the new keys, §6); and rule 12 (D5: review dates of ADRs and technologies only warn)
 **Serves:** the Definition of Success (`docs/definition-of-success.md`), items 1, 6 and 9; REQ-004, REQ-009, REQ-010 and REQ-011
 **Amended by:** (none yet; dated rows in §15)
 **Tracked in:** the pull request that adds this file
@@ -25,7 +25,7 @@ ADR-0001 left Release D, eleven practices, to this ADR ([REQ-004](../requirement
 **What has to stay true:**
 - the core and every `SKILL.md` stay tool-free;
 - an upgrade needs no edit by hand: new guards are inert until the project opts in;
-- context budgets aren't raised. Measured on PR 70's branch: independent-review's Level 1 is 300 of 300, adr-review's 296, validate-acceptance's 287;
+- context budgets aren't raised. Measured with PR 70's changes: independent-review's Level 1 is 300 of 300, adr-review's 296, validate-acceptance's 287;
 - the default stacks have no runtime dependencies, and no paid service is added;
 - no check depends on the runner's speed;
 - no workflow gets a token that can change a platform;
@@ -300,13 +300,15 @@ Every finding and its outcome: [round 1](../research/2026-12-30-adr-0004-review/
 
 ## 13. Decisions for the owner
 
+All five accepted as recommended on 2026-12-30.
+
 | # | Question | Options | Recommended | Decision |
 |---|---|---|---|---|
-| D1 | How are platform settings watched? (Q-1) | (a) a declared file, compared read-only on each pull request and by Health. No new workflow. The pull request step can't stop unseen; Health can, on a quiet public project, and a quiet project without Health finds out later (b) the same file, compared by a weekly job that opens an issue. It covers quiet projects, but needs a schedule, permission to write issues, and a second check that it still runs (c) infrastructure as code, which needs a token that can change the platform | (a): the least to keep, with the fewest permissions. (c) stays open to an Advanced project, by its own ADR | |
-| D2 | Which static analyzer? | (a) Semgrep Community Edition, pinned, with our own rules: free, works on private projects, contacts nobody, but 67 packages to keep current, and 15 rules to write (b) the code host's scanner: free only on public repositories (c) none; review only: nothing to keep, nothing scanned | (a): no code is scanned today, and it runs where there's no secret | |
-| D3 | Leave these five parts out for now? | (a) yes, all: **a scan of the running site** (a third-party container that holds staging's secret; the smoke test checks the headers instead, but only on cloudflare-supabase: nothing checks python-service's); **unit cost by script** (the costs are typed by hand anyway); **sending the examples to the running app** (a real handler could write data); **a runtime version file** (it breaks upgrades, to replace a pin that works); **measures on agent-bot and python-service** (nothing there records a deploy; the check's duration is recorded but isn't reported) (b) build any you name | (a). The scan comes back when a project has its own public server or sign-in, or takes payments; the others when a project asks | |
-| D4 | How long is an older playbook version supported? | (a) only the newest release (b) also the previous major, for six months | (a): one maintainer; upgrades are tested and need no edits by hand | |
-| D5 | What happens when an ADR's or a technology's review date passes? | (a) a warning, listed in the status report; this amends ADR-0001 rule 12 (b) Health fails and Release is blocked, as rule 12 does for drills | (a): an old decision isn't an emergency, and shouldn't stop a fix from shipping | |
+| D1 | How are platform settings watched? (Q-1) | (a) a declared file, compared read-only on each pull request and by Health. No new workflow. The pull request step can't stop unseen; Health can, on a quiet public project, and a quiet project without Health finds out later (b) the same file, compared by a weekly job that opens an issue. It covers quiet projects, but needs a schedule, permission to write issues, and a second check that it still runs (c) infrastructure as code, which needs a token that can change the platform | (a): the least to keep, with the fewest permissions. (c) stays open to an Advanced project, by its own ADR | (a), accepted as recommended on 2026-12-30 |
+| D2 | Which static analyzer? | (a) Semgrep Community Edition, pinned, with our own rules: free, works on private projects, contacts nobody, but 67 packages to keep current, and 15 rules to write (b) the code host's scanner: free only on public repositories (c) none; review only: nothing to keep, nothing scanned | (a): no code is scanned today, and it runs where there's no secret | (a), accepted as recommended on 2026-12-30 |
+| D3 | Leave these five parts out for now? | (a) yes, all: **a scan of the running site** (a third-party container that holds staging's secret; the smoke test checks the headers instead, but only on cloudflare-supabase: nothing checks python-service's); **unit cost by script** (the costs are typed by hand anyway); **sending the examples to the running app** (a real handler could write data); **a runtime version file** (it breaks upgrades, to replace a pin that works); **measures on agent-bot and python-service** (nothing there records a deploy; the check's duration is recorded but isn't reported) (b) build any you name | (a). The scan comes back when a project has its own public server or sign-in, or takes payments; the others when a project asks | (a), all five, accepted as recommended on 2026-12-30 |
+| D4 | How long is an older playbook version supported? | (a) only the newest release (b) also the previous major, for six months | (a): one maintainer; upgrades are tested and need no edits by hand | (a), accepted as recommended on 2026-12-30 |
+| D5 | What happens when an ADR's or a technology's review date passes? | (a) a warning, listed in the status report; this amends ADR-0001 rule 12 (b) Health fails and Release is blocked, as rule 12 does for drills | (a): an old decision isn't an emergency, and shouldn't stop a fix from shipping | (a), accepted as recommended on 2026-12-30 |
 
 ## 14. References
 
