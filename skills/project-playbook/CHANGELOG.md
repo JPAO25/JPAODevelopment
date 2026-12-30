@@ -20,6 +20,7 @@ The playbook can now be added to any project with one command, `jpao init`. Ever
   - **independent-review has an architecture role**: is a split needed, who owns each piece of data, which callers break.
   - **Installed skills that are out of date are reported**, by project-playbook and **status-report**.
   - **Smaller fixes:** the router no longer repeats the principles; `docs/plans/` is in the docs standard and new projects' docs guard; the release runbook has every gate and failure the skill has; on the stacks without a Release workflow the owner tags; the link script reads HTML links and `path:line`.
+- **ADR-0002 (agent limits) is accepted.** It adds requirements REQ-007 and REQ-008, and nothing is built from it yet.
 - **`jpao` understands a project's description in Spanish, French, Portuguese, German and Italian**, not only English, and recommends the same protections for the same risks. It looks for known words; in any other language it asks, unless the text also has an English low-risk word such as "offline". Project files are still read in English only. ADR-0005 is Implemented; ADR-0003 is deferred by the owner.
 - **Every guard is on in every project (ADR-0001 rule 3).** Until now an upgraded project kept each newer guard off until it set a key. Now its check fails and names each key that isn't set and how to set it. A project that isn't ready for one records an exception of up to 90 days. A newly adopted project starts with one for each. `playbook-drift.mjs --seed <path>` starts an optional file from its template.
 - **The repository has a logo.** It sits at the top of the README. Nothing for projects to do after `--apply`.
@@ -112,6 +113,7 @@ The playbook can now be added to any project with one command, `jpao init`. Ever
        - cloudflare-supabase, `productionData: true`: on the free database plan, first add the `backup.nightly-dump` exception, set up the Dump workflow (`docs/runbooks/backup-and-restore.md`), and have `health()` return `lastDumpAt` (the schema fingerprint steps add it). Then, on any plan, do a restore drill and record it in that runbook. Set the key last: set early, Health and Release fail on a project scaffolded more than 92 days ago.
     - **Not ready for one?** Add an exception and set it up later: `{ "id": "EX-7", "rule": "optIns.openApi", "owner": "<you>", "reason": "Not described yet", "expires": "<a date within 90 days>" }`. When it expires, the project's check fails; it never blocks a Release or a rollback.
     - An unknown top-level key in `.playbook.json` now fails in every project; before, it only warned in some. Remove it.
+11. **On cloudflare-supabase, once the upgrade is merged,** the owner deletes the Release runs from before it (Actions → Release → the run's menu → Delete). A re-run uses its original workflow, which doesn't check who re-ran it, and GitHub allows a re-run for 30 days. Copy anything you need from a run first: deleting it removes its log.
 
 Old pull request templates that say "Diff-only review" still work.
 
