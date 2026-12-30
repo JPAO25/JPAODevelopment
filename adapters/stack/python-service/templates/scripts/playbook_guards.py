@@ -16,13 +16,13 @@ import sys
 
 # .playbook.json's top-level keys, and the opt-ins with their types.
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
-OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean", "layers": "boolean", "techStack": "boolean"}
+OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean", "layers": "boolean", "techStack": "boolean", "contractExamples": "boolean"}
 # The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
 REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"]
 # Keys the playbook has retired: still accepted, doing nothing, until the next major release drops them.
 RETIRED = []
 # A key that means nothing without another one.
-NEEDS = {}
+NEEDS = {"contractExamples": "openApi"}
 # How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
 HOW = {
     "controlFiles": "true, once .github/CODEOWNERS gives the owner a line for each control file (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed .github/CODEOWNERS). guard:control-files names any missing",
@@ -34,6 +34,7 @@ HOW = {
     "workflowHardening": "true, once guard:workflows gives no hardening warning: it names each workflow and job to fix. A job that must prove it is this project to another service (id-token: write) is named in ID_TOKEN_JOBS (tests/playbook_config.py)",
     "layers": "true, once config/architecture.json lists every part of the code and docs/architecture/overview.md names each (start the file with node scripts/playbook-drift.mjs --playbook <dir> --seed config/architecture.json), and .github/CODEOWNERS gives the owner a line for it and for its script",
     "techStack": "true, once every row of docs/architecture/tech-stack.md has a ring, a review date and an exit cost, platforms and runtimes included, and .github/CODEOWNERS gives the owner a line for the review-dates script",
+    "contractExamples": "true, once every request body and response in docs/api/openapi.json has an example that fits its schema (the check names each one missing or wrong), and .github/CODEOWNERS gives the owner a line for its script. It needs openApi",
 }
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [
@@ -41,11 +42,11 @@ CONTROL_FILES = [
     "scripts/playbook_guards.py", ".playbook.json", "tests/playbook_config.py", "pyproject.toml", "pip.conf",
     "docs/security/risk-register.md", "scripts/risk_gate.py", "scripts/risk-template-rows.json",
     "scripts/dependencies.py", "scripts/run_tests.py",
-    "config/architecture.json", "scripts/layers.py", "scripts/review_dates.py",
+    "config/architecture.json", "scripts/layers.py", "scripts/review_dates.py", "scripts/contract_examples.py",
 ]
 # Files a project may have had to list by hand: a missing code-owners line only warns until their guard's key is set
 # (None: until the next major release).
-CONTROL_FILE_KEYS = {"config/architecture.json": "layers", "scripts/layers.py": "layers", "scripts/review_dates.py": "techStack"}
+CONTROL_FILE_KEYS = {"config/architecture.json": "layers", "scripts/layers.py": "layers", "scripts/review_dates.py": "techStack", "scripts/contract_examples.py": "contractExamples"}
 # An exception that lowers an opt-in lasts at most this long.
 OPT_IN_EXCEPTION_DAYS = 90
 

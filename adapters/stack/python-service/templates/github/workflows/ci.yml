@@ -77,7 +77,7 @@ jobs:
         run: python3 scripts/playbook_guards.py summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"
       - name: Docs-only change, every guard that reads the docs
         if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'docs'
-        run: PYTHONPATH=src python3 -m unittest tests.test_docs tests.test_playbook tests.test_layers tests.test_tech_stack tests.test_openapi tests.test_risk_register tests.test_engineering
+        run: PYTHONPATH=src python3 -m unittest tests.test_docs tests.test_playbook tests.test_layers tests.test_tech_stack tests.test_openapi tests.test_contract_examples tests.test_risk_register tests.test_engineering
       - name: scripts/check.sh
         if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope != 'docs'
         run: bash scripts/check.sh

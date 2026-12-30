@@ -596,6 +596,21 @@
    "mode": "sync"
   },
   {
+   "src": "../../../common/templates/scripts/contract-examples.mjs",
+   "dest": "scripts/contract-examples.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/contract-examples.test.mjs",
+   "dest": "tests/contract-examples.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/contract-cases.json",
+   "dest": "tests/contract-cases.json",
+   "mode": "sync"
+  },
+  {
    "src": "../../../common/templates/tests/tech-stack.test.mjs",
    "dest": "tests/tech-stack.test.mjs",
    "mode": "sync"

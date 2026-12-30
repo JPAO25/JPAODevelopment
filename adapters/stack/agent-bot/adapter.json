@@ -124,6 +124,9 @@
     "guard:layers": {
       "file": "tests/layers.test.mjs"
     },
+    "guard:contract-examples": {
+      "none": "no public endpoint"
+    },
     "guard:tech-stack": {
       "file": "tests/tech-stack.test.mjs"
     }

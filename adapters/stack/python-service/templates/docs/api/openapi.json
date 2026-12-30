@@ -20,7 +20,7 @@
         "tags": ["external"],
         "security": [],
         "responses": {
-          "200": { "description": "Up", "content": { "application/json": { "schema": { "type": "object", "required": ["ok"], "properties": { "ok": { "const": true } } } } } },
+          "200": { "description": "Up", "content": { "application/json": { "schema": { "type": "object", "required": ["ok"], "properties": { "ok": { "const": true } } }, "example": { "ok": true } } } },
           "500": { "$ref": "#/components/responses/Internal" }
         }
       }
@@ -35,7 +35,7 @@
           { "name": "limit", "in": "query", "required": false, "description": "Items per page: 1 to 50, 20 by default", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
         ],
         "responses": {
-          "200": { "description": "One page", "content": { "application/json": { "schema": { "type": "object", "required": ["items"], "properties": { "items": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/Item" } } } } } } },
+          "200": { "description": "One page", "content": { "application/json": { "schema": { "type": "object", "required": ["items"], "properties": { "items": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/Item" } } } }, "example": { "items": [{ "id": "5f2b7c1e9d3a4860b1c2d3e4f5a6b7c8", "title": "Water the plants" }] } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "429": { "$ref": "#/components/responses/TooMany" },
           "500": { "$ref": "#/components/responses/Internal" }
@@ -49,12 +49,12 @@
         "requestBody": {
           "required": true,
           "description": "At most 4096 bytes",
-          "content": { "application/json": { "schema": { "type": "object", "required": ["title"], "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Normalised (NFC) and trimmed; no control characters" } } } } }
+          "content": { "application/json": { "schema": { "type": "object", "required": ["title"], "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Normalised (NFC) and trimmed; no control characters" } } }, "example": { "title": "Water the plants" } } }
         },
         "responses": {
-          "201": { "description": "Added", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } } },
+          "201": { "description": "Added", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" }, "example": { "id": "5f2b7c1e9d3a4860b1c2d3e4f5a6b7c8", "title": "Water the plants" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "413": { "description": "The body is over 4096 bytes (code too_large)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "413": { "description": "The body is over 4096 bytes (code too_large)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": { "code": "too_large", "message": "request body is too large" } } } } },
           "429": { "$ref": "#/components/responses/TooMany" },
           "500": { "$ref": "#/components/responses/Internal" }
         }
@@ -72,9 +72,9 @@
       }
     },
     "responses": {
-      "BadRequest": { "description": "The input isn't valid (bad_json, bad_title, bad_limit)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "TooMany": { "description": "Over the per-caller limit (too_many_requests)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-      "Internal": { "description": "Something went wrong; it was logged with the request ID (internal)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+      "BadRequest": { "description": "The input isn't valid (bad_json, bad_title, bad_limit)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": { "code": "bad_limit", "message": "limit must be a whole number" } } } } },
+      "TooMany": { "description": "Over the per-caller limit (too_many_requests)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": { "code": "too_many_requests", "message": "too many requests" } } } } },
+      "Internal": { "description": "Something went wrong; it was logged with the request ID (internal)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": { "code": "internal", "message": "something went wrong; it has been logged" } } } } }
     }
   },
   "x-outbound": []

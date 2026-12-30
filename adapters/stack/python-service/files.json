@@ -429,6 +429,21 @@
    "mode": "sync"
   },
   {
+   "src": "scripts/contract_examples.py",
+   "dest": "scripts/contract_examples.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_contract_examples.py",
+   "dest": "tests/test_contract_examples.py",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/contract-cases.json",
+   "dest": "tests/contract-cases.json",
+   "mode": "sync"
+  },
+  {
    "src": "tests/test_tech_stack.py",
    "dest": "tests/test_tech_stack.py",
    "mode": "sync"
