@@ -10,7 +10,7 @@
 //
 // In the check (tests/dated.test.mjs) every dated item only warns, from 14 days before its date: a dated guard never
 // blocks staging. Dated items: each exception's expiry (only ever a warning here; guard:exceptions fails it after its
-// date), and, with optIns.productionData, the restore drill (due 92 days after the last one, recorded in the line
+// date), each accepted risk's expiry in REGISTER_FILE, and, with optIns.productionData, the restore drill (due 92 days after the last one, recorded in the line
 // DRILL_LINE of DRILL_FILE, or after the scaffold date when there's none yet).
 //
 // The dump time lives in one place: the production database's settings row DUMP_SETTING, which the dump workflow
@@ -20,10 +20,12 @@ import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { trustedReleases, releasedCommit } from "./release-check.mjs";
+import { acceptances } from "./risk-gate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DUMP_SETTING = "last_dump_at";
 export const DUMP_EXCEPTION = "backup.nightly-dump";
+export const REGISTER_FILE = "docs/security/risk-register.md";
 export const DRILL_FILE = "docs/runbooks/backup-and-restore.md";
 export const DRILL_LINE = /^Last restore drill:\s*(\d{4}-\d{2}-\d{2})\b/m;
 export const DRILL_DAYS = 92, WARN_DAYS = 14, DUMP_HOURS = 26;
@@ -35,8 +37,8 @@ export const isDate = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test
 
 // The dated items: [{ what, due, blocks }] or [{ what, bad, blocks }] for a date that can't be read. due: the last day
 // it's fine (YYYY-MM-DD); blocks: whether Health and Release fail after it.
-export function datedItems(record, drillText, today) {
-  const items = [];
+export function datedItems(record, drillText, today, registerText) {
+  const items = registerText === undefined ? [] : acceptances(registerText).map((it) => ({ ...it, blocks: true }));
   for (const e of record.exceptions ?? []) if (e && typeof e.expires === "string" && isDate(e.expires)) items.push({ what: `exception ${e.id ?? "?"} (${e.rule ?? "?"}) expires`, due: e.expires, blocks: false });
   if (record.optIns?.productionData === true) {
     const raw = DRILL_LINE.exec(drillText ?? "")?.[1], scaffolded = typeof record.scaffolded === "string" ? record.scaffolded.slice(0, 10) : null;
@@ -115,7 +117,7 @@ async function main(mode) {
     if (!sha) { console.error("SHA isn't set: the commit being released is needed"); process.exit(1); }
     try { releasedBefore = releasedBeforeSha(sha); } catch (e) { console.error(`couldn't read the release tags (${e.message}): treating ${sha.slice(0, 7)} as new`); }
   }
-  const r = evaluate(datedItems(record, read(DRILL_FILE), today), today, mode, releasedBefore);
+  const r = evaluate(datedItems(record, read(DRILL_FILE), today, read(REGISTER_FILE)), today, mode, releasedBefore);
   if (mode === "health") {
     // The rule alone says a dump is expected: an expired exception is guard:exceptions' failure, not a reason to stop watching.
     const exception = (record.exceptions ?? []).some((e) => e?.rule === DUMP_EXCEPTION);

@@ -25,6 +25,11 @@ ATTEST_JOB = "d8909cd9ceae1ef4c4efa0e915699902b7fa913256add34e36462f37040ecc91"
 # The one way to check a downloaded file (BOOTSTRAP.md): each part refuses something the others don't.
 REPO = "JPAO25/JPAODevelopment"
 VERIFY = ["--repo", REPO, "--signer-workflow", f"{REPO}/.github/workflows/release.yml", "--source-ref", "refs/heads/main", "--deny-self-hosted-runners"]
+VERIFY_LINE = f"--repo {REPO} \\\n{{0}}  --signer-workflow {REPO}/.github/workflows/release.yml \\\n{{0}}  --source-ref refs/heads/main --deny-self-hosted-runners"
+JPAO_BLOCK = 'asset=jpao-macos-arm64\ngh attestation verify "$asset" ' + VERIFY_LINE.format("") + '\nchmod +x "$asset" && mv "$asset" ~/bin/jpao   # any folder on your PATH'
+SKILL_BLOCK = 'for f in *.skill; do\n  gh attestation verify "$f" ' + VERIFY_LINE.format("  ") + ' || echo "DON\'T ADD $f"\ndone'
+# Where release files may be built, and the only secrets-free way to do it.
+RUNNERS = ("ubuntu-slim", "ubuntu-latest", "ubuntu-24.04-arm", "macos-latest")
 SLIM_MINUTES = 15   # ubuntu-slim stops every job here, whatever timeout-minutes says
 
 
@@ -77,7 +82,23 @@ def release_problems(text):
     except (rules.Unreadable, KeyError, TypeError, AttributeError) as e:
         return [f"release.yml: no `release` job could be read: {e!r}"]
     out = []
+    # The attesting job's fingerprint covers the job. Anything above the jobs that reaches into it is refused.
+    for k in set(w) - {"name", "on", "permissions", "concurrency", "jobs"}:
+        out.append(f"release.yml: a top-level `{k}:` would change what the attesting job runs")
+    for t in rules.texts([w]):
+        if any(re.search(r"\bsecrets\b", e, re.I) for e in rules.expressions(t)):
+            out.append(f"release.yml: no job here takes a secret: {t.strip()[:60]!r}")
     for name, job in jobs.items():
+        matrix = (job.get("strategy") or {}).get("matrix") or {}
+        include = (matrix.get("include") if isinstance(matrix, dict) and set(matrix) == {"include"} else None) or []
+        runners = [m.get("os") for m in include] if job.get("runs-on") == "${{ matrix.os }}" and isinstance(include, list) else [job.get("runs-on")]
+        if not runners or any(r not in RUNNERS for r in runners):
+            out.append(f'release.yml: job "{name}" runs on {runners}, and release files are built only on {list(RUNNERS)}')
+        if "environment" in job or "container" in job or "services" in job or "uses" in job:
+            out.append(f'release.yml: job "{name}" uses an environment, a container or another workflow')
+        for s in job.get("steps") or []:
+            if str(s.get("uses", "")).lower().startswith("actions/checkout@") and {"ref", "repository"} & set(s.get("with") or {}):
+                out.append(f'release.yml: job "{name}" checks out something other than the commit being released')
         granted = job.get("permissions", w.get("permissions"))
         if name != "release" and (not isinstance(granted, dict) or any(v not in ("read", "none") for v in granted.values())):
             out.append(f'release.yml: job "{name}" builds release files, so it can only read the repository')
@@ -88,15 +109,22 @@ def release_problems(text):
     return out
 
 
-def verify_problems(file, md, least=1):
-    """Every `gh attestation verify` in a guide is the whole command, with nothing added that could loosen it."""
+def verify_problems(file, md, least=1, blocks=()):
+    """Every `gh attestation` in a guide verifies one named file with the whole command, and nothing that could loosen
+    it. blocks: commands the guide must show exactly as they are, each as a whole code block."""
     out, found = [], 0
-    for line in md.replace("\\\n", " ").split("\n"):
-        for rest in line.split("gh attestation verify ")[1:]:
-            found += 1
-            args = re.split(r" *(?:\|\||&&|;|\||`)", rest)[0].split()[1:]
-            if args != VERIFY:
-                out.append(f"{file}: `gh attestation verify` needs exactly {' '.join(VERIFY)}; it has {' '.join(args) or 'nothing'}")
+    md = re.sub(r"<!--.*?(?:-->|\Z)", "", md.replace("\r\n", "\n"), flags=re.S)
+    shown = [re.sub(r"(?m)^" + m.group(1), "", m.group(3)).rstrip("\n") for m in re.finditer(r"(?ms)^( *)(```|~~~)sh\n(.*?)^\1\2 *$", md)]
+    for b in blocks:
+        if b not in shown:
+            out.append(f"{file}: this command isn't there as a whole code block, word for word:\n{b}")
+    for rest in re.split(r"\bgh\s+attestation\s", re.sub(r"\\\n", " ", md))[1:]:
+        found += 1
+        args = re.split(r" *(?:\|\||&&|[;|`&<>#\n])", rest)[0].split()
+        if args[:1] != ["verify"] or len(args) < 2 or args[1].startswith("-") or args[2:] != VERIFY:
+            out.append(f"{file}: `gh attestation` needs exactly: verify <file> {' '.join(VERIFY)}; it has {' '.join(args) or 'nothing'}")
+    for loose in re.findall(r"\bGH_(?:HOST|REPO|CONFIG_DIR)\b|\bgh\s+at\s|\|\|\s*(?:true|:)(?=\s|$)", md):
+        out.append(f"{file}: {loose.strip()!r} can make a check of a release file pass or ask another server")
     if found < least:
         out.append(f"{file}: {found} `gh attestation verify` command(s), and it needs {least}")
     return out
@@ -110,10 +138,8 @@ def main():
             found += problems(os.path.basename(f), h.read())
     read = lambda f: open(os.path.join(ROOT, f), encoding="utf-8").read()
     found += release_problems(read(".github/workflows/release.yml"))
-    found += verify_problems("BOOTSTRAP.md", read("BOOTSTRAP.md"), 2) + verify_problems("docs/adr/verify-by-hand.md", read("docs/adr/verify-by-hand.md"), 2)
-    if "for f in *.skill; do\n  gh attestation verify \"$f\"" not in read("BOOTSTRAP.md"):
-        found.append("BOOTSTRAP.md: no command checks the .skill files")
-    if "BOOTSTRAP.md" not in read("adapters/ai/claude/README.md"):
+    found += verify_problems("BOOTSTRAP.md", read("BOOTSTRAP.md"), 2, (JPAO_BLOCK, SKILL_BLOCK)) + verify_problems("docs/adr/verify-by-hand.md", read("docs/adr/verify-by-hand.md"), 2)
+    if "](../../../BOOTSTRAP.md#check-a-skill-file-before-you-add-it)" not in read("adapters/ai/claude/README.md"):
         found.append("adapters/ai/claude/README.md: it doesn't send the reader to BOOTSTRAP.md to check a .skill file")
     if found:
         sys.exit("\n".join(found))

@@ -69,7 +69,7 @@ Amber steps are yours, purple steps are Claude's, and teal steps are automatic. 
 | **Supabase** account | Postgres database, edge functions, Vault for secrets. One project for production, one for staging | Free plan |
 | **Node 20+**, **git**, **Python 3** | The build, tests and scripts. No npm dependencies to install | Free |
 
-Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude lets it read your live setup and apply migrations through the connector. The workflow still works without them, but you'll do more by hand.
+Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude lets it read your live setup and apply migrations through the connector. The workflow still works without them, but you'll do more by hand. Connect staging only. What can change production stays disconnected until you approve a job ([how](../adapters/stack/cloudflare-supabase/skills/apply-migration.md#production-access-the-owner-alone-approves-it)).
 
 ## One-time setup
 

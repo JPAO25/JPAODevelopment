@@ -119,6 +119,35 @@ def grammar_problems(path, md):
             for n, t in enforced_by(md) if not START.match(t)]
 
 
+# guard:production-switch (ADR-0002 rule 1): the skills that change production start with the switch, ask before each
+# action, and end with the switch off. Each step is one paragraph or list item that opens with its bold label and says
+# what makes it hold. It can't see every contradiction in the text around them: a change to a skill needs a review
+# (guard:skill-register).
+SWITCH_SKILLS = ("release", "apply-migration", "production-incident")
+SWITCH_STEPS = {
+    "Switch on": (r"\b[Tt]he owner stops other agent threads and scheduled agent tasks\b", r"\bthen switches production on for this one session\b", r"\bAn unattended session never has it: it "),
+    "Go-ahead": (r"\b(?:owner approves|waits for the owner's yes)\b", r"\b[Ee]ach action\b|\bexact list\b"),
+    "Switch off": (r"\bThe owner disconnects it at the account or revokes the credential\b|\bthe owner disconnects it at the account or revokes the credential\b",
+                   r"\bfrom this session, any thread opened before or messaged meanwhile, and a fresh one\b", r"\bnever with a real change\b"),
+}
+
+
+def switch_problems(path, md):
+    md = re.sub(r"<!--.*?(?:-->|\Z)", "", md, flags=re.S)
+    md = re.sub(r"(?ms)^ *(```|~~~).*?^ *\1 *$", "", md)
+    out, at = [], {}
+    for label, needs in SWITCH_STEPS.items():
+        steps = list(re.finditer(r"^[ \t]*(?:[-*+] |\d+[.)] )?\*\*" + label + r"\b[^*\n]*\*\*(.*)$", md, re.M | re.I))
+        if len(steps) != 1:
+            out.append(f'{path}: needs exactly one step that opens "**{label}.**", on one line (it has {len(steps)})')
+            continue
+        at[label] = steps[0].start()
+        out += [f'{path}: the "{label}" step, one line, no longer says {n!r}' for n in needs if not re.search(n, steps[0].group(1))]
+    if at.get("Switch on", 0) > at.get("Switch off", len(md)):
+        out.append(f"{path}: production is switched off before it is switched on")
+    return out
+
+
 def cited(md):
     """(line number, guard token) for every backticked guard token, malformed ones included."""
     return [(n, g) for n, line in enumerate(md.split("\n"), 1) for g in ANY_GUARD.findall(line)]

@@ -9,7 +9,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { datedItems, evaluate, dumpProblems, releasedBeforeSha, DRILL_FILE, DUMP_SETTING } from "../scripts/ops-check.mjs";
+import { datedItems, evaluate, dumpProblems, releasedBeforeSha, DRILL_FILE, DUMP_SETTING, REGISTER_FILE } from "../scripts/ops-check.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => (existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f), "utf8") : "");
@@ -19,7 +19,7 @@ const ex = (expires) => ({ id: "EX-1", rule: "r", owner: "o", reason: "r", expir
 test("guard:dated: this project's dated items, as warnings", () => {
   const record = read(".playbook.json") ? JSON.parse(read(".playbook.json")) : {};
   const today = new Date().toISOString().slice(0, 10);
-  const r = evaluate(datedItems(record, read(DRILL_FILE), today), today, "check");
+  const r = evaluate(datedItems(record, read(DRILL_FILE), today, read(REGISTER_FILE)), today, "check");
   assert.deepEqual(r.problems, [], "the check never fails on a date");
   for (const w of r.warnings) console.log(`- guard:dated warning: ${w}`);
 });
@@ -35,6 +35,13 @@ test("guard:dated: a date coming up warns; past due fails in Health and at Relea
   const rel = evaluate(past, TODAY, "release", true);
   assert.deepEqual(rel.problems, [], "a commit released before passes");
   assert.match(rel.warnings[0], /released before/, "and the warning is recorded");
+  const risk = (expires, mode, before) => evaluate(datedItems({}, "", TODAY, register(expires)), TODAY, mode, before);
+  assert.deepEqual(risk("2027-01-31", "health"), { problems: [], warnings: [] }, "an accepted risk inside its date");
+  assert.equal(risk("2027-01-20", "check").warnings.length, 1, "within 14 days warns");
+  assert.deepEqual(risk("2027-01-09", "check").problems, [], "past its date only warns in the check");
+  assert.equal(risk("2027-01-09", "health").problems.length, 1, "and fails in Health");
+  assert.equal(risk("2027-01-09", "release").problems.length, 1, "and at Release");
+  assert.deepEqual(risk("2027-01-09", "release", true).problems, [], "but not for a commit released before");
   const exp = datedItems({ exceptions: [ex("2027-01-11")] }, "", TODAY);
   assert.equal(evaluate(exp, TODAY, "check").warnings.length, 1, "an exception expiring tomorrow warns");
   assert.deepEqual(evaluate(datedItems({ exceptions: [ex("2027-01-09")] }, "", TODAY), TODAY, "health").problems, [], "an expired exception is guard:exceptions' failure, not this one's");
@@ -71,10 +78,13 @@ test("guard:dump-freshness: stale, fresh, missing under the exception, and unrea
 });
 
 // Dry runs: a scratch copy of the scripts against a local server, as the Health workflow runs them.
-function scratch(record) {
+const register = (expires) => `## Register\n\n| ID | Sev. | Status | Date | Expires |\n|---|---|---|---|---|\n| R-9 | High | **Accepted** | 2020-01-01 | ${expires} |\n`;
+function scratch(record, riskRegister = register("2999-01-01")) {
   const d = mkdtempSync(join(tmpdir(), "ops-"));
-  for (const f of ["scripts/ops-check.mjs", "scripts/release-check.mjs", "scripts/health.mjs", "db/schema-fingerprint.sql"].filter((f) => existsSync(join(ROOT, f)))) { mkdirSync(dirname(join(d, f)), { recursive: true }); cpSync(join(ROOT, f), join(d, f)); }
+  for (const f of ["scripts/ops-check.mjs", "scripts/release-check.mjs", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json", "scripts/health.mjs", "db/schema-fingerprint.sql"].filter((f) => existsSync(join(ROOT, f)))) { mkdirSync(dirname(join(d, f)), { recursive: true }); cpSync(join(ROOT, f), join(d, f)); }
   writeFileSync(join(d, ".playbook.json"), JSON.stringify(record));
+  mkdirSync(join(d, "docs/security"), { recursive: true });
+  writeFileSync(join(d, REGISTER_FILE), riskRegister);
   return d;
 }
 function serve(handler) {
@@ -116,6 +126,12 @@ test("guard:health-fails-loud: a hanging server, a stale dump and a missing dump
   try {
     const o = await run(scratch(exceptionRecord), "scripts/ops-check.mjs", ["--health"], { HEALTH_URL: `http://127.0.0.1:${fresh.address().port}`, HEALTH_TOKEN: "t" });
     assert.equal(o.code, 0, o.out);
+    // guard:dated: an accepted risk past its date fails Health, so its issue opens; so does a register it can't read.
+    for (const [text, want] of [[register("2020-01-31"), /Problem: accepted risk R-9 \(High; .* expires on 2020-01-31/], ["# none\n", /Problem: the risk register: no "## Register" section/]]) {
+      const late = await run(scratch(exceptionRecord, text), "scripts/ops-check.mjs", ["--health"], { HEALTH_URL: `http://127.0.0.1:${fresh.address().port}`, HEALTH_TOKEN: "t" });
+      assert.equal(late.code, 1, late.out);
+      assert.match(late.out, want);
+    }
   } finally { fresh.close(); }
 });
 

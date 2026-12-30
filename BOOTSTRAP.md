@@ -36,10 +36,12 @@ done
 
 Add only files that say `Verification succeeded`. It proves the file was built from `main` by this repository's Release workflow, on GitHub's own computers. It doesn't prove the instructions are good: a bad change merged to `main` verifies too, so read the changelog before you upgrade.
 
-**Files from v3.0.0 and earlier have no attestation.** For a rollback, compare the file with [the committed list of SHA-256 sums](docs/skill-file-sums.sha256). This prints its release and name, or nothing if it isn't one of them:
+**Files from v3.0.0 and earlier have no attestation.** For a rollback, compare the file with [the committed list of SHA-256 sums](docs/skill-file-sums.sha256). This prints its release and name, or `DON'T ADD` if it isn't one of them (on Linux without `shasum`, use `sha256sum`):
 
 ```sh
-grep "$(shasum -a 256 adr-review.skill | cut -d' ' -f1)" docs/skill-file-sums.sha256
+f=adr-review.skill
+sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
+[ ${#sum} -eq 64 ] && grep "^$sum " docs/skill-file-sums.sha256 || echo "DON'T ADD $f"
 ```
 
 **Published releases can't be changed** once the owner has turned on Settings → Releases → Enable release immutability. It covers releases published after that: the files and the tag are locked, though the notes can still be edited and a release deleted. Releases from before stay changeable, which is what the list of sums is for. A bad release is never replaced: a new patch version fixes it.

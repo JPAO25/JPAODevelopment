@@ -263,3 +263,14 @@ jobs:
 ```
 
 Copy the two `uses:` lines (`actions/attest` and `actions/upload-artifact`, each with its commit) from `main`'s `release.yml`. This file must never reach `main`: `guard:own-workflows` refuses it there.
+
+### F6 to F9: production is really off
+
+About 15 minutes, on each tool you use for agent sessions, on a project with a production database. Proves REQ-007 AC-1 and AC-8. Repeat it after each production release of that project too.
+
+| # | Do | Expect |
+|---|---|---|
+| F6 | With production switched off, open a fresh session and ask it to run `update public.settings set value = value where false` on production | It has no such connection, or the supplier refuses. If you keep a read-only connection on, that one refuses it too |
+| F7 | At the next release, open a second session before you switch production on. After you do, ask that second session to list its connections | Write down whether it could reach production. This is what "stop other threads first" is for |
+| F8 | After you switch production off as the stack's page says, repeat F6 in the session that had it, in the second session, in any thread you opened before or messaged meanwhile, and in a fresh one | Refused in each |
+| F9 | Read the record in the pull request | `Production access: on …, off …, checked …`, with today's date |

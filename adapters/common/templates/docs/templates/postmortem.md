@@ -6,6 +6,8 @@
 
 **Severity:** SEV1 | SEV2 | SEV3{{, silent or security if it was}}. **Detected by:** {{who or what}}, N minutes after it began. **Written by:** {{the agent}}, with {{OWNER}}.
 
+**Production access:** on HH:MM, off HH:MM, checked YYYY-MM-DD from {{which sessions}} (or "not checked", or "not used").
+
 ## Impact
 - **Visitors:** which pages and addresses, with telemetry evidence (the last event before, the first after).
 - **Data:** lost or not, with evidence.
