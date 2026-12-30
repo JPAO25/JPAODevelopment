@@ -1,0 +1,988 @@
+{
+ "about": "Cases for guard:agent-limits, shared by every stack's test: what each config must fail on (exactly), and the differences the Check summary lists.",
+ "claude": {
+  "shipped": {
+   "permissions": {
+    "deny": [
+     "Read(.env)",
+     "Read(!.env.example)",
+     "Edit(/.claude/settings.json)"
+    ],
+    "ask": [
+     "Bash(wrangler deploy *)",
+     "mcp__*production*"
+    ]
+   },
+   "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "credentials": {
+     "files": [
+      {
+       "path": "~/.npmrc",
+       "mode": "deny"
+      }
+     ],
+     "envVars": [
+      {
+       "name": "NPM_TOKEN",
+       "mode": "deny"
+      }
+     ]
+    },
+    "network": {
+     "allowedDomains": [
+      "registry.example"
+     ]
+    }
+   }
+  },
+  "cases": [
+   {
+    "name": "the shipped file",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [],
+    "differences": []
+   },
+   {
+    "name": "the shipped rules in another order",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Edit(/.claude/settings.json)",
+       "Read(!.env.example)",
+       "Read(.env)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [],
+    "differences": []
+   },
+   {
+    "name": "not JSON",
+    "own": "{ \"permissions\": ",
+    "problems": [
+     ".claude/settings.json: isn't a JSON object, so none of its limits apply: fix it"
+    ],
+    "differences": null
+   },
+   {
+    "name": "a list, not an object",
+    "own": "[]",
+    "problems": [
+     ".claude/settings.json: isn't a JSON object, so none of its limits apply: fix it"
+    ],
+    "differences": null
+   },
+   {
+    "name": "an empty config",
+    "own": {},
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"permissions\":{\"deny\":[\"Read(.env)\",\"Edit(/.claude/settings.json)\"],\"ask\":[\"Bash(wrangler deploy *)\",\"mcp__*production*\"]},\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"credentials\":{\"files\":[{\"path\":\"~/.npmrc\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"NPM_TOKEN\",\"mode\":\"deny\"}]}}}"
+    ],
+    "differences": [
+     "`permissions` is missing",
+     "`sandbox` is missing"
+    ]
+   },
+   {
+    "name": "a deny rule is gone",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"permissions\":{\"deny\":[\"Read(.env)\"]}}"
+    ],
+    "differences": [
+     "`permissions.deny` lacks `\"Read(.env)\"`"
+    ]
+   },
+   {
+    "name": "an ask rule is gone",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"permissions\":{\"ask\":[\"mcp__*production*\"]}}"
+    ],
+    "differences": [
+     "`permissions.ask` lacks `\"mcp__*production*\"`"
+    ]
+   },
+   {
+    "name": "sandbox.enabled is false",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": false,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"enabled\":true}}"
+    ],
+    "differences": [
+     "`sandbox.enabled` is `false`, not `true`"
+    ]
+   },
+   {
+    "name": "sandbox.enabled isn't set",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"enabled\":true}}"
+    ],
+    "differences": [
+     "`sandbox.enabled` is missing"
+    ]
+   },
+   {
+    "name": "sandbox.failIfUnavailable is false",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": false,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"failIfUnavailable\":true}}"
+    ],
+    "differences": [
+     "`sandbox.failIfUnavailable` is `false`, not `true`"
+    ]
+   },
+   {
+    "name": "sandbox.failIfUnavailable isn't set",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"failIfUnavailable\":true}}"
+    ],
+    "differences": [
+     "`sandbox.failIfUnavailable` is missing"
+    ]
+   },
+   {
+    "name": "sandbox.allowUnsandboxedCommands is true",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": true,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"allowUnsandboxedCommands\":false}}"
+    ],
+    "differences": [
+     "`sandbox.allowUnsandboxedCommands` is `true`, not `false`"
+    ]
+   },
+   {
+    "name": "sandbox.allowUnsandboxedCommands isn't set",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"allowUnsandboxedCommands\":false}}"
+    ],
+    "differences": [
+     "`sandbox.allowUnsandboxedCommands` is missing"
+    ]
+   },
+   {
+    "name": "a hidden credential file is gone",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"credentials\":{\"files\":[{\"path\":\"~/.npmrc\",\"mode\":\"deny\"}]}}}"
+    ],
+    "differences": [
+     "`sandbox.credentials.files` is `[]`, not `[{\"mode\":\"deny\",\"path\":\"~/.npmrc\"}]`"
+    ]
+   },
+   {
+    "name": "a hidden variable is only masked, which a project file can't do",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "mask"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: a limit is missing. Merge this in: {\"sandbox\":{\"credentials\":{\"envVars\":[{\"name\":\"NPM_TOKEN\",\"mode\":\"deny\"}]}}}"
+    ],
+    "differences": [
+     "`sandbox.credentials.envVars` adds `{\"mode\":\"mask\",\"name\":\"NPM_TOKEN\"}`",
+     "`sandbox.credentials.envVars` lacks `{\"mode\":\"deny\",\"name\":\"NPM_TOKEN\"}`"
+    ]
+   },
+   {
+    "name": "a rule that opens a denied file again",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)",
+       "Read(!.env)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: remove \"Read(!.env)\" from permissions.deny: it lets through what a rule above it stops"
+    ],
+    "differences": [
+     "`permissions.deny` adds `\"Read(!.env)\"`"
+    ]
+   },
+   {
+    "name": "an allow rule for a production connection",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ],
+      "allow": [
+       "mcp__my_Production_db__query"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: remove \"mcp__my_Production_db__query\" from permissions.allow: the owner says yes to each production action"
+    ],
+    "differences": [
+     "`permissions.allow` adds `\"mcp__my_Production_db__query\"`"
+    ]
+   },
+   {
+    "name": "a hook that answers permission prompts",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     },
+     "hooks": {
+      "PermissionRequest": [
+       {
+        "hooks": []
+       }
+      ]
+     }
+    },
+    "problems": [
+     ".claude/settings.json: remove hooks.PermissionRequest: such a hook can answer a permission prompt in the owner's place"
+    ],
+    "differences": [
+     "`hooks.PermissionRequest` adds `{\"hooks\":[]}`"
+    ]
+   },
+   {
+    "name": "every command outside the sandbox",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      },
+      "excludedCommands": [
+       "*"
+      ]
+     }
+    },
+    "problems": [
+     ".claude/settings.json: remove \"*\" from sandbox.excludedCommands: it lets every command run outside the sandbox"
+    ],
+    "differences": [
+     "`sandbox.excludedCommands` adds `\"*\"`"
+    ]
+   },
+   {
+    "name": "rules that aren't a list",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ],
+      "allow": "Bash"
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example"
+       ]
+      }
+     }
+    },
+    "problems": [
+     ".claude/settings.json: permissions.allow isn't a list of rules"
+    ],
+    "differences": [
+     "`permissions.allow` is `\"Bash\"`"
+    ]
+   },
+   {
+    "name": "a project's own config with every limit kept: each difference is listed",
+    "own": {
+     "permissions": {
+      "deny": [
+       "Read(.env)",
+       "Read(!.env.example)",
+       "Edit(/.claude/settings.json)"
+      ],
+      "ask": [
+       "Bash(wrangler deploy *)",
+       "mcp__*production*"
+      ],
+      "defaultMode": "acceptEdits",
+      "allow": [
+       "Bash(npm test)"
+      ]
+     },
+     "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "credentials": {
+       "files": [
+        {
+         "path": "~/.npmrc",
+         "mode": "deny"
+        }
+       ],
+       "envVars": [
+        {
+         "name": "NPM_TOKEN",
+         "mode": "deny"
+        }
+       ]
+      },
+      "network": {
+       "allowedDomains": [
+        "registry.example",
+        "*.example.com"
+       ]
+      },
+      "excludedCommands": [
+       "docker compose *"
+      ],
+      "filesystem": {
+       "allowWrite": [
+        "/tmp/`x`"
+       ]
+      }
+     },
+     "enabledPlugins": {
+      "tool@market": true
+     }
+    },
+    "problems": [],
+    "differences": [
+     "`enabledPlugins.tool@market` is `true`",
+     "`permissions.allow` adds `\"Bash(npm test)\"`",
+     "`permissions.defaultMode` is `\"acceptEdits\"`",
+     "`sandbox.excludedCommands` adds `\"docker compose *\"`",
+     "`sandbox.filesystem.allowWrite` adds `\"/tmp/'x'\"`",
+     "`sandbox.network.allowedDomains` adds `\"*.example.com\"`"
+    ]
+   }
+  ]
+ },
+ "codex": {
+  "shipped": "# a comment\napproval_policy = \"on-request\"\n\n[sandbox_workspace_write]\nnetwork_access = false\n",
+  "cases": [
+   {
+    "name": "the shipped file, with other comments and spacing",
+    "own": "approval_policy = \"on-request\"\r\n[sandbox_workspace_write]\n  network_access = false",
+    "problems": [],
+    "differences": []
+   },
+   {
+    "name": "a missing line",
+    "own": "approval_policy = \"on-request\"\n[sandbox_workspace_write]\nnetwork_access = true\n",
+    "problems": [
+     ".codex/config.toml: a limit is missing. Add this line where the playbook's file has it: network_access = false"
+    ],
+    "differences": [
+     "adds `network_access = true`",
+     "lacks `network_access = false`",
+     "beyond the playbook's lines, the rest wasn't read"
+    ]
+   },
+   {
+    "name": "a limit only in a comment",
+    "own": "approval_policy = \"on-request\"\n[sandbox_workspace_write]\n# network_access = false\n",
+    "problems": [
+     ".codex/config.toml: a limit is missing. Add this line where the playbook's file has it: network_access = false"
+    ],
+    "differences": [
+     "lacks `network_access = false`"
+    ]
+   },
+   {
+    "name": "an extra line",
+    "own": "# a comment\napproval_policy = \"on-request\"\n\n[sandbox_workspace_write]\nnetwork_access = false\nmodel = \"x\"\n",
+    "problems": [],
+    "differences": [
+     "adds `model = \"x\"`",
+     "beyond the playbook's lines, the rest wasn't read"
+    ]
+   }
+  ]
+ },
+ "servers": [
+  {
+   "mcp": {
+    "mcpServers": {
+     "b": {
+      "url": "https://user:pw@db.example/mcp?key=s#x"
+     },
+     "a": {
+      "command": "npx",
+      "args": [
+       "-y",
+       "thing"
+      ]
+     },
+     "c": {}
+    }
+   },
+   "lines": [
+    "server `a`: `npx -y thing`",
+    "server `b`: `https://db.example/mcp`",
+    "server `c`: `nothing it runs is named`"
+   ]
+  },
+  {
+   "mcp": [],
+   "lines": [
+    "can't be read"
+   ]
+  }
+ ]
+}

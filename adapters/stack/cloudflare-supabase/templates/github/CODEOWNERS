@@ -27,3 +27,8 @@
 /scripts/risk-template-rows.json @{{OWNER}}
 /scripts/dependencies.mjs        @{{OWNER}}
 /tools/                          @{{OWNER}}
+/.claude/                        @{{OWNER}}
+/.codex/                         @{{OWNER}}
+/.mcp.json                       @{{OWNER}}
+/AGENTS.md                       @{{OWNER}}
+/scripts/agent-limits.mjs        @{{OWNER}}

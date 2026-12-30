@@ -446,6 +446,21 @@
    "mode": "sync"
   },
   {
+   "src": "../../../common/templates/scripts/agent-limits.mjs",
+   "dest": "scripts/agent-limits.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/agent-limits-cases.json",
+   "dest": "tests/agent-limits-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/agent-limits.test.mjs",
+   "dest": "tests/agent-limits.test.mjs",
+   "mode": "sync"
+  },
+  {
    "src": "../../../common/templates/docs/tech-debt.md",
    "dest": "docs/tech-debt.md",
    "mode": "seed"

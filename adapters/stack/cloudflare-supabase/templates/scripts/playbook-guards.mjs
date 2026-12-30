@@ -10,10 +10,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { limitsSummary } from "./agent-limits.mjs";
 
 // .playbook.json's top-level keys, and the opt-ins with their types.
 export const TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"];
-export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean", workflowHardening: "boolean" };
+export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean", workflowHardening: "boolean", agentLimits: "boolean" };
 // The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
 export const REQUIRED = ["controlFiles", "migrationGuardsFrom", "schemaFingerprint", "productionData", "dependencyGuard", "openApi", "workflowHardening"];
 // How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
@@ -25,6 +26,7 @@ export const HOW = {
   dependencyGuard: "true, once each direct dependency has an exact version, a lockfile entry and, if you keep docs/architecture/tech-stack.md, a row there. Then regenerate the SBOM",
   openApi: "true, once docs/api/openapi.json describes every interface (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed docs/api/openapi.json). The tests can't see what only your own jobs call: list it in internalFunctions, and hosts built at run time in outboundHosts (tests/playbook.config.mjs)",
   workflowHardening: "true, once guard:workflows gives no hardening warning: it names each workflow and job to fix. A job that must prove it is this project to another service (id-token: write) is named in idTokenJobs (tests/playbook.config.mjs)",
+  agentLimits: "true, once controlFiles is on and .github/CODEOWNERS gives the owner a line for each of /.claude/, /.codex/, /.mcp.json, /AGENTS.md and /scripts/agent-limits.mjs. Then run node scripts/playbook-drift.mjs --playbook <dir> --apply, which adds your AI tool's settings file; guard:agent-limits names anything missing",
 };
 // What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 export const CONTROL_FILES = [
@@ -33,6 +35,7 @@ export const CONTROL_FILES = [
   "db/migrations/", "db/schema-fingerprint.sql", "scripts/migration-rules.mjs", "scripts/release-check.mjs",
   "scripts/ops-check.mjs", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json", "scripts/dependencies.mjs",
   "tools/",
+  ".claude/", ".codex/", ".mcp.json", "AGENTS.md", "scripts/agent-limits.mjs",
 ];
 // An exception that lowers an opt-in lasts at most this long.
 export const OPT_IN_EXCEPTION_DAYS = 90;
@@ -108,10 +111,11 @@ export function ownerOf(lines, path) {
 }
 // The listed control files that exist in root and whose last matching CODEOWNERS line is a catch-all, has no owner,
 // or doesn't name the owner (owner: the project's owner handle, from .playbook.json's values; any owner if unknown).
-export function uncovered(root, list = CONTROL_FILES, owner = null) {
+// always: files that need their line before they exist, so the pull request that adds one already waits for the owner.
+export function uncovered(root, list = CONTROL_FILES, owner = null, always = []) {
   const f = join(root, ".github/CODEOWNERS");
   const lines = existsSync(f) ? codeowners(readFileSync(f, "utf8")) : [];
-  return list.filter((p) => existsSync(join(root, p))).filter((p) => {
+  return list.filter((p) => always.includes(p) || existsSync(join(root, p))).filter((p) => {
     const l = ownerOf(lines, p);
     return !l || CATCH_ALL.test(l.pattern) || !l.owners.length || l.owners.some((o) => o.includes("{{")) || (owner ? !l.owners.some((o) => o.toLowerCase() === `@${owner}`.toLowerCase()) : !l.owners.some((o) => o.includes("@")));
   });
@@ -133,6 +137,7 @@ export function summary(root, baseRef) {
     "### Control files and opt-ins in this change",
     touched.length ? touched.map((f) => `- \`${f}\``).join("\n") : "- No control file changed.",
     keys.length ? keys.map((k) => `- ${k}`).join("\n") : "- No opt-in changed.",
+    limitsSummary(root, head),
   ].join("\n\n");
 }
 

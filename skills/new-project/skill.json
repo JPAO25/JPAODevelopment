@@ -15,7 +15,7 @@
       "description or capability facts",
       "profile",
       "hosted checks",
-      "for an application scaffold only: stack, name, domain, owner, bot, time zone and data path"
+      "for an application scaffold only: stack, AI platform, name, domain, owner, bot, time zone and data path"
     ]
   },
   "prerequisites": [
@@ -70,6 +70,9 @@
     "adapters/common",
     "adapters/stack/cloudflare-supabase",
     "adapters/stack/agent-bot",
-    "adapters/stack/python-service"
+    "adapters/stack/python-service",
+    "adapters/ai/claude",
+    "adapters/ai/codex",
+    "adapters/ai/generic"
   ]
 }

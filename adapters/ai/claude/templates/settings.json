@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(.dev.vars*)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(*.p12)",
+      "Read(*.pfx)",
+      "Read(id_rsa*)",
+      "Read(id_ecdsa*)",
+      "Read(id_ed25519*)",
+      "Read(~/.ssh/id_*)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(~/.claude/settings.json)"
+    ],
+    "ask": [
+      "Bash({{DEPLOY-COMMAND}} *)",
+      "Bash(gh api *dispatches*)",
+      "Bash(gh api *rerun*)",
+      "Bash(gh run rerun *)",
+      "Bash(gh workflow run *)",
+      "mcp__*production*",
+      "mcp__*Production*",
+      "mcp__*PRODUCTION*"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "credentials": {
+      "files": [
+        { "path": "~/.npmrc", "mode": "deny" },
+        { "path": "~/.config/gh", "mode": "deny" },
+        { "path": "~/.docker/config.json", "mode": "deny" },
+        { "path": "~/.kube", "mode": "deny" }
+      ],
+      "envVars": [
+        { "name": "CLOUDFLARE_API_TOKEN", "mode": "deny" },
+        { "name": "DATABASE_URL", "mode": "deny" },
+        { "name": "GH_TOKEN", "mode": "deny" },
+        { "name": "GITHUB_TOKEN", "mode": "deny" },
+        { "name": "NODE_AUTH_TOKEN", "mode": "deny" },
+        { "name": "NPM_TOKEN", "mode": "deny" },
+        { "name": "SUPABASE_ACCESS_TOKEN", "mode": "deny" },
+        { "name": "SUPABASE_DB_PASSWORD", "mode": "deny" },
+        { "name": "SUPABASE_SERVICE_ROLE_KEY", "mode": "deny" }
+      ]
+    },
+    "network": {
+      "allowLocalBinding": true,
+      "allowedDomains": ["{{CHECK-HOSTS}}"]
+    }
+  }
+}

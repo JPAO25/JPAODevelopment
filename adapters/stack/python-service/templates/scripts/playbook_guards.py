@@ -14,9 +14,12 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import agent_limits  # noqa: E402
+
 # .playbook.json's top-level keys, and the opt-ins with their types.
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
-OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean"}
+OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean", "agentLimits": "boolean"}
 # The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
 REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"]
 # How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
@@ -28,13 +31,15 @@ HOW = {
     "dependencyGuard": "true, once each direct dependency has an exact version, a lockfile entry and, if you keep docs/architecture/tech-stack.md, a row there. Then regenerate the SBOM",
     "openApi": "true, once docs/api/openapi.json describes every interface (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed docs/api/openapi.json). The tests can't see what only your own jobs call: list it in INTERNAL_ROUTES, and hosts built at run time in OUTBOUND_HOSTS (tests/playbook_config.py)",
     "workflowHardening": "true, once guard:workflows gives no hardening warning: it names each workflow and job to fix. A job that must prove it is this project to another service (id-token: write) is named in ID_TOKEN_JOBS (tests/playbook_config.py)",
+    "agentLimits": "true, once controlFiles is on and .github/CODEOWNERS gives the owner a line for each of /.claude/, /.codex/, /.mcp.json, /AGENTS.md and /scripts/agent_limits.py. Then run node scripts/playbook-drift.mjs --playbook <dir> --apply, which adds your AI tool's settings file; guard:agent-limits names anything missing",
 }
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [
     "tests/", ".github/workflows/", ".github/CODEOWNERS", "scripts/check.sh", "scripts/check-scope.sh",
     "scripts/playbook_guards.py", ".playbook.json", "tests/playbook_config.py", "pyproject.toml", "pip.conf",
     "docs/security/risk-register.md", "scripts/risk_gate.py", "scripts/risk-template-rows.json",
-    "scripts/dependencies.py", "scripts/run_tests.py",
+    "scripts/dependencies.py", "scripts/run_tests.py", ".claude/", ".codex/", ".mcp.json", "AGENTS.md",
+    "scripts/agent_limits.py",
 ]
 # An exception that lowers an opt-in lasts at most this long.
 OPT_IN_EXCEPTION_DAYS = 90
@@ -146,14 +151,15 @@ def covers(pattern, path):
     return any(re.match(_glob(p) + "$", c) or re.match(_glob(p) + "/", c + "/") for c in candidates)
 
 
-def uncovered(root, items=None, owner=None):
+def uncovered(root, items=None, owner=None, always=()):
     """The listed control files that exist in root and whose last matching CODEOWNERS line is a catch-all, has no owner,
-    or doesn't name the owner (any owner if the owner isn't known)."""
+    or doesn't name the owner (any owner if the owner isn't known). always: files that need their line before they exist,
+    so the pull request that adds one already waits for the owner."""
     f = os.path.join(root, ".github/CODEOWNERS")
     lines = codeowners(open(f).read()) if os.path.exists(f) else []
     bad = []
     for p in items or CONTROL_FILES:
-        if not os.path.exists(os.path.join(root, p)):
+        if p not in always and not os.path.exists(os.path.join(root, p)):
             continue
         last = None
         for pattern, owners in lines:
@@ -183,7 +189,8 @@ def summary(root, base_ref):
     keys = [f"`{k}`: {json.dumps(bo.get(k))} → {json.dumps(ho.get(k))}" for k in sorted(set(bo) | set(ho)) if bo.get(k) != ho.get(k)]
     return "\n\n".join(["### Control files and opt-ins in this change",
                         "\n".join(f"- `{f}`" for f in touched) or "- No control file changed.",
-                        "\n".join(f"- {k}" for k in keys) or "- No opt-in changed."])
+                        "\n".join(f"- {k}" for k in keys) or "- No opt-in changed.",
+                        agent_limits.limits_summary(root, head)])
 
 
 if __name__ == "__main__" and sys.argv[1:2] == ["summary"]:

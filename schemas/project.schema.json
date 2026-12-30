@@ -164,6 +164,9 @@
         },
         "workflowHardening": {
           "type": "boolean"
+        },
+        "agentLimits": {
+          "type": "boolean"
         }
       }
     }

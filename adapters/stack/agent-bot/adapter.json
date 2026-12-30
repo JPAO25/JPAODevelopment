@@ -120,6 +120,9 @@
     },
     "guard:openapi": {
       "file": "tests/openapi.test.mjs"
+    },
+    "guard:agent-limits": {
+      "file": "tests/agent-limits.test.mjs"
     }
   },
   "controlFiles": [
@@ -137,12 +140,27 @@
     "config/sources.json",
     "scripts/risk-gate.mjs",
     "scripts/risk-template-rows.json",
-    "scripts/dependencies.mjs"
+    "scripts/dependencies.mjs",
+    ".claude/",
+    ".codex/",
+    ".mcp.json",
+    "AGENTS.md",
+    "scripts/agent-limits.mjs"
   ],
   "optIns": {
     "controlFiles": true,
     "dependencyGuard": true,
     "openApi": true,
-    "workflowHardening": true
+    "workflowHardening": true,
+    "agentLimits": true
+  },
+  "agentLimits": {
+    "deployCommands": [
+      "git tag",
+      "gh release create"
+    ],
+    "checkHosts": [
+      "registry.npmjs.org"
+    ]
   }
 }
