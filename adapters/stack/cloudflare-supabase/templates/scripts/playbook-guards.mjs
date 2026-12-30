@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 export const TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"];
 export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean", workflowHardening: "boolean" };
 // The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
-export const REQUIRED = ["controlFiles", "migrationGuardsFrom", "schemaFingerprint", "productionData", "dependencyGuard", "openApi"];
+export const REQUIRED = ["controlFiles", "migrationGuardsFrom", "schemaFingerprint", "productionData", "dependencyGuard", "openApi", "workflowHardening"];
 // How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
 export const HOW = {
   controlFiles: "true, once .github/CODEOWNERS gives the owner a line for each control file (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed .github/CODEOWNERS). guard:control-files names any missing",
