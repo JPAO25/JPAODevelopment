@@ -88,7 +88,7 @@ jobs:
         run: node scripts/playbook-guards.mjs summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"
       - name: Docs-only change, every guard that reads the docs
         if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'docs'
-        run: node --test tests/docs.test.mjs tests/playbook.test.mjs tests/layers.test.mjs tests/tech-stack.test.mjs tests/openapi.test.mjs tests/risk-register.test.mjs tests/engineering.test.mjs tests/dated.test.mjs
+        run: node --test tests/docs.test.mjs tests/playbook.test.mjs tests/layers.test.mjs tests/tech-stack.test.mjs tests/openapi.test.mjs tests/risk-register.test.mjs tests/engineering.test.mjs tests/dated.test.mjs tests/migrations.test.mjs
       - name: npm run check
         if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope != 'docs'
         run: npm run check

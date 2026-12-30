@@ -5,7 +5,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import C from "./playbook.config.mjs";
@@ -240,6 +241,38 @@ test("the guard-run checker wants the real command, always on", () => {
     assert.equal(missingGuardRuns(job(bad), ["tests/a.test.mjs", "tests/b.test.mjs"]).length, 1, bad);
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        if: ${NOT_DRAFT}\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "the draft step's own condition is allowed");
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        run: |\n          node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "a multi-line run block");
+});
+
+// A docs-only change skips the project's check, so every playbook test that reads a page under docs/ (itself, or through
+// a script it uses) runs by name in the docs-only step or in the direct one (ADR-0004 rule 1).
+export function docsReaders(root) {
+  const text = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : ""), reads = (t) => /["'`(/]docs\//.test(t);
+  const record = JSON.parse(text(".playbook.json") || "{}").files ?? {};
+  return Object.keys(record).filter((p) => record[p].mode === "sync" && /^tests\/.*\.test\.mjs$/.test(p))
+    .filter((p) => { const t = text(p); return reads(t) || [...t.matchAll(/["'`/](scripts\/[\w-]+\.mjs)/g)].some((m) => reads(text(m[1]))); });
+}
+export function missingDocsRuns(yaml, readers) {
+  const all = steps(jobs(noComments(yaml)).check ?? ""), docs = all.find((s) => /scope\.outputs\.scope == 'docs'/.test(s)) ?? "";
+  const named = `${docs.includes("node --test ") && !/\|\||continue-on-error/.test(docs) ? docs : ""}\n${MUST_RUN.join(" ")}`.split(/\s+/);
+  return readers.filter((p) => !named.includes(p));
+}
+test("guard:workflows: a docs-only change runs every guard that reads the docs", { skip: !FILES.includes("ci.yml") }, () => {
+  const ci = (step) => `jobs:\n  check:\n    steps:\n      - if: steps.scope.outputs.scope == 'docs'\n        run: ${step}\n`;
+  assert.deepEqual(missingDocsRuns(ci("node --test tests/a.test.mjs"), ["tests/a.test.mjs", "tests/secrets.test.mjs"]), []);
+  for (const bad of ["node --test tests/b.test.mjs", "echo tests/a.test.mjs", "node --test tests/a.test.mjs || true"]) assert.deepEqual(missingDocsRuns(ci(bad), ["tests/a.test.mjs"]), ["tests/a.test.mjs"], bad);
+  const readers = docsReaders(ROOT);
+  if (existsSync(join(ROOT, ".playbook.json"))) for (const p of ["tests/docs.test.mjs", "tests/layers.test.mjs", "tests/openapi.test.mjs", "tests/tech-stack.test.mjs"]) assert.ok(readers.includes(p), `${p} reads the docs`);
+  assert.deepEqual(missingDocsRuns(read("ci.yml"), readers), [], "name each of these in ci.yml's docs-only step");
+  // What the scope script answers for one changed file.
+  const d = mkdtempSync(join(tmpdir(), "scope-")), git = (...a) => assert.equal(spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], { cwd: d }).status, 0, a.join(" "));
+  try {
+    git("init", "-q"); git("commit", "-q", "--allow-empty", "-m", "base");
+    for (const [path, scope] of [["docs/api/openapi.json", "docs"], ["docs/architecture/overview.md", "docs"], ["docs/architecture/tech-stack.md", "docs"], ["config/architecture.json", "full"]]) {
+      mkdirSync(dirname(join(d, path)), { recursive: true }); writeFileSync(join(d, path), "x");
+      git("add", "-A"); git("commit", "-q", "-m", path);
+      assert.equal(spawnSync("bash", [join(ROOT, "scripts/check-scope.sh"), "HEAD^1", "HEAD"], { cwd: d, encoding: "utf8" }).stdout.trim(), scope, path);
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
 test("guard:workflows: the required job runs the guards no check script can drop, with the ratchet's base", { skip: !FILES.includes("ci.yml") }, () => {
