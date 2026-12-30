@@ -252,7 +252,7 @@ function checks(job, topEnv, who) {
   if ([job, ...steps].some((x) => new RegExp(expr, "i").test(String(x.if ?? "").replace(bot, "")))) return true;
   const whole = new RegExp(`^${expr}$`, "i");
   return steps.some((step) => {
-    const mine = Object.entries({ ...topEnv, ...job.env, ...step.env }).filter(([, v]) => typeof v === "string" && expressions(v).some((e) => whole.test(e))).map(([k]) => k.replace(/[.]/g, "\\."));
+    const mine = Object.entries({ ...topEnv, ...job.env, ...step.env }).filter(([k, v]) => typeof v === "string" && /^\w+$/.test(k) && expressions(v).some((e) => whole.test(e))).map(([k]) => k);
     const named = new RegExp(`(?:\\$\\{?|process\\.env\\.)(?:${[...names, ...mine].join("|")})(?![A-Za-z0-9_])${who === STARTED ? "|context\\.actor(?![A-Za-z0-9_])" : ""}`);
     const noBot = new RegExp(`["']?(?:${named.source})[^\\s"']*["']? *!==? *["']?[^\\s"']*\\[bot\\]["']?`, "g");
     return [step.run, ...Object.values(step.with ?? {})].some((script) => typeof script === "string"

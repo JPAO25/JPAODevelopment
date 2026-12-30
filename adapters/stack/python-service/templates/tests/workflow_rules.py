@@ -22,7 +22,7 @@ OUTSIDER = {"issue_comment", "issues", "discussion", "discussion_comment", "work
 SCRIPT_INPUT = re.compile(r"(?:(?<!type)(?<!java)(?<!tran)script|commands?|cmd|(?<!build)(?<!build-)args|entrypoint)$|^run$")
 KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_.-]*):(?: +(.*))?$")
 # Line breaks other than a newline, and control characters: another reader may see lines here that this one doesn't.
-CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029\ufeff]")
+ODD = "\x7f\x85\u2028\u2029\ufeff"
 
 
 def _uncomment(s):
@@ -89,7 +89,7 @@ def read(text):
     lines = text.replace("\r\n", "\n").split("\n")
     pos = 0
     for n, line in enumerate(lines, 1):
-        if CONTROL.search(line):
+        if any(ch in ODD or (ch < " " and ch != "\t") for ch in line):
             raise Unreadable(f"line {n}: a control character or an unusual line break")
 
     def peek():
@@ -337,8 +337,8 @@ def _checks(job, top_env, who):
         return True
     for step in steps:
         env = {**(top_env or {}), **(job.get("env") or {}), **(step.get("env") or {})}
-        mine = names + [k for k, v in env.items() if isinstance(v, str) and any(re.fullmatch(expr, e, re.I) for e in expressions(v))]
-        named = re.compile(r"(?:\$\{?|process\.env\.)(?:%s)(?![A-Za-z0-9_])%s" % ("|".join(map(re.escape, mine)), r"|context\.actor(?![A-Za-z0-9_])" if who is STARTED else ""))
+        mine = names + [k for k, v in env.items() if isinstance(v, str) and re.fullmatch("[A-Za-z0-9_]+", k) and any(re.fullmatch(expr, e, re.I) for e in expressions(v))]
+        named = re.compile(r"(?:\$\{?|process\.env\.)(?:%s)(?![A-Za-z0-9_])%s" % ("|".join(mine), r"|context\.actor(?![A-Za-z0-9_])" if who is STARTED else ""))
         no_bot = re.compile(rf"[\"']?(?:{named.pattern})[^\s\"']*[\"']? *!==? *[\"']?[^\s\"']*\[bot\][\"']?")
         for script in [step.get("run"), *(step.get("with") or {}).values()]:
             for line in (script if isinstance(script, str) else "").split("\n"):
