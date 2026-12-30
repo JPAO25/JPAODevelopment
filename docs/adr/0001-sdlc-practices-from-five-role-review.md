@@ -281,6 +281,7 @@ Three rounds, five roles (developer, security, SRE, database, architect), every 
 | 2026-12-30 | **Release C (ADR-0003, REQ-003) is deferred by the owner**, with no date. Phase 2's four-week target no longer applies to it. ADR-0002 and ADR-0004 go ahead | The ADR-0005 close-out pull request |
 | 2026-12-30 | The **architecture reviewer role** (REQ-004, P-2) ships before ADR-0004, an exception to rule 15's order. The owner asked for every finding left by the skill assessment to be finished, this one included, rather than wait for Release D. Rule 15 stands for the rest of Release D | The pull request that closes the assessment's findings |
 | 2026-12-30 | **v4.0.0 requires every opt-in**, as rule 3 said the next major release would. The owner chose it over waiting for v5.0.0. A key that isn't set fails the check and says how to set it, rather than being switched on by the upgrade, because three of them are true only once a person has done something (a restore drill, a file applied to the databases, a described interface). An exception of up to 90 days covers one that isn't ready | The pull request that turns the opt-ins on |
+| 2026-12-30 | **[ADR-0004](0004-checkable-architecture.md) accepted**, amending three rules for Release D. Rule 3: a new scaffold sets every opt-in key except `platformDrift`, which its setup steps turn on. Rule 12: a passed review date of an ADR or a technology only warns. Rule 13: see ADR-0004's rollback steps for a project that has opted in | ADR-0004, REQ-009 to REQ-011 |
 
 ## 16. Implementation notes
 
