@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/assets/logo.png" width="200" alt="The JPAODevelopment logo: a brushed-metal JP monogram"></p>
+
 # JPAODevelopment
 
 **A playbook that turns an AI coding agent into a careful teammate.** The agent writes the code, the tests and the docs. You make the calls: what to build, what to merge, when to release. The playbook makes sure the boring-but-important parts (security checks, reviews, a way back when something breaks) happen every time, on every project, without you having to remember them.

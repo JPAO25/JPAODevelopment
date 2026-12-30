@@ -4,6 +4,7 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **The repository has a logo.** It sits at the top of the README. Nothing for projects to do after `--apply`.
 - **A required check is never skipped for a draft.** The standards said Check skips drafts, and the three stack templates did it with the job's own `if`. GitHub counts a skipped required check as passed, and on a past project that let two pull requests merge with nothing tested. Check now always starts; its first step reads the pull request's draft state from GitHub at that moment and, on a draft, stops there. If it can't read the state, it tests. `tests/workflows.test.mjs` and `tests/test_workflows.py` now fail if the job gains any other condition or a `needs:`, if the first step differs from the playbook's, or if a step doesn't wait on it. A draft's run still ends green without testing, so turn auto-merge on only after the ready run has started. A push to a draft costs about one billed minute instead of none.
 - **A redirect is checked before it is followed.** The standards said an address is "checked again after redirects", which is after the request has gone out. The agent-bot template's fetch did the same; it now refuses the redirect without requesting it, with a test.
   - **After upgrading** with `playbook-drift.mjs --apply`:
