@@ -10,5 +10,5 @@ The tools the workflows install from their own lockfiles (`tools/`) are the play
 
 | Package | What it's for | Licence | Maintained by | Decided in | Ring | Review by | Exit cost |
 |---|---|---|---|---|---|---|---|
-| Python | Runs the service, its tests and the guards | PSF-2.0 | Python Software Foundation | ADR-0001 | Adopt | {{REVIEW_BY}} | High: the service is written in it |
-| GitHub | Holds the code, the issues and the release record, and runs every check | Commercial service | GitHub, Inc. | ADR-0001 | Adopt | {{REVIEW_BY}} | Medium: the repository moves with git; the workflows and rulesets are rewritten |
+| Python | Runs the service, its tests and the guards | PSF-2.0 | Python Software Foundation | The playbook's `python-service` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | High: the service is written in it |
+| GitHub | Holds the code, the issues and the release record, and runs every check | Commercial service | GitHub, Inc. | The playbook's `python-service` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Medium: the repository moves with git; the workflows and rulesets are rewritten |

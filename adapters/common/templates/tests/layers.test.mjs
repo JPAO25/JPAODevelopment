@@ -41,12 +41,15 @@ test("the import reader finds every import, whatever is around it", () => {
   assert.deepEqual(targets("// hidden\u2028import a from 'x';"), ["x"], "a line separator ends a comment");
   assert.deepEqual(targets('// import a from "x";\n  /* import b from "y"; */\nconst s = "nothing to import here", t = o.import("z"), u = import.meta.url; // they require it'), [], "comments, words and properties aren't imports");
   assert.deepEqual(targets('import a from /* c */ "x";').includes(null), true, "a comment before the target");
-  for (const s of ["import(name)", "import(`./${name}.js`)", 'import("a" + b)', "require(name)", "const r = require;", 'require /* c */ ("x")', 'import /* c */ ("x")', 'import "\\x61"', "createRequire(import.meta.url)", 'export * /* c */ from "x"', "const { a } = [require][0]"]) assert.ok(targets(s).includes(null), `can't be read: ${s}`);
+  for (const s of ['import("x");', 'require("x");', 'import "x";', 'module.require("x");']) assert.deepEqual(targets(`f(); // Loads it.\n${s}`), ["x"], `after a comment that ends in a full stop: ${s}`);
+  assert.deepEqual(targets('const b = `\n// Built by hand`; import("x");'), ["x"], "a line starting // that closes a template");
+  assert.deepEqual(targets('module.require("x"); module?.require("y"); process.getBuiltinModule("fs");'), ["x", "y", "fs"]);
+  for (const s of ['import.defer("x")', "import(name)", "import(`./${name}.js`)", 'import("a" + b)', "require(name)", "const r = require;", 'require /* c */ ("x")', 'import /* c */ ("x")', 'import "\\x61"', "createRequire(import.meta.url)", 'export * /* c */ from "x"', "const { a } = [require][0]"]) assert.ok(targets(s).includes(null), `can't be read: ${s}`);
 });
 
 test("the name reader finds a forbidden name, whatever is around it", () => {
   for (const s of ["document.title", "x = `a ${document.title}`", "s = 'open\ndocument.title", "[...document.querySelectorAll('a')]", "[... document.all]", "x\n// */ document.title", "`\n// ${document.title}\n`",
-    "a = b /document/ c", 'const s = "document"', "fetch(url)", "fetch(f(url)).then(x => { })", "new Function('x')", "// note\rdocument.title", "x = globalThis", "\\u0064ocument.title", "\\u{64}ocument.title"]) assert.ok(used(s).length, `found: ${s}`);
+    "a = b /document/ c", 'const s = "document"', "fetch(url)", "fetch(f(url)).then(x => { })", "new Function('x')", "// note\rdocument.title", "x = globalThis", "n = 1; // Counts the rows.\ndocument.title = n", "b = `\n// Built by hand`; document.title = b", "fetch(url)\n{ }", "\\u0064ocument.title", "\\u{64}ocument.title"]) assert.ok(used(s).length, `found: ${s}`);
   for (const s of ["row.document", "row?.document", "row\n  .document", "// document", "  /* the window */", "const o = { fetch() { return 1; }, async fetch(a, b) { } }", "documents", "$document", "refetch()", "/[\\u0000-\\u001f]/"]) assert.deepEqual(used(s), [], `not a use: ${s}`);
   assert.deepEqual(jsNames("a\n\n// x\nb = document", PAGE), [{ name: "document", line: 4 }], "with its line");
   assert.deepEqual(jsNames("document", []), []);
@@ -59,6 +62,8 @@ test("an outside package is its name, a runtime module or a URL's host", () => {
 test("every code file is in exactly one layer, or left out with a reason", () => {
   assert.deepEqual(project(), { problems: [], count: 2 });
   one(project({ "src/new.ts": "" }), /src\/new\.ts: in no layer/, "a file in no layer");
+  for (const e of ["js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx", "py", "pyw"]) one(project({ [`src/new.${e}`]: "" }), /in no layer/, `.${e} is code`);
+  for (const f of ["supabase/functions/hello/index.ts", "scripts/build.mjs"]) one(project({ [f]: "" }), /in no layer/, f);
   one(project({ "bin/run": "#!/usr/bin/env node\n" }), /bin\/run: in no layer/, "a script with no extension");
   assert.deepEqual(project({ "src/new.ts": "" }, { leftOut: [{ path: "src/new.ts", reason: "generated" }] }).problems, []);
   one(project({}, { leftOut: [{ path: "src/new.ts", reason: " " }] }), /needs a reason/, "left out with no reason");
@@ -67,6 +72,7 @@ test("every code file is in exactly one layer, or left out with a reason", () =>
   one(project({ "src/ui/a.py": "" }), /can't read Python/, "another stack's language");
   one(project({ "config/architecture.json": null }), /is missing/, "no settings file");
   one(project({ "config/architecture.json": "{" }), /can't be read/, "a broken settings file");
+  for (const n of ["document ", "fetch(", "a.b", "1a"]) assert.equal(configProblems({ layers: [{ name: "A", paths: ["a"], forbiddenNames: [n] }] }).length, 1, `not a plain name: "${n}"`);
   assert.equal(configProblems({ layers: [{ name: "A", paths: [], mayimport: [] }, { name: "A", paths: ["a"], mayImport: ["B"] }], other: 1 }).length, 5, "unknown keys, no paths, a name twice, an unknown layer");
 });
 
@@ -77,6 +83,9 @@ test("a layer imports only what its row allows", () => {
   one(project({ "src/ui/app.js": 'import "../../tests/a.test.mjs";' }), /a test/, "a test");
   one(project({ "src/ui/app.js": 'import "../../scripts/synced.mjs";' }), /a playbook file/, "a playbook file");
   one(project({ "src/ui/app.js": 'import "./gone.js";' }), /isn't a file here/, "a file that isn't there");
+  one(project({ "src/ui/app.js": 'import "../new.ts";', "src/new.ts": "" }, { leftOut: [{ path: "src/new.ts", reason: "generated" }] }), /in no layer/, "a file left out");
+  for (const t of ["../../dist/g.js", "../../node_modules/left/i.js"]) one(project({ "src/ui/app.js": `import "${t}";`, [t.slice(6)]: "" }), /in no layer/, `a file git ignores: ${t}`);
+  assert.deepEqual(project({ "src/ui/app.js": 'import "../../dist/g.js";', "dist/g.js": "" }, { layers: [{ name: "Core", paths: ["src/core.js", "dist/**"] }, { name: "Page", paths: ["src/ui/**"], mayImport: ["Core"] }] }).problems, [], "unless a layer's paths hold it");
   one(project({ "src/ui/app.js": "import(name);" }), /can't be read/, "a target that can't be read");
   one(project({ "src/core.js": "\nexport const t = document.title;\n" }), /src\/core\.js:2: Core may not use document/, "a forbidden name");
   assert.deepEqual(project({ "src/ui/app.js": 'import fs from "fs"; import d from "./d.json"; import "./b";', "src/ui/d.json": "{}", "src/ui/b.ts": "" }).problems, [], "its own files, data, and a package it may use");

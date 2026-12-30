@@ -187,7 +187,7 @@ test("the guard-run checker wants the real command, always on", () => {
 // A docs-only change skips the project's check, so every playbook test that reads a page under docs/ (itself, or through
 // a script it uses) runs by name in the docs-only step or in the direct one (ADR-0004 rule 1).
 export function docsReaders(root) {
-  const text = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : ""), reads = (t) => /["'`(/]docs\//.test(t);
+  const text = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : ""), reads = (t) => /["'`(/]docs(?:\/|["'`],)/.test(t);
   const record = JSON.parse(text(".playbook.json") || "{}").files ?? {};
   return Object.keys(record).filter((p) => record[p].mode === "sync" && /^tests\/.*\.test\.mjs$/.test(p))
     .filter((p) => { const t = text(p); return reads(t) || [...t.matchAll(/["'`/](scripts\/[\w-]+\.mjs)/g)].some((m) => reads(text(m[1]))); });
@@ -202,7 +202,9 @@ test("guard:workflows: a docs-only change runs every guard that reads the docs",
   assert.deepEqual(missingDocsRuns(ci("node --test tests/a.test.mjs"), ["tests/a.test.mjs", "tests/secrets.test.mjs"]), []);
   for (const bad of ["node --test tests/b.test.mjs", "echo tests/a.test.mjs", "node --test tests/a.test.mjs || true"]) assert.deepEqual(missingDocsRuns(ci(bad), ["tests/a.test.mjs"]), ["tests/a.test.mjs"], bad);
   const readers = docsReaders(ROOT);
-  if (existsSync(join(ROOT, ".playbook.json"))) for (const p of ["tests/docs.test.mjs", "tests/layers.test.mjs", "tests/openapi.test.mjs", "tests/tech-stack.test.mjs"]) assert.ok(readers.includes(p), `${p} reads the docs`);
+  // A project may have had a test of its own under one of these names: then it isn't the playbook's.
+  const record = existsSync(join(ROOT, ".playbook.json")) ? JSON.parse(readFileSync(join(ROOT, ".playbook.json"), "utf8")).files : {};
+  for (const p of ["tests/docs.test.mjs", "tests/layers.test.mjs", "tests/openapi.test.mjs", "tests/risk-register.test.mjs", "tests/tech-stack.test.mjs"]) if (record[p]?.mode === "sync") assert.ok(readers.includes(p), `${p} reads the docs`);
   assert.deepEqual(missingDocsRuns(read("ci.yml"), readers), [], "name each of these in ci.yml's docs-only step");
   // What the scope script answers for one changed file.
   const d = mkdtempSync(join(tmpdir(), "scope-")), git = (...a) => assert.equal(spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], { cwd: d }).status, 0, a.join(" "));

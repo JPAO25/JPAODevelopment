@@ -50,23 +50,30 @@ class Layers(unittest.TestCase):
 
     def test_the_name_reader_finds_a_forbidden_name(self):
         names = {"open", "os.environ"}
-        for s in ("open('x')", "f = open", "os.environ['A']", "from os import environ", "from io import open"):
+        for s in ("open('x')", "f = open", "os.environ['A']", "from os import environ", "from io import open", "import os as o\no.environ", "from os import *"):
             self.assertTrue(py_names(ast.parse(s), names), s)
-        for s in ("x.open()", "'open'", "os.path", "class A:\n    def open(self):\n        pass"):
+        for s in ("from subprocess import run", "import subprocess as sp", "import subprocess", "from subprocess.x import y"):
+            self.assertTrue(py_names(ast.parse(s), {"subprocess"}), s)
+        for s in ("import os", "import os as os", "from os import path", "import opener", "x.open()", "'open'", "os.path", "class A:\n    def open(self):\n        pass"):
             self.assertEqual(py_names(ast.parse(s), names), [], s)
 
     def test_every_code_file_is_in_exactly_one_layer_or_left_out_with_a_reason(self):
         self.assertEqual(project(), ([], 4))
         self.one(project({"src/new.py": ""}), r"src/new\.py: in no layer")
+        for e in ("js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx", "pyw"):
+            self.one(project({f"src/new.{e}": ""}), "in no layer", e)
         self.one(project({"bin/run": "#!/usr/bin/env python3\n"}), r"bin/run: in no layer", "a script with no extension")
         self.assertEqual(project({"src/new.py": ""}, leftOut=[{"path": "src/new.py", "reason": "generated"}])[0], [])
         self.one(project(leftOut=[{"path": "src/new.py", "reason": ""}]), "needs a reason")
         self.one(project({"src/app/web/main.py": ""}, layers=[{"name": "Rules", "paths": ["src/**"], "packages": ["stdlib"]}, {"name": "Web", "paths": ["src/app/rules.py"]}]), r"rules\.py: in Rules and Web")
         self.one(project({"src/app/web/a.js": ""}), "can't read JavaScript")
         self.one(project({"src/app/web/a.py": "def ("}), "can't be parsed")
+        self.one(project({"src/app/web/a.py": "x = " + "(" * 5000 + "1" + ")" * 5000}), "can't be parsed")
         self.one(project({"config/architecture.json": None}), "is missing")
         self.one(project({"config/architecture.json": "{"}), "can't be read")
         self.assertTrue(any("proves nothing" in p for p in project({f: None for f in ("src/app/__init__.py", "src/app/rules.py", "src/app/web/__init__.py", "src/app/web/main.py")})[0]))
+        for n in ("open ", "open(", "a..b", "1a"):
+            self.assertEqual(len(config_problems({"layers": [{"name": "A", "paths": ["a"], "forbiddenNames": [n]}]})), 1, n)
         self.assertEqual(len(config_problems({"layers": [{"name": "A", "paths": [], "mayimport": []}, {"name": "A", "paths": ["a"], "mayImport": ["B"]}], "other": 1})), 5)
 
     def test_a_layer_imports_only_what_its_row_allows(self):
@@ -77,6 +84,7 @@ class Layers(unittest.TestCase):
             self.assertTrue(found and all(__import__("re").search(pattern, p) or "may not import Web" in p for p in found), (text, found))
         self.one(project({"src/app/web/main.py": "import scripts.synced"}), "a playbook file")
         self.one(project({"src/app/web/main.py": "import tests.test_a"}), "a test")
+        self.one(project({"src/app/web/main.py": "import app.gen", "src/app/gen.py": ""}, leftOut=[{"path": "src/app/gen.py", "reason": "generated"}]), "in no layer")
 
     def test_the_overview_names_every_layer_outside_its_diagrams(self):
         self.one(project(overview="The Rules.\n\n```mermaid\nflowchart LR\n a[Web]\n```\n"), 'doesn\'t name the layer "Web"')

@@ -13,7 +13,7 @@ const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(day(d)) && 
 // One "Review by" value: {}, { warning } or { problem }.
 export function reviewDate(text, today = new Date().toISOString().slice(0, 10)) {
   const v = text.trim();
-  if (/^none\b/i.test(v)) return /^none\s*[:(,]\s*[^\s).]/i.test(v) ? {} : { problem: 'Review by "none" needs its reason: "none: <why it never needs one>"' };
+  if (/^none\b/i.test(v)) return /^none\s*[:(,]\s*[^\s).]/i.test(v) && !v.includes("{{") ? {} : { problem: 'Review by "none" needs its reason: "none: <why it never needs one>"' };
   const d = v.slice(0, 10);
   if (!isDate(d) || /^[\w-]/.test(v.slice(10))) return { problem: `Review by is a date, YYYY-MM-DD, or "none: <reason>", not "${v.slice(0, 40)}"` };
   const left = Math.round((day(d) - day(today)) / 86400000);
@@ -21,14 +21,14 @@ export function reviewDate(text, today = new Date().toISOString().slice(0, 10)) 
 }
 
 // ADRs in force: accepted or built, and not yet replaced. adrs: [{ file, text }]. One with no "Review by" line is from
-// before the template had it.
+// before the template had it; so is one with no "Revisit when", whose own wording for the date only warns.
 export function adrReviews(adrs, today) {
   const problems = [], warnings = [];
   for (const { file, text } of adrs) {
     const status = (/^\*\*Status:\*\*\s*(.*)$/m.exec(text) ?? [])[1] ?? "", by = /^\*\*Review by:\*\*(.*)$/m.exec(text);
     if (!by || !/^(?:Accepted|Implemented|Verified|Complete|Deprecated)/.test(status)) continue;
     const r = reviewDate(by[1], today);
-    if (r.problem) problems.push(`${file}: ${r.problem}`); else if (r.warning) warnings.push(`${file}: ${r.warning}`);
+    if (r.problem) (/^\*\*Revisit when:\*\*/m.test(text) ? problems : warnings).push(`${file}: ${r.problem}`); else if (r.warning) warnings.push(`${file}: ${r.warning}`);
   }
   return { problems, warnings };
 }

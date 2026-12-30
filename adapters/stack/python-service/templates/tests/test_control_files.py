@@ -52,6 +52,8 @@ class ControlFiles(unittest.TestCase):
             self.assertIn("`controlFiles`: true → false", out)
 
     def test_a_control_file_that_came_with_a_newer_guard_only_warns_until_its_key_is_set(self):
+        self.assertEqual({p: G.CONTROL_FILE_KEYS.get(p) for p in ("config/architecture.json", "scripts/layers.py", "scripts/review_dates.py")},
+                         {"config/architecture.json": "layers", "scripts/layers.py": "layers", "scripts/review_dates.py": "techStack"})
         for path, key in G.CONTROL_FILE_KEYS.items():
             self.assertIn(path, G.CONTROL_FILES)
             self.assertEqual(G.split_uncovered([path, "tests/"], {}), (["tests/"], [path]), "off: it warns")

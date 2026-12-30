@@ -66,9 +66,9 @@
       "measure": "Criteria rewritten after building started",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "5fb42fff0984b4c8"
+      "fingerprint": "86c90291918b3600"
     },
     {
       "id": "independent-review",
@@ -76,9 +76,9 @@
       "measure": "Conditions that changed a design or a number, against conditions dropped as wrong",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "a7e2171a241b006e"
+      "fingerprint": "d8462289c452991f"
     },
     {
       "id": "new-project",
@@ -124,11 +124,11 @@
       "id": "project-playbook",
       "why": "It's the entry point: which rules apply, who decides, and which skill does the rest",
       "measure": "Pull requests sent back for breaking a rule it states",
-      "verdict": "improve",
+      "verdict": "keep",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "854c055358fc6344"
+      "fingerprint": "44b7a37390b15f4d"
     },
     {
       "id": "release",
@@ -166,10 +166,9 @@
       "measure": "Statements in a report that turned out wrong, and decisions it surfaced that got made",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
       "nextReview": "2027-12-28",
-      "wordingOnly": "Also lists guards excused by an exception, with the expiry, because v4.0.0 requires every opt-in",
-      "fingerprint": "ad774d926b81b758"
+      "fingerprint": "8ad4ab0a69e3e12d"
     },
     {
       "id": "tech-debt-review",

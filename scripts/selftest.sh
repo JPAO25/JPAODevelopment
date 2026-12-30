@@ -207,6 +207,11 @@ open(".github/workflows/ci.yml", "a").write("# A project's own note at the end o
 if os.path.isdir("db/migrations"):
     open("db/migrations/002_drop_old_column.sql", "w").write("alter table if exists public.settings drop column if exists old_note;\n")
     open("db/migrations/003_lock_new_table.sql", "w").write("create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n")
+# Things a project may already have under a name or a word this playbook now uses: a layer test and a decision's status.
+open("docs/adr/0099-old-choice.md", "w").write("# ADR-0099: An old choice\n\n**Status:** Deprecated by ADR-0001 (2025-01-01)\n**Review by:** Q3\n")
+open("docs/README.md", "a").write("\n- [An old choice](adr/0099-old-choice.md)\n")
+if os.path.isfile("package.json"): open("tests/layers.test.mjs", "w").write('import test from "node:test";\ntest("own layer test", () => {});\n')
+else: open("tests/test_layers.py", "w").write("import unittest\n\n\nclass Own(unittest.TestCase):\n    def test_own(self):\n        pass\n")
 # A workflow of the project's own with its runtime's version written in it: a release never makes it change one (ADR-0004 rule 1).
 open(".github/workflows/own-report.yml", "w").write(f"""name: Own report
 on: workflow_dispatch
@@ -264,7 +269,9 @@ missed = [(f, w) for f, ws in json.load(open("../hard.json")).items() for w in w
 if missed: sys.exit(f"no warning before workflowHardening is set: {missed}")
 json.dump(r, open("../record.json", "w"), indent=2)
 until = (datetime.date.today() + datetime.timedelta(days=80)).isoformat()
-r["exceptions"] += [{"id": f"EX-{n + 50}", "rule": f"optIns.{k}", "owner": "me", "reason": "not set up yet", "expires": until} for n, k in enumerate(unset)]
+r["exceptions"] += [{"id": f"EX-{n + 50}", "rule": f"optIns.{k}", "owner": "me", "reason": "not set up yet", "expires": until} for n, k in enumerate(unset) if k != "controlFiles"]
+# Many projects have controlFiles on already: a control file that came with a guard still off only warns (ADR-0004 rule 1).
+r["optIns"] = {"controlFiles": True}
 json.dump(r, open(p, "w"), indent=2)
 UNSET
     check ../excused.log || { cat ../excused.log > ../check.log; exit 1; }
@@ -273,7 +280,8 @@ UNSET
     # The hand steps of the keys that arrive off (the changelog's "After upgrading"; ADR-0004). Until here the project's
     # CODEOWNERS is the released one, so the checks above prove an upgrade needs no edit to it.
     git diff --quiet HEAD -- .github/CODEOWNERS
-    rm -f docs/architecture/tech-stack.md
+    rm -f docs/architecture/tech-stack.md tests/layers.test.mjs tests/test_layers.py   # the project's own layer test gives way to the playbook's
+    node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../drift-again.log 2>&1
     for f in config/architecture.json docs/architecture/tech-stack.md; do node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --seed "$f" > /dev/null; done
     python3 - <<'STEPS'
 import glob, json, re

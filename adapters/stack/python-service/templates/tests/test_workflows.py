@@ -170,7 +170,7 @@ class Workflows(unittest.TestCase):
             return open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
 
         def reads(t):
-            return re.search(r"""["'(/]docs/""", t)
+            return re.search(r"""["'(/]docs(?:/|["'],)""", t)
         record = json.loads(text(".playbook.json") or "{}").get("files", {})
         return [p[:-3].replace("/", ".") for p, f in record.items() if f.get("mode") == "sync" and re.match(r"tests/test_\w+\.py$", p)
                 and (reads(text(p)) or any(reads(text(s)) for s in re.findall(r"""["'/](scripts/[\w-]+\.py)""", text(p))))]
@@ -190,9 +190,12 @@ class Workflows(unittest.TestCase):
         for bad in ("python3 -m unittest tests.test_b", "echo tests.test_a", "python3 -m unittest tests.test_a || true"):
             self.assertEqual(self.missing_docs_runs(ci(bad), ["tests.test_a"]), ["tests.test_a"], bad)
         readers = self.docs_readers(ROOT)
-        if os.path.exists(os.path.join(ROOT, ".playbook.json")):
-            for m in ("tests.test_docs", "tests.test_layers", "tests.test_openapi", "tests.test_tech_stack"):
-                self.assertIn(m, readers)
+        p = os.path.join(ROOT, ".playbook.json")
+        record = json.load(open(p)).get("files", {}) if os.path.exists(p) else {}
+        for m in ("docs", "layers", "openapi", "risk_register", "tech_stack"):
+            # A project may have had a test of its own under one of these names: then it isn't the playbook's.
+            if (record.get(f"tests/test_{m}.py") or {}).get("mode") == "sync":
+                self.assertIn(f"tests.test_{m}", readers)
         self.assertEqual(self.missing_docs_runs(open(os.path.join(D, "ci.yml")).read(), readers), [], "name each of these in ci.yml's docs-only step")
         with tempfile.TemporaryDirectory() as d:   # what the scope script answers for one changed file
             def git(*a):

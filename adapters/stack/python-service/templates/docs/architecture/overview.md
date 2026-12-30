@@ -6,7 +6,7 @@
 
 ## Context
 
-Callers send requests; each passes the per-caller limit, then the endpoint's validation, then the rule in `src/service/logic.py`.
+Callers send requests; each but `/health` passes the per-caller limit, then the endpoint's validation, then the rule in `src/service/logic.py`.
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ The parts of the code, as `config/architecture.json` declares them. `guard:layer
 
 ## Main flows
 
-- **A request:** the per-caller limit, validation, the rule, then a JSON answer with its request ID. Every request is logged, without its body.
+- **A request:** the per-caller limit, validation, the rule, then a JSON answer with its request ID. `/health` skips the limit. Refused, failed and creating requests are logged, without their body.
 
 ## Where it runs
 

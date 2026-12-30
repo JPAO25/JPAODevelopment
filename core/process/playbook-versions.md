@@ -16,9 +16,9 @@ The playbook is a family of skills with **one version number**, `major.minor.pat
 
 ## Opt-ins and control files
 
-**Every project sets every opt-in its stack has.** An opt-in is a key in `.playbook.json`'s `optIns` that turns a guard on once the project has what the guard checks. A new scaffold sets them all. From v4.0.0, a required key that isn't set fails the check, which names the key and how to set it. **Not ready for one yet?** Record an exception for `optIns.<key>` with an owner, a reason and an expiry within 90 days; the guard stays off while it's live. A project just adopted starts with an exception for each. **Opt-ins only go up:** removing a key that was on or turning one off fails against the pull request's base without such an exception; raising a cutoff, or removing `optIns` or the record itself, always fails. An unknown or misspelled key fails.
+**Every project sets every opt-in its stack requires.** An opt-in is a key in `.playbook.json`'s `optIns` that turns a guard on once the project has what the guard checks. A new scaffold sets them all. From v4.0.0, a required key that isn't set fails the check, which names the key and how to set it. **Not ready for one yet?** Record an exception for `optIns.<key>` with an owner, a reason and an expiry within 90 days; the guard stays off while it's live. A project just adopted starts with an exception for each. **Opt-ins only go up:** removing a key that was on or turning one off fails against the pull request's base without such an exception; raising a cutoff, or removing `optIns` or the record itself, always fails. An unknown or misspelled key fails.
 
-**A new guard arrives off.** From v4.0.0 on, whatever release adds a guard's key, the guard does nothing and says it's off until the project sets the key, so taking a release never needs an edit by hand. The next major release requires it, and its changelog lists the setup as a step. The stack's guard script tells the keys required now (`REQUIRED`) from the rest. The status report lists what a project still has off.
+**A new guard arrives off.** From v4.0.0 on, whatever release adds a guard's key, the guard fails nothing until the project sets the key (it says it's off, or only warns), so taking a release never needs an edit by hand. The next major release requires it, and its changelog lists the setup as a step. The stack's guard script tells the keys required now (`REQUIRED`) from the rest. The status report lists what a project still has off.
 - **A key may need another one**, whose guard it builds on. Set without it, the check fails and names the missing one.
 - **A retired key** stays accepted, does nothing and may be removed, until the next major release drops it.
 - **A control file that came with a new guard** only warns when the code-owners file has no line for it, until that guard's key is set.
@@ -69,5 +69,6 @@ A repo made before v1.0.0, by hand, or elsewhere has no `.playbook.json`. Bring 
 2. In `.playbook.json`, keep in `optIns` every key the older version knows that is on in the main branch now. Leave out the ones it doesn't know.
 3. For each key left out, add an exception: `rule` `optIns.<key>`, an owner, the reason "rolled back to vX.Y.Z", and an expiry within 90 days.
 4. Regenerate the bill of materials and run the check.
+5. Once that is merged, remove those exceptions in the next pull request. They're needed only while the main branch still has the keys, and an expired one fails the check.
 
 Fewer, larger releases cost less to run and to adopt, but each carries more change at once. Release before stacking more work on a change that asks projects to do something by hand, so each such step has its own version and changelog section.

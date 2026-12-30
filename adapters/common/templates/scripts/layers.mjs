@@ -16,7 +16,8 @@
 // It may report too much, never too little: JavaScript and TypeScript are read as raw text, strings included, because
 // a reader that skips strings and comments can be led to skip code. Only a line that is nothing but a comment is
 // passed over. An import whose target isn't a plain literal fails. It keeps honest code tidy; it isn't a security
-// boundary: a name reached through `this`, or built at run time, isn't seen.
+// boundary: a name reached through `this`, a file started as a worker, or anything built at run time isn't seen, and
+// scripts inside HTML or a component file (.vue, .svelte) aren't read.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
@@ -26,6 +27,7 @@ export const CONFIG = "config/architecture.json", OVERVIEW = "docs/architecture/
 const JS = /\.(?:[cm]?[jt]s|[jt]sx)$/, CODE = /\.(?:[cm]?[jt]s|[jt]sx|pyw?)$/;
 const TEST = /^tests\/|(?:^|\/)(?:test_[^/]*\.py|[^/]*\.(?:test|spec)\.[cm]?[jt]sx?)$/;
 const SHEBANG = /^#!.*\b(?:node|deno|bun|python[\d.]*)\b/;
+const IDENT = /^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u;
 const read = (root, f) => readFileSync(join(root, f), "utf8");
 
 // Every file git tracks (and new ones it doesn't ignore yet). Outside a git checkout: every file but the usual output.
@@ -73,6 +75,7 @@ export function configProblems(c) {
     if (names.indexOf(l.name) !== i) bad(`${at}: the name is used twice`);
     if (!strings(l.paths) || !l.paths.length) bad(`${at}: paths lists at least one file or pattern`);
     for (const k of ["mayImport", "packages", "forbiddenNames"]) if (l[k] !== undefined && !strings(l[k])) bad(`${at}: ${k} is a list of names`);
+    for (const n of strings(l.forbiddenNames) ? l.forbiddenNames : []) if (!IDENT.test(n)) bad(`${at}: forbiddenNames holds "${n}", which isn't one plain name`);
     for (const m of strings(l.mayImport) ? l.mayImport : []) if (m !== "playbook" && !names.includes(m)) bad(`${at}: mayImport names "${m}", which isn't a layer`);
   });
   if (c.leftOut !== undefined && !Array.isArray(c.leftOut)) bad("leftOut is a list");
@@ -85,11 +88,11 @@ export function configProblems(c) {
 }
 
 // The text with every line that is only a comment blanked, offsets and line numbers kept. A line starting // that holds
-// */ or ${ may be the end of a block comment, or code inside a template, so it stays. So does everything else.
+// */, ${ or a backtick may be the end of a block comment, or belong to a template, so it stays. So does everything else.
 export function uncommented(text) {
   return text.split(/(\r\n|[\n\r\u2028\u2029])/).map((l, i) => {
     if (i % 2) return l.replace(/[^\n]/g, " ").replace(/^ +$/, (s) => s.slice(1) + "\n");
-    const t = l.trim(), only = (t.startsWith("//") && !t.includes("*/") && !t.includes("${")) || (/^\/\*(?:(?!\*\/).)*\*\/$/.test(t) && !t.includes("${"));
+    const t = l.trim(), only = !/\$\{|`/.test(t) && ((t.startsWith("//") && !t.includes("*/")) || /^\/\*(?:(?!\*\/).)*\*\/$/.test(t));
     return only ? " ".repeat(l.length) : l;
   }).join("");
 }
@@ -101,13 +104,13 @@ const literal = (s) => { const m = LITERAL.exec(s); return m ? { target: m[1] ??
 export function jsImports(text) {
   const t = uncommented(text), out = [], used = new Set();
   const add = (at, target, from = at) => { used.add(from); out.push({ target, line: lineOf(t, at) }); };
-  const isProperty = (i) => /(?:^|[^.])\.\s*$/.test(t.slice(Math.max(0, i - 40), i));
+  const isProperty = (i) => /(?:^|[^.])\.[^\S\n]*$/.test(t.slice(Math.max(0, i - 40), i));
   const startsStatement = (i) => /(?:^|\n|;|\}|\*\/)[^\S\n]*$/.test(t.slice(Math.max(0, i - 200), i));
-  for (const m of t.matchAll(/(?<![\w$])(import|export|require|createRequire|importScripts)(?![\w$])/g)) {
+  for (const m of t.matchAll(/(?<![\w$])(import|export|require|getBuiltinModule|createRequire|importScripts)(?![\w$])/g)) {
     const at = m.index, rest = t.slice(at + m[1].length), next = rest.trimStart()[0] ?? "";
-    if (isProperty(at) && !(m[1] === "require" && /\bmodule\s*\.\s*$/.test(t.slice(0, at)))) continue;
+    if (isProperty(at) && m[1] !== "getBuiltinModule" && !(m[1] === "require" && /\bmodule\s*(?:\?\s*)?\.\s*$/.test(t.slice(Math.max(0, at - 200), at)))) continue;
     if (m[1] === "createRequire" || m[1] === "importScripts") { if (next === "(") add(at, null); continue; }
-    if (m[1] === "require") {
+    if (m[1] === "require" || m[1] === "getBuiltinModule") {
       const call = /^\s*(?:\.\s*resolve\s*)?\(/.exec(rest), lit = call && literal(rest.slice(call[0].length));
       if (lit && /^\s*[,)]/.test(rest.slice(call[0].length + lit.end))) add(at, lit.target);
       else if (!/[\w$"']/.test(next)) add(at, null);
@@ -118,7 +121,7 @@ export function jsImports(text) {
       add(at, lit && /^\s*[,)]/.test(rest.slice(open + lit.end)) ? lit.target : null);
       continue;
     }
-    if (m[1] === "import" && next === "/") { add(at, null); continue; }
+    if (m[1] === "import" && (next === "/" || /^\s*\.\s*(?:defer|source)\s*\(/.test(rest))) { add(at, null); continue; }
     if (/^\s*[:=]/.test(rest) || (m[1] === "import" && /^\s*\.\s*meta\b/.test(rest)) || !startsStatement(at)) continue;
     if (m[1] === "import") {
       const bare = literal(rest);
@@ -148,8 +151,8 @@ export function jsNames(text, names) {
   const re = new RegExp(`(?<![\\w$])(?:${names.map((n) => n.replace(/[$]/g, "\\$&")).join("|")})(?![\\w$])`, "g");
   for (const m of t.matchAll(re)) {
     const before = t.slice(Math.max(0, m.index - 40), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 400);
-    if (/\.\s*$/.test(before) && !/\.\.\.\s*$/.test(before)) continue;
-    if (/^\s*\([^()]*\)\s*\{/.test(after)) continue;
+    if (/\.[^\S\n]*$/.test(before) && !/\.\.\.[^\S\n]*$/.test(before)) continue;
+    if (/^\s*\([^()]*\)[^\S\n]*\{/.test(after)) continue;
     out.push({ name: m[0], line: lineOf(t, m.index) });
   }
   for (const m of t.matchAll(/\\u(?:\{0*([0-9a-fA-F]{1,6})\}|([0-9a-fA-F]{4}))/g)) if (/[\w$]/.test(String.fromCodePoint(Math.min(parseInt(m[1] ?? m[2], 16), 0x10ffff)))) out.push({ name: `${m[0]} (a letter written as an escape)`, line: lineOf(t, m.index) });
@@ -179,9 +182,10 @@ export function layerProblems(root) {
   try { config = JSON.parse(read(root, CONFIG)); } catch (e) { return { problems: [`${CONFIG} can't be read: ${e.message}`], count: 0 }; }
   const problems = configProblems(config);
   if (problems.length) return { problems, count: 0 };
+  const holders = (f) => config.layers.filter((l) => l.paths.some((p) => globRe(p).test(f)));
   const { source, tests, synced } = codeFiles(root), layerOf = new Map(), leftOut = config.leftOut ?? [];
   for (const f of source) {
-    const held = config.layers.filter((l) => l.paths.some((p) => globRe(p).test(f)));
+    const held = holders(f);
     const out = leftOut.some((e) => globRe(e.path).test(f));
     if (held.length === 1 && !out) layerOf.set(f, held[0]);
     else if (!held.length && !out) problems.push(`${f}: in no layer. Add it to one in ${CONFIG}, or to leftOut with a reason`);
@@ -200,8 +204,8 @@ export function layerProblems(root) {
         if (!to) problems.push(`${at}: imports ${target}, which isn't a file here`);
         else if (synced.includes(to)) { if (!may.includes("playbook")) problems.push(`${at}: ${layer.name} may not import ${to} (a playbook file: "playbook" isn't in its mayImport)`); }
         else if (tests.includes(to)) problems.push(`${at}: imports ${to}, a test`);
-        else if (layerOf.has(to)) { const other = layerOf.get(to); if (other !== layer && !may.includes(other.name)) problems.push(`${at}: ${layer.name} may not import ${other.name} (${to})`); }
-        else if (source.includes(to)) problems.push(`${at}: imports ${to}, which is in no layer`);
+        else if (layerOf.has(to) || (!source.includes(to) && CODE.test(to) && holders(to).length === 1)) { const other = layerOf.get(to) ?? holders(to)[0]; if (other !== layer && !may.includes(other.name)) problems.push(`${at}: ${layer.name} may not import ${other.name} (${to})`); }
+        else if (source.includes(to) || CODE.test(to)) problems.push(`${at}: imports ${to}, which is in no layer`);   // a built file git ignores can be held by a layer's paths
       } else { const pkg = packageOf(target); if (!allowed(packages, pkg)) problems.push(`${at}: ${layer.name} may not import the outside package ${pkg}`); }
     }
     for (const { name, line } of jsNames(text, layer.forbiddenNames ?? [])) problems.push(`${f}:${line}: ${layer.name} may not use ${name}`);

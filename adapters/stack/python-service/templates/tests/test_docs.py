@@ -60,11 +60,14 @@ def trace_problems(adrs, reqs, start):
         st = re.search(r"\*\*Status:\*\*\s*([^·\n]*)", t)
         status = st.group(1).strip() if st else ""
         table = section(t, "Requirements")
-        if status.startswith("Deprecated") and not re.match(r"Deprecated \(built \d{4}-\d{2}-\d{2}", status):
-            problems.append(f'{f} (ADR-{num}): Deprecated is for a decision that was built: write "Deprecated (built YYYY-MM-DD; …)", or Superseded or Rejected')
         if status.startswith(("Superseded", "Rejected")) or (table is None and not (start is not None and num >= start)):
             continue
-        later, where = bool(LATER.match(status)), f"{f} (ADR-{num})"
+        # "Deprecated" with no built date: a mistake in an ADR from the newer template ("Revisit when"), the project's own word in an older one.
+        undated = status.startswith("Deprecated") and not re.match(r"Deprecated \(built \d{4}-\d{2}-\d{2}", status)
+        ours = bool(re.search(r"^\*\*Revisit when:\*\*", t, re.M))
+        if undated and ours:
+            problems.append(f'{f} (ADR-{num}): Deprecated is for a decision that was built: write "Deprecated (built YYYY-MM-DD; …)", or Superseded or Rejected')
+        later, where = bool(LATER.match(status)) and not (undated and not ours), f"{f} (ADR-{num})"
         if table is None:
             if later:
                 problems.append(f"{where}: no Requirements section mapping its rules to acceptance criteria")
@@ -143,7 +146,9 @@ class Docs(unittest.TestCase):
         self.assertEqual(trace_problems([("docs/adr/0003-y.md", "# ADR-0003: y\n\n**Status:** Rejected (2027-01-01: too costly)\n\n## 2. Decision\n\n1. x\n")], [], 2), [], "a rejected one needs no trace")
         self.assertEqual(trace_problems([_adr("Deprecated (built 2027-02-01; use ADR-0009)", ok)], [_req("Done")], 2), [], "a deprecated one that was built")
         self.assertEqual(len(trace_problems([_adr("Deprecated (built 2027-02-01; use ADR-0009)", ok)], [_req("Open")], 2)), 1, "with an unmet requirement")
-        self.assertEqual(len(trace_problems([_adr("Deprecated (2027-02-01)", ok)], [_req("Done")], 2)), 1, "never built")
+        f, text = _adr("Deprecated (2027-02-01)", ok)
+        self.assertEqual(len(trace_problems([(f, text.replace("\n\n**Status:**", "\n\n**Revisit when:** x\n**Status:**"))], [_req("Done")], 2)), 1, "never built")
+        self.assertEqual(trace_problems([("docs/adr/0002-x.md", "# ADR-0002: x\n\n**Status:** Deprecated by ADR-0009\n")], [], 2), [], "one from before this template keeps its own wording")
         extra = ("docs/requirements/REQ-002-y.md", "# REQ-002: y\n\n**Status:** Open\n\n| Kind | Link |\n|---|---|\n| Decision | ADR-0002, rule 2 |\n")
         self.assertEqual(len(trace_problems([_adr(acc, ok)], [_req("Open"), extra], 2)), 1, "a requirement the ADR doesn't list")
 

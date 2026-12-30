@@ -39,12 +39,12 @@ The parts of the code, as `config/architecture.json` declares them. `guard:layer
 |---|---|---|---|
 | **Core** | `src/core.js` | Logic that doesn't touch the page: escaping, safe links | Nothing: not the page, the network or browser storage |
 | **Page** | `src/app.js` | Everything that touches the page | Core, which the build puts before it |
-| **Build and operations** | `scripts` | Builds the page, checks the data and the live site | Core, the playbook's own scripts, Node.js |
+| **Build and operations** | `scripts` | Builds the page, checks the data and the live site | Core, the playbook's own scripts, Node.js, and Playwright for the smoke test |
 | **Edge code** | None yet | A server function or a Worker, when the project has one | Core |
 
 ## Main flows
 
-- **A visit:** the browser loads the page from Cloudflare, then calls the database's public functions with the publishable key.
+- **A visit:** the browser loads the page from Cloudflare. A page that needs data then calls the database's public functions with the publishable key.
 - **A change:** a pull request, the check, staging, then a Release to production (`docs/architecture/ci-cd.md`).
 
 ## Where it runs

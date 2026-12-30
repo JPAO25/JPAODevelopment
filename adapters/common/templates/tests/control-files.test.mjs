@@ -41,6 +41,9 @@ test("the CODEOWNERS reader reads patterns, comments and the last matching line 
 });
 
 test("a control file that came with a newer guard only warns until that guard's key is set", () => {
+  assert.equal(CONTROL_FILE_KEYS["config/architecture.json"], "layers");
+  assert.equal(CONTROL_FILE_KEYS["scripts/layers.mjs"], "layers");
+  assert.equal(CONTROL_FILE_KEYS["scripts/review-dates.mjs"], "techStack");
   for (const [path, key] of Object.entries(CONTROL_FILE_KEYS)) {
     assert.ok(CONTROL_FILES.includes(path), `${path} is a control file`);
     assert.deepEqual(splitUncovered([path, "tests/"], {}), { fails: ["tests/"], waits: [path] }, "off: it warns");

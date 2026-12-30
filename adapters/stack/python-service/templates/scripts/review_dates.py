@@ -15,7 +15,7 @@ def review_date(text, today=None):
     """One "Review by" value: (problem or None, warning or None)."""
     v, today = text.strip(), datetime.date.fromisoformat(today) if today else datetime.date.today()
     if re.match(r"none\b", v, re.I):
-        return (None, None) if re.match(r"none\s*[:(,]\s*[^\s).]", v, re.I) else ('Review by "none" needs its reason: "none: <why it never needs one>"', None)
+        return (None, None) if re.match(r"none\s*[:(,]\s*[^\s).]", v, re.I) and "{{" not in v else ('Review by "none" needs its reason: "none: <why it never needs one>"', None)
     try:
         if not re.match(r"\d{4}-\d{2}-\d{2}(?![\w-])", v):
             raise ValueError
@@ -30,14 +30,15 @@ def review_date(text, today=None):
 
 def adr_reviews(adrs, today=None):
     """ADRs in force: accepted or built, and not yet replaced. adrs: [(file, text)]. Returns (problems, warnings). One
-    with no "Review by" line is from before the template had it."""
+    with no "Review by" line is from before the template had it; so is one with no "Revisit when", whose own wording for the date only warns."""
     problems, warnings = [], []
     for f, t in adrs:
         status, by = re.search(r"^\*\*Status:\*\*\s*(.*)$", t, re.M), re.search(r"^\*\*Review by:\*\*(.*)$", t, re.M)
         if not by or not status or not re.match(r"Accepted|Implemented|Verified|Complete|Deprecated", status.group(1)):
             continue
         problem, warning = review_date(by.group(1), today)
-        problems += [f"{f}: {problem}"] if problem else []
+        if problem:
+            (problems if re.search(r"^\*\*Revisit when:\*\*", t, re.M) else warnings).append(f"{f}: {problem}")
         warnings += [f"{f}: {warning}"] if warning else []
     return problems, warnings
 

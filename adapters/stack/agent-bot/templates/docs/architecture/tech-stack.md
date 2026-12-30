@@ -10,5 +10,5 @@ The tools the workflows install from their own lockfiles (`tools/`) are the play
 
 | Package | What it's for | Licence | Maintained by | Decided in | Ring | Review by | Exit cost |
 |---|---|---|---|---|---|---|---|
-| Node.js | Runs the bot, its tests and the scripts | MIT | OpenJS Foundation | ADR-0001 | Adopt | {{REVIEW_BY}} | Low: the code uses only its standard library |
-| GitHub | Holds the code, the issues and the release record, and runs every check | Commercial service | GitHub, Inc. | ADR-0001 | Adopt | {{REVIEW_BY}} | Medium: the repository moves with git; the workflows and rulesets are rewritten |
+| Node.js | Runs the bot, its tests and the scripts | MIT | OpenJS Foundation | The playbook's `agent-bot` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Low: the code uses only its standard library |
+| GitHub | Holds the code, the issues and the release record, and runs every check | Commercial service | GitHub, Inc. | The playbook's `agent-bot` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Medium: the repository moves with git; the workflows and rulesets are rewritten |

@@ -15,8 +15,8 @@ reads the same list of source files.
     }
 
 Python is read from its syntax tree. An import whose target isn't a plain string fails, and so does a file that can't be
-parsed. It may report too much, never too little. It keeps honest code tidy; it isn't a security boundary: a name built
-at run time isn't seen.
+parsed. It may report too much, never too little. It keeps honest code tidy; it isn't a security boundary: a name
+handed to another variable, or built at run time, isn't seen.
 """
 import ast
 import json
@@ -29,8 +29,9 @@ CONFIG, OVERVIEW = "config/architecture.json", "docs/architecture/overview.md"
 CODE = re.compile(r"\.(?:[cm]?[jt]s|[jt]sx|pyw?)$")
 TEST = re.compile(r"^tests/|(?:^|/)(?:test_[^/]*\.py|[^/]*\.(?:test|spec)\.[cm]?[jt]sx?)$")
 SHEBANG = re.compile(r"^#!.*\b(?:node|deno|bun|python[\d.]*)\b")
+NAME = re.compile(r"[^\W\d]\w*(?:\.[^\W\d]\w*)*\Z")
 LOADERS = {"import_module", "__import__"}                                   # read when the target is a plain string
-UNREADABLE = {"spec_from_file_location", "run_path", "run_module"}         # they load code no import names
+UNREADABLE = {"spec_from_file_location", "SourceFileLoader", "run_path", "run_module"}         # they load code no import names
 
 
 def _read(root, f):
@@ -102,6 +103,9 @@ def config_problems(c):
         for k in ("mayImport", "packages", "forbiddenNames"):
             if k in layer and not strings(layer[k]):
                 bad(f"{at}: {k} is a list of names")
+        for n in layer.get("forbiddenNames", []) if strings(layer.get("forbiddenNames", [])) else []:
+            if not NAME.match(n):
+                bad(f'{at}: forbiddenNames holds "{n}", which isn\'t a name such as open or os.environ')
         for m in layer.get("mayImport", []) if strings(layer.get("mayImport", [])) else []:
             if m != "playbook" and m not in names:
                 bad(f'{at}: mayImport names "{m}", which isn\'t a layer')
@@ -155,14 +159,26 @@ def py_imports(tree):
 
 
 def py_names(tree, names):
-    """Where a module uses one of the names, "open" or "os.environ": [(name, line)]. A property isn't a use."""
+    """Where a module uses one of the names, "open" or "os.environ": [(name, line)]. A property isn't a use. Importing a
+    forbidden module is one, and so is an alias or a star import that could hide one."""
     out = []
+
+    def within(module):   # the forbidden names this module is, or belongs to
+        return [q for q in names if module == q or module.startswith(q + ".")]
+
+    def hides(module):
+        return [q for q in names if q.startswith(module + ".")]
     for n in ast.walk(tree):
         name = n.id if isinstance(n, ast.Name) else _dotted(n) if isinstance(n, ast.Attribute) else None
         if name in names:
             out.append((name, n.lineno))
         elif isinstance(n, ast.ImportFrom) and n.level == 0:
-            out += [(q, n.lineno) for a in n.names for q in (a.name, f"{n.module}.{a.name}") if q in names]
+            out += [(q, n.lineno) for q in within(n.module)]
+            for a in n.names:
+                out += [(q, n.lineno) for q in (a.name, f"{n.module}.{a.name}") if q in names]
+                out += [(q, n.lineno) for q in (hides(n.module) if a.name == "*" else hides(f"{n.module}.{a.name}"))]
+        elif isinstance(n, ast.Import):
+            out += [(q, n.lineno) for a in n.names for q in within(a.name) + (hides(a.name) if a.asname and a.asname != a.name else [])]
     return sorted(set(out), key=lambda x: x[1])
 
 
@@ -220,7 +236,7 @@ def layer_problems(root):
         try:
             with open(os.path.join(root, f), "rb") as h:
                 tree = ast.parse(h.read(), f)
-        except (SyntaxError, ValueError) as e:
+        except (SyntaxError, ValueError, RecursionError, MemoryError) as e:
             problems.append(f"{f}: can't be parsed: {e}")
             continue
         count += 1
@@ -240,6 +256,9 @@ def layer_problems(root):
                 problems.append(f"{at}: imports {'.' * level}{module}, which isn't a file here")
             for to in hits:
                 other = layer_of.get(to)
+                if other is None and to not in files["source"]:   # a built file git ignores can be held by a layer's paths
+                    held = [x for x in config["layers"] if any(_glob(p).match(to) for p in x["paths"])]
+                    other = held[0] if len(held) == 1 else None
                 if to in files["synced"]:
                     if "playbook" not in may:
                         problems.append(f'{at}: {layer["name"]} may not import {to} (a playbook file: "playbook" isn\'t in its mayImport)')

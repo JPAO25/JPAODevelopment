@@ -2,7 +2,7 @@ name: Check
 
 # Every pull request that's ready for review, and every push to main: scripts/check.sh, the service's tests and the
 # playbook's guards. A draft stops after the first step until marked ready; a newer commit cancels the older run; the bot's own pushes
-# aren't checked again. A docs-only change runs only the docs and playbook guards (scripts/check-scope.sh). The job
+# aren't checked again. A docs-only change runs only the guards that read the docs (scripts/check-scope.sh). The job
 # always runs, so the required "check" status always reports: never put a paths filter on this workflow.
 on:
   push:

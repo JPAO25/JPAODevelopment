@@ -32,7 +32,7 @@ Take the next number in `docs/adr/` and use `docs/templates/adr-template.md`. Ne
 
 ### Implemented is not Verified
 
-Statuses move one way: **Proposed → Accepted → Implemented → Verified → Complete** (or Superseded). Two more end the road early. **Rejected:** considered and refused, kept so it isn't proposed again; it needs no requirements. **Deprecated (built YYYY-MM-DD; …):** still in force where it's used, but not for new work. Only a built ADR can become Deprecated, and it keeps the trace an Implemented one needs.
+Statuses move one way: **Proposed → Accepted → Implemented → Verified → Complete** (or Superseded). Two more statuses: **Rejected:** considered and refused, kept so it isn't proposed again; it needs no requirements. **Deprecated (built YYYY-MM-DD; …):** still in force where it's used, but not for new work. Only a built ADR can become Deprecated, and it keeps the trace an Implemented one needs.
 
 | Status | Means |
 |---|---|
