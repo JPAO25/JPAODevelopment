@@ -4,7 +4,9 @@
 // No YAML library: the checks read the files line by line, which is enough for workflows written the usual way.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import C from "./playbook.config.mjs";
@@ -402,4 +404,29 @@ test("guard:workflows: the install checker catches what it should", () => {
 
 test("guard:workflows: every workflow installs only from a lockfile, with scripts off", () => {
   assert.deepEqual(FILES.flatMap((f) => unlockedInstalls(read(f)).map((p) => `${f}: ${p}`)), []);
+});
+
+// A rollback through Release must work: the staging proof of an older commit is its own release, because a normal
+// Release runs the smoke test in its own job and leaves no smoke.yml run behind.
+test("Release takes main's newest commit, or one released before, and nothing else", { skip: !FILES.includes("release.yml") }, () => {
+  const step = /- name: Has staging already passed it\n[\s\S]*?run: \|\n([\s\S]*?)\n\n/.exec(read("release.yml") + "\n\n")?.[1];
+  assert.ok(step, "release.yml has the step");
+  const dir = mkdtempSync(join(tmpdir(), "release-")), out = join(dir, "out");
+  const tool = (name, body) => writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  const run = (sha, { smoked = "", released = false }) => {
+    // The stand-in answers only a query that asks for staging runs by name.
+    tool("gh", `case "$*" in *'display_title == "Smoke test staging"'*) [ "${smoked}" = staging ] && echo 1 || echo 0;; *) echo 1;; esac`); tool("node", `[ "$1 $2" = "scripts/ops-check.mjs --released-before" ] || exit 9; exit ${released ? 0 : 1}`);
+    writeFileSync(out, "");
+    const r = spawnSync("bash", ["-e", "-c", step.replace(/\$\{\{[^}]*\}\}/g, "x")], { env: { PATH: `${dir}:${process.env.PATH}`, SHA: sha, GITHUB_SHA: "new", GITHUB_OUTPUT: out }, encoding: "utf8" });
+    return [r.status, readFileSync(out, "utf8").trim()];
+  };
+  try {
+    assert.deepEqual(run("old", { released: true }), [0, "smoked=true"], "a rollback to a released commit");
+    assert.equal(run("old", {})[0], 1, "an older commit that was never released");
+    assert.deepEqual(run("new", {}), [0, "smoked=false"], "the newest commit gets the smoke job");
+    assert.deepEqual(run("new", { released: true }), [0, "smoked=false"], "also when it was released before");
+    assert.deepEqual(run("old", { smoked: "staging" }), [0, "smoked=true"], "a staging pass in smoke.yml still counts");
+    assert.deepEqual(run("new", { smoked: "production" }), [0, "smoked=false"], "a production pass doesn't");
+    assert.match(read("smoke.yml"), /^run-name: Smoke test \$\{\{ inputs\.env \|\| 'production' \}\}/m, "smoke.yml names its runs the way Release looks for them");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

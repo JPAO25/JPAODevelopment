@@ -165,6 +165,12 @@ One section per playbook version. Each says what changed and what a project must
   2. describe every interface in it. Run the tests: they name any interface the document is missing. On cloudflare-supabase, list the functions only your own jobs call in `internalFunctions`, and hosts the code builds at run time in `outboundHosts` (`tests/playbook.config.mjs`); on python-service, the same in `INTERNAL_ROUTES` and `OUTBOUND_HOSTS` (`tests/playbook_config.py`);
   3. set `optIns.openApi: true` in `.playbook.json`.
 
+- **Rolling back works, and a new project's first Release can pass (Cloudflare and agent-bot stacks).** Release refused an older commit unless `smoke.yml` had tested it, but a normal Release tests staging in its own job, so the documented rollback failed. A commit that production really shipped is now accepted; a version tag on some other commit isn't enough. The smoke test waited for a commit id that the starter build never wrote; `build.mjs --site` now writes it, and the starter no longer checks an `/about/` page it doesn't have. A failed Smoke test run opens an issue and a pass closes it; a failure inside Release shows in that run. Started by hand, the production smoke test now checks production's own commit. The bot's rollback steps tested with the kill switch on, which stops every run and still ends green.
+  - **After upgrading** with `playbook-drift.mjs --apply`:
+    1. `release.yml` and `smoke.yml` upgrade themselves. Nothing to do for the rollback.
+    2. If your Release's smoke test has already passed, leave `scripts/smoke.mjs` and `scripts/build.mjs` alone: they're yours, and your two values already agree. If it stops at "still serving … not …", copy only `builtCommit()` with its import and the lines in `--site` that use it, and `revOf` in `scripts/smoke.mjs`. The rest of both files is your settings.
+    3. Agent-bot projects: use the new rollback steps in the stack adapter's release page.
+
 ## v3.0.0
 
 Release A of ADR-0001: every claim the playbook makes is enforced by a guard that ships or marked as review. This release adds opt-in guards for control files, the database, backups, dependencies and tests, a release gate on the risk register, and Health that fails loud. Major, because two items below ask every project to act by hand (the risk register before the next Release, and the SBOM once).

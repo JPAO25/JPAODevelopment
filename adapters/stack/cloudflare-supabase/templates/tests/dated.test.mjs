@@ -3,13 +3,13 @@
 // check, a dated item only warns: a dated guard never blocks staging.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { datedItems, evaluate, dumpProblems, DRILL_FILE, DUMP_SETTING } from "../scripts/ops-check.mjs";
+import { datedItems, evaluate, dumpProblems, releasedBeforeSha, DRILL_FILE, DUMP_SETTING } from "../scripts/ops-check.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => (existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f), "utf8") : "");
@@ -124,4 +124,22 @@ test("guard:dump-freshness: the dump time has one place, named the same by the D
   if (!dump) return;
   assert.ok(dump.includes(`'${DUMP_SETTING}'`), `dump.yml writes settings.${DUMP_SETTING}`);
   assert.equal([...dump.matchAll(/'last_[a-z_]+'/g)].filter((m) => m[0] !== `'${DUMP_SETTING}'`).length, 0, "and no other place");
+});
+
+test("only a commit that production really shipped counts as released before", () => {
+  const dir = mkdtempSync(join(tmpdir(), "released-"));
+  const run = (args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", ...args], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const commit = (m) => { run(["commit", "-q", "--allow-empty", "-m", m]); return run(["rev-parse", "HEAD"]).trim(); };
+  try {
+    run(["init", "-q"]);
+    let production = commit("start");
+    const release = (sha, tag) => { production = run(["commit-tree", `${sha}^{tree}`, "-p", production, "-p", sha, "-m", `Release ${tag}`]).trim(); run(["tag", tag, production]); };
+    run(["tag", "v0.1.0", production]);
+    const old = production, a = commit("a"); release(a, "v1.0.0");
+    const x = commit("x"); run(["tag", "v0.9.0", x]);
+    const y = commit("y"), b = commit("b"); release(b, "v1.1.0");
+    run(["update-ref", "refs/remotes/origin/production", production]);
+    run(["update-ref", "refs/remotes/origin/main", b]);
+    assert.deepEqual([a, b, x, y, old].map((s) => releasedBeforeSha(s, run)), [true, true, false, false, false], "a and b shipped; x and the first commit only have a tag; y has nothing");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

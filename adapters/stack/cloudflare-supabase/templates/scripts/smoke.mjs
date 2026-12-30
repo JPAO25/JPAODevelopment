@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Smoke test starter (playbook: core/process/ci-standard.md and the release skill). It opens a deployed
 // site in a real browser and checks what a visitor depends on, tied to ONE exact commit: it waits until the site
-// serves this checkout's build revision, so a pass means "this commit works there", which Release can rely on.
+// says it was built from this checkout's commit, so a pass means "this commit works there", which Release can rely on.
 //
 //   node scripts/smoke.mjs --env staging|production [--no-wait] [--wait 900]
 //
@@ -19,10 +19,9 @@ const env = arg("--env", "staging"), base = ENVS[env];
 const waitS = process.argv.includes("--no-wait") ? 0 : Number(arg("--wait", 900));
 if (!base) { console.error(`--env must be one of ${Object.keys(ENVS).join(", ")}`); process.exit(2); }
 
-// The revision the page should carry: the build writes it in, e.g. const BUILD_INFO={rev:"<short hash>"}.
-// Here: the short commit. Make it the same value your build writes.
+// The commit the page should come from: `build.mjs --site` writes it in as <meta name="build-commit" content="…">.
 const REV = execSync("git rev-parse --short=8 HEAD").toString().trim();
-const revOf = (html) => (/BUILD_INFO=\{[^}]*rev:"([0-9a-f]+)"/.exec(html) || [])[1];
+const revOf = (html) => (/<meta name="build-commit" content="([0-9a-f]{8})[0-9a-f]*">/.exec(html) || [])[1];
 
 const { chromium } = await import("playwright");
 const browser = await chromium.launch();
@@ -52,7 +51,7 @@ for (;;) {
 ok(`serves ${REV}`);
 
 // 2. The pages a visitor depends on. Edit the list for the project.
-for (const [path, must] of [["/", NAME], ["/about/", NAME]]) {
+for (const [path, must] of [["/", NAME] /*, ["/about/", NAME] */]) {
   const r = await page.goto(base + path, { waitUntil: "networkidle" });
   if (!r || !r.ok()) await fail(`${path}: HTTP ${r && r.status()}`);
   if (!(await page.title()).includes(must)) await fail(`${path}: title "${await page.title()}"`);

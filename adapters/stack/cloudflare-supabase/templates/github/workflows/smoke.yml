@@ -1,8 +1,9 @@
 name: Smoke test
+run-name: Smoke test ${{ inputs.env || 'production' }}   # Release counts only the staging ones as proof
 
 # Opens a deployed site in a browser and checks what visitors depend on, for one exact commit (scripts/smoke.mjs).
 # Production: every push to the production branch (a Release, or the nightly data). Staging: by hand from main
-# (Release runs the same test as its own job). Opens, updates or closes one issue labelled with the environment.
+# (Release runs the same test as its own job). Opens, updates or closes one issue labelled smoke-production or smoke-staging.
 on:
   push:
     branches: [production]
@@ -32,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: production  # started by hand from main, the live site still serves production's own commit
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -44,11 +46,32 @@ jobs:
           npx --no-install playwright install --with-deps chromium
       - name: Smoke test production
         run: node scripts/smoke.mjs --env production
+      - name: Open, update or close the production smoke issue
+        if: always() && !cancelled()
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ job.status }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create smoke-production --color D93F0B --description "The production smoke test failed" 2>/dev/null || true
+          n=$(gh issue list --label smoke-production --state open --json number --jq '.[0].number') || { echo "::warning::couldn't read the smoke issues"; [ "$RESULT" = "success" ] && exit 0; exit 1; }
+          if [ "$RESULT" = "success" ]; then
+            [ -z "$n" ] || gh issue close "$n" --comment "Passed again: $RUN" || echo "::warning::couldn't close issue $n"
+            exit 0
+          fi
+          body="The production smoke test failed: $RUN"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"
+          else gh issue create --title "{{PROJECT}} production smoke test failed" --label smoke-production --body "$body"; fi
 
   staging:
     if: github.event_name == 'workflow_dispatch' && inputs.env == 'staging' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: write
     environment:
       name: staging
       deployment: false
@@ -70,3 +93,21 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: node scripts/smoke.mjs --env staging
+      - name: Open, update or close the staging smoke issue
+        if: always() && !cancelled()
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ job.status }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create smoke-staging --color D93F0B --description "The staging smoke test failed" 2>/dev/null || true
+          n=$(gh issue list --label smoke-staging --state open --json number --jq '.[0].number') || { echo "::warning::couldn't read the smoke issues"; [ "$RESULT" = "success" ] && exit 0; exit 1; }
+          if [ "$RESULT" = "success" ]; then
+            [ -z "$n" ] || gh issue close "$n" --comment "Passed again: $RUN" || echo "::warning::couldn't close issue $n"
+            exit 0
+          fi
+          body="The staging smoke test failed: $RUN"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"
+          else gh issue create --title "{{PROJECT}} staging smoke test failed" --label smoke-staging --body "$body"; fi

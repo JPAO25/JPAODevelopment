@@ -98,9 +98,12 @@ async function lastDump() {
 }
 
 // Whether $SHA is the released commit of a trusted release (a v* tag on production, its merge's second parent).
-export function releasedBeforeSha(sha) {
-  const full = git(["rev-parse", `${sha}^{commit}`]).trim();
-  return trustedReleases(git).some((r) => releasedCommit(git, r) === full);
+// The tag must sit on one of production's own commits (its first parents). Every commit on main between two releases is
+// also an ancestor of production, so a tag put on one of those proves nothing. Nor does an old tag on a commit from before production had its own branch.
+export function releasedBeforeSha(sha, run = git) {
+  const full = run(["rev-parse", `${sha}^{commit}`]).trim();
+  const own = new Set(run(["rev-list", "--first-parent", "origin/production", "^origin/main"]).split("\n"));
+  return trustedReleases(run).some((r) => own.has(run(["rev-parse", `v${r}^{commit}`]).trim()) && releasedCommit(run, r) === full);
 }
 
 async function main(mode) {

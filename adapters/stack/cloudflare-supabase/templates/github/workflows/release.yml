@@ -101,9 +101,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.pick.outputs.sha }}
         run: |
-          n=$(gh api "repos/${{ github.repository }}/actions/workflows/smoke.yml/runs?head_sha=$SHA&status=success&per_page=5" --jq '.total_count')
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/smoke.yml/runs?head_sha=$SHA&status=success&per_page=100" --jq '[.workflow_runs[] | select(.display_title == "Smoke test staging")] | length')
           if [ "${n:-0}" -gt 0 ]; then echo "smoked=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          [ "$SHA" = "$GITHUB_SHA" ] || { echo "$SHA hasn't passed the staging smoke test, and staging no longer runs it. Release main's newest commit."; exit 1; }
+          # Only a staging run counts: a production one, started by hand, is recorded against main's commit too.
+          # A normal Release tests staging in this workflow's own job, not in smoke.yml. Its tag is the proof that it passed.
+          if [ "$SHA" != "$GITHUB_SHA" ] && node scripts/ops-check.mjs --released-before; then echo "smoked=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$SHA" = "$GITHUB_SHA" ] || { echo "$SHA hasn't passed the staging smoke test, and staging no longer runs it. Release main's newest commit, or one released before."; exit 1; }
           echo "smoked=false" >> "$GITHUB_OUTPUT"
 
   # Its own job in the staging environment: a called workflow would get no secrets unless passed.
@@ -186,7 +189,7 @@ jobs:
           git config user.name "{{BOT_LOGIN}}"
           git config user.email "actions@users.noreply.github.com"
           git fetch --quiet origin production
-          merge=$(git commit-tree "$SHA^{tree}" -p origin/production -p "$SHA" -m "Release ${SHA:0:7} to production" -m "Started by $ACTOR. Staging smoke test passed; databases matched.")
+          merge=$(git commit-tree "$SHA^{tree}" -p origin/production -p "$SHA" -m "Release ${SHA:0:7} to production" -m "Started by $ACTOR. Staging smoke test passed (now, or when it was first released); databases matched.")
           git diff --quiet "$SHA" "$merge" || { echo "The release tree differs from $SHA"; exit 1; }
           git push origin "$merge:refs/heads/production"
           echo "merge=$merge" >> "$GITHUB_OUTPUT"
