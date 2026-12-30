@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "skill-review",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "purpose": "Show whether each skill earns its place, prove it against scenarios, and fix, merge or retire the ones that don't, with a record of why",
   "triggers": [
     "a skill gave a wrong result, didn't trigger, or triggered wrongly",

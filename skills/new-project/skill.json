@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/skill.schema.json",
   "id": "new-project",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "purpose": "Initialize portable protections in a repository or scaffold a new application through its first Release",
   "triggers": [
     "starting a new project or repository",
