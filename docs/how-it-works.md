@@ -114,11 +114,11 @@ What you say, which skill takes it, and what happens next:
 |---|---|---|---|---|
 | A feature or fix | "Add a search box that filters by date." | project-playbook, code-review | Branch, code, tests, docs, a changelog line, `npm run check`, a code review by a separate session if it changes behaviour, then a draft PR marked ready when done | Review and merge |
 | A database change | "Count how often people use the date filter." | project-playbook, then apply-migration | Writes the migration with grants and limits, and tests it locally. After your merge, applies it to staging and proves it | Merge |
-| Something big or hard to undo | "Let's add user accounts. Write it up first." | adr-review, independent-review | An ADR, then separate SRE, developer, database, security and UI reviews, each "go, with conditions" | Accept the ADR and answer "Needs you" |
+| Something big or hard to undo | "Let's add user accounts. Write it up first." | adr-review, independent-review | An ADR, then separate SRE, developer, database, security, UI and (for a trading rule) financial reviews, each "go, with conditions" | Accept the ADR and answer "Needs you" |
 | A decision's PR merged | "Close out ADR-0004." | close-out | Checks the definition of done, writes the check-by-hand list for anything the tests stand in for, updates the delivery record, and reports what's proven and what isn't | Run the checklist; Claude marks it Verified |
 | Ready to ship | "I'm releasing." | release, apply-migration | Applies pending migrations to production and proves them, then tells you it's ready | Actions → Release → `release`, pick patch, minor or major |
 | Something's broken | "The site's down" (or a health issue opens) | production-incident | Checks production first, then the smallest undo, recovery, and a same-day postmortem | Approve the undo |
-| Docs feel stale, or a new playbook version is out | "Run a consistency sweep." | consistency-sweep | Fixes docs, diagrams and tests, upgrades the playbook files, and opens a PR for each with what needs you | Merge and decide |
+| Docs feel stale, or a new playbook version is out | "Run a consistency sweep." | consistency-sweep | Fixes docs, diagrams and tests, checks ADRs against what's built, upgrades the playbook files, and opens a PR for each with what needs you | Merge and decide |
 | Picking work back up | "Where are we on search?" | (the Project) | Reads the status note and the repo, then answers with the state and what's next | Carry on |
 
 Claude ends every piece of work the same way: the result, the evidence, and a **Needs you** list of decisions only you can make. It doesn't recap its steps.

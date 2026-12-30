@@ -16,7 +16,7 @@
     {"id": "assess-codebase", "path": "skills/assess-codebase/", "purpose": "Give an evidence-backed picture of an existing codebase, how far it is from the playbook, a recommended profile and a first backlog"},
     {"id": "close-out", "path": "skills/close-out/", "purpose": "Close out a merged decision: check the definition of done, write the check by hand, and record what is Implemented and what is Verified"},
     {"id": "code-review", "path": "skills/code-review/", "purpose": "Decide from evidence whether a code change is safe to merge: correct, secure, tested against its criteria, fit for purpose, and leaving nothing unused behind"},
-    {"id": "consistency-sweep", "path": "skills/consistency-sweep/", "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, each in its own pull request"},
+    {"id": "consistency-sweep", "path": "skills/consistency-sweep/", "purpose": "Bring docs, decision records, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, each in its own pull request"},
     {"id": "decompose-requirements", "path": "skills/decompose-requirements/", "purpose": "Turn a goal, a request or an ADR's rules into requirements with checkable acceptance criteria and their proof, ready to plan"},
     {"id": "independent-review", "path": "skills/independent-review/", "purpose": "Give an independent verdict with evidence on a design before it's built, or on a test result before a stated number changes"},
     {"id": "new-project", "path": "skills/new-project/", "purpose": "Initialize portable protections in a repository or scaffold a new application through its first Release"},

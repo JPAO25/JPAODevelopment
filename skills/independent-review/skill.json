@@ -5,7 +5,8 @@
   "purpose": "Give an independent verdict with evidence on a design before it's built, or on a test result before a stated number changes",
   "triggers": [
     "before building anything big or hard to undo",
-    "before a stated number changes"
+    "before a stated number changes",
+    "before a trading rule, strategy or position size is built"
   ],
   "inputs": {
     "required": [
@@ -38,7 +39,8 @@
     "never": [
       "build what it reviews",
       "hand the reviewer the author's reasoning, or the analysis script it's checking",
-      "accept a finding without evidence"
+      "accept a finding without evidence",
+      "present a go as permission to trade, or to state a figure"
     ]
   },
   "escalation": [

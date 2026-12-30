@@ -8,7 +8,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "a14776e1e1360bd4"
+      "fingerprint": "25b97f0b1528a3c1"
     },
     {
       "id": "apply-migration",
@@ -58,7 +58,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "a57095c8940997eb"
+      "fingerprint": "199fd387e8200e9e"
     },
     {
       "id": "decompose-requirements",
@@ -74,11 +74,11 @@
       "id": "independent-review",
       "why": "Designs and stated numbers need a judge who didn't make them; its code half is now code-review",
       "measure": "Conditions that changed a design or a number, against conditions dropped as wrong",
-      "verdict": "split",
+      "verdict": "improve",
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "c10cf8d81575c968"
+      "fingerprint": "9eab2e1963886e61"
     },
     {
       "id": "new-project",

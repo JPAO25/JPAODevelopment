@@ -10,6 +10,7 @@ One section per playbook version. Each says what changed and what a project must
   - **Security findings stay private in a public repository**: security-assessment, status-report and postmortems keep open Critical and High detail with the owner until it's fixed. security-assessment also covers models and agents.
   - **An Implemented ADR may wait on its check by hand.** The docs guard accepts a requirement marked `Partial (only the check by hand is left)` for Implemented, and still refuses it for Verified.
   - **Quoted descriptions.** 14 of 19 weren't valid YAML, so a strict platform could skip the skill. New guards: `guard:front-matter` and `guard:skill-register`; the check also fails when a skill names a core file its package doesn't carry, uses one code host's own words, or a workflow contradicts a contract.
+  - **The sweep checks ADRs against what's built.** It takes a dated snapshot of every part, finds the ADR behind it, and amends, drafts or asks. A merge alone never counts as the owner's approval. **independent-review has a financial role**, which hands over to a finance review skill when there is one.
   - **The sweep's link script** reads titled, reference and encoded links, and exits 1 on a problem.
   - **After upgrading** with `playbook-drift.mjs --apply`:
     1. Install the new `.skill` files. Remove any older standalone skill for diff-only review, for closing out an ADR or for writing one: code-review, close-out and adr-review do those jobs.

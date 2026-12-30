@@ -98,9 +98,9 @@ Skills are procedures an agent loads when a task calls for them: say *"I'm relea
 | [`apply-migration`](skills/apply-migration/) | A migration merged, or "I'm releasing" | Applies and proves a database migration on staging or production |
 | [`release`](skills/release/) | Releasing, versions, rolling back | The owner-only Release, versions, the changelog, rollback |
 | [`production-incident`](skills/production-incident/) | Production is down or wrong | Live-site check first, smallest undo, recovery, postmortem |
-| [`consistency-sweep`](skills/consistency-sweep/) | Docs drift, or a new playbook version | Docs, diagrams and tests against reality, plus the playbook upgrade in its own PR |
+| [`consistency-sweep`](skills/consistency-sweep/) | Docs drift, or a new playbook version | Docs, ADRs, diagrams and tests against reality, plus the playbook upgrade in its own PR |
 | [`adr-review`](skills/adr-review/) | A decision is hard to undo | Drafts the record, then independent reviews in separate sessions until it's ready to approve |
-| [`independent-review`](skills/independent-review/) | Before building anything big | SRE, developer, database, security and UX reviews of the design; re-derives a stated figure |
+| [`independent-review`](skills/independent-review/) | Before building anything big | SRE, developer, database, security, financial and UX reviews of the design; re-derives a stated figure |
 | [`code-review`](skills/code-review/) | Before a pull request is ready | Bugs, broken callers, fit, unused code, cost, security and tests, as deep as the risk calls for |
 | [`skill-review`](skills/skill-review/) | A skill gave a bad result, changed, or is due | Assesses, benchmarks and improves the skills themselves |
 | [`close-out`](skills/close-out/) | After a decision's PR merges | Definition of done, the check by hand, Implemented vs Verified |

@@ -75,6 +75,19 @@ Verdict on the first version: **not ready**, with 3 blocking findings, 8 should 
 
 A second session rechecked the fixes: 13 of 14 closed. It found one more runbook telling an agent to undo first (CR-01), and that a small fix would have reset a skill's review date. Both were then fixed, along with two minor ones; those last edits were checked by the author and the self-test only.
 
+## Added the same day: two checks the owner uses
+
+The owner uses two checks that only older installed copies had: the sweep's comparison of ADRs with what's built, and a financial role in independent-review. Both were carried over, with their cases written first.
+
+| Case | Without the addition | With it |
+|---|---|---|
+| consistency-sweep: ADRs behind the build | 6 of 6 | 6 of 6 |
+| independent-review: a trading rule | 3 of 5 | 5 of 5 |
+
+One run each, marked blind. The financial role made a difference: without it, no reviewer gave a financial verdict or said that a go isn't permission to trade. The ADR step made none on this small case. What it adds is the kept snapshot and a rule for what counts as approval, which matter over many sweeps.
+
+A reviewer who took no part found 1 blocking problem (an open security gap could be written into a public repository), 7 should fix and 6 minor. All were fixed; those fixes were checked by the author and the self-test only. independent-review's verdict for this change is improve; its split is above.
+
 ## What's left
 
 | Findings | What | Where next |
