@@ -7,7 +7,7 @@
 
 ## Why
 
-Release D's practices need their own decisions (platform settings as code, the architecture reviewer, the layer guard's format), so ADR-0001 names the scope and ADR-0004 decides it. Current standards (BP-23) moved into Release A. This file holds the rest of the scope and the round-1 findings ADR-0004 must answer. When ADR-0004 is accepted, its own requirements replace the provisional criteria below.
+Release D's practices need their own decisions (platform settings as code, the architecture reviewer, the layer guard's format), so ADR-0001 names the scope and ADR-0004 decides it. Current standards (BP-23) moved into Release A. This file holds the rest of the scope and the round-1 findings ADR-0004 must answer. When ADR-0004 is accepted, its own requirements ([REQ-009](REQ-009-checkable-architecture.md), [REQ-010](REQ-010-contracts-and-scans.md) and [REQ-011](REQ-011-settings-and-measures.md)) replace the provisional criteria below.
 
 ## Acceptance criteria
 
@@ -42,12 +42,12 @@ Release D's practices need their own decisions (platform settings as code, the a
 
 ## Security acceptance criteria
 
-To be drafted with ADR-0004. P-8 (signed webhooks) and P-9 (SAST, DAST, `SECURITY.md`) get security criteria and the security reviewer.
+None here: this requirement is the acceptance gate. The security criteria are in REQ-009 to REQ-011; the security reviewer read P-8's and P-9's rules in both rounds.
 
 ## Trace
 
 | Kind | Link |
 |---|---|
-| Decision | ADR-0001, rule 15 |
+| Decision | ADR-0001, rule 15; [ADR-0004](../adr/0004-checkable-architecture.md), all rules (the acceptance gate) |
 | Pull requests | — |
 | Tests | — |
