@@ -8,4 +8,6 @@
 
 | Round | Sessions | Model | Outcome |
 |---|---|---|---|
-| 1 | developer, security, SRE, architect (blind) | Opus | Pending |
+| 1 | developer, security, SRE, architect (blind) | Opus | All four: go, with conditions. 60 findings, 14 blocking (the analyzer's unread lockfile was raised by all four). Draft v1 kept as `draft-v1.md` |
+| 1, resolve | resolver | Opus | `round1-resolution.md`: 56 accepted, 0 rejected, 4 owner decisions. Draft v2 is shorter in scope: five parts cut or put off. Kept as `draft-v2.md` |
+| 2 | developer, security, SRE, architect (fresh sessions) | Opus | Pending |
