@@ -120,6 +120,12 @@
     },
     "guard:openapi": {
       "file": "tests/openapi.test.mjs"
+    },
+    "guard:layers": {
+      "file": "tests/layers.test.mjs"
+    },
+    "guard:tech-stack": {
+      "file": "tests/tech-stack.test.mjs"
     }
   },
   "controlFiles": [
@@ -137,12 +143,17 @@
     "config/sources.json",
     "scripts/risk-gate.mjs",
     "scripts/risk-template-rows.json",
-    "scripts/dependencies.mjs"
+    "scripts/dependencies.mjs",
+    "config/architecture.json",
+    "scripts/layers.mjs",
+    "scripts/review-dates.mjs"
   ],
   "optIns": {
     "controlFiles": true,
     "dependencyGuard": true,
     "openApi": true,
-    "workflowHardening": true
+    "workflowHardening": true,
+    "layers": true,
+    "techStack": true
   }
 }

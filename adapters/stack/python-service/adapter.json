@@ -120,6 +120,12 @@
     },
     "guard:openapi": {
       "file": "tests/test_openapi.py"
+    },
+    "guard:layers": {
+      "file": "tests/test_layers.py"
+    },
+    "guard:tech-stack": {
+      "file": "tests/test_tech_stack.py"
     }
   },
   "controlFiles": [
@@ -137,12 +143,17 @@
     "scripts/risk_gate.py",
     "scripts/risk-template-rows.json",
     "scripts/dependencies.py",
-    "scripts/run_tests.py"
+    "scripts/run_tests.py",
+    "config/architecture.json",
+    "scripts/layers.py",
+    "scripts/review_dates.py"
   ],
   "optIns": {
     "controlFiles": true,
     "dependencyGuard": true,
     "openApi": true,
-    "workflowHardening": true
+    "workflowHardening": true,
+    "layers": true,
+    "techStack": true
   }
 }

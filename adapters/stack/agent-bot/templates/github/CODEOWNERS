@@ -20,3 +20,6 @@
 /scripts/risk-gate.mjs           @{{OWNER}}
 /scripts/risk-template-rows.json @{{OWNER}}
 /scripts/dependencies.mjs        @{{OWNER}}
+/config/architecture.json        @{{OWNER}}
+/scripts/layers.mjs              @{{OWNER}}
+/scripts/review-dates.mjs        @{{OWNER}}

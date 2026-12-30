@@ -49,9 +49,11 @@ const files = filesFor(pb, profile);
 const until = new Date(new Date(`${values.TODAY}T00:00:00Z`).getTime() + 89 * 86400000).toISOString().slice(0, 10);
 const excused = Object.keys(pb.optIns).map((k, n) => ({ id: `EX-${n + 1}`, rule: `optIns.${k}`, owner, reason: "Adopting the playbook: not set up yet", expires: until }));
 const manifest = { playbook: pb.version, scaffolded: values.TODAY, profile, adapters: pb.defaults.adapters, values, exceptions: adopt ? excused : [], optIns: adopt ? {} : { ...pb.optIns }, files: {} };
+// A year from today, for the first review of each technology. Only the seeded page uses it, so it isn't recorded.
+const REVIEW_BY = new Date(new Date(`${values.TODAY}T00:00:00Z`).getTime() + 365 * 86400000).toISOString().slice(0, 10);
 const written = [], kept = [], offered = [];
 for (const f of files) {
-  const text = renderFrom(pb, f, { ...values, PROFILE: profile }), p = join(target, f.dest);
+  const text = renderFrom(pb, f, { ...values, REVIEW_BY, PROFILE: profile }), p = join(target, f.dest);
   if (adopt && existsSync(p)) kept.push(f.dest);                       // the project's own: never overwritten
   else if (adopt && f.mode === "seed" && !f.adopt) { offered.push(f.dest); continue; }
   else { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); written.push(f.dest); }

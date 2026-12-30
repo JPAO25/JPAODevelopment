@@ -60,6 +60,19 @@ class OptIn(unittest.TestCase):
         for bad in ("2027-01-01", "2999-01-01"):
             self.assertEqual(len(fails(rec({"controlFiles": True}, [ex("optIns.dependencyGuard", bad)]), two)), 1, bad)
 
+    def test_a_key_since_the_last_major_may_wait_one_may_need_another_and_a_retired_one_does_nothing(self):
+        for k in G.OPT_INS:
+            self.assertTrue(G.HOW.get(k), f"{k} says how to set it")
+        self.assertEqual(fails(rec({k: True for k in G.REQUIRED}), G.REQUIRED), [], "only the required ones are asked for")
+        needs = {"openApi": "controlFiles"}
+        self.assertIn("optIns.openApi needs optIns.controlFiles", G.opt_in_problems(rec({"openApi": True}), TODAY, [], needs=needs)[0][0])
+        self.assertEqual(G.opt_in_problems(rec({"openApi": True, "controlFiles": True}), TODAY, [], needs=needs)[0], [])
+        self.assertTrue(all(k in G.OPT_INS for pair in G.NEEDS.items() for k in pair))
+        self.assertEqual(len(fails(rec({"oldGuard": True}))), 1)
+        self.assertEqual(G.opt_in_problems(rec({"oldGuard": "anything"}), TODAY, [], retired=["oldGuard"])[0], [], "a retired key is accepted")
+        self.assertEqual(G.ratchet_problems(rec({"oldGuard": True}), rec({}), TODAY, ["oldGuard"]), [], "and may be removed")
+        self.assertFalse(set(G.RETIRED) & set(G.OPT_INS), "a key is live or retired, not both")
+
     def test_the_ratchet_catches_every_way_to_lower_an_opt_in(self):
         base = rec({"controlFiles": True, "dependencyGuard": True, "migrationGuardsFrom": 2, "schemaFingerprint": True})
         self.assertEqual(G.ratchet_problems(base, base, TODAY), [])

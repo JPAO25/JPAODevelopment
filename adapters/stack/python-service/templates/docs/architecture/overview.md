@@ -1,6 +1,12 @@
 # {{PROJECT}}: overview
 
-An HTTP JSON service on the Python standard library. Requests pass the per-caller limit, then the endpoint's validation, then the rule in `src/service/logic.py`.
+## Purpose
+
+{{PROJECT}} is an HTTP JSON service on the Python standard library.
+
+## Context
+
+Callers send requests; each passes the per-caller limit, then the endpoint's validation, then the rule in `src/service/logic.py`.
 
 ```mermaid
 flowchart LR
@@ -13,6 +19,27 @@ flowchart LR
   classDef code fill:#EEEDFE,stroke:#534AB7,color:#26215C
   class app,limit,rules,store code
 ```
+
+## Parts
+
+The parts of the code, as `config/architecture.json` declares them. `guard:layers` fails when one isn't named here, or when a file is in none.
+
+| Part | Where | What it does | May use |
+|---|---|---|---|
+| **Web** | `src/service/app.py`, `src/service/__main__.py` | Reads the request, answers with JSON, writes the logs | Rules, the standard library |
+| **Rules** | `src/service/logic.py` | Validation, paging and the per-caller limit | Only time and Unicode data: no files, no network |
+
+## Main flows
+
+- **A request:** the per-caller limit, validation, the rule, then a JSON answer with its request ID. Every request is logged, without its body.
+
+## Where it runs
+
+Wherever a WSGI server runs `make_app()`. Locally, `python3 -m service` on 127.0.0.1.
+
+## Known risks
+
+The open ones, with owners and dates, are in `docs/security/risk-register.md`. Known: items are held in memory, so a restart loses them, until a store replaces it.
 
 ## The contract
 

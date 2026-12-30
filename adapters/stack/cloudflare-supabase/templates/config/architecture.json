@@ -1,0 +1,62 @@
+{
+  "layers": [
+    {
+      "name": "Core",
+      "paths": [
+        "src/core.js"
+      ],
+      "forbiddenNames": [
+        "document",
+        "window",
+        "globalThis",
+        "self",
+        "parent",
+        "top",
+        "frames",
+        "fetch",
+        "XMLHttpRequest",
+        "WebSocket",
+        "EventSource",
+        "navigator",
+        "location",
+        "history",
+        "localStorage",
+        "sessionStorage",
+        "indexedDB",
+        "caches",
+        "eval",
+        "Function"
+      ]
+    },
+    {
+      "name": "Page",
+      "paths": [
+        "src/app.js"
+      ]
+    },
+    {
+      "name": "Build and operations",
+      "paths": [
+        "scripts/**"
+      ],
+      "mayImport": [
+        "Core",
+        "playbook"
+      ],
+      "packages": [
+        "node:*"
+      ]
+    },
+    {
+      "name": "Edge code",
+      "paths": [
+        "supabase/functions/**",
+        "worker/**"
+      ],
+      "mayImport": [
+        "Core"
+      ]
+    }
+  ],
+  "leftOut": []
+}
