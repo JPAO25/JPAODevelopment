@@ -22,6 +22,30 @@ chmod +x "$asset" && mv "$asset" ~/bin/jpao   # any folder on your PATH
 
 Stop on missing provenance, tool errors or a mismatch. The `jpao.sha256` file beside the downloads only detects a corrupted download; the attestation is what shows who built it. On macOS, if Gatekeeper blocks the first run, allow it under System Settings → Privacy & Security after verifying.
 
+### Check a Skill file before you add it
+
+A Skill is instructions an agent will follow, so check each file the same way. In the folder you downloaded the `.skill` files to:
+
+```sh
+for f in *.skill; do
+  gh attestation verify "$f" --repo JPAO25/JPAODevelopment \
+    --signer-workflow JPAO25/JPAODevelopment/.github/workflows/release.yml \
+    --source-ref refs/heads/main --deny-self-hosted-runners || echo "DON'T ADD $f"
+done
+```
+
+Add only files that say `Verification succeeded`. It proves the file was built from `main` by this repository's Release workflow, on GitHub's own computers. It doesn't prove the instructions are good: a bad change merged to `main` verifies too, so read the changelog before you upgrade.
+
+**Files from v3.0.0 and earlier have no attestation.** For a rollback, compare the file with [the committed list of SHA-256 sums](docs/skill-file-sums.sha256). Run this at the top of a checkout of this repository, with `f` as the file's full path. It prints the release and name, or `DON'T ADD` if it isn't one of them (on Linux without `shasum`, use `sha256sum`):
+
+```sh
+f=~/Downloads/adr-review.skill
+sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
+[ ${#sum} -eq 64 ] && grep "^$sum " docs/skill-file-sums.sha256 || echo "DON'T ADD $f"
+```
+
+**Published releases can't be changed** once the owner has turned on Settings → Releases → Enable release immutability. It covers releases published after that: the files and the tag are locked, though the notes can still be edited and a release deleted. Releases from before stay changeable, which is what the list of sums is for. A bad release is never replaced: a new patch version fixes it.
+
 `jpao init` at a terminal opens the installer screens. Every other use, and `init` with options such as `--json` or `--approve`, runs the engine directly, which is how agents and scripts use it. From a checkout of this repository, `./jpao` builds the engine with Rust and runs the same commands.
 
 ## Install

@@ -4,18 +4,33 @@ How the **apply-migration** skill is carried out on Supabase (Postgres 16): the 
 
 ## Production access (the owner alone approves it)
 
-Connect the database twice, once per project, so each can be switched on and off alone ([Supabase's options](https://supabase.com/docs/guides/ai-tools/mcp)):
+Connect the database once per row, so each can be switched on and off alone ([Supabase's options](https://supabase.com/docs/guides/ai-tools/mcp)):
 
 | Connection | Address ends with | On |
 |---|---|---|
 | Staging | `?project_ref=<staging ref>` | Always |
+| Production, reading (optional) | `?project_ref=<production ref>&read_only=true` | May stay on |
 | Production | `?project_ref=<production ref>` | Only for steps you approved |
 
-Switch the production one on for the session when you approve the agent's list of steps, and off after the Release, when the agent reports the live-site check. `project_ref` limits a connection to that project. A connection with no `project_ref` reaches every project in the account, production included: replace it. The address is only a setting, so keep it where the agent can't edit it.
+**Staging only:** `project_ref` limits a connection to that project. One without it reaches every project in the account, production included: replace it. The address is only a setting, so keep it where the agent can't edit it. Better, also limit the credential: choose **Selected projects only** if Supabase asks when you connect, or use an access token limited to that project ([scoped access](https://supabase.com/blog/scoped-access-for-supabase-mcp)).
+
+**Read-only:** with `read_only=true`, Supabase runs every query as a database user that can't write. It can still read every table: users' data, and `settings`, where the hash salt is. So any session you give it to, also one that hostile text has steered, can read those and send them out. Rows are untrusted data. It also passes row-level security, and reads the text of scheduled jobs. Keep every secret in the Vault. Leave the connection off if you don't need it. Check once that `update public.settings set value = value where false` and `select count(decrypted_secret) from vault.decrypted_secrets` are refused: neither changes or shows anything if it runs. Try a migration and a function deploy on a read-only **staging** connection, never on production.
+
+**Switch on,** after you approve the agent's list of steps: first stop other agent threads and scheduled agent tasks. Then connect production for that session. If your AI platform's connection settings accept a token, the simplest is one made for this job: the production project only, only the permissions these steps need, and the shortest expiry offered. Enter it there, never in a chat. Otherwise sign in.
+
+**Switch off,** after the Release, when the agent reports the live-site check:
+1. Remove the production connection from the AI platform's account settings, not only from the thread.
+2. Delete the token in Supabase (Account → Access Tokens). If you signed in instead, open Organization settings → OAuth Apps → the app's **Manage app** menu → **Revoke access** ([Supabase's steps](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration/manage-oauth-app-access)).
+3. Revoking ends the app's access for everyone in the organization, staging and read-only connections included. Connect those again last, and choose only the staging project if Supabase asks.
+
+**Check it is off:** in the session that had it, in any thread opened before or messaged meanwhile, and in a fresh one, ask for the production connection's `update public.settings set value = value where false`. It changes nothing even if it runs. Each must have no such connection, or be refused. Write the times and the date in the pull request.
 
 **The command line is a second route, and switching the connection off doesn't close it.** `supabase login` and an account-wide token reach every project. The agent's environment holds neither. Give it a token limited to the staging project ([personal access tokens](https://supabase.com/docs/guides/platform/personal-access-tokens)), and deploy to production through the switched-on connection, or run that command yourself. If a token can't be limited, don't give it to the agent.
 
-**Hosting is production too.** A Cloudflare connection, API token or `wrangler login` can change the live site, so it stays off, or limited to reading, on the same terms.
+**Hosting is production too.** A Cloudflare connection, API token or `wrangler login` can change the live site, so it stays off on the same terms. The agent rarely needs one: Cloudflare's own builds deploy both Workers.
+- **Staging only:** an account API token with the scope **Specified Workers**, the staging Worker alone, and the role **Editor** ([Workers roles](https://developers.cloudflare.com/workers/authorization/workers/), [account tokens](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)). **This isn't a staging limit if the account holds any production storage (R2, KV, D1), the backup bucket included:** an Editor can bind that storage to the staging Worker without a permission of its own. Then give the agent no Cloudflare token that can deploy, or keep staging in a separate account. Give it nothing for the zone: DNS, routes and Access rules can't be split between staging and production, so you change those yourself.
+- **Read-only:** the same kind of token on the production Worker with the role **Metadata Read-Only** (settings, logs and metrics, no code). A connection you sign in to gets what its consent screen lists, usually across the account: keep it on only if everything there is reading.
+- **Off:** delete the token (your account's **Account API tokens** page), or disconnect the connection in the AI platform's account settings.
 
 **Which project am I on?** The connection's project URL must match that environment's address in `config/environments.json`. Check it before the first change.
 

@@ -5,7 +5,7 @@ Merged PRs go to **staging**. They reach visitors only when the owner presses **
 ## Release (the owner)
 
 1. **Check staging**: open `staging.<domain>` (behind Access) and look at what changed.
-2. **Database and function changes first:** tell the agent "I'm releasing". It replies with the migrations and functions production still needs. Say yes to that list and switch production access on; it applies only those ([applying a migration](migrations.md)). Switch access off after step 5, or as soon as the release is put off. Release refuses while the two databases differ, and lists what differs.
+2. **Database and function changes first:** tell the agent "I'm releasing". It replies with the migrations and functions production still needs. Say yes to that list and switch production access on; it applies only those ([applying a migration](migrations.md)). Switch access off after step 5, or as soon as the release is put off, and have that checked and recorded. Release refuses while the two databases differ, and lists what differs.
 3. **Actions → Release → Run workflow:** branch `main`, confirm `release`, commit empty (the newest commit on `main`), bump **patch**, **minor** or **major** (the Unreleased lines in `CHANGELOG.md` show what's going out).
 4. **The run:**
    - `pick`: the guards (owner, `main`, the word typed), the commit, an earlier staging smoke pass, and `main`'s risk register (no open Critical or High);

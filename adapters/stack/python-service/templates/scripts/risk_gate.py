@@ -132,3 +132,32 @@ def assess(text, today):
         elif r["expires"] < today:
             blocking.append(f(f'its acceptance expired on {r["expires"]}: fix it or accept it again with a fresh reason'))
     return blocking, unreadable
+
+
+def acceptance_warnings(text, today, days=14):
+    """guard:dated: accepted risks near or past their date, of any severity, and what can't be read. The same reading as
+    the Node stacks'."""
+    rows, error = read_register(text)
+    if error:
+        return [f"the risk register: {error}"]
+    out = []
+    for r in rows:
+        if r["line"].rstrip() in TEMPLATE_ROWS:
+            continue
+        if r.get("bad"):
+            out.append(f"risk register row {r['id']}: {r['bad']}")
+            continue
+        if r["status"] not in STATUSES:
+            out.append(f"risk register row {r['id']}: status \"{r['status']}\" isn't one of {', '.join(STATUSES)}")
+            continue
+        if r["status"] != "Accepted":
+            continue
+        do = "fix it: a Critical is never accepted" if r["sev"] == "Critical" else "fix it, or the owner accepts it again with a fresh reason"
+        what = f"accepted risk {r['id']} ({r['sev']}; {do}) expires"
+        if not is_date(r["expires"]):
+            out.append(f'{what}: "{r["expires"]}" isn\'t a date')
+            continue
+        left = (datetime.date.fromisoformat(r["expires"]) - datetime.date.fromisoformat(today)).days
+        if left <= days:
+            out.append(f"{what} on {r['expires']} ({f'{-left} days ago' if left < 0 else f'in {left} days'})")
+    return out
