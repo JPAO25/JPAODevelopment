@@ -1,0 +1,72 @@
+{
+  "accounts": {
+    "de": "(benutzer|kunden|nutzer)kont(o|en)|(benutzer|nutzer)anmeldung(en)?|anmeldung (fur|von) (be)?nutzer\\w*|authentifizierung|echten? (be)?nutzern?",
+    "es": "cuentas? de (los )?(usuarios?|clientes?)|(datos|detalles) de (las )?cuentas?|inici(o|ar) (de )?sesion|autenticacion|usuarios (reales|registrados)",
+    "fr": "comptes? (d'|des? )?(utilisateurs?|clients?)|details? des comptes|connexion (des? )?(utilisateurs?|clients?)|authentification|utilisateurs (reels|inscrits)",
+    "it": "account|cont[oi] utent[ei]|accesso (degli |dell')?utent[ei]|autenticazione|utenti (reali|registrati)",
+    "pt": "contas? de (usuarios?|utilizador(es)?|clientes?)|(dados|detalhes) de contas?|inici(o|ar) (de )?sessao|autenticacao|(usuarios|utilizadores) (reais|registrados|registados)"
+  },
+  "consequential": {
+    "de": "sicherheitskritisch\\w*|entscheidungs(hilfen?|unterstutzung)|zahlen,? nach denen (menschen|leute) handeln",
+    "es": "apoyo a (la decision|las decisiones|la toma de decisiones)|cifras (con|segun) las que (la gente|las personas) actuan?",
+    "fr": "aide a la decision|chiffres sur lesquels (les gens agissent|on agit)",
+    "it": "supporto alle decisioni|(cifre|numeri) in base (ai quali|alle quali|a cui) (le persone agiscono|la gente agisce)",
+    "pt": "apoio a (tomada de )?decisao|numeros com base nos quais as pessoas agem"
+  },
+  "database": {
+    "de": "datenbank(en)?",
+    "es": "bases? de datos",
+    "fr": "bases? de donnees",
+    "it": "bas[ei] (di )?dati|banc(a|he) dati|database",
+    "pt": "(bases?|bancos?) de dados"
+  },
+  "health": {
+    "de": "gesundheits(daten|akten?|wesen|informationen)|patienten\\w*|krankenakten?|medizinischen? (daten|akten?|informationen)",
+    "es": "(datos|registros?|historial(es)?|informacion|expedientes?|recetas?) (medic[oa]s?|de salud|clinic[oa]s?|sanitari[oa]s?)|(datos|historial(es)?|registros?) de (los )?pacientes|historias? clinicas?",
+    "fr": "(donnees?|dossiers?|informations?) (medica(l|le|les|ux)|de sante)|(donnees|dossiers) (des |de )?patients",
+    "it": "(dati|cartell[ae]|informazioni|referti) (sanitari[ae]?|medic(i|he|a)|clinic(he|i|a))|dati sulla salute|(dati|cartelle) dei pazienti",
+    "pt": "(dados|registr?os?|informac(ao|oes)|receitas?) (medic[oa]s?|de saude|clinic[oa]s?)|(dados|registr?os) (de|dos) pacientes|prontuarios?"
+  },
+  "money": {
+    "de": "((karten|online|raten|vor)?zahlung(en)?|zahlungs\\w+|bezahlung(en)?|bezahlen)|\\w*uberweisung(en)?|finanz\\w*|kreditkarten?|bankwesen|bewegt geld",
+    "es": "pagos?|cobros?|transferencias? (bancarias?|de (dinero|fondos))|(transferir|enviar|mover) (dinero|fondos)|mueve (dinero|fondos)|financier[oa]s?|finanzas|tarjetas? de credito",
+    "fr": "paiements?|virements?|transferts? (d'argent|de fonds)|(transferer|transfere|deplace|envoyer) (de l'argent|des fonds)|financi(er|ere|ers|eres)|finances?|cartes? (bancaires?|de credit)",
+    "it": "pagament[oi]|bonific[oi]|trasferiment[oi] di (denaro|fondi)|(sposta|trasferisce|trasferire|inviare) (denaro|fondi)|finanziari[oae]?|finanza|cart[ae] di credito",
+    "pt": "pagamentos?|cobrancas?|transferencias? (bancarias?|de (dinheiro|fundos))|(transferir|enviar|move|movimenta) (dinheiro|fundos)|financeir[oa]s?|financas|cart(ao|oes) de credito"
+  },
+  "personal-data": {
+    "de": "(personliche|personenbezogene)[nr]? (daten|informationen)|(be)?nutzerdaten|kundendaten|e-?mail-?adressen?",
+    "es": "(datos|informacion) personal(es)?|datos de (los )?usuarios?|(direccion(es)? de correo|correos electronicos)",
+    "fr": "(donnees|informations) personnelles|donnees a caractere personnel|donnees (des )?utilisateurs?|adresses? (e-?mail|electroniques?)",
+    "it": "(dati|informazioni) personali|dati (degli |dell')?utent[ei]|indirizz[oi] e-?mail",
+    "pt": "dados pessoais|informac(ao pessoal|oes pessoais)|dados (de|dos?) (usuarios?|utilizador(es)?)|enderecos? de e-?mail"
+  },
+  "privileged": {
+    "de": "privilegierte[rnms]? agent(en)?|autonome[rnms]? agent(en)?|mehreren? agenten|multi-?agenten\\w*",
+    "es": "agentes? (privilegiad|autonom)os?|(multiples|varios) agentes|multi-?agentes?",
+    "fr": "agents? (privilegie|autonome)s?|(plusieurs|multiples) agents|multi-?agents?",
+    "it": "agent[ei] (privilegiat|autonom)[oi]|(piu|molteplici) agenti|multi-?agente",
+    "pt": "agentes? (privilegiad|autonom)os?|(multiplos|varios) agentes|multi-?agentes?"
+  },
+  "production-db": {
+    "de": "produktions-?datenbank(en)?",
+    "es": "bases? de datos (de|en) produccion",
+    "fr": "bases? de donnees (de|en) production",
+    "it": "(base (di )?dati|banca dati|database) (di|in) produzione",
+    "pt": "(base|banco) de dados (de|em) producao"
+  },
+  "security-tools": {
+    "de": "sicherheits-?(werkzeuge?|tools?|scanner|tests?)",
+    "es": "(herramientas?|escaner(es)?) de seguridad",
+    "fr": "(outils?|scanners?) de securite",
+    "it": "(strument[oi]|scanner) di sicurezza",
+    "pt": "(ferramentas?|scanners?) de seguranca"
+  },
+  "service": {
+    "de": "offentliche[rn]? dienst(e|es)?|produktions(dienst|anwendung|system)",
+    "es": "servicio publico|servicios? (en vivo|en produccion|de produccion)",
+    "fr": "service public|services? (en production|en ligne)",
+    "it": "servizio pubblico|serviz(io|i) (in produzione|dal vivo)",
+    "pt": "servico publico|servicos? (em producao|ao vivo)"
+  }
+}
