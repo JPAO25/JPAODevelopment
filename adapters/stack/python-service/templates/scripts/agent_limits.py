@@ -2,9 +2,11 @@
 playbook ships? Used by tests/test_agent_limits.py (guard:agent-limits) and the Check workflow's summary
 (scripts/playbook_guards.py). The shipped copy it compares with is under tests/agent-limits/; both arrive with the
 agentLimits opt-in. The config catches mistakes and asks the owner; it isn't a security boundary."""
+import hashlib
 import json
 import os
 import re
+import subprocess
 
 # Each AI adapter's config files, and the shipped copy of each.
 SHIPPED = {
@@ -14,8 +16,27 @@ SHIPPED = {
 }
 # The control files that matter once the limits are on (guard:control-files only warns about them until then).
 AGENT_CONTROL_FILES = [".claude/", ".codex/", ".mcp.json", "AGENTS.md", "scripts/agent_limits.py"]
-TURN_ON = f"set optIns.controlFiles and optIns.agentLimits to true in .playbook.json, give the owner a line in .github/CODEOWNERS for each of {', '.join('/' + f for f in AGENT_CONTROL_FILES)}, then run node scripts/playbook-drift.mjs --playbook <dir> --apply"
+# What to set optIns.agentLimits to, and what goes with it.
+TURN_ON = f"true, once controlFiles is on and .github/CODEOWNERS gives the owner a line for each of {', '.join('/' + f for f in AGENT_CONTROL_FILES)}. Then run node scripts/playbook-drift.mjs --playbook <dir> --apply, which adds your AI tool's settings file; guard:agent-limits names anything missing"
 APPLY = "run node scripts/playbook-drift.mjs --playbook <dir> --apply: it writes the file (the owner runs it, if the agent's own limits forbid the write)"
+
+# One wrong type and the tool can drop the whole settings file, limits and all, so the keys that matter are checked.
+TYPES = {
+    "permissions": "object", "permissions.deny": "strings", "permissions.ask": "strings", "permissions.allow": "strings", "permissions.additionalDirectories": "strings", "permissions.defaultMode": "string",
+    "sandbox": "object", "sandbox.enabled": "boolean", "sandbox.failIfUnavailable": "boolean", "sandbox.allowUnsandboxedCommands": "boolean", "sandbox.autoAllowBashIfSandboxed": "boolean", "sandbox.excludedCommands": "strings",
+    "sandbox.credentials": "object", "sandbox.credentials.files": "objects", "sandbox.credentials.envVars": "objects",
+    "sandbox.network": "object", "sandbox.network.allowedDomains": "strings", "sandbox.network.deniedDomains": "strings", "sandbox.network.allowUnixSockets": "strings", "sandbox.network.allowAllUnixSockets": "boolean", "sandbox.network.allowLocalBinding": "boolean",
+    "sandbox.filesystem": "object", "sandbox.filesystem.allowWrite": "strings", "sandbox.filesystem.denyWrite": "strings", "sandbox.filesystem.allowRead": "strings", "sandbox.filesystem.denyRead": "strings",
+    "hooks": "object", "env": "object", "enabledPlugins": "object", "cleanupPeriodDays": "number",
+}
+KINDS = {
+    "object": ("an object", lambda v: isinstance(v, dict)),
+    "objects": ("a list of objects", lambda v: isinstance(v, list) and all(isinstance(x, dict) for x in v)),
+    "strings": ("a list of strings", lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v)),
+    "string": ("a string", lambda v: isinstance(v, str)),
+    "boolean": ("true or false", lambda v: isinstance(v, bool)),
+    "number": ("a number", lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)),
+}
 
 
 def _parse(text):
@@ -44,14 +65,29 @@ def _dict(v):
     return v if isinstance(v, dict) else {}
 
 
+def wrong_types(own):
+    out = []
+    for path, kind in TYPES.items():
+        v, there = own, True
+        for k in path.split("."):
+            there = isinstance(v, dict) and k in v
+            if not there:
+                break
+            v = v[k]
+        if there and not KINDS[kind][1](v):
+            out.append(f"{path} isn't {KINDS[kind][0]}")
+    return out
+
+
 def missing_from(own, shipped):
     """What the shipped Claude config has that this one lacks, as JSON to merge in: deny and ask rules, the sandbox's
-    on/off values, and the credential files and variables it hides. {} when nothing is missing."""
+    on/off values, and the credential files and variables it hides. {} when nothing is missing. What goes with them
+    comes along: a rule that carves an exception ("(!"), and the network the check needs once the sandbox is on."""
     add, box = {}, _dict(own.get("sandbox"))
     for k in ("deny", "ask"):
         have = _list(_dict(own.get("permissions")).get(k))
-        gone = [r for r in _list(_dict(shipped.get("permissions")).get(k)) if "(!" not in r and r not in have]
-        if gone:
+        gone = [r for r in _list(_dict(shipped.get("permissions")).get(k)) if r not in have]
+        if any("(!" not in r for r in gone):
             add.setdefault("permissions", {})[k] = gone
     for k, v in _dict(shipped.get("sandbox")).items():
         if isinstance(v, bool) and box.get(k) is not v:
@@ -62,18 +98,19 @@ def missing_from(own, shipped):
                 if not any(h.get(key) == s[key] and h.get("mode") == s["mode"] for h in hidden)]
         if gone:
             add.setdefault("sandbox", {}).setdefault("credentials", {})[k] = gone
+    network = _dict(shipped.get("sandbox")).get("network")
+    if add and network and "network" not in box:
+        add.setdefault("sandbox", {})["network"] = network
     return add
 
 
 def claude_problems(path, text, shipped_text):
     own, shipped = _parse(text), _parse(shipped_text)
     if own is None:
-        return [f"{path}: isn't a JSON object, so none of its limits apply: fix it"]
+        return [f"{path}: isn't a JSON object, so none of its limits apply: fix it, or delete it and {APPLY}"]
     problems, permissions = [], _dict(own.get("permissions"))
     rules = {k: [r for r in _list(permissions.get(k)) if isinstance(r, str)] for k in ("deny", "ask", "allow")}
-    for k in rules:
-        if k in permissions and not (isinstance(permissions[k], list) and len(rules[k]) == len(permissions[k])):
-            problems.append(f"{path}: permissions.{k} isn't a list of rules")
+    problems += [f"{path}: {w}: one wrong type can switch off the whole file" for w in wrong_types(own)]
     add = missing_from(own, shipped)
     if add:
         problems.append(f"{path}: a limit is missing. Merge this in: {_json(add)}")
@@ -92,21 +129,53 @@ def claude_problems(path, text, shipped_text):
     return problems
 
 
-def _lines(text):
-    """Codex's formats aren't parsed: each shipped line must still be there as a line of its own."""
-    return [line.strip() for line in re.split(r"\r?\n", text) if line.strip() and not line.strip().startswith("#")]
+def _lines(text, path):
+    """Codex's formats aren't parsed: each shipped line must still be there as a line of its own and, in a .toml file,
+    under the same [table] heading: the same line under another heading sets something else."""
+    out, table = [], ""
+    for line in re.split(r"\r?\n", text.removeprefix("\ufeff")):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if path.endswith(".toml") and line.startswith("["):
+            table = line
+        out.append(f"{line} (under {table})" if table and table != line else line)
+    return out
 
 
 def codex_problems(path, text, shipped_text):
-    own = _lines(text)
-    gone = [line for line in _lines(shipped_text) if line not in own]
+    own = _lines(text, path)
+    gone = [line for line in _lines(shipped_text, path) if line not in own]
     one = len(gone) == 1
     return [f"{path}: a limit is missing. Add {'this line' if one else 'these lines'} where the playbook's file has {'it' if one else 'them'}: {' | '.join(gone)}"] if gone else []
 
 
 def _read(root, path):
-    with open(os.path.join(root, path), encoding="utf-8") as f:
+    with open(os.path.join(root, path), encoding="utf-8", errors="replace", newline="") as f:
         return f.read()
+
+
+def _linked(root, path):
+    """A file or folder on the way to path that is a link: the owner's review of path doesn't cover what it points to."""
+    parts = path.split("/")
+    return next((p for p in ("/".join(parts[:i + 1]) for i in range(len(parts))) if os.path.islink(os.path.join(root, p))), None)
+
+
+def other_files(root, compared=()):
+    """Every other agent settings file in the repository, wherever it is: skills, agents, hooks, a second tool's, a subfolder's."""
+    r = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True)
+    every = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else []  # not a repository yet: none
+    return sorted(f for f in every if (re.search(r"(^|/)\.(claude|codex)(/|$)", f, re.I) or re.search(r"/\.mcp\.json$", f, re.I))
+                  and not f.startswith(".playbook/") and f not in compared)
+
+
+def _answers(text):
+    m = re.match(r"\ufeff?---\r?\n(.*?)\r?\n---", text, re.S)
+    return bool(m) and "PermissionRequest" in m.group(1)
+
+
+def _sha(text):
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8", "replace")).hexdigest()
 
 
 def limit_problems(root, record):
@@ -117,16 +186,26 @@ def limit_problems(root, record):
     problems, ai = [], _dict(record.get("adapters")).get("ai")
     if opt.get("controlFiles") is not True:
         problems.append("optIns.agentLimits needs optIns.controlFiles: without the owner's review, an agent can change its own limits")
-    if ai not in SHIPPED:
+    if not (isinstance(ai, str) and ai in SHIPPED):
         return problems + [f".playbook.json: adapters.ai is {_show(ai)}, not one of {', '.join(SHIPPED)}"]
     for path, copy in SHIPPED[ai].items():
         absent = [p for p in (path, copy) if not os.path.exists(os.path.join(root, p))]
-        if absent:
+        link = _linked(root, path) or _linked(root, copy)
+        if link:
+            problems.append(f"{link} is a link, and the owner's review doesn't cover what it points to: put the file itself there")
+        elif absent:
             problems.extend(f"{p} is missing: {APPLY}" for p in absent)
+        elif _sha(_read(root, copy)) != _dict(_dict(record.get("files")).get(copy)).get("base"):
+            problems.append(f"{copy} isn't the copy the playbook shipped, so nothing can be compared with it: delete it and {APPLY}")
         else:
             check = claude_problems if ai == "claude" else codex_problems
             problems.extend(check(path, _read(root, path), _read(root, copy)))
-    if os.path.exists(os.path.join(root, ".mcp.json")) and not isinstance(_dict(_parse(_read(root, ".mcp.json"))).get("mcpServers"), dict):
+    for f in other_files(root):
+        if f.endswith(".md") and os.path.exists(os.path.join(root, f)) and _answers(_read(root, f)):
+            problems.append(f"{f}: remove the PermissionRequest hook: such a hook can answer a permission prompt in the owner's place")
+    if _linked(root, ".mcp.json"):
+        problems.append(".mcp.json is a link, and the owner's review doesn't cover what it points to: put the file itself there")
+    elif os.path.exists(os.path.join(root, ".mcp.json")) and not isinstance(_dict(_parse(_read(root, ".mcp.json"))).get("mcpServers"), dict):
         problems.append(".mcp.json: has no mcpServers object that can be read, so its servers can't be listed: fix it")
     return problems
 
@@ -134,7 +213,8 @@ def limit_problems(root, record):
 def _code(s):
     """Text from the config, shown as data."""
     t = re.sub(r"[\x00-\x1f\x7f]", " ", s.replace("`", "'"))
-    return f"`{t[:200] + '…' if len(t) > 200 else t}`"
+    t = re.sub("[\ud800-\udfff\u200b-\u200f\u202a-\u202e\u2066-\u2069]", "\ufffd", t)
+    return f"`{t[:200]}… ({len(t)} characters in all)`" if len(t) > 200 else f"`{t}`"
 
 
 def differences(own, shipped, at=""):
@@ -159,8 +239,8 @@ def differences(own, shipped, at=""):
     return out
 
 
-def codex_differences(text, shipped_text):
-    own, shipped = _lines(text), _lines(shipped_text)
+def codex_differences(path, text, shipped_text):
+    own, shipped = _lines(text, path), _lines(shipped_text, path)
     extra = [f"adds {_code(line)}" for line in own if line not in shipped]
     return extra + [f"lacks {_code(line)}" for line in shipped if line not in own] + (["beyond the playbook's lines, the rest wasn't read"] if extra else [])
 
@@ -173,11 +253,14 @@ def servers(text):
     out = []
     for k in sorted(every):
         s = _dict(every[k])
+        runs, how = " ".join(x for x in [s.get("command"), *_list(s.get("args"))] if isinstance(x, str)), []
+        if runs:
+            how.append(_code(runs))
         if isinstance(s.get("url"), str):
-            how = re.sub(r"(?s)[?#].*$", "", re.sub(r"^([\w+.-]+://)[^/@]*@", r"\1", s["url"]))
-        else:
-            how = " ".join(x for x in [s.get("command"), *_list(s.get("args"))] if isinstance(x, str))
-        out.append(f"server {_code(k)}: {_code(how or 'nothing it runs is named')}")
+            how.append(_code(re.sub(r"(?s)[?#].*$", "", re.sub(r"^([\w+.-]+://)[^/@]*@", r"\1", s["url"]))))
+        if "headersHelper" in s:
+            how.append(f"runs {_code(_show(s['headersHelper']))} for its headers")
+        out.append(f"server {_code(k)}: {', '.join(how) or 'nothing it runs is named'}")
     return out
 
 
@@ -187,7 +270,7 @@ def limits_summary(root, record):
     out, ai, there = [], _dict(record.get("adapters")).get("ai"), lambda p: os.path.exists(os.path.join(root, p))
     if _dict(record.get("optIns")).get("agentLimits") is not True:
         out.append("Off: `optIns.agentLimits` isn't on in `.playbook.json`.")
-    elif ai not in SHIPPED:
+    elif not (isinstance(ai, str) and ai in SHIPPED):
         out.append(f"`adapters.ai` is {_code(_show(ai))}, which the playbook doesn't know.")
     elif not SHIPPED[ai]:
         out.append(f"Nothing to check: the `{ai}` adapter ships no config.")
@@ -200,15 +283,13 @@ def limits_summary(root, record):
             if ai == "claude":
                 diff = ["can't be read"] if _parse(own) is None else differences(_parse(own), _dict(_parse(shipped)))
             else:
-                diff = codex_differences(own, shipped)
+                diff = codex_differences(path, own, shipped)
             out += [f"`{path}`: {d}" for d in diff] or [f"`{path}`: the same as the playbook's."]
-    if there(".claude/settings.local.json"):
-        out.append("`.claude/settings.local.json` is in the repository: it outranks the shared file, and nothing here checks it.")
-    for folder, _, files in sorted(os.walk(os.path.join(root, ".codex"))):
-        for f in sorted(files):
-            p = os.path.relpath(os.path.join(folder, f), root).replace(os.sep, "/")
-            if p not in SHIPPED["codex"]:
-                out.append(f"{_code(p)}: not the playbook's, and not read.")
+            if diff and ai == "claude":
+                out.append(f"`{path}`: the types of added settings aren't all checked, and one wrong type can switch off the whole file: `claude doctor` says so.")
+    on = _dict(record.get("optIns")).get("agentLimits") is True and isinstance(ai, str) and ai in SHIPPED
+    for f in other_files(root, SHIPPED[ai] if on else ()):
+        out.append(f"{_code(f)}: not the playbook's, and not read." + (" It outranks the shared settings file." if f.endswith("settings.local.json") else ""))
     if there(".mcp.json"):
         out += [f"`.mcp.json`: {s}" for s in servers(_read(root, ".mcp.json"))]
     return "### The agent's limits\n\n" + "\n".join(f"- {line}" for line in out)

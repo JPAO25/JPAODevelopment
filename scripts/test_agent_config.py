@@ -92,6 +92,32 @@ class AgentConfig(unittest.TestCase):
                     self.assertIn("Applied 0: nothing", again.stdout, again.stderr)
                     self.assertEqual(self.read(".playbook.json"), before)
 
+    def test_the_shipped_settings_hold_every_limit(self):
+        """Written out here on purpose: the project's file and the copy it's compared with both come from the template, so
+        a limit dropped from the template would go unseen."""
+        self.scaffold("cloudflare-supabase")
+        c = json.loads(self.read(".claude/settings.json"))
+        deny, ask, box = c["permissions"]["deny"], c["permissions"]["ask"], c["sandbox"]
+        for r in ("Read(.env)", "Read(.env.*)", "Read(.dev.vars*)", "Read(*.pem)", "Read(*.key)", "Read(*.p12)", "Read(*.pfx)", "Read(id_rsa*)", "Read(id_ecdsa*)", "Read(id_ed25519*)", "Read(~/.ssh/id_*)",
+                  "Edit(/.claude/settings.json)", "Edit(/.claude/settings.local.json)", "Edit(~/.claude/settings.json)"):
+            self.assertIn(r, deny)
+        self.assertEqual([r for r in deny if "(!" in r], ["Read(!.env.example)"])
+        for r in ("Bash(wrangler deploy *)", "Bash(supabase db push *)", "Bash(gh workflow run *)", "Bash(gh run rerun *)", "Bash(gh api *dispatches*)", "Bash(gh api *rerun*)", "mcp__*production*", "mcp__*Production*", "mcp__*PRODUCTION*"):
+            self.assertTrue(any(r == x or x.endswith(r[5:]) for x in ask), r)
+        self.assertNotIn("allow", c["permissions"])
+        self.assertEqual((box["enabled"], box["failIfUnavailable"], box["allowUnsandboxedCommands"]), (True, True, False))
+        self.assertEqual({f["path"] for f in box["credentials"]["files"] if f["mode"] == "deny"}, {"~/.npmrc", "~/.config/gh", "~/.docker/config.json", "~/.kube"})
+        self.assertEqual({v["name"] for v in box["credentials"]["envVars"] if v["mode"] == "deny"},
+                         {"CLOUDFLARE_API_TOKEN", "DATABASE_URL", "GH_TOKEN", "GITHUB_TOKEN", "NODE_AUTH_TOKEN", "NPM_TOKEN", "SUPABASE_ACCESS_TOKEN", "SUPABASE_DB_PASSWORD", "SUPABASE_SERVICE_ROLE_KEY"})
+        self.assertEqual((sorted(box), sorted(box["network"])), (["allowUnsandboxedCommands", "credentials", "enabled", "failIfUnavailable", "network"], ["allowLocalBinding", "allowedDomains"]))
+        shutil.rmtree(self.p)
+        self.scaffold("cloudflare-supabase", "--ai", "codex")
+        kept = [x for x in self.read(".codex/config.toml").splitlines() if x and not x.startswith("#")]
+        self.assertEqual(kept, ['approval_policy = "on-request"', 'sandbox_mode = "workspace-write"', "[sandbox_workspace_write]", "network_access = false"])
+        rules = self.read(".codex/rules/playbook.rules")
+        for words in ('"gh", "workflow", "run"', '"gh", "run", "rerun"', '"wrangler", "deploy"', '"supabase", "db", "push"'):
+            self.assertRegex(rules, rf'(?m)^prefix_rule\(pattern = \[(?:"[a-z]+", )*{re.escape(words)}\], decision = "prompt"')
+
     def test_an_unknown_adapter_fails_by_name(self):
         r = self.scaffold(STACKS[0], "--ai", "other")
         self.assertEqual((r.returncode, os.path.exists(self.p)), (2, False))
@@ -137,7 +163,10 @@ class AgentConfig(unittest.TestCase):
                 for f, text in own.items():
                     self.write(f, text)
                 self.assertEqual(self.scaffold(stack, "--adopt", "--ai", ai).returncode, 0)
-                self.assertEqual(self.agent_files(), sorted(own), "no key: nothing arrives")
+                self.record(lambda r: r["optIns"].update(agentLimits=False))
+                self.drift(stack, "--apply")
+                self.assertEqual(self.agent_files(), sorted(own), "no key, or one set to false: nothing arrives")
+                self.record(lambda r: r["optIns"].pop("agentLimits"))
                 g = self.guard()
                 self.assertEqual(g.returncode, 0, "no key: the project's own config passes\n" + g.stdout)
                 self.record(lambda r: r["optIns"].update(controlFiles=True, agentLimits=True))
@@ -160,6 +189,22 @@ class AgentConfig(unittest.TestCase):
         self.assertEqual(self.agent_files(), sorted(FILES["claude"] + FILES["codex"]))
         g = self.guard()
         self.assertEqual(g.returncode, 0, g.stdout)
+
+    def test_nothing_is_written_through_a_link_that_leaves_the_repository(self):
+        stack = "agent-bot"
+        self.write("README.md", "# Mine\n")
+        self.scaffold(stack, "--adopt")
+        self.record(lambda r: r["optIns"].update(controlFiles=True, agentLimits=True))
+        outside = os.path.join(self.tmp, "outside")
+        for target in (outside, os.path.join(self.tmp, "nowhere")):
+            with self.subTest(target):
+                os.makedirs(outside, exist_ok=True)
+                os.symlink(target, os.path.join(self.p, ".claude"))
+                r = self.drift(stack, "--apply")
+                self.assertIn("Couldn't write .claude/settings.json (a link there leaves the repository)", r.stderr)
+                self.assertEqual((os.listdir(outside), os.path.exists(os.path.join(self.tmp, "nowhere"))), ([], False))
+                self.assertFalse(os.path.exists(os.path.join(self.p, ".playbook/base/.claude/settings.json")))
+                os.remove(os.path.join(self.p, ".claude"))
 
     def test_a_file_that_cant_be_written_is_named_and_the_rest_arrives(self):
         stack = "agent-bot"

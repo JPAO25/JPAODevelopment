@@ -54,8 +54,9 @@ From v4.0.0 this adapter ships `.claude/settings.json`. A new project gets it fr
 | Terminal, an editor extension or the desktop app, on macOS | Yes, once you trust the folder | Yes, for shell commands | |
 | The same on Linux, or on Windows inside WSL2 | Yes | Yes, once `bubblewrap` and `socat` are installed. Without them no session starts | |
 | Windows without WSL2 | The session doesn't start | No | Use WSL2 |
-| Claude Code on the web, one repository | Yes | **No.** The session runs in its own container instead | The environment's network setting and the secrets you give it. Allow only the hosts the work needs, and put no production key there |
+| Claude Code on the web, started with one repository and none added since | Yes | **No.** The session runs in its own container instead | The environment's network setting and the secrets you give it. Allow only the hosts the work needs, and put no production key there |
 | Claude Code on the web, several repositories in one session | **No:** it doesn't read the rules of any of them | **No** | The same, and the required check |
+| A cloud thread in a Claude Project, whatever its repositories | **No** | **No** | The same: production switched off at the supplier, the required check, and the environment's network setting and secrets |
 | A connector or MCP tool, anywhere | Yes, by its name | **No:** the sandbox covers shell commands only | Production switched off at the supplier |
 | A Claude chat or Project conversation outside Claude Code | **No** | **No** | Production switched off at the supplier |
 
@@ -69,7 +70,11 @@ The owner's hand checks try each row in use and date it. A row nobody has tried 
 
 **What stops working inside the sandbox:** `gh`, `npm publish` and anything else that needs a hidden sign-in. Push and open pull requests through the GitHub connector, or from your own terminal. If the check needs another host, add it under `sandbox.network.allowedDomains`: the check's summary then shows it, and the owner approves it with the pull request.
 
+**To turn the sandbox off on one computer** when it's in the way, put `{"sandbox": {"enabled": false}}` in the project's `.claude/settings.local.json`, by hand, and remove it afterwards. Never commit that file: it outranks the shared one.
+
 **What it can't stop:**
+- On Linux and WSL2 the sandbox may ignore patterns such as `.env.*` and `*.pem`, so a script an agent runs may still read those files. Its own file tool refuses them everywhere. Keep no production secret in the project folder.
+- One setting of the wrong type can switch off the whole file. The check finds the ones it knows; `claude doctor`, run in the project, finds the rest.
 - Git's own saved sign-in for HTTPS stays readable, so `git push` can work. The code host's rules on `main` hold.
 - `allowLocalBinding` lets commands reach programs listening on your own computer; the tests need it on macOS.
 - A deploy written another way, for example inside a script the agent wrote, isn't matched by a rule. The sandbox still hides the sign-in it would need.

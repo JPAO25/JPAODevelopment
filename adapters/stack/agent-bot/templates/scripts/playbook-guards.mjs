@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { limitsSummary } from "./agent-limits.mjs";
+import { limitsSummary, TURN_ON } from "./agent-limits.mjs";
 
 // .playbook.json's top-level keys, and the opt-ins with their types.
 export const TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"];
@@ -26,7 +26,7 @@ export const HOW = {
   dependencyGuard: "true, once each direct dependency has an exact version, a lockfile entry and, if you keep docs/architecture/tech-stack.md, a row there. Then regenerate the SBOM",
   openApi: "true, once docs/api/openapi.json describes every interface (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed docs/api/openapi.json).",
   workflowHardening: "true, once guard:workflows gives no hardening warning: it names each workflow and job to fix. A job that must prove it is this project to another service (id-token: write) is named in idTokenJobs (tests/playbook.config.mjs)",
-  agentLimits: "true, once controlFiles is on and .github/CODEOWNERS gives the owner a line for each of /.claude/, /.codex/, /.mcp.json, /AGENTS.md and /scripts/agent-limits.mjs. Then run node scripts/playbook-drift.mjs --playbook <dir> --apply, which adds your AI tool's settings file; guard:agent-limits names anything missing",
+  agentLimits: TURN_ON,
 };
 // What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 export const CONTROL_FILES = [

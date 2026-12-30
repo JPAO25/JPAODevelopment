@@ -22,9 +22,9 @@
 // copy in .playbook/base/ (git merge-file): "merges cleanly" is applied by --apply; "conflict" needs a hand merge.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const sha = (text) => createHash("sha256").update(text).digest("hex");
@@ -114,7 +114,7 @@ export function drift(repo, pb = null) {
     const edited = here !== null && here !== rec.base;
     const f = target.get(dest);
     let status, next = null;
-    if (here === null) status = "missing";
+    if (here === null) status = pb && !f ? "missing (no longer in the playbook)" : "missing";
     else if (!pb) status = edited ? "edited" : "current";
     else if (!f) status = edited ? "edited (no longer in the playbook)" : "retired (no longer in the playbook)";
     else {
@@ -132,6 +132,14 @@ export function drift(repo, pb = null) {
   return { manifest, rows };
 }
 
+// Where writing path would really land: false if a link on the way leaves the repository, or points nowhere.
+function insideRepo(repo, path) {
+  for (let p = path; ; p = dirname(p)) {
+    if (existsSync(p)) return (realpathSync(p) + sep).startsWith(realpathSync(repo) + sep);
+    if (lstatSync(p, { throwIfNoEntry: false })) return false;
+  }
+}
+
 function write(repo, manifest) { writeFileSync(join(repo, ".playbook.json"), JSON.stringify(manifest, null, 2) + "\n"); }
 
 export function apply(repo, pb) {
@@ -144,7 +152,15 @@ export function apply(repo, pb) {
     if (["upgrade", "new", "missing", "merges cleanly"].includes(r.status)) {
       const body = r.status === "merges cleanly" ? merge3(repo, r.dest, text).text : text;
       // An agent's own limits can stop it writing its settings file: name the file, take the rest, and leave it pending.
-      try { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); } catch (e) { refused.push({ dest: r.dest, why: e.code ?? e.message }); continue; }
+      const bp = basePath(repo, r.dest), was = existsSync(bp) ? readFileSync(bp, "utf8") : null;
+      try {
+        if (!insideRepo(repo, p)) throw new Error("a link there leaves the repository");
+        if (f.mode === "sync") saveBase(repo, r.dest, text);
+        mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body);
+      } catch (e) {
+        try { if (was === null) rmSync(bp, { force: true }); else writeFileSync(bp, was); } catch { /* the base folder is what can't be written */ }
+        refused.push({ dest: r.dest, why: e.code ?? e.message }); continue;
+      }
     } else if (r.status !== "same as upgrade") continue;
     manifest.files[r.dest] = { src: f.src, mode: f.mode, base: sha(text) };
     if (f.mode === "sync") saveBase(repo, r.dest, text);
@@ -204,6 +220,7 @@ const ADVICE = {
   conflict: "both sides changed the same lines: --merge it, resolve the markers, then --accept it",
   "merges cleanly": "both changed, no overlap: --apply merges it", "new upstream, path taken": "yours is kept", "same as upgrade": "already matches: --apply records it",
   missing: "deleted here: --apply restores it, or remove it from .playbook.json on purpose",
+  "missing (no longer in the playbook)": "remove its entry from files in .playbook.json",
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -211,6 +228,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const repo = resolve(opt("--repo") || "."), pbDir = opt("--playbook");
   if (!existsSync(join(repo, ".playbook.json"))) { console.error(`${repo} has no .playbook.json: it wasn't scaffolded from the playbook, or predates v1.0.0`); process.exit(2); }
   const pb = pbDir ? loadPlaybook(resolve(pbDir)) : null;
+  try { if (pb) filesFor(pb, readJson(join(repo, ".playbook.json"))); } catch (e) { console.error(e.message); process.exit(1); }
   if (args.includes("--merge")) { if (!pb) { console.error("--merge needs --playbook <dir>"); process.exit(2); } const d = opt("--merge"); console.log(mergeInto(repo, pb, d) ? `${d} merged cleanly: check it, then --accept it` : `${d} has conflict markers: resolve them, then --accept it`); }
   if (args.includes("--seed")) {
     const d = opt("--seed");

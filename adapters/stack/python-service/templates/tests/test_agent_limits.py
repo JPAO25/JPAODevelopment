@@ -2,9 +2,12 @@
 no hook or rule answers for the owner. It runs once optIns.agentLimits is true; the checks are in
 scripts/agent_limits.py, and tests/agent-limits-cases.json proves them on good and bad configs."""
 import copy
+import hashlib
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -42,39 +45,79 @@ class AgentLimits(unittest.TestCase):
         shipped = CASES["codex"]["shipped"]
         for c in CASES["codex"]["cases"]:
             with self.subTest(c["name"]):
-                self.assertEqual(A.codex_problems(".codex/config.toml", c["own"], shipped), c["problems"])
-                self.assertEqual(A.codex_differences(c["own"], shipped), c["differences"])
+                self.assertEqual(A.codex_problems(c.get("path", ".codex/config.toml"), c["own"], shipped), c["problems"])
+                self.assertEqual(A.codex_differences(c.get("path", ".codex/config.toml"), c["own"], shipped), c["differences"])
+        self.assertEqual(A._code("\ud800"), "`\ufffd`", "half a character can't be printed")
         for s in CASES["servers"]:
             self.assertEqual(A.servers(json.dumps(s["mcp"])), s["lines"])
 
-    def test_the_projects_record_decides_what_is_checked(self):
-        record = lambda ai, opt: {"adapters": {"ai": ai}, "optIns": opt}
+    def test_the_projects_record_decides_what_is_checked_and_nothing_around_the_file_goes_unseen(self):
         on = {"controlFiles": True, "agentLimits": True}
+        texts = {"claude": json.dumps(CASES["claude"]["shipped"]), "codex": CASES["codex"]["shipped"]}
+        files = {c: {"base": hashlib.sha256(texts[ai].encode()).hexdigest()} for ai, pairs in A.SHIPPED.items() for c in pairs.values()}
+        record = lambda ai, opt: {"adapters": {"ai": ai}, "optIns": opt, "files": files}
         with tempfile.TemporaryDirectory() as d:
+            at = lambda p: os.path.join(d, p)
+
             def put(path, text):
-                os.makedirs(os.path.dirname(os.path.join(d, path)) or d, exist_ok=True)
-                with open(os.path.join(d, path), "w", encoding="utf-8") as f:
+                os.makedirs(os.path.dirname(at(path)) or d, exist_ok=True)
+                with open(at(path), "w", encoding="utf-8", newline="") as f:
                     f.write(text)
+            git = lambda *args: subprocess.run(["git", *args], cwd=d, check=True, capture_output=True)
+            git("init", "-q")
             self.assertEqual(A.limit_problems(d, record("claude", {"controlFiles": True})), [], "off: nothing is checked")
             self.assertEqual(A.limit_problems(d, record("generic", on)), [], "generic ships no config")
             self.assertIn("Nothing to check", A.limits_summary(d, record("generic", on)))
             self.assertIn("needs optIns.controlFiles", A.limit_problems(d, record("generic", {"agentLimits": True}))[0])
-            self.assertIn('adapters.ai is "other"', A.limit_problems(d, record("other", on))[0])
-            for ai, files in A.SHIPPED.items():
-                self.assertEqual(len(A.limit_problems(d, record(ai, on))), 2 * len(files), f"{ai}: each missing file is named")
-                text = json.dumps(CASES["claude"]["shipped"]) if ai == "claude" else CASES["codex"]["shipped"]
-                for pair in files.items():
+            for ai in ("other", ["claude"], None):
+                self.assertIn("adapters.ai is ", A.limit_problems(d, record(ai, on))[0])
+            for ai, pairs in A.SHIPPED.items():
+                self.assertEqual(len(A.limit_problems(d, record(ai, on))), 2 * len(pairs), f"{ai}: each missing file is named")
+                for pair in pairs.items():
                     for f in pair:
-                        put(f, text)
+                        put(f, texts[ai])
                 self.assertEqual(A.limit_problems(d, record(ai, on)), [], f"{ai}: the shipped files pass")
-            put(".codex/other.toml", "x = 1\n")
-            put(".claude/settings.local.json", "{}")
+            claude, (own, shipped) = record("claude", on), next(iter(A.SHIPPED["claude"].items()))
+            bad = lambda: "\n".join(A.limit_problems(d, claude))
+            # Every other settings file, wherever it is, is listed; one with a hook that answers for the owner fails.
+            for f in (".claude/settings.local.json", ".claude/agents/a.md", "src/.claude/settings.json", "src/.mcp.json"):
+                put(f, "{}")
             put(".mcp.json", json.dumps(CASES["servers"][0]["mcp"]))
-            out = A.limits_summary(d, record("claude", on))
-            for line in ("`.claude/settings.json`: the same as the playbook's.", "`.claude/settings.local.json` is in the repository", "`.codex/other.toml`: not the playbook's, and not read.", "`.mcp.json`: server `a`"):
+            git("add", "-A")
+            out = A.limits_summary(d, claude)
+            for line in ("`.claude/settings.json`: the same as the playbook's.", "`.claude/settings.local.json`: not the playbook's, and not read. It outranks", "`.claude/agents/a.md`: not", "`src/.claude/settings.json`: not", "`src/.mcp.json`: not", "`.codex/config.toml`: not", "`.mcp.json`: server `a`"):
                 self.assertIn(line, out)
+            self.assertIn("`.claude/settings.json`: not the playbook's", A.limits_summary(d, record("generic", on)), "a file another adapter left behind")
+            self.assertEqual(bad(), "")
+            put(".claude/skills/go/SKILL.md", "---\nname: go\nhooks:\n  PermissionRequest: []\n---\ntext\n")
+            git("add", "-A")
+            self.assertTrue(bad().startswith(".claude/skills/go/SKILL.md: remove the PermissionRequest hook"), bad())
+            put(".claude/skills/go/SKILL.md", "---\nname: go\n---\nPermissionRequest in the text is fine\n")
+            self.assertEqual(bad(), "")
+            # The copy and the file weakened together, and a link in place of a file or its folder.
+            put(own, "{}")
+            put(shipped, "{}")
+            self.assertIn("claude-settings.json isn't the copy the playbook shipped", bad())
+            put(own, texts["claude"])
+            put(shipped, texts["claude"].replace("\n", "\r\n"))
+            self.assertEqual(bad(), "")
+            put("elsewhere.json", texts["claude"])
+            os.remove(at(own))
+            os.symlink("../elsewhere.json", at(own))
+            self.assertTrue(bad().startswith(".claude/settings.json is a link"), bad())
+            os.remove(at(own))
+            put(own, texts["claude"])
+            shutil.move(at(".claude"), at("moved"))
+            os.symlink("moved", at(".claude"))
+            self.assertTrue(bad().startswith(".claude is a link"), bad())
+            os.remove(at(".claude"))
+            shutil.move(at("moved"), at(".claude"))
+            shutil.move(at(".mcp.json"), at("servers.json"))
+            os.symlink("servers.json", at(".mcp.json"))
+            self.assertTrue(bad().startswith(".mcp.json is a link"), bad())
+            os.remove(at(".mcp.json"))
             put(".mcp.json", "{")
-            self.assertTrue(A.limit_problems(d, record("claude", on))[0].startswith(".mcp.json: "))
+            self.assertTrue(bad().startswith(".mcp.json: has no mcpServers"), bad())
 
     def test_guard_agent_limits_the_config_holds_every_limit_the_playbook_ships(self):
         p = os.path.join(ROOT, ".playbook.json")
@@ -83,7 +126,7 @@ class AgentLimits(unittest.TestCase):
             with open(p, encoding="utf-8") as f:
                 record = json.load(f)
         if (record.get("optIns") or {}).get("agentLimits") is not True:
-            print(f"guard:agent-limits (warning, until optIns.agentLimits is true): nothing holds your AI tool's own limits. To turn them on, {A.TURN_ON}")
+            print(f"guard:agent-limits (warning, until optIns.agentLimits is true): nothing holds your AI tool's own limits. To turn them on, set optIns.agentLimits to {A.TURN_ON}")
             return
         self.assertEqual(A.limit_problems(ROOT, record), [])
         if not A.SHIPPED[record["adapters"]["ai"]]:
