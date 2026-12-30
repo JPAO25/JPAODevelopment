@@ -80,23 +80,47 @@ for (const f of FILES) {
 // runs that cancel each other, let two pull requests merge with nothing tested. So the job always starts, its first
 // step reads the pull request's draft state as it is now, and every later step waits on that.
 export const NOT_DRAFT = "steps.draft.outputs.draft != 'true'";
+// The first step, line for line as the playbook's ci.yml has it: a version that always answers "draft", or treats a
+// failed call as one, would leave every pull request untested.
+export const DRAFT_STEP = [
+  "- name: Still a draft?",
+  "id: draft",
+  "if: github.event_name == 'pull_request' && github.event.action != 'ready_for_review'",
+  "env:",
+  "GH_TOKEN: ${{ github.token }}",
+  "PR_URL: ${{ github.event.pull_request.url }}",
+  "run: |",
+  "if curl -fsS --max-time 15 -H \"authorization: Bearer $GH_TOKEN\" -H \"accept: application/vnd.github+json\" \"$PR_URL\" | grep -Eq '\"draft\": *true'; then",
+  "echo \"draft=true\" >> \"$GITHUB_OUTPUT\"; echo \"**Still a draft:** nothing was tested. The tests run when it's marked ready.\" >> \"$GITHUB_STEP_SUMMARY\"",
+  "else echo \"draft=false\" >> \"$GITHUB_OUTPUT\"; fi",
+];
+// A step waits on it when its `if:` starts with that condition, alone or joined by && to conditions of its own. An ||
+// outside brackets could switch the step back on for a draft.
+const waits = (step) => {
+  let c = /^\s*(?:- )?if:\s*(.*?)\s*$/m.exec(step)?.[1].replace(/^\$\{\{\s*(.*?)\s*\}\}$/, "$1") ?? "";
+  for (let was = ""; was !== c;) { was = c; c = c.replace(/\([^()]*\)/g, "x"); }
+  return c === NOT_DRAFT || (c.startsWith(NOT_DRAFT + " && ") && !c.includes("||"));
+};
 export function draftProblems(yaml) {
   const job = jobs(noComments(yaml)).check ?? "", out = [];
-  const [head, body = ""] = job.split(/^\s*steps:\s*$/m), [first = "", ...rest] = steps(body);
-  if (/draft/i.test(head)) out.push("the check job reads the draft flag before its steps: a skipped required check counts as passed");
-  if (!/^\s*id:\s*draft\s*$/m.test(first) || !/github\.event\.pull_request\.url/.test(first)) out.push("the first step doesn't read the pull request's draft state");
-  if (/github\.event\.pull_request\.draft/.test(job)) out.push("the check job uses the event's draft flag, which can be out of date");
-  for (const s of rest) if (!new RegExp(`^\\s*(?:- )?if:\\s*${NOT_DRAFT.replace(/[.]/g, "\\.")}(?: && [^|]*)?$`, "m").test(s)) out.push(`a step doesn't wait on the draft step: ${s.trim().split("\n")[0]}`);
+  const [head, body = ""] = job.split(/^    steps:[ \t]*\n/m), [first = "", ...rest] = steps(body);
+  const cond = /^    if:[ \t]*(.*)$/m.exec(head)?.[1].trim();
+  if (cond !== undefined && !/^github\.event_name != 'push' \|\| github\.actor != '[^']+\[bot\]'$/.test(cond)) out.push("the check job's only `if:` is the one that leaves out the bot's own pushes: a skipped required check counts as passed");
+  if (/^    needs:/m.test(head)) out.push("the check job needs no other job: if that one fails, this one is skipped, and counts as passed");
+  if (first.split("\n").map((l) => l.trim()).filter(Boolean).join("\n") !== DRAFT_STEP.join("\n")) out.push("the check job's first step must be \"Still a draft?\" exactly as in the playbook's ci.yml");
+  for (const s of rest) if (!waits(s)) out.push(`start this step's condition with \`if: ${NOT_DRAFT}\` (add conditions of its own after &&): ${s.trim().split("\n")[0]}`);
   return out;
 }
 
-test("the draft checker catches a skipped job, a stale flag and an ungated step", () => {
-  const first = "      - name: d\n        id: draft\n        run: curl ${{ github.event.pull_request.url }}\n", ok = `      - run: x\n        if: ${NOT_DRAFT}\n`;
-  const y = (top, st) => `on: x\njobs:\n  check:\n${top}    steps:\n${st}`;
-  assert.deepEqual(draftProblems(y("", first + ok)), []);
-  assert.deepEqual(draftProblems(y("", first + `      - run: x\n        if: ${NOT_DRAFT} && github.event_name == 'push'\n`)), []);
-  for (const bad of [y("    if: ${{ !github.event.pull_request.draft }}\n", first + ok), y("", ok), y("", first + "      - run: x\n"),
-    y("", first + "      - run: x\n        if: github.event.pull_request.draft == false\n"), y("", first + `      - run: x\n        if: ${NOT_DRAFT} || true\n`)])
+test("the draft checker catches a skipped job, a changed first step and an ungated step", () => {
+  const first = DRAFT_STEP.map((l, n) => (n ? "        " : "      ") + l).join("\n") + "\n", ok = `      - run: x\n        if: ${NOT_DRAFT}\n`;
+  const y = (top, st) => `on: x\njobs:\n  check:\n${top}    steps:\n${st}`, on = (c) => y("", first + `      - run: x\n        if: ${c}\n`);
+  for (const good of [y("", first + ok), y("    if: github.event_name != 'push' || github.actor != 'acme-bot[bot]'\n", first + ok), on(`${NOT_DRAFT} && github.event_name == 'push'`),
+    on(`${NOT_DRAFT} && (a || (b && c))`), on("${{ " + NOT_DRAFT + " }}"), y("", first + `      - if: ${NOT_DRAFT}\n        run: |\n          cat <<X\n          - a list\n          X\n`)])
+    assert.deepEqual(draftProblems(good), [], good);
+  for (const bad of [y("    if: ${{ !github.event.pull_request.draft }}\n", first + ok), y("    if: false\n", first + ok), y("    if: github.event.action == 'ready_for_review'\n", first + ok),
+    y("    needs: lint\n", first + ok), y("", ok), y("", first.replace("else echo \"draft=false\"", "else echo \"draft=true\"") + ok), y("", first.replace("curl -fsS", "cat \"$GITHUB_EVENT_PATH\" #") + ok),
+    y("", first + "      - run: x\n"), on("github.event.pull_request.draft == false"), on(`${NOT_DRAFT} || true`), on(`${NOT_DRAFT} && a || b`)])
     assert.ok(draftProblems(bad).length, bad);
 });
 
@@ -127,7 +151,9 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
 // script can't leave them out, and the step can't be switched off.
 export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs"];
 export function steps(jobBody) {
-  return jobBody.split(/\n(?=\s*- )/).filter((s) => /^\s*- /.test(s));
+  // Only at the steps' own indentation: a "- " inside a `run: |` block isn't a step.
+  const at = /^ *(?=- )/m.exec(jobBody.replace(/^[\s\S]*?^    steps:[ \t]*\n/m, ""))?.[0].length ?? 6;
+  return jobBody.split(new RegExp(`\\n(?= {${at}}- )`)).map((s) => s.replace(/^[\s\S]*?^    steps:[ \t]*\n/m, "")).filter((s) => /^\s*- /.test(s));
 }
 export function missingGuardRuns(yaml, files = MUST_RUN, command = /^node --test /) {
   for (const step of steps(jobs(noComments(yaml)).check ?? "")) {

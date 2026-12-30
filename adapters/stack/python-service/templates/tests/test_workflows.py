@@ -32,29 +32,57 @@ def jobs(y):
 
 
 NOT_DRAFT = "steps.draft.outputs.draft != 'true'"
+# The first step, line for line as the playbook's ci.yml has it: a version that always answers "draft", or treats a
+# failed call as one, would leave every pull request untested.
+DRAFT_STEP = [
+    "- name: Still a draft?",
+    "id: draft",
+    "if: github.event_name == 'pull_request' && github.event.action != 'ready_for_review'",
+    "env:",
+    "GH_TOKEN: ${{ github.token }}",
+    "PR_URL: ${{ github.event.pull_request.url }}",
+    "run: |",
+    "if curl -fsS --max-time 15 -H \"authorization: Bearer $GH_TOKEN\" -H \"accept: application/vnd.github+json\" \"$PR_URL\" | grep -Eq '\"draft\": *true'; then",
+    "echo \"draft=true\" >> \"$GITHUB_OUTPUT\"; echo \"**Still a draft:** nothing was tested. The tests run when it's marked ready.\" >> \"$GITHUB_STEP_SUMMARY\"",
+    "else echo \"draft=false\" >> \"$GITHUB_OUTPUT\"; fi",
+]
 
 
 def steps(body):
-    return [s for s in re.split(r"\n(?=\s*- )", body) if re.match(r"^\s*- ", s)]
+    """Split only at the steps' own indentation: a "- " inside a run: | block isn't a step."""
+    body = re.sub(r"\A.*?^    steps:[ \t]*\n", "", body, count=1, flags=re.S | re.M)
+    first = re.search(r"^( *)- ", body, re.M)
+    if not first:
+        return []
+    return [s for s in re.split(r"\n(?= {%d}- )" % len(first.group(1)), body) if re.match(r"^\s*- ", s)]
+
+
+def waits(step):
+    """True when the step's if: starts with NOT_DRAFT, alone or joined by && to conditions of its own. An || outside
+    brackets could switch the step back on for a draft."""
+    m = re.search(r"^\s*(?:- )?if:[ \t]*(.*?)[ \t]*$", step, re.M)
+    c, was = re.sub(r"^\$\{\{\s*(.*?)\s*\}\}$", r"\1", m.group(1)) if m else "", None
+    while was != c:
+        was, c = c, re.sub(r"\([^()]*\)", "x", c)
+    return c == NOT_DRAFT or (c.startswith(NOT_DRAFT + " && ") and "||" not in c)
 
 
 def draft_problems(y):
     """GitHub counts a skipped required check as passed. On a past project, a job-level if on the event's draft flag,
     with runs that cancel each other, let two pull requests merge with nothing tested. So the job always starts, its
     first step reads the pull request's draft state as it is now, and every later step waits on that."""
-    job = jobs(no_comments(y)).get("check", "")
-    head, _, body = job.partition("    steps:")
+    head, _, body = jobs(no_comments(y)).get("check", "").partition("    steps:\n")
     all_steps, out = steps(body), []
-    first = all_steps[0] if all_steps else ""
-    if re.search("draft", head, re.I):
-        out.append("the check job reads the draft flag before its steps: a skipped required check counts as passed")
-    if not re.search(r"^\s*id:\s*draft\s*$", first, re.M) or "github.event.pull_request.url" not in first:
-        out.append("the first step doesn't read the pull request's draft state")
-    if "github.event.pull_request.draft" in job:
-        out.append("the check job uses the event's draft flag, which can be out of date")
+    cond = re.search(r"^    if:[ \t]*(.*)$", head, re.M)
+    if cond and not re.fullmatch(r"github\.event_name != 'push' \|\| github\.actor != '[^']+\[bot\]'", cond.group(1).strip()):
+        out.append("the check job's only if: is the one that leaves out the bot's own pushes: a skipped required check counts as passed")
+    if re.search(r"^    needs:", head, re.M):
+        out.append("the check job needs no other job: if that one fails, this one is skipped, and counts as passed")
+    if [line.strip() for line in (all_steps or [""])[0].split("\n") if line.strip()] != DRAFT_STEP:
+        out.append("the check job's first step must be \"Still a draft?\" exactly as in the playbook's ci.yml")
     for s in all_steps[1:]:
-        if not re.search(r"^\s*(?:- )?if:\s*" + re.escape(NOT_DRAFT) + r"(?: && [^|\n]*)?$", s, re.M):
-            out.append(f"a step doesn't wait on the draft step: {s.strip().splitlines()[0]}")
+        if not waits(s):
+            out.append(f"start this step's condition with `if: {NOT_DRAFT}` (add conditions of its own after &&): {s.strip().splitlines()[0]}")
     return out
 
 
@@ -115,13 +143,19 @@ class Workflows(unittest.TestCase):
         self.assertEqual(self.missing_guard_runs(job(gated), mods), [], "the draft step's own condition is allowed")
         self.assertEqual(len(self.missing_guard_runs(job(gated.replace("'true'", "'true' && false")), mods)), 1)
 
-    def test_the_draft_checker_catches_a_skipped_job_a_stale_flag_and_an_ungated_step(self):
-        first = "      - name: d\n        id: draft\n        run: curl ${{ github.event.pull_request.url }}\n"
+    def test_the_draft_checker_catches_a_skipped_job_a_changed_first_step_and_an_ungated_step(self):
+        first = "\n".join(("        " if n else "      ") + line for n, line in enumerate(DRAFT_STEP)) + "\n"
         ok = f"      - run: x\n        if: {NOT_DRAFT}\n"
         y = lambda top, st: f"on: x\njobs:\n  check:\n{top}    steps:\n{st}"
-        self.assertEqual(draft_problems(y("", first + ok)), [])
-        for bad in (y("    if: ${{ !github.event.pull_request.draft }}\n", first + ok), y("", ok), y("", first + "      - run: x\n"),
-                    y("", first + "      - run: x\n        if: github.event.pull_request.draft == false\n"), y("", first + f"      - run: x\n        if: {NOT_DRAFT} || true\n")):
+        on = lambda c: y("", first + f"      - run: x\n        if: {c}\n")
+        for good in (y("", first + ok), y("    if: github.event_name != 'push' || github.actor != 'acme-bot[bot]'\n", first + ok),
+                     on(f"{NOT_DRAFT} && github.event_name == 'push'"), on(f"{NOT_DRAFT} && (a || (b && c))"), on("${{ " + NOT_DRAFT + " }}"),
+                     y("", first + f"      - if: {NOT_DRAFT}\n        run: |\n          cat <<X\n          - a list\n          X\n")):
+            self.assertEqual(draft_problems(good), [], good)
+        for bad in (y("    if: ${{ !github.event.pull_request.draft }}\n", first + ok), y("    if: false\n", first + ok),
+                    y("    if: github.event.action == 'ready_for_review'\n", first + ok), y("    needs: lint\n", first + ok), y("", ok),
+                    y("", first.replace('else echo "draft=false"', 'else echo "draft=true"') + ok), y("", first.replace("curl -fsS", 'cat "$GITHUB_EVENT_PATH" #') + ok),
+                    y("", first + "      - run: x\n"), on("github.event.pull_request.draft == false"), on(f"{NOT_DRAFT} || true"), on(f"{NOT_DRAFT} && a || b")):
             self.assertTrue(draft_problems(bad), bad)
 
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")

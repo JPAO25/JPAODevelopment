@@ -34,10 +34,11 @@ jobs:
     timeout-minutes: 25
     steps:
       # The pull request's state now, not when the event was sent. A skipped required check counts as passed, so this job
-      # is never skipped for a draft: it stops here, and tests when the pull request is marked ready. Any doubt tests.
+      # is never skipped for a draft: it stops here, and tests when the pull request is marked ready. Any doubt tests, and
+      # the run that "Ready for review" starts doesn't ask: it always tests.
       - name: Still a draft?
         id: draft
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.action != 'ready_for_review'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.url }}
