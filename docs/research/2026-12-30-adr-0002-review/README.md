@@ -18,3 +18,5 @@ A separate Opus session resolved each round. Every session was told to change no
 **After the last round,** `main` moved: #70 merged, with the re-run check that SEC-R2-01 asked for. The ADR's §1 and step 1, and the requirements' dependencies, were updated to say so. No rule changed.
 
 **The owner's answers, 2026-12-30:** D1 (a), D2 (b), D3 (a), D4 (1) (b) and (2) (a), D5 (b). D2, D4 (1) and D5 went against the recommendation, so rules 1 and 5 and the requirements were changed to match after the review. The reviews above read the earlier text.
+
+**After the answers,** a fresh Opus session checked the changed rules against them. It found six errors, all fixed: mostly places that still promised owner-only control where D4 accepts the risk.

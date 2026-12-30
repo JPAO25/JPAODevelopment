@@ -36,12 +36,12 @@ flowchart LR
 ```
 
 1. **Limits come in three layers, and the docs say which one holds where.**
-   - **Reach:** an agent's session holds no connection, credential or code-host account that can change production. A read-only production connection may stay on (D5), if the supplier enforces read-only; otherwise there is none. What it returns is untrusted, and never a go-ahead. Its other connections are limited to staging by the supplier, not by a name. The agent has its own code-host account in the playbook's repository; on projects it may use the owner's, as an accepted risk (D4). A session gets only the connections its task needs; in project threads the owner sets them by hand, account-wide.
+   - **Reach:** an agent's session holds no connection, credential or code-host account that can change production, except the owner's code-host account where D4 accepts it. A read-only production connection may stay on (D5), if the supplier enforces read-only; otherwise there is none. What it returns is untrusted, and never a go-ahead. Its other connections are limited to staging by the supplier, not by a name. The agent has its own code-host account in the playbook's repository; on projects it may use the owner's, as an accepted risk (D4). A session gets only the connections its task needs; in project threads the owner sets them by hand, account-wide.
    - **Only the owner switches on access that can change production**, for one named session and one release, migration or incident. That gives access; each action still needs the owner's go-ahead. An unattended session never has it.
    - **While it's on**, the owner keeps other agent threads and scheduled agent tasks stopped; no platform does. Health and backups keep running. The session reads only what the task needs from the project's own systems (repository, live site, logs, rows), as untrusted data. It opens no other page, issue or message.
    - **Switching off** means disconnecting it at the account or revoking the credential, not one thread's toggle. It is checked from that session, any thread messaged meanwhile and a fresh one, and recorded. The **release**, **apply-migration** and **production-incident** skills start and end with the switch. The **status-report** skill shows it as on, off or not checked, with the date, and D4's risk with its expiry.
    - **Config** (rules 2 and 3) catches mistakes and asks the owner. It is not a security boundary.
-   - **Code host:** the ruleset, code-owner review and required checks. "No merge" comes from here, but only when the agent isn't using the owner's account. Where it is, an instruction is all that keeps merging and Release with the owner.
+   - **Code host:** the ruleset, code-owner review and required checks. "No merge" comes from here, but only when the agent isn't using the owner's account. Where it is, an instruction is all that keeps merging and Release with the owner. The ruleset there can't require the owner's approval, because nobody can approve their own pull request.
 
    Each AI adapter's README has a table: surface, whether the rules apply, whether the sandbox does, and what holds if not. *Enforced by* `guard:production-switch` (new, playbook: the three skills keep the switch and go-ahead steps), `guard:workflows` (re-runs) and `review`: dated hand checks (§10).
 2. **AI adapters ship files.** The scaffold and drift engine add `adapters/ai/<id>/files.json`, shaped like a stack's, for the project's `adapters.ai`. The scaffold takes `--ai claude|codex|generic`; without it, the stack's default. A path in both lists fails `validate.py`.
@@ -60,12 +60,12 @@ flowchart LR
 4. **Features that call a model follow a standard**, the new `core/engineering/ai-features.md`: the model and prompt are versioned in the repository; an evaluation set with hostile inputs runs before either changes; outside text and the model's output are untrusted; a prompt holds no secret or other user's data; tools get the least access; a person says yes before anything that can't be undone; each call and each day has a cap; a kill switch works without a deploy. *Enforced by* `guard:secrets` for keys, and `review`.
 5. **A pull request's record is shown against what it changed**, from the `prRecord` opt-in. It never blocks a merge (D2).
    - **Where:** its own workflow, which arrives only with the opt-in. It has no secrets, takes its rules from the base when it can, and never echoes the body. It runs on every push, body edit and change to ready; a draft gets a notice. The opt-in step names it on the project's CI page. The owner doesn't make it a required check.
-   - **It ends green, and the summary opens with one line:** "Review recorded", "Review missing" with what to add, "Review owed" or "Not checked". A missing record also shows as a warning on the pull request. If the job can't read what it needs, it says "Not checked", never "recorded".
+   - **It ends green, and the summary opens with one line:** "Review recorded", "Review missing" with what to add, "Review owed", "The owner's approval is the review", "No review needed" (only ordinary docs changed) or "Not checked". A missing record also shows as a warning on the pull request. If the job can't read what it needs, it says "Not checked", never "recorded".
    - **Depth** comes from the changed paths, never from the body: control files, migrations, workflows, dependency files, and the access and interface paths each stack lists mean high. The output never says "low risk".
    - **It looks for**, unless only docs other than control files changed: a requirement, ADR or risk ID; a "Code review" section naming the reviewed commit, with only such docs or clean merges from `main` since; two reviewers for high depth; and a reason if a test was removed. Over 400 changed lines (lock and generated files left out), it asks why.
    - **Urgent:** a revert naming the pull request it undoes, which the job compares, or a fix naming its incident, shown as the author's claim, reads "Review owed". A tracker item is due within five working days. Only a review of the merged commit, recorded on the pull request, closes it.
    - **The dependency bot:** only versions in dependency files, their lock files, action pins and the regenerated bill of materials changed. Every commit is the bot's or a clean merge from `main`, except one that changes only that bill, which `guard:sbom` proves. It reads "The owner's approval is the review".
-   - **After the merge,** the status report lists pull requests merged with a missing record, every open owed review, and any urgent fix merged without a tracker item, whatever the period.
+   - **After the merge,** the status report lists pull requests merged with a missing or "Not checked" record, every open owed review, and any urgent fix merged without a tracker item, whatever the period.
 
    *Enforced by* `guard:pr-record` (new, project: the summary tells the truth on each fixture), `guard:workflows`, and `review`: the owner reads the summary before merging.
 6. **Work stays small and moving.** A refactor gets its own pull request. The **status-report** skill lists branches with no commit for two working days. *Enforced by* `review`.
@@ -137,12 +137,12 @@ No change.
 
 ## 8. Measures
 
-- No session can change production while it's switched off (hand check).
+- No session can change production while it's switched off, except through D4's accepted risk (hand check).
 - Merged high-depth pull requests that name two reviewers, out of all of them. Missing records and owed reviews are counted apart.
 
 ## 9. Consequences
 
-- **The agent can't update its own settings file.** The owner runs that part of an upgrade.
+- **The agent can't update its own settings file.** The owner runs that part of an upgrade. Where the agent has its own account, that account pushes it, because the owner can't approve their own last push. If the owner opened it or pushed last, the agent's account opens it again, or the owner stops requiring approval for that merge.
 - **Three platform formats will change.** §10's repeated checks catch it.
 
 **Exit cost.** Rules 1, 4, 6, 8 and 10 have nothing to opt out of; editing the standard retires them (10: a new ADR). Rule 2: choose the `generic` adapter; removing the lists retires it. Rules 3, 5, 7 and 9: don't set the key; once set, an expiring exception. Removing the guard's cases retires them.
@@ -156,14 +156,14 @@ Each step is its own pull request. Step 1 waits for nothing; the others follow t
 | 1 | Done: the stack's Release checks who re-ran it, in both jobs that check the owner (#70). The changelog tells the owner to delete earlier Release runs after upgrading (this ADR's pull request) | The template's test fails without either check |
 | 2 | Rule 9 and fixed templates; the self-test covers `adapters/ai/`; Check and Release get job limits their runners honour | `guard:own-workflows` fails on each bad fixture and passes here |
 | 3 | Rule 10 | The self-test fails on each weakened command or job |
-| 4 | Rule 1's skill steps. The go-ahead standard, the Claude README and `new-project.md` say a read-only production connection may stay on (D5) | `guard:production-switch` passes |
+| 4 | Rule 1's skill steps. The go-ahead standard, the Claude README and `new-project.md` say a read-only production connection may stay on (D5). D4's setup steps, the status report's expiry line and its `guard:dated` case | `guard:production-switch` and `guard:dated` pass |
 | 5 | Rules 2 and 3 | Every AI adapter scaffolds; `guard:upgrade` passes, also for a project with its own agent config |
 | 6 | Rule 5, its opt-in step and the status report's lines | Each fixture gets the right line and none fails the job. Fixtures and scaffolds pass; no record workflow arrives before the key |
 | 7 | Rules 4, 6, 7 and 8 | Their criteria pass |
 | By hand (owner) | The checks below | Their checklist in [verify-by-hand.md](verify-by-hand.md) passes, after ADR-0001's checklist A |
 
 On each surface the owner uses:
-- After switching off, neither a thread opened before the switch-on nor a fresh one can change production, and a read-only connection refuses a write. Whether a second session gets it while it's on is recorded.
+- After switching off, neither a thread opened before the switch-on nor a fresh one can change production through a connection or credential, and a read-only connection refuses a write. Whether a second session gets it while it's on is recorded.
 - With its own account, the agent is refused a merge, a control-file approval, and a run or re-run of Release, in the playbook's repository. A project where it uses the owner's account has D4's risk on its register, inside 30 days.
 - The table of what applies where is right.
 - An empty record shows "Review missing" on a real pull request. One rollback works.
