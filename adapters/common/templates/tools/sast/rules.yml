@@ -1,0 +1,268 @@
+# The code scan's rules (playbook: ADR-0004 rule 9; scripts/static-analysis.* runs them). Each is the playbook's own,
+# written for a rule of the security baseline, and each has a bad and a good sample in the playbook's repository.
+# js-* reads JavaScript and TypeScript, py-* reads Python. A project may add rules of its own at the end.
+rules:
+  # Untrusted text never becomes code (baseline rules 11, 16 and 25).
+  - id: js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Text is run as code. Parse it as data instead, for example with JSON.parse.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: window.eval(...)
+      - pattern: globalThis.eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+      - pattern: setTimeout(`...`, ...)
+      - pattern: setInterval(`...`, ...)
+  - id: py-eval
+    languages: [python]
+    severity: ERROR
+    message: Text is run as code. Parse it as data instead, for example with json.loads or ast.literal_eval.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+      - pattern: builtins.eval(...)
+      - pattern: builtins.exec(...)
+
+  # A command is a program and a list of arguments, never a line for a shell to read (baseline rule 25).
+  - id: js-shell
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A command built from text goes through a shell. Use execFile or spawn with a list of arguments.
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: exec($CMD, ...)
+              - pattern: execSync($CMD, ...)
+              - pattern: $X.execSync($CMD, ...)
+              - pattern: child_process.exec($CMD, ...)
+              - pattern: cp.exec($CMD, ...)
+          - pattern-not: exec("...", ...)
+          - pattern-not: execSync("...", ...)
+          - pattern-not: $X.execSync("...", ...)
+          - pattern-not: $X.exec("...", ...)
+      - pattern: "$F(..., {..., shell: true, ...}, ...)"
+      - pattern: "$X.$F(..., {..., shell: true, ...}, ...)"
+  - id: py-shell
+    languages: [python]
+    severity: ERROR
+    message: A command goes through a shell. Use subprocess.run with a list of arguments and no shell=True.
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - pattern: subprocess.getoutput(...)
+      - pattern: subprocess.getstatusoutput(...)
+      - pattern: asyncio.create_subprocess_shell(...)
+
+  # Transport stays checked (baseline rule 31).
+  - id: js-tls-off
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: This turns off the check of the other side's certificate.
+    pattern-either:
+      - pattern: "({..., rejectUnauthorized: false, ...})"
+      - pattern: $X.rejectUnauthorized = false
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = $V
+      - pattern: process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = $V
+  - id: py-tls-off
+    languages: [python]
+    severity: ERROR
+    message: This turns off the check of the other side's certificate.
+    pattern-either:
+      - pattern: $F(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context(...)
+      - pattern: ssl._create_default_https_context = $V
+      - pattern: $X.verify_mode = ssl.CERT_NONE
+      - pattern: $X.check_hostname = False
+
+  # Secrets are random, and digests are strong (baseline rule 6).
+  - id: js-weak-random
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Math.random can be guessed. Make secrets and tokens with crypto.randomUUID or crypto.getRandomValues.
+    patterns:
+      - pattern-either:
+          - pattern: $NAME = <... Math.random() ...>
+          - pattern: "({..., $NAME: <... Math.random() ...>, ...})"
+      - metavariable-regex: { metavariable: $NAME, regex: "(?i).*(token|secret|passw|nonce|salt|session|csrf|otp|api_?key).*" }
+  - id: py-weak-random
+    languages: [python]
+    severity: ERROR
+    message: The random module can be guessed. Make secrets and tokens with the secrets module.
+    patterns:
+      - pattern-either:
+          - pattern: $NAME = <... random.$F(...) ...>
+          - pattern: "$X.$NAME = <... random.$F(...) ...>"
+      - metavariable-regex: { metavariable: $NAME, regex: "(?i).*(token|secret|passw|nonce|salt|session|csrf|otp|api_?key).*" }
+  - id: js-weak-hash
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: MD5 and SHA-1 can be forged. Use sha256.
+    patterns:
+      - pattern-either:
+          - pattern: createHash("$ALG", ...)
+          - pattern: createHmac("$ALG", ...)
+          - pattern: $X.createHash("$ALG", ...)
+          - pattern: $X.createHmac("$ALG", ...)
+          - pattern: $X.digest("$ALG", ...)
+      - metavariable-regex: { metavariable: $ALG, regex: "(?i)^(md4|md5|sha-?1)$" }
+  - id: py-weak-hash
+    languages: [python]
+    severity: ERROR
+    message: MD5 and SHA-1 can be forged. Use sha256, or say usedforsecurity=False when nothing depends on it.
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: hashlib.sha1(...)
+          - pattern: hashlib.new("md5", ...)
+          - pattern: hashlib.new("sha1", ...)
+          - pattern: hmac.new(..., hashlib.md5)
+          - pattern: hmac.new(..., hashlib.sha1)
+          - pattern: hmac.new(..., "md5")
+          - pattern: hmac.new(..., "sha1")
+      - pattern-not: hashlib.$F(..., usedforsecurity=False, ...)
+
+  # A visitor's address comes from the edge, never from a header the visitor writes (baseline rule 5).
+  - id: js-forwarded-for
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: The caller chooses x-forwarded-for. Read the address the edge sets (baseline rule 5).
+    pattern-either:
+      - patterns:
+          - pattern: $X.get("$H")
+          - metavariable-regex: { metavariable: $H, regex: "(?i)^x-forwarded-for$" }
+      - patterns:
+          - pattern: $X["$H"]
+          - metavariable-regex: { metavariable: $H, regex: "(?i)^x-forwarded-for$" }
+  - id: py-forwarded-for
+    languages: [python]
+    severity: ERROR
+    message: The caller chooses X-Forwarded-For. Read the address the edge sets (baseline rule 5).
+    patterns:
+      - pattern-either:
+          - pattern: $X.get("$H", ...)
+          - pattern: $X["$H"]
+      - metavariable-regex: { metavariable: $H, regex: "(?i)^x[-_]forwarded[-_]for$" }
+
+  # A query keeps its values apart from its text (baseline rule 25).
+  - id: js-sql-text
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A value is written into the text of a query. Pass it as a parameter.
+    patterns:
+      - pattern-either:
+          - pattern: $CALL(`...${$V}...`, ...)
+          - pattern: $CALL("..." + $V, ...)
+          - pattern: $CALL("..." + $V + "...", ...)
+      - metavariable-regex: { metavariable: $CALL, regex: "(?s)^.*\\.(query|execute|raw|unsafe|prepare)$" }
+  - id: py-sql-text
+    languages: [python]
+    severity: ERROR
+    message: A value is written into the text of a query. Pass it as a parameter.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$F(f"...{$V}...", ...)
+          - pattern: $DB.$F("..." % $V, ...)
+          - pattern: $DB.$F("..." + $V, ...)
+          - pattern: $DB.$F("..." + $V + "...", ...)
+          - pattern: $DB.$F("...".format(...), ...)
+      - metavariable-regex: { metavariable: $F, regex: "^(execute|executemany|executescript)$" }
+
+  # Data from outside goes into a page only through esc() (baseline rule 11), and messages name who may read them (rule 10).
+  - id: js-html-from-input
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Text from the address, a message, storage or a response is placed in the page as HTML. Pass it through esc(), or use textContent.
+    mode: taint
+    pattern-sources:
+      - pattern: location.$P
+      - pattern: window.location.$P
+      - pattern: document.location.$P
+      - pattern: document.referrer
+      - pattern: document.cookie
+      - pattern: new URLSearchParams(...)
+      - pattern: localStorage.getItem(...)
+      - pattern: sessionStorage.getItem(...)
+      - pattern: $R.json()
+      - pattern: $R.text()
+      - patterns:
+          - pattern: $E.data
+          - pattern-either:
+              - pattern-inside: "addEventListener('message', ($E, ...) => { ... })"
+              - pattern-inside: "$W.addEventListener('message', ($E, ...) => { ... })"
+    pattern-sanitizers:
+      - pattern: esc(...)
+      - pattern: $X.esc(...)
+      - pattern: encodeURIComponent(...)
+      - pattern: Number(...)
+      - pattern: parseInt(...)
+      - pattern: $X.length
+      # A list drawn by a function that calls esc(), or by a named one this rule can't see into.
+      - patterns:
+          - pattern: $X.map($F)
+          - metavariable-regex: { metavariable: $F, regex: "(?s)^([\\w.$]+|.*\\besc\\(.*)$" }
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $EL.innerHTML = $V
+              - pattern: $EL.innerHTML += $V
+              - pattern: $EL.outerHTML = $V
+              - pattern: $EL.insertAdjacentHTML($W, $V)
+              - pattern: document.write($V)
+          - focus-metavariable: $V
+  - id: js-post-message-any
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Any site that holds this window reads the message. Name the one origin it's for.
+    patterns:
+      - pattern-either:
+          - pattern: $W.postMessage($M, "*", ...)
+          - pattern: "$W.postMessage($M, {..., targetOrigin: \"*\", ...})"
+  - id: js-any-origin
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Any website may call this from a visitor's browser. Allow the site's own origins (baseline rule 10).
+    pattern-either:
+      - patterns:
+          - pattern: "({..., \"$H\": \"*\", ...})"
+          - metavariable-regex: { metavariable: $H, regex: "(?i)^access-control-allow-origin$" }
+      - patterns:
+          - pattern: $X.$F("$H", "*")
+          - metavariable-regex: { metavariable: $H, regex: "(?i)^access-control-allow-origin$" }
+  - id: py-any-origin
+    languages: [python]
+    severity: ERROR
+    message: Any website may call this from a visitor's browser. Allow the site's own origins (baseline rule 10).
+    pattern-either:
+      - patterns:
+          - pattern: "{..., \"$H\": \"*\", ...}"
+          - metavariable-regex: { metavariable: $H, regex: "(?i)^access-control-allow-origin$" }
+      - patterns:
+          - pattern: $X.$F("$H", "*")
+          - metavariable-regex: { metavariable: $H, regex: "(?i)^access-control-allow-origin$" }
+      - patterns:
+          - pattern: $X["$H"] = "*"
+          - metavariable-regex: { metavariable: $H, regex: "(?i)^access-control-allow-origin$" }
+
+  # Data is loaded as data: these formats can run code while they load (baseline rule 16).
+  - id: py-unsafe-load
+    languages: [python]
+    severity: ERROR
+    message: Loading this format can run code. Use json, or yaml.safe_load.
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+      - pattern: pickle.Unpickler(...)
+      - pattern: marshal.load(...)
+      - pattern: marshal.loads(...)
+      - pattern: shelve.open(...)
+      - pattern: yaml.unsafe_load(...)
+      - pattern: yaml.full_load(...)
+      - patterns:
+          - pattern: yaml.load(...)
+          - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+          - pattern-not: yaml.load(..., Loader=yaml.CSafeLoader, ...)
