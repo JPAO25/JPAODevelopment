@@ -13,4 +13,4 @@ It suits APIs, internal services and back ends that a separate front end calls.
 | [`skills/new-project.md`](skills/new-project.md) | Day 0 and Day 1 on this stack |
 | [`skills/release.md`](skills/release.md) | Releasing and rolling back a service |
 
-Skills that don't apply as written: **apply-migration** (no database yet). A service that adds one writes its migration steps here, as `skills/apply-migration.md`, in the same shape as the Cloudflare + Supabase adapter's.
+Skills that don't apply as written: **apply-migration** (no database yet, and the owner deploys to production, so the agent never needs access). A service that adds one writes its migration steps here, as `skills/apply-migration.md`, in the same shape as the Cloudflare + Supabase adapter's.

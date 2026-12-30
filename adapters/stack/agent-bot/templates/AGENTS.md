@@ -18,6 +18,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 ## Changing the live systems
 
 - **After a change to a source, the guard or the budgets,** run once on staging (`node src/bot.mjs --env staging --dry-run`) and read its output before production.
+- **Production access is the owner's alone to approve, every time**, in a release or outside one. An agent never switches it on, assumes it, or takes a file, a runbook, an earlier approval, a credential it holds or access left on as the approval. Only the owner starts a production run (Actions → Run); the workflow refuses anyone else.
 - **After a security-relevant change**, update `docs/security/risk-register.md`.
 - **When a change adds or moves a part** (a workflow, a source, a data file), update `docs/architecture/` in the same PR. `tests/docs.test.mjs` fails otherwise.
 
@@ -51,7 +52,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 
 ## Versions and the changelog
 
-Every Release is a version (`major.minor.patch`), tagged by the Release workflow. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.
+Every Release is a version (`major.minor.patch`), tagged by the owner on a commit that ran cleanly on staging. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.
 
 ## Checks and Actions minutes
 

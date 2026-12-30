@@ -20,7 +20,7 @@ flowchart LR
 
   subgraph STAGING["3 · Staging (Cloudflare Access)"]
     direction TB
-    cfs["Workers Builds<br/>SL_ENV=staging npm run site"]
+    cfs["Workers Builds<br/>SITE_ENV=staging npm run site"]
     stg["staging.domain<br/>own database"]
     manual["Manual steps, merge = go-ahead<br/>apply migration · prove md5 ·<br/>grants · rolled-back anon test"]
     look["Owner looks at staging"]
@@ -28,7 +28,7 @@ flowchart LR
 
   subgraph RELEASE["4 · Release (owner only)"]
     direction TB
-    say["Owner: I'm releasing"]
+    say["Owner: I'm releasing<br/>agent lists, owner says yes"]
     prodprep["Agent: production migrations<br/>+ function deploys, proved"]
     rel["Release workflow<br/>owner · main · typed 'release'"]
     smoke["Staging smoke test<br/>this exact commit"]

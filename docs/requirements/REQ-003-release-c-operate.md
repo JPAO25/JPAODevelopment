@@ -22,7 +22,7 @@ Release C's practices need their own decisions (paging, SLOs, the incident pract
 |---|---|---|
 | P-1 | BP-29 | A seeded `docs/architecture/slo.md` with 1 to 3 SLIs and a budget policy; placeholders skip until the project opts in (ADR-0001 rule 3); the release workflow and status report read the budget |
 | P-2 | BP-30 | A dead-man's switch watches the monitor; the Python stack ships Health; paging follows burn rate. (Fetch timeouts and the always-run issue step are in Release A) |
-| P-3 | BP-31 | One severity scale everywhere, a live incident doc, postmortem actions with due dates, pre-approved generic mitigations |
+| P-3 | BP-31 | One severity scale everywhere, a live incident doc, postmortem actions with due dates, pre-approved generic mitigations (*Changed 2026-12-30:* not for production: the owner approves each production action when it's needed) |
 | P-4 | BP-32 | Timeouts, capped backoff with jitter, retries at one layer, a degraded mode per dependency; edge rate limiting on the default stack. A fetch-without-timeout guard reads its opt-in, because seed files (`src/bot.mjs`, `scripts/health.mjs`) have such fetches today |
 | P-5 | BP-22 | A seeded `docs/security/identities.md` with expiries the check enforces (ADR-0001 rule 12's timing); MFA and break-glass rules in a new standard file, not in the baseline, to keep budgets |
 | P-6 | BP-26 | A 30-minute watch period after each Release, ending early on the production smoke issue or the Health issue; the deploy tool pinned; builds promoted, not rebuilt |

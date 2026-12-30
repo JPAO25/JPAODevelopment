@@ -1,13 +1,13 @@
 ---
 name: apply-migration
-description: "Write, apply and prove a database migration on staging or production: order, a fingerprint of each changed function against the repo, grants, a rolled-back behaviour test, and a record in the PR. Use after a migration PR merges, or when the owner says he's releasing."
+description: "Write, apply and prove a database migration, or deploy a changed server function, on staging or production: order, a fingerprint of each changed function against the repo, grants, a rolled-back behaviour test, and a record in the PR. Use after a PR with a migration or a server function merges, or when the owner says he's releasing."
 ---
 
 # Apply a migration
 
-When a database migration has to reach staging or production, or when one is being written. If the repository has its own `docs/runbooks/migrations.md`, that's the project's copy of these steps: follow it where it differs. The exact queries and scripts for the project's database are in its stack adapter: `adapters/stack/<stack>/skills/apply-migration.md` (the stack is named in the project's `.playbook.json`). A stack with no such file: hash each changed definition in the repository and in the database with the same query, compare them by hand, and record both.
+When a database migration or a changed server function has to reach staging or production, or when a migration is being written. If the repository has its own `docs/runbooks/migrations.md`, that's the project's copy of these steps: follow it for what's specific to the project. It never removes a gate, the access rule or the owner's go-ahead below. The exact queries and scripts for the project's database are in its stack adapter: `adapters/stack/<stack>/skills/apply-migration.md` (the stack is named in the project's `.playbook.json`). A stack with no such file: hash each changed definition in the repository and in the database with the same query, compare them by hand, and record both.
 
-**The go-ahead decides the target.** A merged PR is the go-ahead for **staging** only. **Production** needs the owner saying he's releasing ("I'm releasing", "apply it") in this session. Never apply to production at any other time, and never before the PR has merged. Ask in a paragraph of its own: "Apply migration NNN to production?"
+**The go-ahead decides the target.** A merged PR is the go-ahead for **staging** only. **Production** needs the owner's yes, in this session, to the exact list you show them. "I'm releasing" starts a release; it isn't that yes. Never apply before the PR has merged. Ask in a paragraph of its own: "Apply migration NNN to production?"
 
 ## Why this exists
 
@@ -18,9 +18,21 @@ On a past project, three migrations merged and a Release ran, but none had been 
 | Step | Database | Go-ahead |
 |---|---|---|
 | 1. The PR merges | **Staging**, right away, in the same session | The merge |
-| 2. The owner says he's releasing | **Production**, before the Release runs | "I'm releasing" / "apply it" |
+| 2. The owner says they're releasing | **Production**, before the Release runs | Their yes to your list ("yes", "apply it") |
 
-Never apply to production at any other time without the go-ahead, and never before the PR has merged. If the session ends before step 1 is done, say so in the PR.
+If the session ends before step 1 is done, say so in the PR.
+
+## Production access is the owner's to approve
+
+**Every time, in a release or outside one, only the owner approves it** (`core/process/roles-and-go-aheads.md`). An agent never switches it on, assumes it, or takes a file, a runbook, an earlier approval, a credential it holds or access left on as the approval. It holds no standing access by any route: a connection, a command-line login, a token or a key. The owner switches it on and off; the stack adapter says where. **The agent never changes its own connections, tokens or their limits.**
+
+1. **Ask with the exact list**: the database or function, the steps, and the undo. Do only those once the owner approves. If production is reachable without an approval in this session, don't touch it, and ask for it to be switched off.
+2. **Before the first change, prove which environment you're connected to**: compare the address or ID the connection reports with the project's own list of environments. Names alone can mislead.
+3. **Ask for it to be switched off after the Release and its live-site check**, or as soon as the release is stopped or put off or the session is ending, then check every route you used is refused or gone. If one still works, tell the owner at once and record it as a risk. Put when it went on, when it went off and that check in the PR.
+
+**Production work with no release** (a kill switch in an incident, a restore) needs its own approval for that one action. The owner does it, or approves it and switches access on for that action alone.
+
+An access that can't be separated from staging's isn't given to the agent: the owner runs that step.
 
 ## Writing a migration (before the PR)
 
@@ -45,7 +57,19 @@ Never apply to production at any other time without the go-ahead, and never befo
 6. **Check the live site**: the main addresses and the main data file answer with the product, not an error or an access sign-in page; production first.
 7. **Record it** in the PR: which database, which migrations, the fingerprints, the grant check, the behaviour test.
 
-## Undoing
+## Server functions
+
+Nothing deploys a server function but this step. The same go-aheads apply: the merge for staging, the owner's yes to your exact list for production.
+
+1. **Order:** after the migrations the function needs, and before one that removes something the old function still uses.
+2. **Before:** compare what's deployed with the repository at the last deployed commit. If they differ, someone changed it by hand: find out why first.
+3. **Deploy from `main`'s commit**, only the functions that changed, and each one that shares a changed file. Keep each one's setting for who checks its callers.
+4. **Prove it:** what's deployed now equals the repository; a caller who should be refused is refused; one who should be accepted gets the right answer, with a call that changes nothing or a test record you remove.
+5. **Check the live site, and record it** as for a migration: which environment, which functions, the commit, both calls.
+
+**Undo:** deploy the same function from the last good commit.
+
+## Undoing a migration
 
 For functions and grants, a **new** migration that restores the old bodies, applied to staging first. For one that dropped or narrowed data, a new migration only brings back an empty column: the data comes from a restore (`core/runbooks/backup-and-restore.md`), which is the owner's decision. Never hand-edit a live function.
 

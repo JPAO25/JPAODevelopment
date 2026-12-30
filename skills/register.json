@@ -8,7 +8,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "25b97f0b1528a3c1"
+      "fingerprint": "8af1ecf2551caf8c"
     },
     {
       "id": "apply-migration",
@@ -18,7 +18,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "8116f526f081b0f0"
+      "fingerprint": "ab41fb06abdaf402"
     },
     {
       "id": "assess-codebase",
@@ -58,7 +58,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "8467584770a59295"
+      "fingerprint": "c76c16063772543a"
     },
     {
       "id": "decompose-requirements",
@@ -68,7 +68,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "fec6e48d6bf6499b"
+      "fingerprint": "5fb42fff0984b4c8"
     },
     {
       "id": "independent-review",
@@ -78,7 +78,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "f465c10595e1ff93"
+      "fingerprint": "a7e2171a241b006e"
     },
     {
       "id": "new-project",
@@ -88,7 +88,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "01618a5d56bbc6e9"
+      "fingerprint": "813bbea534fca50a"
     },
     {
       "id": "performance-review",
@@ -98,7 +98,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "45ce0a3c36e01121"
+      "fingerprint": "419b0206de9a864d"
     },
     {
       "id": "plan-implementation",
@@ -108,7 +108,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "282de482ba1c80be"
+      "fingerprint": "fa0f85b35836cde5"
     },
     {
       "id": "production-incident",
@@ -128,7 +128,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "befb2a540edc30cf"
+      "fingerprint": "854c055358fc6344"
     },
     {
       "id": "release",
@@ -138,8 +138,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-06-28",
-      "lastFix": "2026-12-30: two rows named issues that nothing opens; found by the reviewer of the release templates",
-      "fingerprint": "19f3c4941e014caf"
+      "fingerprint": "d9d1650b9dd1021f"
     },
     {
       "id": "security-assessment",
@@ -149,7 +148,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "2467154ed535bc45"
+      "fingerprint": "8fa76ddaa4c25eef"
     },
     {
       "id": "skill-review",
@@ -169,7 +168,7 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "e1c3dbf0da9567f1"
+      "fingerprint": "223dfbc58be78cd6"
     },
     {
       "id": "tech-debt-review",

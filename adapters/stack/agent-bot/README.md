@@ -13,4 +13,4 @@ It suits scrapers, data collectors, monitors, and agents that act on a schedule.
 | [`skills/new-project.md`](skills/new-project.md) | Day 0 and Day 1 on this stack |
 | [`skills/release.md`](skills/release.md) | Releasing and rolling back a bot |
 
-Skills that don't apply on this stack: **apply-migration** (no database). A bot that adds one takes the database steps from another stack adapter.
+Skills that don't apply on this stack: **apply-migration** (no database, and only the owner starts production runs, so the agent never needs access). A bot that adds one takes the database steps from another stack adapter.

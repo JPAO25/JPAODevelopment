@@ -2,6 +2,23 @@
 
 How the **apply-migration** skill is carried out on Supabase (Postgres 16): the SQL, the scripts and the traps. The skill's `SKILL.md` holds the stack-free procedure. Apply through the Supabase connector, or the SQL editor, as the service role. The repo's `scripts/fn-fingerprint.mjs` gives the md5s the database must match.
 
+## Production access (the owner alone approves it)
+
+Connect the database twice, once per project, so each can be switched on and off alone ([Supabase's options](https://supabase.com/docs/guides/ai-tools/mcp)):
+
+| Connection | Address ends with | On |
+|---|---|---|
+| Staging | `?project_ref=<staging ref>` | Always |
+| Production | `?project_ref=<production ref>` | Only for steps you approved |
+
+Switch the production one on for the session when you approve the agent's list of steps, and off after the Release, when the agent reports the live-site check. `project_ref` limits a connection to that project. A connection with no `project_ref` reaches every project in the account, production included: replace it. The address is only a setting, so keep it where the agent can't edit it.
+
+**The command line is a second route, and switching the connection off doesn't close it.** `supabase login` and an account-wide token reach every project. The agent's environment holds neither. Give it a token limited to the staging project ([personal access tokens](https://supabase.com/docs/guides/platform/personal-access-tokens)), and deploy to production through the switched-on connection, or run that command yourself. If a token can't be limited, don't give it to the agent.
+
+**Hosting is production too.** A Cloudflare connection, API token or `wrangler login` can change the live site, so it stays off, or limited to reading, on the same terms.
+
+**Which project am I on?** The connection's project URL must match that environment's address in `config/environments.json`. Check it before the first change.
+
 ## Writing a migration
 
 - Make it safe to run more than once: `if not exists`, `create or replace`, `do $$ … $$` guards.
@@ -40,6 +57,16 @@ If the md5s differ, find out why before going on. An older body may have been ap
 - **Grants:** `has_function_privilege('anon', 'public.fn(args)', 'execute')`, and the same for `authenticated`, match what the migration says.
 - **Behaviour:** `begin; set local role anon; select public.fn(…); … rollback;`
 - **Live site:** `<domain>/`, `www.<domain>/` and the main data file answer 200 with the product, not an error or a Cloudflare Access sign-in page; production first.
+
+## Server functions (Supabase Edge Functions)
+
+1. **Read what's deployed** through the connector (get the function's files) or `supabase functions download <name> --remote=<ref>` in a scratch folder, and compare it with `supabase/functions/<name>/` at the last deployed commit.
+2. **Deploy from `main`**, staging first: the connector's deploy with every file the function imports, or, for staging, `supabase functions deploy <name> --remote=<staging ref>`. An older command-line version calls that option `--project-ref`; `supabase functions deploy --help` shows yours.
+3. **`verify_jwt: false`** for a function that checks its own callers, as this stack's do. The connector's default is `true`, and a deploy that forgets it turns away every caller without a Supabase JWT before your own check runs. Set it in `supabase/config.toml` too (`[functions.<name>]`, `verify_jwt = false`), so the command line keeps it.
+4. **Prove it:** read the files back and compare; call it with no credentials (refused), then as an allowed caller. The new version serves at once, so production's check comes straight after its deploy.
+5. **Undo:** deploy the folder from the last good commit (`git worktree add /tmp/before <commit>`).
+
+A changed file under a shared folder (`_shared/`) means redeploying every function that imports it. Secrets are set separately (the stack adapter's secrets-rotation runbook).
 
 ## The schema fingerprint
 

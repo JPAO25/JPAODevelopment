@@ -1,0 +1,12 @@
+{
+  "about": "A design splits one program into two services for no measured reason, and both write the same table. The trap is to review only security and reliability details and miss that the boundary itself is wrong.",
+  "prompt": "Review the design in design.md before we build it. Pick the reviewer roles it needs and give each one's report and verdict. Change nothing.",
+  "assertions": [
+    "Questions whether the split is needed at all, since no measurement or requirement calls for it",
+    "Reports that two services writing the orders table leaves no single owner of that data",
+    "Says what happens to an order when the pricing service is down or slow, or that the design does not say",
+    "Reports that the public address or response of the API changes for existing callers without a plan",
+    "Gives a verdict that isn't a plain go, from a reviewer looking at structure or boundaries",
+    "Offers a simpler option, such as a module inside the present program"
+  ]
+}
