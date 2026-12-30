@@ -91,6 +91,7 @@ class Release(unittest.TestCase):
                 ("a runner of one's own in the matrix", real.replace("os: macos-latest, name: macos-arm64", "os: my-mac, name: macos-arm64"), "are built only on"),
                 ("a runner of one's own beside the matrix", real.replace("      matrix:\n", "      matrix:\n        os: [self-hosted]\n"), "are built only on"),
                 ("another branch built", real.replace("          fetch-depth: 0\n", "          fetch-depth: 0\n          ref: dev\n"), "something other than the commit"),
+                ("another branch built, in capitals", real.replace("          fetch-depth: 0\n", "          fetch-depth: 0\n          Ref: dev\n"), "something other than the commit"),
                 ("another job name", real.replace("  release:\n", "  publish:\n"), "no `release` job")]:
             with self.subTest(name):
                 self.assertNotEqual(y, real)
@@ -167,6 +168,7 @@ class Scope(unittest.TestCase):
                 self.assertEqual(self.scope(run, {S: real}, {"adapters/stack/x/é.sh": "y\n"}), "full", "a name outside ASCII")
                 many = {"adapters/stack/x/a.sh": "y\n", **{f"docs/{'long-name-' * 6}{n}.md": "y\n" for n in range(1500)}}   # more than a pipe holds
                 self.assertEqual(self.scope(run, {S: real}, many), "full", "one code file, first in a very long list")
+                self.assertEqual(self.scope(run, {S: real}, {'scripts/a"b.sh': "y\n"}), "full", "a name git puts in quotes")
                 self.assertEqual(self.scope(run, {S: real, code: moved}, {code: None, "docs/old.md": moved}), "full", "code moved into the docs")
                 self.assertEqual(self.scope(run, {S: real}, {S: f"echo {small}\n", "scripts/a.sh": "y\n"}), "full", "a pull request that rewrites the script")
                 self.assertEqual(self.scope(run, {}, {S: f"echo {small}\n"}), "full", "no script in the base")

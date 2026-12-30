@@ -134,11 +134,11 @@ SWITCH_STEPS = {
 
 def switch_problems(path, md):
     md = re.sub(r"<!--.*?(?:-->|\Z)", "", md, flags=re.S)
-    md = re.sub(r"(?ms)^ *(```|~~~).*?^ *\1 *$", "", md)
+    md = re.sub(r"(?ms)^ *(`{3,}|~{3,}).*?^ *\1[`~]* *$", "", md)
     out, at = [], {}
     for label, needs in SWITCH_STEPS.items():
         steps = list(re.finditer(r"^[ \t]*(?:[-*+] |\d+[.)] )?\*\*" + label + r"\b[^*\n]*\*\*(.*)$", md, re.M | re.I))
-        if len(steps) != 1:
+        if len(steps) != 1 or re.search(r"^[ \t]*(?:[-*+] |\d+[.)] )?__" + label + r"\b", md, re.M | re.I):
             out.append(f'{path}: needs exactly one step that opens "**{label}.**", on one line (it has {len(steps)})')
             continue
         at[label] = steps[0].start()

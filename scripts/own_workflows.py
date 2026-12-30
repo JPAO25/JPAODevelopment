@@ -97,7 +97,7 @@ def release_problems(text):
         if "environment" in job or "container" in job or "services" in job or "uses" in job:
             out.append(f'release.yml: job "{name}" uses an environment, a container or another workflow')
         for s in job.get("steps") or []:
-            if str(s.get("uses", "")).lower().startswith("actions/checkout@") and {"ref", "repository"} & set(s.get("with") or {}):
+            if str(s.get("uses", "")).lower().startswith("actions/checkout@") and {"ref", "repository"} & {str(k).lower() for k in s.get("with") or {}}:
                 out.append(f'release.yml: job "{name}" checks out something other than the commit being released')
         granted = job.get("permissions", w.get("permissions"))
         if name != "release" and (not isinstance(granted, dict) or any(v not in ("read", "none") for v in granted.values())):

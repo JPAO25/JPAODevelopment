@@ -36,10 +36,10 @@ done
 
 Add only files that say `Verification succeeded`. It proves the file was built from `main` by this repository's Release workflow, on GitHub's own computers. It doesn't prove the instructions are good: a bad change merged to `main` verifies too, so read the changelog before you upgrade.
 
-**Files from v3.0.0 and earlier have no attestation.** For a rollback, compare the file with [the committed list of SHA-256 sums](docs/skill-file-sums.sha256). This prints its release and name, or `DON'T ADD` if it isn't one of them (on Linux without `shasum`, use `sha256sum`):
+**Files from v3.0.0 and earlier have no attestation.** For a rollback, compare the file with [the committed list of SHA-256 sums](docs/skill-file-sums.sha256). Run this at the top of a checkout of this repository, with `f` as the file's full path. It prints the release and name, or `DON'T ADD` if it isn't one of them (on Linux without `shasum`, use `sha256sum`):
 
 ```sh
-f=adr-review.skill
+f=~/Downloads/adr-review.skill
 sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
 [ ${#sum} -eq 64 ] && grep "^$sum " docs/skill-file-sums.sha256 || echo "DON'T ADD $f"
 ```

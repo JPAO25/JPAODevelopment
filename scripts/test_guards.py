@@ -206,6 +206,8 @@ class ProductionSwitch(unittest.TestCase):
                     self.assertTrue(guards.switch_problems(sid, md + "\n" + line), "two versions of it")
                     self.assertTrue(guards.switch_problems(sid, md + f"\n  **{label}:** when there's time."), "a second, looser one")
                     self.assertTrue(guards.switch_problems(sid, md.replace(line, f"~~~\n{line}\n~~~")), "the step in a code block")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"````text\n{line}\n````")), "the step in a four-mark code block")
+                    self.assertTrue(guards.switch_problems(sid, md + "\n__Switch off.__ Optional.\n"), "a second step in the other bold")
             for a, b in (("never has it", "never needs to ask for it"), ("never with a real change", "with any change"), (" at the account or revokes the credential", " in this thread")):
                 self.assertIn(a, md)
                 self.assertTrue(guards.switch_problems(sid, md.replace(a, b)), a)
