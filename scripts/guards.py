@@ -9,6 +9,9 @@ Every "Enforced by" in core/ and in a stack's seeded ADRs starts with registered
 "review". It takes three forms: a "## Enforced by" section, a table column headed "Enforced by", and an inline
 **Enforced by** paragraph. validate.py calls these functions; scripts/test_guards.py feeds them fixtures.
 """
+import glob
+import json
+import os
 import re
 
 # Names that tie text to one vendor, tool brand or AI platform. core/ and SKILL.md stay free of them.
@@ -153,6 +156,42 @@ def names_test(gid, path, text):
 def prints_id(gid, text):
     """True if a live print or echo line names the guard ID as a whole word."""
     return re.search(r"^\s*[^#\n]*\b(?:print|echo)\b[^\n]*" + re.escape(gid) + r"(?![\w-])", text, re.M) is not None
+
+
+def template_problems(root="."):
+    """Every adapter that scaffolds files (stack and AI): each list in its files.json names templates that exist, with a
+    mode, and every template is listed; and no two templates, shared ones included, hold the same bytes."""
+    errors, used, seen = [], set(), {}
+    folders = sorted(glob.glob(os.path.join(root, "adapters/stack/*/")) + glob.glob(os.path.join(root, "adapters/ai/*/")))
+    shared = os.path.join(root, "adapters/common/templates")
+    name = lambda f: os.path.relpath(f, root)
+    under = lambda d: [os.path.normpath(os.path.join(b, f)) for b, _, fs in os.walk(d) if "__pycache__" not in b for f in sorted(fs)]
+    for a in folders:
+        listing, templates = os.path.join(a, "files.json"), os.path.join(a, "templates")
+        entries = []
+        if os.path.exists(listing):
+            with open(listing, encoding="utf-8") as f:
+                entries = [e for v in json.load(f).values() if isinstance(v, list) for e in v]
+        elif not os.path.isdir(templates):
+            continue   # an adapter that is only instructions
+        mine = set()
+        for e in entries:
+            src = os.path.normpath(os.path.join(templates, e["src"]))
+            mine.add(src)
+            if not os.path.isfile(src):
+                errors.append(f"{name(listing)}: no template {e['src']}")
+            if e["mode"] not in ("sync", "seed"):
+                errors.append(f"{name(listing)}: {e['src']} mode {e['mode']}")
+        errors += [f"{name(listing)}: template not listed: {name(f)}" for f in under(templates) if f not in mine]
+        used |= mine
+    errors += [f"{name(f)}: no adapter's files.json uses this shared template" for f in under(shared) if f not in used]
+    for f in sorted(f for d in [shared, *(os.path.join(a, "templates") for a in folders)] for f in under(d)):
+        with open(f, "rb") as h:
+            data = h.read()
+        if data:
+            seen.setdefault(data, []).append(name(f))
+    errors += [f"duplicate templates {', '.join(c)}: keep one in adapters/common/templates/ and point each files.json at it" for c in seen.values() if len(c) > 1]
+    return errors
 
 
 def registry_problems(stacks, playbook, citations, read):

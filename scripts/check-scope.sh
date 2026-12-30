@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Which self-test a change needs: prints "full" or "quick".
-# Full when anything that can change a scaffolded project changed: a stack adapter (templates, scaffold, files.json,
+# Full when anything that can change a scaffolded project changed: a stack adapter or an AI adapter (templates, scaffold, files.json,
 # VERSION), the new-project skill, the scripts, the workflows, or project-playbook's VERSION and CHANGELOG. Everything else
 # (README, docs/, the other skills' text, community files, issue templates) gets the quick checks: versions, skill
 # names, links and paths, nothing project-specific.
@@ -8,4 +8,4 @@
 set -euo pipefail
 files="$(git diff --name-only "$1" "$2")" || { echo full; exit 0; }   # can't tell: run everything
 [ -n "$files" ] || { echo quick; exit 0; }
-if printf '%s\n' "$files" | grep -qE '^(jpao$|BOOTSTRAP.md$|adapters/stack/|adapters/common/|skills/new-project/|scripts/|\.github/workflows/|skills/project-playbook/(VERSION|CHANGELOG\.md)$)'; then echo full; else echo quick; fi
+if printf '%s\n' "$files" | grep -qE '^(jpao$|BOOTSTRAP.md$|adapters/stack/|adapters/common/|adapters/ai/|skills/new-project/|scripts/|\.github/workflows/|skills/project-playbook/(VERSION|CHANGELOG\.md)$)'; then echo full; else echo quick; fi

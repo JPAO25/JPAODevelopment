@@ -1,11 +1,13 @@
 """Workflow guard (core/process/ci-standard.md): read-only by default, every action pinned to a commit SHA with its
 version, no pull_request_target, nothing that can push or holds a secret on a pull request, a timeout on every job,
 and Check never skipped for a draft and cancelling superseded runs."""
+import json
 import os
 import re
 import unittest
 
 from tests import playbook_config as C
+from tests import workflow_rules
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, ".github/workflows")
@@ -278,3 +280,29 @@ class Workflows(unittest.TestCase):
 
     def test_the_job_reader_finds_jobs(self):
         self.assertEqual(sorted(jobs("on: push\njobs:\n  a:\n    runs-on: x\n  b:\n    runs-on: y\n")), ["a", "b"])
+
+    # Workflows are harder to turn against the project (ADR-0002 rule 9; tests/workflow_rules.py): a warning until
+    # optIns.workflowHardening is on, then a failure.
+    def test_guard_workflows_the_hardening_rules_catch_what_they_should(self):
+        with open(os.path.join(ROOT, "tests/workflow-cases.json"), encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for c in cases:
+            with self.subTest(c["name"]):
+                found = workflow_rules.problems("x.yml", "\n".join(c["workflow"]), c.get("idTokenJobs", []))
+                self.assertEqual(len(found), len(c["problems"]), found)
+                for want, got in zip(c["problems"], found):
+                    self.assertIn(want, got)
+
+    def test_guard_workflows_no_workflow_can_be_turned_against_the_project(self):
+        path, found = os.path.join(ROOT, ".playbook.json"), []
+        record = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                record = json.load(f)
+        for name in FILES:
+            with open(os.path.join(D, name), encoding="utf-8") as f:
+                found += workflow_rules.problems(name, f.read(), getattr(C, "ID_TOKEN_JOBS", []))
+        if (record.get("optIns") or {}).get("workflowHardening") is True and found:
+            self.fail("\n".join(found))
+        for p in found:
+            print(f"guard:workflows (warning, a failure once optIns.workflowHardening is on): {p}")

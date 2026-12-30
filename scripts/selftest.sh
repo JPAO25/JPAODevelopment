@@ -32,7 +32,7 @@ done
 echo "✓ skills"
 
 # 3. Links resolve in every Markdown file outside the templates; backticked paths exist (core/ paths inside core,
-#    core/ and adapters/ paths in the skills); each stack adapter's files.json lists exactly the templates that exist.
+#    core/ and adapters/ paths in the skills); each stack and AI adapter's files.json lists exactly the templates that exist (validate.py too).
 python3 - <<'PY2'
 import re, os, glob, json, sys
 bad = []
@@ -53,14 +53,9 @@ for f in glob.glob('skills/*/SKILL.md') + glob.glob('adapters/**/*.md', recursiv
         if '<' in p: continue
         roots = ['', os.path.dirname(f)] + (['/'.join(f.split('/')[:3]), '/'.join(f.split('/')[:3]) + '/templates'] if f.startswith('adapters/') else []) + glob.glob('adapters/stack/*') + glob.glob('adapters/stack/*/templates') + ['adapters/common', 'adapters/common/templates']
         if not any(os.path.exists(os.path.join(r, p.rstrip('/'))) for r in roots): bad.append(f'{f}: path {p}')
-for a in glob.glob('adapters/stack/*/'):
-    fj = json.load(open(os.path.join(a, 'files.json')))['files']
-    t = os.path.join(a, 'templates')
-    for e in fj:
-        if not os.path.exists(os.path.join(t, e['src'])): bad.append(f"{a}files.json: no template {e['src']}")
-        if e['mode'] not in ('sync', 'seed'): bad.append(f"{a}files.json: {e['src']} mode {e['mode']}")
-    tmpl = {os.path.relpath(p, t) for p in glob.glob(t + '/**/*', recursive=True) if os.path.isfile(p)}
-    for missing in sorted(tmpl - {e['src'] for e in fj}): bad.append(f'{a}files.json: template not listed: {missing}')
+sys.path.insert(0, 'scripts'); sys.dont_write_bytecode = True
+import guards
+bad += guards.template_problems()
 if bad: print('\n'.join(bad)); sys.exit(1)
 PY2
 echo "✓ guard:links links, paths, files.json"
@@ -74,10 +69,14 @@ echo "✓ guard:project-independent"
 
 # 5b. The guard checks themselves catch what they should (scripts/guards.py, used by validate.py).
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py 2>&1 | tail -1 | grep -q '^OK' || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py; exit 1; }
-for t in test_skill_register test_links; do
+for t in test_skill_register test_links test_own_workflows; do
   PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "scripts/$t.py" 2>&1 | tail -1 | grep '^OK' > /dev/null || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "scripts/$t.py"; exit 1; }
 done
-echo "✓ guard:guard-checks registries, the Enforced-by grammar, the skill register and the link checker catch their fixtures"
+echo "✓ guard:guard-checks registries, the Enforced-by grammar, the skill register, the link checker and the own-workflows checks catch their fixtures"
+
+# 5b'. This repository's own workflows meet the rules it gives projects (ADR-0002 rule 9; scripts/own_workflows.py).
+python3 scripts/own_workflows.py
+echo "✓ guard:own-workflows"
 
 # 5c. Wrong claims stay fixed (ADR-0001 rule 2, REQ-001's list W-1 to W-12): the old text of each fixed claim is absent,
 #     and no runbook or skill names a Release input the Release workflow doesn't have. Release A's later pull requests
@@ -208,6 +207,21 @@ open(".github/workflows/ci.yml", "a").write("# A project's own note at the end o
 if os.path.isdir("db/migrations"):
     open("db/migrations/002_drop_old_column.sql", "w").write("alter table if exists public.settings drop column if exists old_note;\n")
     open("db/migrations/003_lock_new_table.sql", "w").write("create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n")
+# Every case of the workflow hardening rules (ADR-0002 rule 9; REQ-007 AC-22), in workflows of the project's own that
+# the released guard passes.
+sha = "0" * 40
+job = lambda name, body, head="": f"  {name}:\n{head}    runs-on: ubuntu-slim\n    timeout-minutes: 5\n    steps:\n{body}"
+open(".github/workflows/own-odd.yml", "w").write(f"on: push\npermissions:\n  contents: read\njobs:\n  'a':\n    runs-on: ubuntu-slim\n    timeout-minutes: 5\n    steps:\n      - run: echo x\n")
+open(".github/workflows/own-jobs.yml", "w").write("on:\n  issues:\n    types: [opened]\npermissions:\n  contents: read\njobs:\n"
+    + job("title", "      - run: echo ${{ github.event.issue.title }}\n")
+    + job("script", f"      - uses: actions/github-script@{sha} # v1.0.0\n        with:\n          script: console.log('${{{{ github.event.issue.title }}}}')\n")
+    + job("checkout", f"      - uses: actions/checkout@{sha} # v1.0.0\n")
+    + job("all", "      - run: echo x\n", "    permissions: write-all\n")
+    + job("prove", "      - run: echo x\n", "    permissions:\n      id-token: write\n")
+    + job("secret", "      - run: echo x\n        env:\n          K: ${{ secrets.K }}\n")
+    + job("rerun", "      - run: echo x\n", "    if: github.actor == github.repository_owner\n")
+    + job("scope", "      - run: bash scripts/check-scope.sh HEAD^1 HEAD\n"))
+open("docs/architecture/ci-cd.md", "a").write("\nFixture workflows: `own-odd.yml` and `own-jobs.yml`.\n")
 FIX
     git add -A
     git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgrade fixture"
@@ -221,12 +235,23 @@ FIX
     if check ../unset.log; then echo "guard:upgrade: a project with an opt-in not set passed" >> ../unset.log; cat ../unset.log > ../check.log; exit 1; fi
     python3 - "$ROOT/$A/adapter.json" ../unset.log <<'UNSET'
 import datetime, json, re, sys
-want = json.load(open(sys.argv[1]))["optIns"]; log = open(sys.argv[2]).read(); p = ".playbook.json"; r = json.load(open(p))
+# A key a minor release added isn't required yet: its guard only warns, and the check doesn't ask for it.
+import glob
+required = re.findall(r'"(\w+)"', re.search(r"REQUIRED = \[(.*?)\]", open(glob.glob("scripts/playbook[-_]guards.*")[0]).read(), re.S).group(1))
+want = [k for k in json.load(open(sys.argv[1]))["optIns"] if k in required]; log = open(sys.argv[2]).read(); p = ".playbook.json"; r = json.load(open(p))
 unset = [k for k in want if k not in r.get("optIns", {})]
 named = set(re.findall(r"optIns\.(\w+) isn't set, and every guard is on", log))
 if named != set(unset): sys.exit(f"the check named {sorted(named)}, not {sorted(unset)}")
 failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
 if not failed or failed.group(1) != "1": sys.exit("something besides guard:opt-in failed after the upgrade")
+hard = ["own-odd.yml: can't be fully read"] + [f'own-jobs.yml: job "{j}" {w}' for j, w in [
+    ("title", "puts ${{ github.event.issue.title }} straight into run:"), ("script", "puts ${{ github.event.issue.title }} straight into a script input"),
+    ("checkout", "checks out without"), ("all", "has `write-all`"), ("all", "can be started by anyone"), ("prove", "can prove it is this project"),
+    ("secret", "can be started by anyone"), ("rerun", "checks who started it, not who re-ran it"), ("scope", "runs the pull request's own scripts/check-scope.sh")]]
+warned = [l for l in log.split("\n") if "guard:workflows (warning" in l]
+missed = [h for h in hard if not any(h in l for l in warned)]
+if missed: sys.exit(f"no warning before workflowHardening is set: {missed}")
+json.dump(hard, open("../hard.json", "w"))
 json.dump(r, open("../record.json", "w"), indent=2)
 until = (datetime.date.today() + datetime.timedelta(days=80)).isoformat()
 r["exceptions"] += [{"id": f"EX-{n + 50}", "rule": f"optIns.{k}", "owner": "me", "reason": "not set up yet", "expires": until} for n, k in enumerate(unset)]
@@ -241,6 +266,18 @@ want = json.load(open(sys.argv[1]))["optIns"]; p = ".playbook.json"; r = json.lo
 for k, v in want.items(): o.setdefault(k, 4 if k == "migrationGuardsFrom" else v)
 json.dump(r, open(p, "w"), indent=2)
 SET
+    # With workflowHardening set, the same cases fail, and nothing else does; without those workflows the check passes.
+    if check ../hard.log; then echo "guard:upgrade: workflows that could be turned against the project passed" >> ../hard.log; cat ../hard.log > ../check.log; exit 1; fi
+    python3 - ../hard.log <<'HARD'
+import json, re, sys
+log = open(sys.argv[1]).read().replace("\\'", "'").replace('\\"', '"')
+missed = [h for h in json.load(open("../hard.json")) if h not in log]
+failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
+if missed or not failed or failed.group(1) != "1": sys.exit(f"with workflowHardening set: not failed {missed}; failures: {failed and failed.group(1)}")
+HARD
+    rm .github/workflows/own-odd.yml .github/workflows/own-jobs.yml
+    sed -i.bak '/^Fixture workflows:/d' docs/architecture/ci-cd.md && rm docs/architecture/ci-cd.md.bak
+    if [ -f scripts/sbom.mjs ]; then node scripts/sbom.mjs > /dev/null; else python3 scripts/sbom.py > /dev/null; fi   # it lists the workflows' actions
     check ../check.log
     node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(f'still pending after --apply: {d[\"pending\"]}' if d['pending'] else 0)"
     grep -q "A project's own note" .github/workflows/ci.yml

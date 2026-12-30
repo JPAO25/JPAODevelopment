@@ -58,6 +58,7 @@ jobs:
         if: steps.draft.outputs.draft != 'true'
         with:
           fetch-depth: 2   # the change and its parent, to see what changed
+          persist-credentials: false   # nothing in this job pushes
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.draft.outputs.draft != 'true'
         with:
@@ -68,7 +69,11 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = "workflow_dispatch" ]; then s=full; else s="$(bash scripts/check-scope.sh HEAD^1 HEAD)"; fi
+          # The base's copy of the script decides, so a pull request can't shrink its own check. Any doubt runs everything.
+          if [ "$EVENT" = "workflow_dispatch" ]; then s=full
+          elif git show HEAD^1:scripts/check-scope.sh > "$RUNNER_TEMP/scope.sh" 2>/dev/null; then s="$(bash "$RUNNER_TEMP/scope.sh" HEAD^1 HEAD)" || s=full
+          else s=full; fi
+          [ "$s" = docs ] || s=full
           echo "scope=$s" >> "$GITHUB_OUTPUT"
           echo "Checks: $s"
       - name: Playbook guards no check script can drop

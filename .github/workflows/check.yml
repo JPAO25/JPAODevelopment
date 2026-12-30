@@ -31,7 +31,7 @@ jobs:
       engine: ${{ steps.scope.outputs.engine }}
       terminal: ${{ steps.scope.outputs.terminal }}
     runs-on: ubuntu-slim
-    timeout-minutes: 25
+    timeout-minutes: 15   # ubuntu-slim stops every job at 15 minutes
     steps:
       # The pull request's state now, not when the event was sent. A skipped required check counts as passed, so this job
       # is never skipped for a draft: it stops here, and tests when the pull request is marked ready. Any doubt tests, and
@@ -58,7 +58,11 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = "pull_request" ]; then s="$(scripts/check-scope.sh HEAD^1 HEAD)"; else s=full; fi
+          # The base's copy of the script decides, so a pull request can't shrink its own check. Any doubt runs everything.
+          if [ "$EVENT" != "pull_request" ]; then s=full
+          elif git show HEAD^1:scripts/check-scope.sh > "$RUNNER_TEMP/scope.sh" 2>/dev/null; then s="$(bash "$RUNNER_TEMP/scope.sh" HEAD^1 HEAD)" || s=full
+          else s=full; fi
+          [ "$s" = quick ] || s=full
           echo "scope=$s" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" != "pull_request" ] || ! git diff --quiet HEAD^1 HEAD -- engine jpao scripts/test_portable.py skills/project-playbook/VERSION .github/workflows/check.yml; then
             echo "engine=yes" >> "$GITHUB_OUTPUT"

@@ -80,7 +80,7 @@ jobs:
     needs: binaries
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/main' && inputs.confirm == 'release'
     runs-on: ubuntu-slim
-    timeout-minutes: 10
+    timeout-minutes: 15   # ubuntu-slim stops every job at 15 minutes; the full self-test runs here
     outputs:
       artifact: release-${{ github.run_attempt }}
       version: ${{ steps.v.outputs.version }}

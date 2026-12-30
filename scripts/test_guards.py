@@ -3,6 +3,7 @@ they should. Run by scripts/selftest.sh as guard:guard-checks."""
 import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +27,35 @@ def run(stacks, playbook=None, citations=(), scripts=None):
 
 GOOD = {"a": stack({"guard:secrets": {"file": "tests/secrets.test.mjs"}}, {"tests/secrets.test.mjs": "tests/secrets.test.mjs"},
                    {"tests/secrets.test.mjs": NODE_TEST})}
+
+
+class Templates(unittest.TestCase):
+    """REQ-007 AC-15: an AI adapter's templates are held to the same rules as a stack's, also in its opt-in list."""
+
+    def problems(self, files):
+        with tempfile.TemporaryDirectory() as d:
+            for path, text in files.items():
+                os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+                with open(os.path.join(d, path), "w", encoding="utf-8") as f:
+                    f.write(text if isinstance(text, str) else json.dumps(text))
+            return "\n".join(guards.template_problems(d))
+
+    def test_each_adapter_lists_exactly_its_templates_once(self):
+        one = lambda src, mode="sync": {"src": src, "dest": src, "mode": mode}
+        ok = {"adapters/ai/x/files.json": {"files": [one("a")], "optIn": [one("b"), one("../../../common/templates/c")]}, "adapters/ai/x/templates/a": "1",
+              "adapters/ai/x/templates/b": "2", "adapters/common/templates/c": "3", "adapters/ai/only-text/README.md": "x", "adapters/stack/s/files.json": {"files": []}}
+        self.assertEqual(self.problems(ok), "")
+        for name, change, want in [
+                ("a missing template", {"adapters/ai/x/files.json": {"files": [one("a"), one("gone")], "optIn": ok["adapters/ai/x/files.json"]["optIn"]}}, "no template gone"),
+                ("a missing template in the opt-in list", {"adapters/ai/x/files.json": {"files": [one("a")], "optIn": [*ok["adapters/ai/x/files.json"]["optIn"], one("gone")]}}, "no template gone"),
+                ("a duplicate of a stack's template", {"adapters/stack/s/files.json": {"files": [one("z")]}, "adapters/stack/s/templates/z": "1"}, "duplicate templates"),
+                ("a duplicate in the opt-in list", {"adapters/common/templates/c": "2"}, "duplicate templates"),
+                ("a template nobody lists", {"adapters/ai/x/templates/.d": "4"}, "not listed"),
+                ("templates with no files.json", {"adapters/ai/y/templates/e": "5"}, "not listed"),
+                ("an unknown mode", {"adapters/ai/x/files.json": {"files": [one("a", "copy")], "optIn": ok["adapters/ai/x/files.json"]["optIn"]}}, "mode copy"),
+                ("a shared template nobody uses", {"adapters/common/templates/f": "6"}, "no adapter's files.json")]:
+            with self.subTest(name):
+                self.assertIn(want, self.problems({**ok, **change}))
 
 
 class Registries(unittest.TestCase):

@@ -28,6 +28,10 @@ export default {
   botActor: "{{BOT}}",
   heavyWorkflows: [],
 
+  // Jobs that may prove to another service that they are this project (id-token: write), as "file.yml:job". Adding one is
+  // a security decision: say why in the PR.
+  idTokenJobs: [],
+
   // ── Flaky tests (tests/quarantine.mjs; guard:quarantine) ─────────────────────────────────────────────────
   // At most five, each with an owner, a reason and an expiry; a playbook guard test can't be listed.
   quarantine: [],
