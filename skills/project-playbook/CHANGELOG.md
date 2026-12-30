@@ -26,6 +26,9 @@ One section per playbook version. Each says what changed and what a project must
     7. If you keep plans in `docs/plans/`, add `"plans"` to the indexed folders in `tests/playbook.config.mjs` or `tests/playbook_config.py`, and link them from the docs index.
     8. Nothing else is required. Old pull request templates that say "Diff-only review" still work.
 
+- **ADR-0002 (agent limits) is accepted.** It adds requirements REQ-007 and REQ-008, and nothing is built from it yet.
+  - **After upgrading** a cloudflare-supabase project: once the upgrade is merged, the owner deletes the Release runs from before it (Actions → Release → the run's menu → Delete). A re-run uses its original workflow, which doesn't check who re-ran it, and GitHub allows a re-run for 30 days. Copy anything you need from a run first: deleting it removes its log.
+
 - **`jpao` understands a project's description in Spanish, French, Portuguese, German and Italian**, not only English, and recommends the same protections for the same risks. It looks for known words; in any other language it asks, unless the text also has an English low-risk word such as "offline". Project files are still read in English only. ADR-0005 is Implemented; ADR-0003 is deferred by the owner.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
 
