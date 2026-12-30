@@ -86,7 +86,7 @@ The owner uses two checks that only older installed copies had: the sweep's comp
 
 One run each, marked blind. The financial role made a difference: without it, no reviewer gave a financial verdict or said that a go isn't permission to trade. The ADR step made none on this small case. What it adds is the kept snapshot and a rule for what counts as approval, which matter over many sweeps.
 
-A reviewer who took no part found 1 blocking problem (an open security gap could be written into a public repository), 7 should fix and 6 minor. All were fixed; those fixes were checked by the author and the self-test only. independent-review's verdict for this change is improve; its split is above.
+A reviewer who took no part found 1 blocking problem (an open security gap could be written into a public repository), 7 should fix and 6 minor. All were fixed. A second reviewer confirmed the blocking fix and asked for five more wording changes, mostly to what counts as the owner's approval and where a gap may be described; those were made and checked by the author only. independent-review's verdict for this change is improve; its split is above.
 
 ## What's left
 

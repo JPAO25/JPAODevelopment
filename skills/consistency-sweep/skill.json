@@ -27,6 +27,9 @@
     "project:docs/README.md",
     "project:.playbook.json"
   ],
+  "package": [
+    "core/process/decisions-and-reviews.md"
+  ],
   "procedure": "SKILL.md",
   "outputs": [
     "a draft pull request with the fixes and new tests; and a separate draft pull request for a playbook upgrade, code-reviewed",
