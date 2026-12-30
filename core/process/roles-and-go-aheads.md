@@ -5,19 +5,19 @@
 | Role | Who | Can | Can't |
 |---|---|---|---|
 | **Owner** | The repository owner | Decide, merge, press Release, approve ADRs and wording visitors read, change live settings | (Nothing is withheld.) He's the only person who can run Release |
-| **Agent** | An AI agent session (or a contributor) | Branch, build, test, open draft PRs, write ADRs, reviews and docs, apply migrations **to staging after the merge**, read live systems | Push `main` or `production`, apply anything to production without the go-ahead, delete files without the go-ahead, change security posture on its own |
+| **Agent** | An AI agent session (or a contributor) | Branch, build, test, open draft PRs, write ADRs, reviews and docs, apply migrations **to staging after the merge**, read staging and production's public pages. Anything more on production only while the owner has switched access on | Push `main` or `production`, apply anything to production without the go-ahead, delete files without the go-ahead, change security posture on its own |
 | **Bot** | `<project>-bot`, an app identity on the code host | Push `main` (rebuilt files, nightly data, changelog stamp) and `production` (Release, nightly data) | Anything else. Its key lives only in the `publish` environment, which only `main` may use |
 | **Scheduled task** | The nightly agent run | Push the data branch only, through a fetch guard | Push code, touch workflows, use connectors |
-| **Reviewers** | Independent agent sessions (SRE, developer, database, security, financial, UI/UX) | Give a verdict, "go, with conditions" | Build what they review |
+| **Reviewers** | Independent agent sessions (SRE, developer, database, security, financial, architecture, UI/UX) | Give a verdict, "go, with conditions" | Build what they review |
 
 ## What counts as a go-ahead
 
 | Action | Go-ahead |
 |---|---|
 | Apply a merged migration to **staging** | **The merge itself** |
-| Redeploy a merged server function to staging | The merge, with the owner's yes for production |
-| Apply a migration to **production** | The owner saying he's releasing ("I'm releasing", "apply it") in the session |
-| Anything on production at any other time | An explicit yes for that action |
+| Deploy a merged server function to **staging** | **The merge itself** |
+| Apply a migration or deploy a server function to **production** | The owner saying he's releasing ("I'm releasing", "apply it") in the session, who also switches production access on for that release and off after it. Access alone is never the go-ahead |
+| Anything on production at any other time | An explicit yes for that action. The owner does it, or switches access on for it alone and off after |
 | Change hosting, DNS, access or zone settings | An explicit yes, **and** a live-site check right after |
 | Delete a file, a branch or data | An explicit yes. Report cleanup candidates instead |
 | Make a function public, add a CDN host, add a workflow write permission | A security decision, stated in the PR, which the owner accepts by merging |

@@ -43,6 +43,8 @@ What it creates:
 - `wrangler.jsonc` (production plus `env.staging`, no workers.dev, no previews), `config/environments.json`, `CHANGELOG.md`
 
 
+**The palette** (the skill's Day 0, step 4): the colour names and values in `tests/playbook.config.mjs` (`palette`) and the same ones in `src/themes/default.css`. The design guard fails while they differ.
+
 ## Day 1: GitHub (owner)
 
 1. **Create the repo** (private if needed) and push `main`.
@@ -52,16 +54,16 @@ What it creates:
    - the agent works as its own GitHub account or App, with write access but not admin, and no bypass on any ruleset;
    - "Protect main" also requires review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
    - a ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the bot bypass;
-   - the agent's environment holds no production key, no `BOT_PRIVATE_KEY` and no publish secret;
+   - the agent's environment holds no production key (the owner switches production's connection on for each release), no `BOT_PRIVATE_KEY` and no publish secret;
    - check by hand once, and record the date in `docs/decisions.md`: the agent's identity is refused a merge with no approval, refused after pushing one commit past the owner's approval, and refused a `v*` tag push.
 5. **Settings → Actions:** workflow permissions read-only. Leave "Allow GitHub Actions to create and approve pull requests" unchecked.
 6. **Environments `staging` and `health`**, with deployment branches set to `main` only, for their secrets (later).
 
 ## Day 1: Supabase (owner + agent)
 
-1. **(owner)** Create two projects, `<project>` and `<project>-staging`. Disable email sign-ups unless they're needed.
+1. **(owner)** Create two projects, `<project>` and `<project>-staging`. Disable email sign-ups unless they're needed. Connect them to the agent one at a time, each limited to its own project, and keep production's switched off except for steps 2 and 3 and releases (this adapter's `skills/apply-migration.md`, "Production access for one release").
 2. **(agent)** Apply `db/schema-fingerprint.sql`, then `001_foundation.sql`, to both through the connector, then prove it with the **apply-migration** skill: fingerprints, grants, and a rolled-back `anon` test.
-3. **(agent)** Put a random `hash_salt` in `settings` for each database, and make each one a health token: keep the token in the GitHub `health` and `publish` environments, and put only its digest in `settings` (`insert into public.settings (key, value) values ('health_token_sha256', encode(sha256(convert_to('<token>', 'UTF8')), 'hex'))`). `health()` shows the schema fingerprint only to a caller with the token.
+3. **(agent)** Put a random `hash_salt` in `settings` for each database, and make each one a health token: keep the token in the GitHub `health` and `publish` environments, and put only its digest in `settings` (`insert into public.settings (key, value) values ('health_token_sha256', encode(sha256(convert_to('<token>', 'UTF8')), 'hex'))`). `health()` shows the schema fingerprint only to a caller with the token. **Then the owner switches production's connection off.**
 4. Fill in `config/environments.json` (the publishable key and URL are public).
 5. **(owner) Backups.** On a paid database plan, note its backups in `docs/runbooks/backup-and-restore.md`. On the free plan, add the `backup.nightly-dump` exception and set up the Dump workflow (the runbook's "Setting up the nightly dump": an offline key pair, one private bucket with a retention rule, the `dump` environment). Either way, set the RPO and RTO there.
 

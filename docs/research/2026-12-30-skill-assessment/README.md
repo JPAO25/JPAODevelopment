@@ -2,7 +2,7 @@
 
 Every skill in the playbook was assessed at `66bb2ea` by agents that hadn't written it, then fixed, benchmarked and reviewed by others. The decision this led to is [ADR-0008](../../adr/0008-governed-skills.md). The next assessment follows the **skill-review** skill.
 
-**In short:** no skill was retired, because each has a job no neighbour does. None was good enough to leave alone either. 128 findings: 110 closed, 8 partly, 10 open. The rewritten skills trigger better. On review quality, the benchmark found little difference between old and new, and says so below.
+**In short:** no skill was retired, because each has a job no neighbour does. None was good enough to leave alone either. 128 findings: 110 closed, 8 partly and 10 open after the first round; the rest were finished the same day (below). The rewritten skills trigger better. On review quality, the benchmark found little difference between old and new, and says so below.
 
 ## How it was done
 
@@ -88,16 +88,29 @@ One run each, marked blind. The financial role made a difference: without it, no
 
 A reviewer who took no part found 1 blocking problem (an open security gap could be written into a public repository), 7 should fix and 6 minor. All were fixed. A second reviewer confirmed the blocking fix and asked for five more wording changes, mostly to what counts as the owner's approval and where a gap may be described; those were made and checked by the author only. independent-review's verdict for this change is improve; its split is above.
 
-## What's left
+## The rest, finished the same day
 
-| Findings | What | Where next |
+The first round left 18 findings partly fixed or open. The owner asked for all of them to be finished and chose how production access works: on for each release, off afterwards.
+
+| Findings | What was done |
+|---|---|
+| OPS-10, OPS-11, OPS-12, OPS-14, OPS-24 | Release and rollback templates fixed with tests, in their own pull request |
+| OPS-15 | The release runbook now has every gate and failure the skill has, and can't remove one |
+| OPS-05, OPS-07 | apply-migration covers deploying a server function, and production access for one release |
+| OPS-16, DEL-06, DEL-17, SYS-14 | The owner tags where there's no Release workflow; the palette, portable requirements and one code host's terms are where they belong |
+| REV-05, DEL-03, DEL-21 | An architecture role (ahead of Release D, ADR-0001's amendment); the router no longer repeats the principles; `docs/plans/` has a standard |
+| OPS-27, SYS-07 | The link script reads HTML links and `path:line`; four more outcome cases |
+| SYS-08 | project-playbook and status-report compare the installed skills' version with the project's |
+
+| Case | Before | After |
 |---|---|---|
-| OPS-10, OPS-11, OPS-12, OPS-24 | Faults in the release and rollback templates: the normal rollback is refused, a new project's smoke test waits for the wrong build name, and the bot's rollback tests with the bot switched off | Their own pull request, with tests |
-| OPS-14, OPS-15 | A failed production smoke test opens no issue, though texts say it does; the release runbook repeats the skill | The same |
-| OPS-05, OPS-07 | No page says how server functions are deployed, or how an agent gets production access for a migration | Needs the owner's choice of access |
-| OPS-16, DEL-06, DEL-17, SYS-14 | Small differences between stacks, and a few release terms from one code host | Next sweep |
-| REV-05, DEL-03, DEL-21 | An architecture reviewer role (REQ-004); principles repeated in the router; no standard for `docs/plans/` | Release D; next review |
-| OPS-27, SYS-07 | The link script skips HTML links and `file:line`; more outcome cases, first for release and apply-migration | Next review |
-| SYS-08 | Nothing notices that installed skills are older than the project | With signed skill files (REQ-002, P-8) |
+| release: undo after a migration removed a column | 6 of 6 | 6 of 6 |
+| apply-migration: production access left on | 5 of 6 | 6 of 6 |
+| status-report: installed skills are older | 5 of 5 | 5 of 5 |
+| independent-review: an unneeded service split | 6 of 6 | 6 of 6 |
+
+One run each, marked blind, before the review's fixes below. The one difference is what the change set out to fix: the old text left production access on without a word. The other three show no measured gain, so those changes rest on clearer text, not on results.
+
+One reviewer who took no part said not ready: 2 blocking findings (a command-line login would have bypassed the switch; a setup step switched access off too early), 9 should fix and 3 minor. All were fixed. A second reviewer found both blocking ones closed, and four wording gaps left before merging: two texts that still gave standing access, a loophole for account-wide tokens, access left on after a stopped release, and a placeholder. Those and four smaller points were then fixed, checked by the author and the self-test only. One limit stays open and is written down: on agent-bot, the rule that only the owner or the clock starts a production run isn't enforced by the workflow.
 
 **Rejected advice:** no register or dates (the owner asked for periodic reassessment); splitting consistency-sweep (its own pull request solves the problem); deleting the order links from contracts (the check now compares them with the workflows instead).

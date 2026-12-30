@@ -24,8 +24,8 @@ Then:
 3. **Agents can't approve their own gates** (the playbook's playbook-versions standard, "Opt-ins and control files"):
    - the agent works as its own GitHub account or App, with write access but not admin, and no bypass on any ruleset;
    - "Protect main" also requires review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
-   - a ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the bot bypass;
-   - the agent's environment holds no production key, no `BOT_PRIVATE_KEY` and no publish secret;
+   - a ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the owner's admin role bypass, because on this stack the owner tags each release;
+   - the agent's environment holds no production key (the owner or the clock starts each production run, so the agent needs none. The Run workflow doesn't refuse others: this is a rule, not a block), no `BOT_PRIVATE_KEY` and no publish secret;
    - check by hand once, and record the date in `docs/decisions.md`: the agent's identity is refused a merge with no approval, refused after pushing one commit past the owner's approval, and refused a `v*` tag push.
 4. Settings → Actions: workflow permissions read-only.
 5. An Actions variable `KILL_SWITCH` set to `off`. Setting it to `on` stops every run (`docs/runbooks/kill-switch.md`).

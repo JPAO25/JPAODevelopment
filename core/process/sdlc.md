@@ -42,9 +42,9 @@ flowchart LR
 | 6 | **Merge** | Owner, or an agent with the owner's say-so | Merged into `main`. Staging builds automatically | Required status `check` |
 | 7 | **Manual steps on staging** | Agent, right after the merge (the merge is the go-ahead) | Migration applied and proved, function deployed, recorded in the PR | the **apply-migration** skill |
 | 8 | **Look at staging** | Owner | It looks right | Staging is behind Access, with its own database |
-| 9 | **Production prerequisites** | Agent, when the owner says "I'm releasing" | Production migrations are applied and proved, and functions are deployed | Release refuses while the two databases' schema fingerprints differ |
+| 9 | **Production prerequisites** | Agent, when the owner says "I'm releasing" | The owner switches production access on; production migrations are applied and proved, and functions are deployed | Release refuses while the two databases' schema fingerprints differ |
 | 10 | **Release** | **Owner only** | The smoke test passed on that exact staging commit, the databases match, `production` is pushed by the bot, the tag and release page exist, and the changelog is stamped | `release.yml` guards: actor = owner, ref = `main`, the word `release` typed |
-| 11 | **Verify production** | Automatic, plus the agent | The production smoke test passes, and the live addresses answer with the real page | `smoke.yml` on every push to `production`, the live-site check (**production-incident**, step 0) |
+| 11 | **Verify production** | Automatic, plus the agent | The production smoke test passes, and the live addresses answer with the real page. The owner switches production access off | `smoke.yml` on every push to `production`, the live-site check (**production-incident**, step 0) |
 | 12 | **Record** | Agent | The PR notes what was applied, and a status note is written if anything is left open or was decided | `communication.md` |
 | 13 | **Close out** (for a decision's build step) | Agent writes, owner runs the check by hand | The ADR's implementation note and the delivery record are current. If the decision depends on an outside system, its checklist exists; it's Verified only when the owner reports it passed | the **close-out** skill |
 
@@ -54,7 +54,7 @@ flowchart LR
 |---|---|
 | **Page or UI** | Edit `src/` only, never the built file. Pure logic goes in `core.js` with a test. Follow the design system. If the change adds an outside host, change the CSP and say why in the PR |
 | **Database** | The next numbered migration, safe to run twice. New `SECURITY DEFINER` functions are revoked from the public roles, or allowlisted on purpose. A replaced function keeps its **exact signature**, its body is copied verbatim and then changed, and its grants are restated. Add a behaviour test. Apply to staging after the merge and to production at Release |
-| **Server function** | Keep pure helpers in their own module for tests. New outbound hosts go on its allowlist. Redeploy from `main` after the merge with a go-ahead (the stack adapter has the command) |
+| **Server function** | Keep pure helpers in their own module for tests. New outbound hosts go on its allowlist. Deploy from `main`: to staging after the merge, to production when the owner releases (the **apply-migration** skill; the stack adapter has the command) |
 | **Workflow** | Start from `contents: read`. Grant writes per job. Pin actions to SHAs. Never give a PR job, or a push to another branch, a token that can push or a secret. Update `architecture/ci-cd.md` |
 | **Data by hand** | Change only the data file, on the data branch, and let the gate publish it. Never commit data straight to `main` |
 | **A new source for a scraper** | Open it by hand first. Register it, regenerate the allowlist, and treat the PR as a security decision |

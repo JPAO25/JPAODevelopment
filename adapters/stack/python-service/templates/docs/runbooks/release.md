@@ -4,9 +4,10 @@
 
 | Step | Where | Go-ahead |
 |---|---|---|
-| 1. Check passes on the commit, and staging answers `/health` on it | CI, staging | The merge |
-| 2. Tag `vX.Y.Z`, move the Unreleased changelog lines under it | The repository | The owner says he's releasing |
-| 3. Deploy the tag to production | The host | The owner |
+| 1. Move the Unreleased changelog lines under `vX.Y.Z`, in a pull request | The repository | The owner says he's releasing, and merges |
+| 2. Check passes on that commit, and staging answers `/health` on it | CI, staging | The merge |
+| 3. Tag that commit `vX.Y.Z` | The repository | The owner does it: only their role can create a release tag |
+| 4. Deploy the tag to production | The host | The owner |
 
 ## Checks after
 

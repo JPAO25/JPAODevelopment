@@ -51,7 +51,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 
 ## Versions and the changelog
 
-Every Release is a version (`major.minor.patch`), tagged by the Release workflow. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.
+Every Release is a version (`major.minor.patch`), tagged by the owner on a commit that ran cleanly on staging. A PR that changes something a visitor or the owner would notice adds one line under **Unreleased** in `CHANGELOG.md`, in plain words, with its number. Docs-only and test-only changes don't need one.
 
 ## Checks and Actions minutes
 

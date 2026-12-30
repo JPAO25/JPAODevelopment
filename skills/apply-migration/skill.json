@@ -2,15 +2,15 @@
   "$schema": "../../schemas/skill.schema.json",
   "id": "apply-migration",
   "version": "3.0.0",
-  "purpose": "Apply a database migration to staging or production and prove the database matches the repo",
+  "purpose": "Apply a database migration or deploy a server function to staging or production, and prove what runs there matches the repo",
   "triggers": [
-    "a pull request with a migration merged",
+    "a pull request with a migration or a server function merged",
     "the owner says he's releasing",
     "a migration is being written"
   ],
   "inputs": {
     "required": [
-      "the migration file(s) on main",
+      "the migration files or server functions on main",
       "the target: staging or production"
     ],
     "optional": [
@@ -19,7 +19,7 @@
   },
   "prerequisites": [
     "to apply: the pull request has merged",
-    "for production: the owner's go-ahead in this session"
+    "for production: the owner's go-ahead in this session, and access the owner switched on for this release"
   ],
   "context": [
     "core/security/security-baseline.md",
@@ -39,6 +39,8 @@
     "each touched function's fingerprint equals the repo's",
     "grants match the migration",
     "a rolled-back public call behaves as specified",
+    "each deployed function equals the repo's, refuses a caller it should refuse and answers one it should accept",
+    "production access was switched off afterwards, and a read was refused",
     "the live site answers with the product, production first"
   ],
   "guardrails": {
@@ -46,6 +48,7 @@
     "never": [
       "apply to production without the owner's go-ahead",
       "apply before the pull request merges",
+      "treat access to production as the go-ahead to use it",
       "hand-edit a live function"
     ]
   },

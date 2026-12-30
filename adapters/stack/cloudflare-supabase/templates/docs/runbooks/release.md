@@ -5,12 +5,12 @@ Merged PRs go to **staging**. They reach visitors only when the owner presses **
 ## Release (the owner)
 
 1. **Check staging**: open `staging.<domain>` (behind Access) and look at what changed.
-2. **Database and function changes first:** tell the agent "I'm releasing". That's the go-ahead to apply migrations and function deploys to production ([applying a migration](migrations.md)). Release refuses while the two databases differ, and lists what differs.
+2. **Database and function changes first:** tell the agent "I'm releasing". That's the go-ahead to apply migrations and function deploys to production ([applying a migration](migrations.md)). Switch production access on for it, and off after step 5, or as soon as the release is put off. Release refuses while the two databases differ, and lists what differs.
 3. **Actions → Release → Run workflow:** branch `main`, confirm `release`, commit empty (the newest commit on `main`), bump **patch**, **minor** or **major** (the Unreleased lines in `CHANGELOG.md` show what's going out).
 4. **The run:**
-   - `pick`: the guards (owner, `main`, the word typed), the commit, an earlier staging smoke pass;
+   - `pick`: the guards (owner, `main`, the word typed), the commit, an earlier staging smoke pass, and `main`'s risk register (no open Critical or High);
    - `smoke`: if there was no pass, wait until staging serves this exact build, then the browser test;
-   - `release`: the DB fingerprints match, and then `production`'s tree is made exactly the commit's tree in a merge commit, pushed by the bot;
+   - `release`: the DB fingerprints match, production's migration ledger fits the commit, no dated check is overdue, and then `production`'s tree is made exactly the commit's tree in a merge commit, pushed by the bot;
    - the hosting platform deploys in 1–3 minutes;
    - the production smoke test runs on the push;
    - tag `vX.Y.Z`, the GitHub Release page, and the changelog stamped on `main`.
@@ -35,7 +35,11 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | Staging "shows an Access sign-in page" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
-| Tagging failed after the push | Production is out. Tag by hand: `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the Release page from the changelog |
+| "Blocks Release" with a risk-register row | Fix it, or accept a High for at most 30 days with a reason, in a pull request. A rollback to a commit released before can pass an open High with the **rollback** input; a Critical never passes |
+| "production is behind" (the ledger) | Apply the migration it names to production, then release again |
+| A dated check is past due (a restore drill, say) | Do it and record it, then release again. A rollback to a commit released before only warns |
+| Staging is "still serving" another build | Look at the staging deploy in the hosting dashboard; when it has finished, release again |
+| Tagging failed after the push | Production is out. Tag it before anything else is released. If the tag ruleset lets only the bot, the owner adds themselves to its bypass list, tags, and removes themselves: `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the Release page from the changelog |
 | The production smoke test failed | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the project playbook's staging runbook has the detail)

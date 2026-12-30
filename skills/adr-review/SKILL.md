@@ -18,7 +18,7 @@ You are the **coordinator**. You run sessions and move files between them; you d
    - **standard**: reviewers run on a lighter model and the resolver on the strongest.
 
    Lighter never means the cheapest: a review is judgement. If you're unsure, it's high-impact. Model names come from the AI adapter or from the project's `AGENTS.md`.
-3. **Pick the roles by the area touched**, whatever the impact: developer and security always; SRE, database, financial and UI/UX only when the ADR touches their area. Impact chooses the model, not the headcount.
+3. **Pick the roles by the area touched**, whatever the impact: developer and security always; SRE, database, architecture, financial and UI/UX only when the ADR touches their area. Impact chooses the model, not the headcount.
 4. **Round 1, blind.** Start one session per role. Each gets only:
    - the ADR file;
    - the repository at the ADR's branch;

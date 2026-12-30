@@ -2,9 +2,9 @@
 
 A bot has nothing to deploy: a run uses the code on `main`. A **release** is a version tag on a commit that has run cleanly on staging, so a rollback has a known-good point.
 
-1. Run on staging from `main` (Actions → Run, `staging`) and read its `run.ok` line and item count.
-2. Tag the commit `vX.Y.Z` and move the Unreleased changelog lines under it.
-3. Run on production and read its output.
+1. In a pull request, move the Unreleased changelog lines under `vX.Y.Z`. The owner merges.
+2. Run on staging from `main` (Actions → Run, `staging`) and read its `run.ok` line and item count.
+3. The owner tags that commit `vX.Y.Z`, runs it on production, and the agent reads its output.
 
 **Rolling back.** With `KILL_SWITCH` on, every run stops before it fetches and still ends green, on staging too, so nothing can be tested until it's off again. Keep production stopped another way while staging runs:
 1. If the bot is doing harm, ask the owner to set `KILL_SWITCH` to `on`, and cancel any run in progress.

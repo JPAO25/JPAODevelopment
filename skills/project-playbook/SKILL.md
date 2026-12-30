@@ -23,6 +23,8 @@ Each skill has a contract beside it, `skill.json`: its purpose, triggers, inputs
 
 A repository made with new-project carries the essentials in its own `AGENTS.md` (loaded in every session there) and records its playbook version, profile and adapters in `.playbook.json`. If the repo's rules and this skill differ, the repo's `## This project` section wins for that project. Anything else that differs is drift for the sweep to fix.
 
+**Are these skills current?** Compare the version in this page's title with `playbook` in the project's `.playbook.json`, once per session. If the project's is newer, these skills are out of date: tell the owner to reinstall them from that release, and until then trust the project's own `AGENTS.md` and runbooks where the two differ. If the skills are newer, the project is due an upgrade (the **consistency-sweep** skill).
+
 ## Load only what the task needs
 
 | Level | Load | When |
@@ -35,20 +37,18 @@ A repository made with new-project carries the essentials in its own `AGENTS.md`
 
 Go to the next level only when a dependency, uncertainty, risk or the task's size calls for it. The budgets and the rules for going deeper are in `core/process/context-loading.md`.
 
-## The ten rules that matter most
+## What the principles leave to this page
 
-They rest on thirteen principles, each with what enforces it: `core/principles.md`.
+The thirteen principles, each with what enforces it, are in `core/principles.md`. These say how they play out day to day:
 
-1. **The owner decides; you prepare.** Anything that changes behaviour, security, cost, an ADR's status or a live system needs the owner's go-ahead in the session. A merge is a go-ahead for staging only. "I'm releasing" is the go-ahead for production. Every action has a risk tier, T0 to T3. See `core/process/roles-and-go-aheads.md`.
-2. **Every change takes the same path:** a branch, the check passing locally, a **draft** PR marked ready when done, a merge (staging deploys), any manual step outside the code host, then the owner's Release to production. See `core/process/sdlc.md`.
-3. **Rules are enforced by tests, not memory.** If a rule can be checked, a test in the check checks it. Before you trust a new guard test, break the rule once and see the test fail. See `core/validation.md`.
-4. **Secure by default.** Nothing is public by default. Every public endpoint limits each caller. Secrets live in a vault. Escape all HTML. Use a strict CSP. Workflows are read-only by default and every third-party step is pinned to a commit. See `core/security/security-baseline.md`.
-5. **After any change to a live system, check production first,** whatever environment the change was meant for (the **production-incident** skill, step 0).
-6. **Nothing applies itself.** Migrations, function deploys and settings are manual steps. Each one gets proved afterwards and recorded in the PR (the **apply-migration** skill).
-7. **Docs change with the code.** Diagrams, the docs index, the changelog line and the risk register are updated in the same PR. Current docs get fixed. Historical docs are never rewritten. See `core/process/documentation-standard.md`.
-8. **Decisions are written down and closed out:** an ADR for anything hard to undo, and "Declined by the owner, don't propose again" for options turned down. Merged is Implemented; a decision that depends on an outside system is Verified only when its check by hand passes, and the delivery record shows which is which (the **close-out** skill). See `core/process/decisions-and-reviews.md`.
-9. **Nothing grades itself.** Independent reviews come before building big things (the **independent-review** skill), and a reviewer who didn't write it checks every PR that changes behaviour, security, data or a workflow (the **code-review** skill). The skills are held to the same rule (the **skill-review** skill).
-10. **Write for the owner:** plain words, the outcome first, evidence you read in this session and where it was checked, and a **What's left** block drawn from the tracker, with decisions under "Needs you". Open work lives in one tracker and closes only on evidence. See `core/communication.md` and `core/process/work-tracking.md`.
+1. **Go-aheads** are the owner's words in this session: a merge is one for staging only; "I'm releasing" is the one for production. Having access isn't one. Every action has a risk tier, T0 to T3 (`core/process/roles-and-go-aheads.md`).
+2. **Every change takes the same path:** a branch, the check passing locally, a **draft** PR marked ready when done, a merge (staging deploys), any manual step outside the code host, then the owner's Release to production (`core/process/sdlc.md`).
+3. **After any change to a live system, check production first,** whatever environment the change was meant for (the **production-incident** skill, step 0).
+4. **Nothing applies itself.** Migrations, server functions and settings are manual steps, each proved afterwards and recorded in the PR (the **apply-migration** skill).
+5. **Docs change with the code**, in the same PR: diagrams, the docs index, the changelog line, the risk register. Historical docs are never rewritten (`core/process/documentation-standard.md`).
+6. **Nothing grades itself.** Independent reviews come before building big things (the **independent-review** skill), and a reviewer who didn't write it checks every PR that changes behaviour, security, data or a workflow (the **code-review** skill). The skills are held to the same rule (the **skill-review** skill).
+7. **Secure defaults, every time:** every public endpoint limits each caller, all HTML is escaped, the content policy is strict, secrets live in a vault (`core/security/security-baseline.md`).
+8. **Write for the owner:** plain words, the outcome first, evidence you read in this session and where it was checked, and a **What's left** block with decisions under "Needs you" (`core/communication.md`).
 
 ## Which file for which job
 
