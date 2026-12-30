@@ -118,6 +118,8 @@ One section per playbook version. Each says what changed and what a project must
 - **Portable initialization (REQ-005).** Preview Foundation, Moderate or Advanced from a description or repository. The offline CLI installs common checks without an application scaffold. GitHub CI is optional and host rules need a separate approval. The release includes the portable bundle and digest.
   - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no changes. Keep their own upgrade flow. Use the new entry point for uninitialized targets.
 
+- **Proposed ADR-0004** decides how the architecture is checked, how platform settings are compared and how delivery is measured (REQ-009 to REQ-011). Documentation only: nothing is built yet. **After upgrading** with `playbook-drift.mjs --apply`, no action is required for this proposal.
+
 - **Proposed ADR-0005** documents project-independent initialization, protection tiers and how to verify them. Documentation only. **After upgrading** with `playbook-drift.mjs --apply`, no action is required for this proposal.
 
 - **One OpenAPI document for every interface, with a local page to read it** (api-design rule 10, new):
