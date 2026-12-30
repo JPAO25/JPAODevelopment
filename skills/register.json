@@ -138,7 +138,8 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "b452e01697a73520"
+      "lastFix": "2026-12-30: two rows named issues that nothing opens; found by the reviewer of the release templates",
+      "fingerprint": "19f3c4941e014caf"
     },
     {
       "id": "security-assessment",

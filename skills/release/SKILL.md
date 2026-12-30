@@ -40,7 +40,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 
 | Message | Do |
 |---|---|
-| Staging smoke failed | Open the `staging` issue, fix it in a PR, and release again |
+| Staging smoke failed | Read the smoke job's log in the Release run, fix it in a PR, and release again |
 | Staging "shows … sign-in page" | Check the service token in the `staging` environment, its expiry, and the access policy that accepts it. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
@@ -48,7 +48,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | "production is behind" (the ledger) | Apply the migration it names to production, then release again |
 | A dated check is past due (a restore drill, say) | Do it and record it, then release again. A rollback to a commit released before only warns |
 | Tagging failed after the push | Production is out. Tag the commit at the tip of `production` before anything else is released (the bot's identity where the tag ruleset requires it): `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the release page from the changelog. Until then, rollbacks and dated guards can't see that release |
-| A `production` smoke issue | Look at the live site first. Roll back if visitors are affected |
+| The production smoke test failed | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the stack adapter's staging runbook has the detail)
 

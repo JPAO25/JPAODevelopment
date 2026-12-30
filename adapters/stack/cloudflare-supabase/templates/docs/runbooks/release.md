@@ -31,12 +31,12 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 
 | Message | Do |
 |---|---|
-| Staging smoke failed | Open the `staging` issue, fix it in a PR, and release again |
+| Staging smoke failed | Read the smoke job's log in the Release run, fix it in a PR, and release again |
 | Staging "shows an Access sign-in page" | Check the service token in the `staging` environment, its expiry, and its Service Auth policy. The test stops at once instead of waiting |
 | "hasn't passed the staging smoke test, and staging no longer runs it" | Release `main`'s newest commit, or one released before |
 | "The databases differ" | Apply the missing production migration, then release again |
 | Tagging failed after the push | Production is out. Tag by hand: `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the Release page from the changelog |
-| A `production` smoke issue | Look at the live site first. Roll back if visitors are affected |
+| The production smoke test failed | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the project playbook's staging runbook has the detail)
 
