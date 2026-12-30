@@ -11,7 +11,7 @@ What each decision became: the pull requests that built it, the tests that cover
 | [0006](0006-rust-engine.md) | Move the Playbook Engine to Rust; one `jpao` program with the Go installer | 2026-12-17, revised 2026-12-18 | #52 (port), #54 (one program, Python engine removed), #61 (dependencies) | `engine/tests/reference.py` (140 recorded cases), Rust unit tests, `scripts/test_portable.py`, `terminal` tests; CI on Linux and macOS | Not yet: [checklist E](verify-by-hand.md#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo), after the first `jpao` release | Implemented; REQ-006 Partial (AC-1, AC-4 wait on the release) |
 | [0007](0007-owner-onboarding.md) | Install with an explicit confirmation; no owner signing | 2026-12-18 | #51, #52 | `scripts/test_portable.py`, `terminal` tests, Rust `host::tests` | Not yet: [checklist E](verify-by-hand.md#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo) | Implemented |
 
-ADR numbers 0002 to 0004 are reserved for Releases B, C and D ([ADR-0001](0001-sdlc-practices-from-five-role-review.md), §2 and §10); their requirements are REQ-002 to REQ-004. Later decisions take the next free number.
+ADR numbers 0002 to 0004 are reserved for Releases B, C and D ([ADR-0001](0001-sdlc-practices-from-five-role-review.md), §2 and §10); their requirements are REQ-002 to REQ-004. [ADR-0002](0002-agent-limits-in-code.md) is Proposed: reviewed, waiting for the owner, with REQ-007 and REQ-008. Later decisions take the next free number.
 
 ## Known limits carried forward
 

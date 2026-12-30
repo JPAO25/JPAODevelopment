@@ -3,7 +3,7 @@
 **Status:** Open (computed from the evidence below, never set by hand)
 **Owner:** the owner. **Charter goal:** the [Definition of Success](../definition-of-success.md), items 1, 6 and 9. **Priority:** Must. **Release:** unplanned (after ADR-0002 is accepted)
 **From:** [ADR-0002](../adr/0002-agent-limits-in-code.md), rules 4, 5, 6, 7 and 8, its rollback (§6), and its [review](../research/2026-12-30-adr-0002-review/README.md)
-**Depends on:** ADR-0002 accepted, with D2, D3 and D4 decided; pull request #70 and its release; REQ-007's workflow guard (AC-22 to AC-24) and opt-in file list (AC-12 and AC-13)
+**Depends on:** ADR-0002 accepted, with D2, D3 and D4 decided; the release that carries #70; REQ-007's workflow guard (AC-22 to AC-24) and opt-in file list (AC-12 and AC-13)
 
 ## Why
 
@@ -68,7 +68,7 @@ The owner merges on the strength of a review they didn't see. This shows whether
 |---|---|---|---|
 | AC-19 | A refactor arrives in its own pull request, not mixed with a change in behaviour. | Review: the **code-review** skill's steps ask for it | — |
 | AC-20 | The status report lists each branch with no commit for two working days. | **skill-review** of **status-report**, with cases: a branch quiet for two working days (listed); one quiet only over a weekend (not listed) | — |
-| AC-21 | With the `flags` key on, a release toggle in `docs/flags.md` warns from 14 days before its expiry. Once past it, Health and Release fail and name the toggle and its owner. A stack with neither only warns. | `guard:dated`: 15 days before (nothing); 14 days (a warning); past the date (a failure; a warning on a stack with neither); no key (nothing); no `docs/flags.md` (nothing) | — |
+| AC-21 | With the `flags` key on, a release toggle in `docs/flags.md` warns from 14 days before its expiry. Once past it, Health and Release fail and name the toggle and its owner. A stack with neither only warns. | `guard:dated`: 15 days before (nothing); 14 days (a warning); past the date (a failure; a warning on a stack with neither); no key (nothing); no `docs/flags.md` (nothing); a toggle with no owner or no expiry (a failure that names it) | — |
 | AC-22 | An agent can't extend a toggle without the owner. For an urgent fix, the owner approves a new expiry and Release passes. A permanent kill switch needs no expiry. | `guard:control-files`: with the key on, a change to `docs/flags.md` is listed for the owner. `guard:dated`: past the date, then with a new one. Review: the guide says a kill switch isn't listed as a toggle | — |
 
 ### Tests that are themselves tested (rule 8)
@@ -123,7 +123,7 @@ The owner merges on the strength of a review they didn't see. This shows whether
 - [x] Every criterion has its proof named
 - [x] One owner
 - [ ] Split into tasks of about 6 files and 2 criteria (the **plan-implementation** skill)
-- [ ] Dependencies named, none blocked: waits on ADR-0002's acceptance, pull request #70 and REQ-007
+- [ ] Dependencies named, none blocked: waits on ADR-0002's acceptance, the release that carries #70 and REQ-007
 - [x] An ADR: ADR-0002
 - [x] Security acceptance criteria filled in
 - [ ] Owner decisions D2, D3 and D4 made, and the criteria marked with them confirmed

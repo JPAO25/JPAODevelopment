@@ -3,7 +3,7 @@
 **Status:** Open (computed from the evidence below, never set by hand)
 **Owner:** the owner. **Charter goal:** the [Definition of Success](../definition-of-success.md), items 1, 6 and 9. **Priority:** Must. **Release:** unplanned (after ADR-0002 is accepted)
 **From:** [ADR-0002](../adr/0002-agent-limits-in-code.md), rules 1, 2, 3, 9 and 10, and its [review](../research/2026-12-30-adr-0002-review/README.md)
-**Depends on:** ADR-0002 accepted, with D1, D4 and D5 decided; pull request #70 and its release (all but the first slice); ADR-0001's checklist A before the hand checks. REQ-008 depends on this one
+**Depends on:** ADR-0002 accepted, with D1, D4 and D5 decided; the release that carries #70 (all but the first slice); ADR-0001's checklist A before the hand checks. REQ-008 depends on this one
 
 ## Why
 
@@ -109,7 +109,7 @@ Each new guard's pull request also gets the security reviewer's diff-only review
 
 ## First slice and order
 
-**Thinnest first slice: AC-21.** The stack's Release checks who re-ran it, in both jobs that check the owner. It closes a gap that is open today and needs no other step, not even ADR-0002's acceptance. Until `workflowHardening` exists, a direct fixture shows that a missing check is caught.
+**Thinnest first slice: AC-21.** The stack's Release checks who re-ran it, in both jobs that check the owner. #70 built the check and its test in the template. ADR-0002's pull request added the changelog line about earlier runs. What is left is the guard case for a project that edited its own Release (step 2).
 
 Then, in ADR-0002 §10's order: AC-22 to AC-24, and AC-15's scope and template checks (step 2); AC-25 to AC-27 (step 3); AC-2, AC-6, AC-7 and AC-9 (step 4); AC-10, AC-12 to AC-20 (step 5). The owner's hand checks come last, except AC-4 and AC-5: those start as soon as D4 is decided. Each step is split into tasks before building.
 
@@ -118,7 +118,7 @@ Then, in ADR-0002 §10's order: AC-22 to AC-24, and AC-15's scope and template c
 - [x] Every criterion has its proof named
 - [x] One owner
 - [ ] Split into tasks of about 6 files and 2 criteria (the **plan-implementation** skill)
-- [ ] Dependencies named, none blocked: waits on ADR-0002's acceptance and pull request #70, except the first slice
+- [ ] Dependencies named, none blocked: waits on ADR-0002's acceptance and the release that carries #70, except the first slice
 - [x] An ADR: ADR-0002
 - [x] Security acceptance criteria filled in
 - [ ] Owner decisions D1, D4 and D5 made, and the criteria marked with them confirmed

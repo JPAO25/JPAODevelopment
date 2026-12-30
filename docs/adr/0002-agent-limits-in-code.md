@@ -1,6 +1,6 @@
 # ADR-0002: Agents are limited by what they can reach, then by config, and review effort follows risk
 
-**Status:** Proposed
+**Status:** Proposed. Reviewed in 3 rounds; ready for the owner
 **Date:** 2026-12-30
 **Deciders:** the owner. Written with Claude.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md) (rules 3, 11, 12, 14 and 15), [ADR-0006](0006-rust-engine.md), [ADR-0007](0007-owner-onboarding.md), [ADR-0008](0008-governed-skills.md)
@@ -11,13 +11,13 @@
 
 The owner's rule, 2026-12-30: "production access should just be reserved to me as something to approve." ADR-0001 put the code-host half in place (rule 11) and left eight practices to this ADR.
 
-**What's true now** (`main` at `51a743e`):
+**What's true now** (`main` at `19fc656`):
 
 - **No AI adapter ships a file to a project.**
-- **Production access is a written instruction.** Nothing checks it, and the Claude adapter's README still recommends connecting the database and hosting accounts.
+- **Production access is a written instruction.** Since #70 every text says only the owner approves it, but nothing checks it on every surface.
 - **An agent platform's project config is a partial limit.** `Bash(git push *)` misses `git -C . push`. Rules in `.claude/settings.json` are **not applied in cloud threads of a Claude Project**, nor in a cloud session with several repositories ([settings](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions), [projects](https://code.claude.com/docs/en/claude-projects#what-threads-pick-up-from-your-repositories)). No session Anthropic hosts enforces the shell sandbox ([reference](https://code.claude.com/docs/en/settings-reference#sandbox-failifunavailable)).
 - **An agent can be the owner to the code host.** Hosted sessions reach GitHub as the account the owner connected ([GitHub proxy](https://code.claude.com/docs/en/cloud-environments#github-proxy)). ADR-0001 rule 11 asks for a separate identity; its hand check hasn't been run.
-- **Others can re-run Release.** The stack's Release checks who started a run, not who re-ran it. Anyone with write access can, for 30 days ([re-running](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)), and it then takes the newest `main`.
+- **An older Release can still be re-run.** #70 made Release check who re-ran it. A run from before a project upgrades uses its old workflow, and anyone with write access can re-run it for 30 days ([re-running](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)). It then takes the newest `main`.
 
 **What has to stay true:** ADR-0001's rule 3 (upgrades stay hands-free; new guards wait for an opt-in), rule 15 (no context budget is raised), a tool-free core, and the 2026-12-18 decision that owner signing is dropped.
 
@@ -150,11 +150,11 @@ No change.
 
 ## 10. Plan
 
-Each step is its own pull request. Step 1 waits for nothing; the others follow pull request #70 and its release.
+Each step is its own pull request. Step 1 waits for nothing; the others follow the release that carries #70.
 
 | Step | What | Exit condition |
 |---|---|---|
-| 1 | The stack's Release checks who re-ran it, in both jobs that check the owner. After upgrading, the owner deletes earlier Release runs, which would re-run the old workflow | A fixture without either check fails |
+| 1 | Done: the stack's Release checks who re-ran it, in both jobs that check the owner (#70). The changelog tells the owner to delete earlier Release runs after upgrading (this ADR's pull request) | The template's test fails without either check |
 | 2 | Rule 9 and fixed templates; the self-test covers `adapters/ai/`; Check and Release get job limits their runners honour | `guard:own-workflows` fails on each bad fixture and passes here |
 | 3 | Rule 10 | The self-test fails on each weakened command or job |
 | 4 | Rule 1's skill steps; the Claude README and `new-project.md` corrected | `guard:production-switch` passes |
@@ -177,11 +177,27 @@ Each check is dated. The rollback and the branch file are repeated only after a 
 
 | Rule (§2) | Requirement | Acceptance criteria | Notes |
 |---|---|---|---|
+| 1 | [REQ-007](../requirements/REQ-007-agent-reach-and-change.md) | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-21, SEC-1 | AC-1 and AC-2 assume D5 (a); AC-4 and AC-5 assume D4's recommendation |
+| 2 | REQ-007 | AC-12, AC-13, AC-14, AC-15 | |
+| 3 | REQ-007 | AC-10, AC-13, AC-14, AC-16, AC-17, AC-18, AC-19, AC-20, SEC-2 | AC-17 and AC-18 assume D1 (a) |
+| 4 | [REQ-008](../requirements/REQ-008-reviewed-and-healthy-work.md) | AC-17, AC-18, SEC-3 | |
+| 5 | REQ-008 | AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, SEC-1, SEC-2 | AC-3 and AC-12 assume D2 (a). AC-16 is §6's rollback |
+| 6 | REQ-008 | AC-19, AC-20 | Size is rule 5, AC-6 |
+| 7 | REQ-008 | AC-21, AC-22 | |
+| 8 | REQ-008 | AC-23, AC-24 | AC-23 assumes D3 (a) |
+| 9 | REQ-007 | AC-21, AC-22, AC-23, AC-24, SEC-3 | AC-21 is shared with rule 1 |
+| 10 | REQ-007 | AC-25, AC-26, AC-27, SEC-4 | |
 
 ## 12. Reviews
 
 | Reviewer | Verdict | Condition (ID) | Resolution |
 |---|---|---|---|
+| Developer | Go | DEV-01 to DEV-15, DEV-R2-01 to DEV-R2-09, DEV-R3-01 and DEV-R3-02 | All accepted. The last two, both "should fix", were applied after the final round in the reviewer's words |
+| Security | Go, with D4 | SEC-01 | Open for the owner: D4 |
+| | | SEC-02 to SEC-15, SEC-R2-01 to SEC-R2-09, SEC-R3-01 and SEC-R3-02 | Accepted and closed by the reviewer; one part of SEC-05 rejected with evidence, and the reviewer agreed |
+| SRE | Go | SRE-01 to SRE-15, SRE-C3, SRE-R2-01 to SRE-R2-04, SRE-R3-01 and SRE-R3-02 | Accepted and closed by the reviewer |
+
+Each finding and its resolution: [round 1](../research/2026-12-30-adr-0002-review/round1-resolution.md), [round 2](../research/2026-12-30-adr-0002-review/round2-resolution.md), [round 3](../research/2026-12-30-adr-0002-review/round3-resolution.md).
 
 ## 13. Decisions for the owner
 
