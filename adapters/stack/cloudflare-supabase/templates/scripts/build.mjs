@@ -7,6 +7,7 @@
 //
 // The page's Content-Security-Policy allows exactly one inline script, by its hash, and only the hosts listed in
 // HOSTS. Adding a host is a security decision: say why in the pull request.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -43,6 +44,15 @@ export function build() {
     .replace("/*BUILD:JS*/", () => js);
 }
 
+// The commit being built, for the smoke test (scripts/smoke.mjs waits until the site serves it). The page's own rev is
+// a hash of src/, so it can't tell two commits apart that differ only elsewhere. The build service's own variable is
+// the fallback, for a checkout with no git.
+export function builtCommit(env = process.env) {
+  let sha = "";
+  try { sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { sha = env.WORKERS_CI_COMMIT_SHA ?? ""; }
+  return /^[0-9a-f]{40}$/.test(sha) ? sha.slice(0, 8) : "";
+}
+
 const HEADERS = ["/*", "  X-Content-Type-Options: nosniff", "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
   "  Content-Security-Policy: frame-ancestors 'self'", "  Referrer-Policy: strict-origin-when-cross-origin",
   "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()", ""].join("\n");
@@ -57,6 +67,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const env = process.env.SL_ENV || "production", dist = join(ROOT, "dist");
     mkdirSync(dist, { recursive: true });
     let page = out;
+    const commit = builtCommit();
+    if (commit) page = page.replace("<title>", `<meta name="build-commit" content="${commit}">\n<title>`);
+    else console.error("Warning: no commit to write into the page, so the smoke test can't recognise this build");
     if (env !== "production") page = page.replace("<title>", `<meta name="robots" content="noindex">\n<title>[${env[0].toUpperCase() + env.slice(1)}] `);
     writeFileSync(join(dist, "index.html"), page);
     writeFileSync(join(dist, "404.html"), page.replace(/<h1>[^<]*<\/h1>/, "<h1>Not found</h1>"));
