@@ -22,6 +22,7 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 | `docs/adr/delivery-record.md` | What each decision became: PRs, tests, the check by hand, known limits, follow-ups | Current |
 | `docs/adr/verify-by-hand.md` | One checklist per decision that depends on an outside system | Current |
 | `docs/research/YYYY-MM-*.md` | Investigations | **Historical** |
+| `docs/plans/YYYY-MM-DD-*.md` | Implementation plans (the **plan-implementation** skill) | Current until the last pull request merges, then **Historical** |
 | `docs/security/risk-register.md` | The living list of risks | Current |
 | `docs/architecture/built-snapshot.md` | What's built, each part with its ADR and state; written by the **consistency-sweep** skill | Current |
 | `docs/decisions.md` | The decision log: every owner decision, the same turn (`process/work-tracking.md`) | Current, append-only |

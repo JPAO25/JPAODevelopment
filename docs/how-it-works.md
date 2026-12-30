@@ -26,7 +26,9 @@ Three ideas run through everything:
 | You say or do | Claude may then |
 |---|---|
 | Merge a PR | Apply its migration to **staging**, and redeploy its functions to staging |
-| "I'm releasing" | Apply pending migrations and function deploys to **production**, before you press Release |
+| "I'm releasing" | List what **production** still needs, and ask. Nothing is applied yet |
+| "Yes" to that list | Apply those migrations and function deploys to **production**, before you press Release |
+| Switch production access on | Do the steps you approved, and nothing else. Claude never switches it on, and access left on isn't an approval |
 | "Go", "yes", "apply it" to a specific question | Do exactly that one thing |
 | Nothing | Prepare, then ask in a separate paragraph: "Apply migration 012 to production?" |
 
@@ -102,7 +104,7 @@ Then Claude takes you through the parts only you can do. The new-project skill l
 | When | You do (in dashboards) | Claude does |
 |---|---|---|
 | Day 1, GitHub | Create the repo, the bot app, the "Protect main" ruleset, and environments for secrets | Push the scaffold on a branch, open the first PR |
-| Day 1, Supabase | Create the production and staging projects | Apply and prove the first migration on both, put a salt and a health token in Vault |
+| Day 1, Supabase | Create the production and staging projects; approve the first production steps and switch access on for them | Apply and prove the first migration on staging, then on production once you approve, put a salt and a health token in Vault |
 | Day 1, Cloudflare | Add the domain, connect Workers Builds for production and staging, put staging behind Access | Check the live site after every step |
 | Day 2 | Switch production to build from the `production` branch, then press Release for v1.0.0 | Set up the release check and smoke test, and confirm the live site |
 
@@ -116,7 +118,7 @@ What you say, which skill takes it, and what happens next:
 | A database change | "Count how often people use the date filter." | project-playbook, then apply-migration | Writes the migration with grants and limits, and tests it locally. After your merge, applies it to staging and proves it | Merge |
 | Something big or hard to undo | "Let's add user accounts. Write it up first." | adr-review, independent-review | An ADR, then separate SRE, developer, database, security, UI and (for a trading rule) financial reviews, each "go, with conditions" | Accept the ADR and answer "Needs you" |
 | A decision's PR merged | "Close out ADR-0004." | close-out | Checks the definition of done, writes the check-by-hand list for anything the tests stand in for, updates the delivery record, and reports what's proven and what isn't | Run the checklist; Claude marks it Verified |
-| Ready to ship | "I'm releasing." | release, apply-migration | Applies pending migrations to production and proves them, then tells you it's ready | Actions → Release → `release`, pick patch, minor or major |
+| Ready to ship | "I'm releasing." | release, apply-migration | Lists what production needs. After your yes, applies and proves those, then tells you it's ready | Say yes, switch production access on (off again afterwards), then Actions → Release → `release`, pick patch, minor or major |
 | Something's broken | "The site's down" (or a health issue opens) | production-incident | Checks production first, then the smallest undo, recovery, and a same-day postmortem | Approve the undo |
 | Docs feel stale, or a new playbook version is out | "Run a consistency sweep." | consistency-sweep | Fixes docs, diagrams and tests, checks ADRs against what's built, upgrades the playbook files, and opens a PR for each with what needs you | Merge and decide |
 | Picking work back up | "Where are we on search?" | (the Project) | Reads the status note and the repo, then answers with the state and what's next | Carry on |
@@ -309,7 +311,7 @@ These habits make the difference:
 - **Read the "What's left" block.** Every report that leaves anything open ends with it: **Needs you** (the only decisions waiting on you), **Waiting on you** (steps only you can do), **Left on the build** (grouped by what blocks it) and the **Parking lot**. It's drawn from the project's GitHub Issues, which hold all work in progress and close only on evidence ([`work-tracking.md`](../core/process/work-tracking.md)).
 - **Decide in the chat; Claude records it.** A decision you give in the session goes into the project's decision log and onto its issue the same turn.
 - **Turn options down out loud.** "No, don't move the checks to Cloudflare." Claude records declined options in the docs and the Project's notes, and doesn't propose them again.
-- **Say "I'm releasing"** before you press Release, so production migrations go first.
+- **Say "I'm releasing"** before you press Release, then yes to the list, so production migrations go first.
 - **Check production first** when anything looks wrong. Claude does this after every live change, because staging often shares production's account.
 - **Keep the Project attached.** Its notes let a new session pick up where the last one stopped.
 

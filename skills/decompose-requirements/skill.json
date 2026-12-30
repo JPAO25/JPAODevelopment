@@ -29,6 +29,9 @@
     "project:docs/charter.md",
     "project:docs/templates/requirement.md"
   ],
+  "package": [
+    "adapters/common/templates/docs/templates/requirement.md"
+  ],
   "procedure": "SKILL.md",
   "outputs": [
     "docs/requirements/REQ-NNN-<slug>.md per requirement",

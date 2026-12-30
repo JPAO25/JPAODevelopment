@@ -31,7 +31,7 @@ Writing the criteria may show that a rule is vague or can't be checked. Report t
 
 ## Output
 
-One file per requirement, `docs/requirements/REQ-NNN-<slug>.md`, from the requirement template, and one issue per requirement in the tracker once the owner accepts it. A project without that template keeps the same columns in its own requirements file. For an ADR, also its filled Requirements table. Report the requirements, the first slice of each, the open questions, and anything not Ready, under **Needs you**.
+One file per requirement, `docs/requirements/REQ-NNN-<slug>.md`, from the requirement template, and one issue per requirement in the tracker once the owner accepts it. This package carries the template. In a project with only the portable protections, requirements go in `.playbook/requirements.md`, one row per criterion (Requirement | Criterion | Test | Evidence): put the REQ and AC numbers in the first two columns and keep a criterion's security questions in its text. For an ADR, also its filled Requirements table. Report the requirements, the first slice of each, the open questions, and anything not Ready, under **Needs you**.
 
 ## Guardrails
 
