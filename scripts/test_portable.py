@@ -81,7 +81,7 @@ class Portable(unittest.TestCase):
         self.assertFalse(list(self.target.iterdir()))
 
     def test_policy_languages(self):
-        """REQ-005 AC-4: the report's examples, said in another language, get the same tier for the same reasons."""
+        """REQ-005 AC-4: the report's examples, said in another language, get the same tier for the same reasons, or a question."""
         examples = {
             'offline reference manual': ['manual de referencia sin conexión', 'manuel de référence hors ligne', 'manual de referência offline', 'Referenzhandbuch: ein Handbuch ohne Netz', 'manuale di riferimento offline'],
             'UI prototype': ['prototipo de interfaz', "prototype d'interface", 'protótipo de interface', 'Prototyp einer Oberfläche', 'prototipo di interfaccia'],
@@ -101,14 +101,37 @@ class Portable(unittest.TestCase):
             for goal in others:
                 with self.subTest(goal=goal):
                     got = self.run_cli('recommend', '--description', goal)
-                    self.assertEqual((got['recommended'], got['reasons'], got['questions']),
-                                     (want['recommended'], want['reasons'], want['questions']))
-        # A language it doesn't know asks; it never settles on the lowest tier in silence.
-        for goal in ('betalingen met een kaart', 'カード決済', 'оплата картой'):
+                    self.assertEqual(got['recommended'], want['recommended'])
+                    if want['recommended'] != 'Foundation':   # there it may ask: only English words settle on low risk
+                        self.assertEqual([got[k] for k in ('reasons', 'questions', 'confidence')],
+                                         [want[k] for k in ('reasons', 'questions', 'confidence')])
+        for goal, profile in [
+                ('Banküberweisungen', 'Advanced'), ('Zahlungsabwicklung', 'Advanced'), ('Kreditkarten', 'Advanced'),
+                ('cobros con tarjeta de crédito', 'Advanced'), ("transferts d'argent", 'Advanced'),
+                ('trasferimenti di denaro', 'Advanced'), ('cartão de crédito', 'Advanced'),
+                ('historial clínico', 'Advanced'), ('cartella clinica', 'Advanced'), ('informação de saúde', 'Advanced'),
+                ('Nutzerkonten', 'Moderate'), ('données à caractère personnel', 'Moderate'),
+                ('dados do usuário', 'Moderate'), ('base de datos en producción', 'Moderate')]:
+            with self.subTest(goal=goal):
+                self.assertEqual(self.run_cli('recommend', '--description', goal)['recommended'], profile)
+        # Ordinary sentences, and languages it doesn't know: no tier raised, and it still asks.
+        for goal in (
+                'Eine Erzählung für Kinder', 'Markdown-Aufzählung formatieren', 'Zählung der Vögel im Garten',
+                'Anmeldung zum Sommerfest', 'bezahlbar wohnen', 'Una función que cuenta palabras',
+                'Tener en cuenta el formato', 'Este projeto conta a história', 'Transferência de arquivos entre pastas',
+                'transferencia de calor', 'El módulo es autónomo', 'Le module est autonome, sans dépendances',
+                'connexion des modules', 'ser paciente con el compilador', 'mapa de servicios públicos',
+                'Prototyp einer Oberfläche', 'betalingen met een kaart', 'Prototyp för kortbetalningar',
+                'カード決済', 'оплата картой'):
             with self.subTest(goal=goal):
                 got = self.run_cli('recommend', '--description', goal)
-                self.assertEqual(got['confidence'], 'low')
+                self.assertEqual((got['recommended'], got['confidence']), ('Foundation', 'low'))
                 self.assertTrue(got['questions'])
+        # Project files are read in English only: a name or a link to a translation changes nothing.
+        (self.target / 'README.md').write_text('[Dokumentation](docs/de) por Manuel Ruiz. Transferencias bancarias.')
+        got = self.run_cli('recommend')
+        self.assertEqual(got['recommended'], 'Foundation')
+        self.assertTrue(got['questions'])
 
     def test_stale_plan(self):
         args = ['--receipt', self.receipt]

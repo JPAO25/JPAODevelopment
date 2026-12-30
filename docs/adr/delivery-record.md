@@ -28,7 +28,7 @@ A limit is not a regression. Rewrite a row when a later PR removes the limit; do
 | 0006 | **The macOS Intel build is cross-compiled** on Apple silicon and isn't run before release; the three native builds are |
 | 0006 | **Projects still need Python** for their checker (`.playbook/check.py`) and its CI workflow |
 | 0006 | **Release binaries aren't notarized by Apple.** Users verify the GitHub attestation and may need to allow the first run in macOS settings |
-| 0005 | **Descriptions are understood in six languages:** English, Spanish, French, Portuguese, German and Italian, by known words, not meaning. In another language, `jpao` asks what a failure could expose and doesn't settle, unless the text also has a known low-risk word such as "offline". `--fact` works in any language |
+| 0005 | **Descriptions are understood in six languages:** English, Spanish, French, Portuguese, German and Italian, by known words, not meaning. In any other language it asks, unless the text also has an English low-risk word such as "offline" or "prototype". Project files are read in English only, as the project's own checker does. `--fact` works in any language |
 | 0007 | **A program running as the user can confirm a plan too.** Accepted: the gate for shared code is GitHub review, required checks and the owner's merge |
 | 0001 | **The playbook's own Check workflow** doesn't run `guard:fingerprint-sql` on changes outside the database templates |
 

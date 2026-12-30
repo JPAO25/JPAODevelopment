@@ -215,10 +215,15 @@ fn python_words(text: &str) -> String {
 /// Text without accents, precomposed or combining, so "médicos" reads the same however it was typed.
 fn plain(text: &str) -> String {
     static MARK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{M}").unwrap());
+    // "ae" keeps the German for counting (Zählung) apart from the one for payment (Zahlung).
+    let text = text
+        .replace(['ä', 'Ä'], "ae")
+        .replace("a\u{308}", "ae")
+        .replace("A\u{308}", "ae");
     let bare: String = text
         .chars()
         .map(|c| match c {
-            'à'..='å' | 'À'..='Å' => 'a',
+            'à'..='ã' | 'å' | 'À'..='Ã' | 'Å' => 'a',
             'ç' | 'Ç' => 'c',
             'è'..='ë' | 'È'..='Ë' => 'e',
             'ì'..='ï' | 'Ì'..='Ï' => 'i',
@@ -232,21 +237,30 @@ fn plain(text: &str) -> String {
     python_words(&MARK.replace_all(&bare, ""))
 }
 
+/// The facts in the owner's own description, in any of the languages the engine knows. Project files are read with
+/// `facts` alone: there a foreign word is often a name, a link or a translation, and the project's own checker reads
+/// only English. No entry says "low risk", so another language can raise the tier but never lowers it or drops a question.
+pub fn described(text: &str) -> BTreeSet<String> {
+    let other = plain(text);
+    let mut out = facts(text);
+    out.extend(
+        PATTERNS
+            .languages
+            .iter()
+            .filter(|(_, pattern)| pattern.is_match(&other))
+            .map(|(fact, _)| fact.clone()),
+    );
+    out
+}
+
 pub fn facts(text: &str) -> BTreeSet<String> {
     let p = &*PATTERNS;
-    let other = plain(text);
     let matches = p.facts.matches(&python_words(text));
     p.rules
         .keys()
         .enumerate()
         .filter(|(i, _)| matches.matched(*i))
         .map(|(_, k)| k.clone())
-        .chain(
-            p.languages
-                .iter()
-                .filter(|(_, pattern)| pattern.is_match(&other))
-                .map(|(fact, _)| fact.clone()),
-        )
         .collect()
 }
 
@@ -765,13 +779,19 @@ mod tests {
         assert!(facts("İnternal LOGIN").contains("accounts"));
         // Accents, combining accents, capitals and both apostrophes read the same.
         for text in ["datos médicos", "datos me\u{301}dicos", "DATOS MÉDICOS"] {
-            assert!(facts(text).contains("health"), "{text}");
+            assert!(described(text).contains("health"), "{text}");
         }
-        assert!(facts("déplace de l’argent").contains("money"));
-        assert!(!facts("impagosable").contains("money"));
+        assert!(described("déplace de l’argent").contains("money"));
+        assert!(
+            facts("datos médicos").is_empty(),
+            "project files are read in English only"
+        );
+        for text in ["impagosable", "Erzählung", "Aufza\u{308}hlung"] {
+            assert!(!described(text).contains("money"), "{text}");
+        }
         // Every fact named in another language is one the rules know.
         for (fact, _) in &PATTERNS.languages {
-            assert!(rules().contains_key(fact), "{fact}");
+            assert!(rules().contains_key(fact) && fact != "low-risk", "{fact}");
         }
     }
 
