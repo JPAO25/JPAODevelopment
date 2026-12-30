@@ -163,7 +163,7 @@ async function release() {
   let ok = cmp.ok;
   if (!Number.isInteger(on.migrationGuardsFrom)) console.log("The ledger isn't compared: optIns.migrationGuardsFrom isn't set.");
   else if (!p.version) {
-    console.log("The ledger isn't compared: production reports the old fingerprint (apply db/schema-fingerprint.sql, then set optIns.schemaFingerprint).");
+    console.log("The ledger isn't compared: production reports the old fingerprint (see above).");
   } else {
     try { sh(["fetch", "--quiet", "origin", "production"]); } catch { /* the trusted-tag check below then trusts nothing */ }
     const trusted = trustedReleases(sh);

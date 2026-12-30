@@ -75,7 +75,7 @@ export function evaluate(items, today, mode, releasedBefore = false) {
 // The dump's freshness. lastDumpAt: what health() returned (undefined when it returned none).
 export function dumpProblems({ lastDumpAt, now = Date.now(), exception, productionData }) {
   if (lastDumpAt === undefined || lastDumpAt === null || lastDumpAt === "") {
-    return exception && productionData ? [`no dump time is recorded, and ${DUMP_EXCEPTION} says the nightly dump is this project's backup: run the Dump workflow and check its log`] : [];
+    return exception && productionData ? [`no dump time is recorded, and ${DUMP_EXCEPTION} says the nightly dump is this project's backup: run the Dump workflow and check its log. If the log shows a time, health() doesn't return it as lastDumpAt yet (docs/runbooks/migrations.md)`] : [];
   }
   const t = Date.parse(lastDumpAt);
   if (Number.isNaN(t)) return [`the recorded dump time "${String(lastDumpAt).slice(0, 40)}" isn't a time`];

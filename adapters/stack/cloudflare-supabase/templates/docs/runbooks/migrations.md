@@ -73,7 +73,7 @@ Undoing takes a **new** migration that restores the old bodies, applied to stagi
 
 ## Turning on the schema fingerprint
 
-Once, for a project whose `health()` doesn't return the whole schema yet. Release then compares tables, security, grants and the migration ledger, not only functions. **Set the key last:** set early, Release refuses.
+Once, for a project whose `health()` doesn't return the whole schema yet. Release then compares tables, security, grants and the migration ledger, not only functions. **Set the key last:** set early, Release refuses. Release also refuses from step 1 until step 3 is done, because the two databases differ, so don't start with a release waiting.
 
 1. Apply `db/schema-fingerprint.sql` to staging.
 2. In a new migration, change `health()` so that, when the token matches, it also returns `public.playbook_schema()` under `schema` and `settings.last_dump_at` as `lastDumpAt`. Keep its signature and restate its grants. The playbook's `001_foundation.sql` has the full function to copy. After the merge, apply it to staging and prove it (above).

@@ -24,7 +24,7 @@ Update that line after every drill (a real past date: a date in the future or on
 3. **The `dump` environment** (Settings → Environments), deployment branches `main` only:
    - secrets: `DUMP_DB_URL` (the production database's connection string, session pooler, from the database dashboard), `DUMP_ACCESS_KEY_ID`, `DUMP_SECRET_ACCESS_KEY`;
    - variables: `DUMP_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `DUMP_BUCKET`, `PG_MAJOR` (the database's Postgres major version, 17 by default).
-4. Run **Actions → Dump → Run workflow** and read the log: it ends by recording the time in `settings.last_dump_at`. Then the hourly Health run shows nothing past due.
+4. Run **Actions → Dump → Run workflow** and read the log: it ends by recording the time in `settings.last_dump_at`. Then the hourly Health run shows nothing past due, if `health()` returns that time as `lastDumpAt` ([an older project adds it](migrations.md#turning-on-the-schema-fingerprint)).
 
 The dump records its time only after the store confirms an object of the file's size. A failed dump opens (or comments on) a `backup` issue, which stays open until you close it. Health opens a `health` issue when that time is more than 26 hours old, or when the exception is in force and no time is recorded.
 
