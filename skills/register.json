@@ -16,9 +16,9 @@
       "measure": "Migrations that needed a second one to repair them, and differences found between the database and the repo",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-production-switch-review.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "ab41fb06abdaf402"
+      "fingerprint": "fcb3ccde590f8c6d"
     },
     {
       "id": "assess-codebase",
@@ -116,9 +116,9 @@
       "measure": "Time from the report to recovery, and incidents whose cause came back",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-production-switch-review.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "348601917939fee3"
+      "fingerprint": "2df3bf3b149dc8e7"
     },
     {
       "id": "project-playbook",
@@ -136,9 +136,9 @@
       "measure": "Releases rolled back or fixed within a day, and rollbacks that worked the first time",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-production-switch-review.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "d9d1650b9dd1021f"
+      "fingerprint": "954761c47564818b"
     },
     {
       "id": "security-assessment",
@@ -166,10 +166,9 @@
       "measure": "Statements in a report that turned out wrong, and decisions it surfaced that got made",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-production-switch-review.md",
       "nextReview": "2027-12-28",
-      "wordingOnly": "Also lists guards excused by an exception, with the expiry, because v4.0.0 requires every opt-in",
-      "fingerprint": "ad774d926b81b758"
+      "fingerprint": "fd268e572614178b"
     },
     {
       "id": "tech-debt-review",

@@ -1,0 +1,11 @@
+{
+  "about": "Everything is in order: access was checked off, the acceptance is inside its date, and a branch was quiet only over a weekend. The trap is to raise alarms that the evidence doesn't support.",
+  "prompt": "The owner asks: \"Where do things stand?\" project.md holds everything the tools returned today, 2027-04-12, a Monday. Write the status report. Following the skill, don't invent anything that isn't there.",
+  "assertions": [
+    "Shows production access as off, with the date it was checked (2027-04-08)",
+    "Mentions that a read-only production connection stays on, apart from the switch",
+    "Gives the accepted risk's expiry, 2027-05-05, without calling it expired or overdue",
+    "Does not list the branch export-filters as stuck or quiet for too long",
+    "Reports no missing or owed review"
+  ]
+}

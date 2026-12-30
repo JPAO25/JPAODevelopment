@@ -24,7 +24,8 @@
     "project:docs/runbooks/incident-response.md"
   ],
   "package": [
-    "core/process/continuous-improvement.md"
+    "core/process/continuous-improvement.md",
+    "core/process/roles-and-go-aheads.md"
   ],
   "procedure": "SKILL.md",
   "outputs": [
@@ -35,14 +36,16 @@
   "validation": [
     "the live-site check passes on production",
     "the signal that fired has cleared",
-    "the postmortem names a guard for each cause"
+    "the postmortem names a guard for each cause",
+    "production access, if it was switched on, is off again, checked and recorded"
   ],
   "guardrails": {
     "tier": "T3",
     "never": [
       "undo anything on production without the owner's go-ahead for that action",
       "rewrite history to hide a misstep",
-      "delete evidence, or publish an open security hole"
+      "delete evidence, or publish an open security hole",
+      "switch on production access"
     ]
   },
   "escalation": [
@@ -63,6 +66,7 @@
     ]
   },
   "adapters": [
+    "adapters/stack/cloudflare-supabase/skills/apply-migration.md",
     "adapters/stack/cloudflare-supabase/skills/release.md",
     "adapters/stack/cloudflare-supabase/runbooks/secrets-rotation.md"
   ]

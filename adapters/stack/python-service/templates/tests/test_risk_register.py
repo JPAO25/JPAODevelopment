@@ -37,6 +37,23 @@ class RiskRegister(unittest.TestCase):
         for i, sev, why in u + b:
             print(f"- guard:risk-register warning: {i} ({sev}): {why}")
 
+    def test_guard_dated_an_accepted_risk_warns_near_and_past_its_date(self):
+        w = lambda *rows: rg.acceptance_warnings(reg(*rows), TODAY)
+        self.assertEqual(w(row("R-1", "High", "Accepted", "2027-01-01", "2027-01-31")), [])
+        self.assertIn("expires on 2027-01-24 (in 14 days)", w(row("R-1", "High", "Accepted", "2027-01-01", "2027-01-24"))[0])
+        self.assertIn("expires on 2027-01-09 (1 days ago)", w(row("R-1", "High", "Accepted", "2026-12-10", "2027-01-09"))[0])
+        self.assertIn("R-1 (Medium; ", w(row("R-1", "Medium", "Accepted", "2026-10-01", "2026-12-30"))[0])
+        self.assertIn("\"soon\" isn't a date", w(row("R-1", "Low", "Accepted", "2026-10-01", "soon"))[0])
+        self.assertEqual(w(row("R-1", "High", "Fixed", "2026-01-01", "2026-01-31"), *rg.TEMPLATE_ROWS), [])
+        self.assertIn("a Critical is never accepted", w(row("R-1", "Critical", "Accepted", "2027-01-01", "2027-01-09"))[0])
+        self.assertIn("row R-1: it has 5 cells", w("| R-1 | a | b | High | **Accepted** |")[0])
+        self.assertIn("isn't one of", w(row("R-1", "Medium", "Accepted (owner)", "2026-10-01", "2026-12-30"))[0])
+        self.assertIn('no "## Register" section', rg.acceptance_warnings("# none", TODAY)[0])
+        p = os.path.join(ROOT, "docs", "security", "risk-register.md")
+        if os.path.exists(p):
+            for x in rg.acceptance_warnings(open(p, encoding="utf-8").read(), datetime.date.today().isoformat()):
+                print(f"- guard:dated warning: {x}")
+
     def test_guard_risk_register_passes_fixed_accepted_within_30_days_and_examples(self):
         self.assertFalse(stops(reg(row("R-1", "High", "Fixed", "2027-01-01"))))
         self.assertFalse(stops(reg(row("R-1", "High", "Accepted", "2027-01-01", "2027-01-31"))))

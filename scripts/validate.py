@@ -13,7 +13,8 @@ Checks:
   3. every workflows/*.json against schemas/workflow.schema.json, naming only skills that exist;
   4. core/ and every SKILL.md name no vendor, tool brand or AI platform (those belong in adapters/), and no SKILL.md
      leans on one code host's or CI system's commands and fields;
-  5. every SKILL.md's front matter is what a strict parser accepts, and skills/register.json holds a current row for
+  5. the skills that change production keep the steps that switch it on, ask, and switch it off (guard:production-switch);
+  6. every SKILL.md's front matter is what a strict parser accepts, and skills/register.json holds a current row for
      every skill (scripts/skill_register.py, core/process/skill-quality.md).
 It implements the subset of JSON Schema the schemas use: type, required, properties, additionalProperties, enum,
 const, pattern, minLength, minItems, maxItems, minimum, maximum, items and local $ref.
@@ -243,6 +244,10 @@ for f in sorted(glob.glob("skills/*/SKILL.md")):
 register_errors, register_warnings = skill_register.problems()
 errors.extend(register_errors)
 
+for sid in guards.SWITCH_SKILLS:
+    p = f"skills/{sid}/SKILL.md"
+    errors.extend(guards.switch_problems(p, open(p).read()) if os.path.exists(p) else [f"{p}: missing, and it holds the production switch"])
+
 # 4b. No workflow runs two skills in the opposite order to the one their contracts state.
 for p in sorted(glob.glob("workflows/*.json")):
     steps = (load(p) or {}).get("steps", [])
@@ -265,4 +270,4 @@ if PROJECT:
 for w in register_warnings: print(f"! {w}")
 if errors:
     print("\n".join(errors)); sys.exit(1)
-print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free guard:front-matter guard:skill-register — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")
+print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free guard:front-matter guard:skill-register guard:production-switch — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")
