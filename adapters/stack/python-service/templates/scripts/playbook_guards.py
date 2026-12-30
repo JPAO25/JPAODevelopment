@@ -18,7 +18,7 @@ import sys
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
 OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean", "layers": "boolean", "techStack": "boolean"}
 # The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
-REQUIRED = ["controlFiles", "dependencyGuard", "openApi"]
+REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"]
 # Keys the playbook has retired: still accepted, doing nothing, until the next major release drops them.
 RETIRED = []
 # A key that means nothing without another one.
