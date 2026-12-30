@@ -159,7 +159,7 @@ export function missingGuardRuns(yaml, files = MUST_RUN, command = /^node --test
   for (const step of steps(jobs(noComments(yaml)).check ?? "")) {
     const run = /^\s*(?:- )?run:\s*\|?\s*\n?([\s\S]*?)(?=\n\s*[\w-]+:|$)/m.exec(step)?.[1]?.trim().replace(/\s*\n\s*/g, " ") ?? "";
     if (!files.every((f) => run.split(/\s+/).includes(f))) continue;
-    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step.replace(new RegExp(`^\\s*(?:- )?if:\\s*${NOT_DRAFT.replace(/[.]/g, "\\.")}\\s*$`, "m"), ""))) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
+    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step.split("\n").filter((l) => l.replace(/^\s*(- )?/, "").trim() !== `if: ${NOT_DRAFT}`).join("\n"))) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
     return [];
   }
   return files;
