@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 const WARN_DAYS = 14, day = (d) => Date.parse(`${d}T00:00:00Z`);
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(day(d)) && new Date(day(d)).toISOString().slice(0, 10) === d;
 
+// A page's text without its comments, one that never closes included.
+export const withoutComments = (page) => page.split("<!--").map((part, i) => (i === 0 ? part : part.includes("-->") ? part.slice(part.indexOf("-->") + 3) : "")).join("");
+
 // One "Review by" value: {}, { warning } or { problem }.
 export function reviewDate(text, today = new Date().toISOString().slice(0, 10)) {
   const v = text.trim();

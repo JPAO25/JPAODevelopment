@@ -22,6 +22,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { join, posix } from "node:path";
+import { withoutComments } from "./review-dates.mjs";
 
 export const CONFIG = "config/architecture.json", OVERVIEW = "docs/architecture/overview.md";
 const JS = /\.(?:[cm]?[jt]s|[jt]sx)$/, CODE = /\.(?:[cm]?[jt]s|[jt]sx|pyw?)$/;
@@ -148,7 +149,7 @@ export function jsImports(text) {
 export function jsNames(text, names) {
   const t = uncommented(text), out = [];
   if (!names.length) return out;
-  const re = new RegExp(`(?<![\\w$])(?:${names.map((n) => n.replace(/[$]/g, "\\$&")).join("|")})(?![\\w$])`, "g");
+  const re = new RegExp(`(?<![\\w$])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\w$])`, "g");
   for (const m of t.matchAll(re)) {
     const before = t.slice(Math.max(0, m.index - 40), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 400);
     if (/\.[^\S\n]*$/.test(before) && !/\.\.\.[^\S\n]*$/.test(before)) continue;
@@ -217,6 +218,6 @@ export function layerProblems(root) {
 // The overview names every layer, in its text (a diagram's label alone isn't enough to say what the part is).
 export function overviewProblems(config, page) {
   if (page === null) return [`${OVERVIEW} is missing: it names every layer in ${CONFIG}`];
-  const text = page.replace(/^(\s*)(`{3,}|~{3,})[\s\S]*?^\s*\2.*$/gm, "").replace(/<!--[\s\S]*?-->/g, "");
+  const text = withoutComments(page.replace(/^(\s*)(`{3,}|~{3,})[\s\S]*?^\s*\2.*$/gm, ""));
   return config.layers.filter((l) => !new RegExp(`(?<![\\w-])${l.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(text)).map((l) => `${OVERVIEW} doesn't name the layer "${l.name}" (${CONFIG})`);
 }

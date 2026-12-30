@@ -18,7 +18,7 @@ RINGS = ["Adopt", "Trial", "Hold"]
 
 def tech_stack_problems(page, today=None):
     """The page's table, its first column named Package: (problems, warnings)."""
-    lines = re.sub(r"<!--.*?-->", "", page, flags=re.S).split("\n")
+    lines = re.sub(r"<!--.*?(?:-->|\Z)", "", page, flags=re.S).split("\n")
 
     def cells(line):
         return [c.strip() for c in re.split(r"(?<!\\)\|", re.sub(r"^\||\|$", "", line.strip()))]

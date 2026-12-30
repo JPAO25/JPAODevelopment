@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { reviewDate } from "../scripts/review-dates.mjs";
+import { reviewDate, withoutComments } from "../scripts/review-dates.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), ".."), PAGE = "docs/architecture/tech-stack.md";
 export const COLUMNS = ["What it's for", "Licence", "Maintained by", "Decided in", "Ring", "Review by", "Exit cost"], RINGS = ["Adopt", "Trial", "Hold"];
 
 // The page's table, its first column named Package: { problems, warnings }.
 export function techStackProblems(page, today) {
-  const lines = page.replace(/<!--[\s\S]*?-->/g, "").split("\n"), problems = [], warnings = [];
+  const lines = withoutComments(page).split("\n"), problems = [], warnings = [];
   const cells = (l) => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
   const start = lines.findIndex((l) => /^\s*\|\s*Package\s*\|/.test(l));
   if (start < 0) return { problems: [`${PAGE}: no table whose first column is Package`], warnings };

@@ -93,6 +93,7 @@ test("a layer imports only what its row allows", () => {
 
 test("the overview names every layer, outside its diagrams", () => {
   one(project({}, {}, "The Core and the Pages.\n\n```mermaid\nflowchart LR\n a[Page]\n```\n"), /doesn't name the layer "Page"/, "named only in a diagram");
+  one(project({}, {}, "The Core. <!-- <!-- a --> <!-- the Page"), /doesn't name the layer "Page"/, "named only in a comment");
   one(project({ "docs/architecture/overview.md": null }), /overview\.md is missing/, "no overview");
 });
 

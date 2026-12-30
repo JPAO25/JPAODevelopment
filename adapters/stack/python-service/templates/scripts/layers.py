@@ -278,5 +278,5 @@ def overview_problems(config, page):
     """The overview names every layer, in its text (a diagram's label alone isn't enough to say what the part is)."""
     if page is None:
         return [f"{OVERVIEW} is missing: it names every layer in {CONFIG}"]
-    text = re.sub(r"<!--.*?-->", "", re.sub(r"^\s*(`{3,}|~{3,}).*?^\s*\1.*?$", "", page, flags=re.S | re.M), flags=re.S)
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", re.sub(r"^\s*(`{3,}|~{3,}).*?^\s*\1.*?$", "", page, flags=re.S | re.M), flags=re.S)
     return [f'{OVERVIEW} doesn\'t name the layer "{x["name"]}" ({CONFIG})' for x in config["layers"] if not re.search(r"(?<![\w-])" + re.escape(x["name"]) + r"(?![\w-])", text)]
