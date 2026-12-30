@@ -4,6 +4,9 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **You can check a `.skill` file before adding it (ADR-0002 rule 10).** `BOOTSTRAP.md` has one command that proves a file was built from `main` by the Release workflow. The playbook's self-test protects that command, keeps the jobs that build release files read-only, and holds the job that attests them to a fixed list of steps. Files from v3.0.0 and earlier have no attestation: `docs/skill-file-sums.sha256` in the playbook's repository lists their SHA-256 sums, for a rollback.
+  - **After upgrading:** check the new `.skill` files with that command before you add them.
+
 - **Workflows are harder to turn against the project (ADR-0002 rule 9).** `guard:workflows` now also finds: a workflow it can't fully read; an outside value written straight into a script; a checkout that keeps its token in a job that doesn't push; a job that can prove it is the project (`id-token: write`) without being named, and `write-all`; write access or a secret in a job an outsider can start; an owner check that ignores who re-ran the job; and a Check that lets a pull request choose its own scope script. It only warns while a project excuses the new opt-in `workflowHardening`. New scaffolds start with it on. The three stacks' Check takes `check-scope.sh` from the pull request's base and drops the checkout's token. The script also counts a file moved into the docs as a code change; until now that skipped the full check. The playbook's own workflows are held to the same rules (`guard:own-workflows`), and an AI adapter's change now gets the full self-test.
   - **After upgrading** with `playbook-drift.mjs --apply`:
     1. If you edited `.github/workflows/ci.yml` or `release.yml`, merge the new version: the scope step and `persist-credentials: false` are the parts that matter.

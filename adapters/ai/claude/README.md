@@ -9,7 +9,7 @@ Each folder in `skills/` becomes one `.skill` file (a zip) built by `scripts/pac
 - the adapter files listed in its `adapters`, under `adapters/…`, so a path such as `adapters/stack/cloudflare-supabase/skills/release.md` works from the skill's base directory;
 - `index.json` and the repository's `LICENSE`.
 
-Add the `.skill` files from the playbook repository's latest GitHub Release in Claude's skills settings. Re-add the changed ones after each playbook release.
+Check each `.skill` file from the playbook repository's latest GitHub Release with the command in its `BOOTSTRAP.md` ("Check a Skill file before you add it"), then add it in Claude's skills settings. Re-add the changed ones after each playbook release.
 
 ## In each project
 
