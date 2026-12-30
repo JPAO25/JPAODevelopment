@@ -194,7 +194,7 @@ for A in adapters/stack/*/; do
   (
     set -euo pipefail
     cd "$U"
-    python3 - <<'FIX'
+    python3 - "$ROOT/adapters/common/templates/tests/workflow-cases.json" <<'FIX'
 import json, os
 r = json.load(open(".playbook.json"))
 r.pop("optIns", None)   # a project upgraded over the years, which never opted in to anything
@@ -207,21 +207,17 @@ open(".github/workflows/ci.yml", "a").write("# A project's own note at the end o
 if os.path.isdir("db/migrations"):
     open("db/migrations/002_drop_old_column.sql", "w").write("alter table if exists public.settings drop column if exists old_note;\n")
     open("db/migrations/003_lock_new_table.sql", "w").write("create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n")
-# Every case of the workflow hardening rules (ADR-0002 rule 9; REQ-007 AC-22), in workflows of the project's own that
-# the released guard passes.
-sha = "0" * 40
-job = lambda name, body, head="": f"  {name}:\n{head}    runs-on: ubuntu-slim\n    timeout-minutes: 5\n    steps:\n{body}"
-open(".github/workflows/own-odd.yml", "w").write(f"on: push\npermissions:\n  contents: read\njobs:\n  'a':\n    runs-on: ubuntu-slim\n    timeout-minutes: 5\n    steps:\n      - run: echo x\n")
-open(".github/workflows/own-jobs.yml", "w").write("on:\n  issues:\n    types: [opened]\npermissions:\n  contents: read\njobs:\n"
-    + job("title", "      - run: echo ${{ github.event.issue.title }}\n")
-    + job("script", f"      - uses: actions/github-script@{sha} # v1.0.0\n        with:\n          script: console.log('${{{{ github.event.issue.title }}}}')\n")
-    + job("checkout", f"      - uses: actions/checkout@{sha} # v1.0.0\n")
-    + job("all", "      - run: echo x\n", "    permissions: write-all\n")
-    + job("prove", "      - run: echo x\n", "    permissions:\n      id-token: write\n")
-    + job("secret", "      - run: echo x\n        env:\n          K: ${{ secrets.K }}\n")
-    + job("rerun", "      - run: echo x\n", "    if: github.actor == github.repository_owner\n")
-    + job("scope", "      - run: bash scripts/check-scope.sh HEAD^1 HEAD\n"))
-open("docs/architecture/ci-cd.md", "a").write("\nFixture workflows: `own-odd.yml` and `own-jobs.yml`.\n")
+# Every bad example of the workflow hardening rules (ADR-0002 rule 9; REQ-007 AC-22) as a workflow of the project's
+# own, but for the few an older rule fails with no opt-in.
+import sys; cases_file = sys.argv[1]
+cases = [c for c in json.load(open(cases_file))["cases"] if c["problems"] and "olderRule" not in c]
+want = {}
+for n, c in enumerate(cases):
+    f = f"own-{n:03}.yml"
+    open(f".github/workflows/{f}", "w", encoding="utf-8", newline="").write("\n".join(c["workflow"]))
+    want[f] = c["problems"]
+json.dump(want, open("../hard.json", "w"))
+open("docs/architecture/ci-cd.md", "a").write("\nFixture workflows: " + ", ".join(f"`{f}`" for f in want) + "\n")
 FIX
     git add -A
     git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgrade fixture"
@@ -244,14 +240,9 @@ named = set(re.findall(r"optIns\.(\w+) isn't set, and every guard is on", log))
 if named != set(unset): sys.exit(f"the check named {sorted(named)}, not {sorted(unset)}")
 failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
 if not failed or failed.group(1) != "1": sys.exit("something besides guard:opt-in failed after the upgrade")
-hard = ["own-odd.yml: can't be fully read"] + [f'own-jobs.yml: job "{j}" {w}' for j, w in [
-    ("title", "puts ${{ github.event.issue.title }} straight into run:"), ("script", "puts ${{ github.event.issue.title }} straight into a script input"),
-    ("checkout", "checks out without"), ("all", "has `write-all`"), ("all", "can be started by anyone"), ("prove", "can prove it is this project"),
-    ("secret", "can be started by anyone"), ("rerun", "checks who started it, not who re-ran it"), ("scope", "runs the pull request's own scripts/check-scope.sh")]]
 warned = [l for l in log.split("\n") if "guard:workflows (warning" in l]
-missed = [h for h in hard if not any(h in l for l in warned)]
+missed = [(f, w) for f, ws in json.load(open("../hard.json")).items() for w in ws if not any(f + ":" in l and w in l for l in warned)]
 if missed: sys.exit(f"no warning before workflowHardening is set: {missed}")
-json.dump(hard, open("../hard.json", "w"))
 json.dump(r, open("../record.json", "w"), indent=2)
 until = (datetime.date.today() + datetime.timedelta(days=80)).isoformat()
 r["exceptions"] += [{"id": f"EX-{n + 50}", "rule": f"optIns.{k}", "owner": "me", "reason": "not set up yet", "expires": until} for n, k in enumerate(unset)]
@@ -271,11 +262,12 @@ SET
     python3 - ../hard.log <<'HARD'
 import json, re, sys
 log = open(sys.argv[1]).read().replace("\\'", "'").replace('\\"', '"')
-missed = [h for h in json.load(open("../hard.json")) if h not in log]
+lines = log.split("\n")
+missed = [(f, w) for f, ws in json.load(open("../hard.json")).items() for w in ws if not any(f + ":" in l and w in l for l in lines)]
 failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
 if missed or not failed or failed.group(1) != "1": sys.exit(f"with workflowHardening set: not failed {missed}; failures: {failed and failed.group(1)}")
 HARD
-    rm .github/workflows/own-odd.yml .github/workflows/own-jobs.yml
+    rm .github/workflows/own-[0-9]*.yml
     sed -i.bak '/^Fixture workflows:/d' docs/architecture/ci-cd.md && rm docs/architecture/ci-cd.md.bak
     if [ -f scripts/sbom.mjs ]; then node scripts/sbom.mjs > /dev/null; else python3 scripts/sbom.py > /dev/null; fi   # it lists the workflows' actions
     check ../check.log

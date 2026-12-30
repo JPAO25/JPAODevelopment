@@ -171,11 +171,18 @@ def template_problems(root="."):
         entries = []
         if os.path.exists(listing):
             with open(listing, encoding="utf-8") as f:
-                entries = [e for v in json.load(f).values() if isinstance(v, list) for e in v]
+                try:
+                    entries = [e for v in json.load(f).values() if isinstance(v, list) for e in v]
+                except (ValueError, AttributeError) as e:
+                    errors.append(f"{name(listing)}: can't be read: {e}")
+                    continue
         elif not os.path.isdir(templates):
             continue   # an adapter that is only instructions
         mine = set()
         for e in entries:
+            if not isinstance(e, dict) or not all(isinstance(e.get(k), str) for k in ("src", "dest", "mode")):
+                errors.append(f"{name(listing)}: an entry needs a src, a dest and a mode: {json.dumps(e)}")
+                continue
             src = os.path.normpath(os.path.join(templates, e["src"]))
             mine.add(src)
             if not os.path.isfile(src):

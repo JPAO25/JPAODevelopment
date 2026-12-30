@@ -1,5 +1,5 @@
 {
- "about": "Each workflow is read as x.yml. `problems`: part of each message expected, in order; none means it passes. Run by both versions of the workflow hardening rules (guard:workflows, guard:own-workflows).",
+ "about": "Each workflow is read as x.yml. `problems`: part of each message expected, in order; none means it passes. `olderRule`: an older rule of guard:workflows fails it too, without the opt-in. Run by both versions of the workflow hardening rules (guard:workflows, guard:own-workflows).",
  "cases": [
   {
    "name": "a plain workflow",
@@ -54,6 +54,7 @@
    ],
    "workflow": [
     "on: push",
+    "permissions: {}",
     "jobs:"
    ]
   },
@@ -64,6 +65,7 @@
    ],
    "workflow": [
     "on: push",
+    "permissions: {}",
     "jobs: { a: { runs-on: x, steps: [{ run: x }] } }"
    ]
   },
@@ -103,6 +105,7 @@
     "      - run: echo ok",
     "  a:",
     "    runs-on: x",
+    "    timeout-minutes: 5",
     "    steps:",
     "      - run: y"
    ]
@@ -231,7 +234,8 @@
     "permissions: {}",
     "jobs:",
     "  a:",
-    "    runs-on: x"
+    "    runs-on: x",
+    "    timeout-minutes: 5"
    ]
   },
   {
@@ -376,6 +380,7 @@
     "`write-all` at the top",
     "can prove it is this project"
    ],
+   "olderRule": "read-only by default",
    "workflow": [
     "name: X",
     "on: push",
@@ -608,7 +613,7 @@
   {
    "name": "an expression in a script input",
    "problems": [
-    "straight into a script input"
+    "straight into a script input (script)"
    ],
    "workflow": [
     "name: X",
@@ -816,6 +821,7 @@
     "      - uses: actions/checkout@0000000000000000000000000000000000000000 # v1",
     "  b:",
     "    runs-on: x",
+    "    timeout-minutes: 5",
     "    steps:",
     "      - run: git push"
    ]
@@ -993,6 +999,7 @@
    "problems": [
     "can be started by anyone"
    ],
+   "olderRule": "read-only by default",
    "workflow": [
     "name: X",
     "on: [push, issues]",
@@ -1011,6 +1018,7 @@
    "problems": [
     "can be started by anyone"
    ],
+   "olderRule": "read-only by default",
    "workflow": [
     "name: X",
     "on: issues",
@@ -1079,6 +1087,7 @@
     "    timeout-minutes: 5",
     "    environment:",
     "      name: publish",
+    "      deployment: false",
     "    steps:",
     "      - run: echo ok"
    ]
@@ -1088,6 +1097,7 @@
    "problems": [
     "can be started by anyone"
    ],
+   "olderRule": "a time limit on every job (Python)",
    "workflow": [
     "on: issues",
     "permissions: {}",
@@ -1306,6 +1316,737 @@
     "    steps:",
     "      - run: |",
     "          if git show HEAD^1:scripts/check-scope.sh > \"$RUNNER_TEMP/scope.sh\"; then s=\"$(bash \"$RUNNER_TEMP/scope.sh\" HEAD^1 HEAD)\" || s=full; fi"
+   ]
+  },
+  {
+   "name": "a tab before a comment on a permission",
+   "problems": [
+    "can't be fully read"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    permissions:",
+    "      id-token: write\t# why",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "a tab before a comment on an event",
+   "problems": [
+    "can't be fully read"
+   ],
+   "workflow": [
+    "name: X",
+    "on: issues\t# why",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "a carriage return in a comment",
+   "problems": [
+    "can't be fully read"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    # note\r    permissions: write-all",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "a carriage return in a script",
+   "problems": [
+    "can't be fully read"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: |",
+    "          echo a\r    permissions: write-all"
+   ]
+  },
+  {
+   "name": "a Unicode line break in a comment",
+   "problems": [
+    "can't be fully read"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    # note\u0085    permissions: write-all",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "steps inside a step",
+   "problems": [
+    "can't be fully read"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - parallel:",
+    "          - run: echo \"${{ github.event.pull_request.title }}\""
+   ]
+  },
+  {
+   "name": "a key with a letter outside ASCII",
+   "problems": [
+    "can't be fully read"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    permission\u00e9s: write-all",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "an expression in another action's script input",
+   "problems": [
+    "straight into a script input (inlineScript)"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: azure/cli@0000000000000000000000000000000000000000 # v2",
+    "        with:",
+    "          inlineScript: echo \"${{ github.event.pull_request.title }}\""
+   ]
+  },
+  {
+   "name": "an expression in an action's command",
+   "problems": [
+    "straight into a script input (command)"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: cloudflare/wrangler-action@0000000000000000000000000000000000000000 # v3",
+    "        with:",
+    "          command: pages deploy dist --branch=${{ github.head_ref }}"
+   ]
+  },
+  {
+   "name": "inputs that only sound like scripts",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: azure/login@0000000000000000000000000000000000000000 # v2",
+    "        with:",
+    "          subscription-id: ${{ vars.SUB }}",
+    "          description: ${{ vars.TEXT }}",
+    "          run-id: ${{ github.event.workflow_run.id }}"
+   ]
+  },
+  {
+   "name": "an expression in the job's shell",
+   "problems": [
+    "straight into shell:"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    defaults:",
+    "      run:",
+    "        shell: bash -c \"echo ${{ github.head_ref }}; bash {0}\"",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "a push only in a heredoc",
+   "problems": [
+    "`persist-credentials: false`"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: actions/checkout@0000000000000000000000000000000000000000 # v1",
+    "      - run: |",
+    "          cat > notes.md <<'EOF'",
+    "          git push",
+    "          EOF"
+   ]
+  },
+  {
+   "name": "a real push after a heredoc with an apostrophe",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: actions/checkout@0000000000000000000000000000000000000000 # v1",
+    "      - run: |",
+    "          cat > notes.md <<-EOF",
+    "          It's done.",
+    "          EOF",
+    "          git push"
+   ]
+  },
+  {
+   "name": "a push folded into an echo",
+   "problems": [
+    "`persist-credentials: false`"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: actions/checkout@0000000000000000000000000000000000000000 # v1",
+    "      - run: >",
+    "          echo To publish, run",
+    "          git push origin main"
+   ]
+  },
+  {
+   "name": "a push with a time limit",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: actions/checkout@0000000000000000000000000000000000000000 # v1",
+    "      - run: timeout -k 5 60 git push"
+   ]
+  },
+  {
+   "name": "write access from gollum",
+   "problems": [
+    "can be started by anyone (gollum) and has write access"
+   ],
+   "workflow": [
+    "name: X",
+    "on: gollum",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    permissions:",
+    "      contents: write",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "write access from check_run",
+   "problems": [
+    "can be started by anyone (check_run) and has write access"
+   ],
+   "workflow": [
+    "name: X",
+    "on: check_run",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    permissions:",
+    "      contents: write",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "write access from check_suite",
+   "problems": [
+    "can be started by anyone (check_suite) and has write access"
+   ],
+   "workflow": [
+    "name: X",
+    "on: check_suite",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    permissions:",
+    "      contents: write",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "write access from status",
+   "problems": [
+    "can be started by anyone (status) and has write access"
+   ],
+   "workflow": [
+    "name: X",
+    "on: status",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    permissions:",
+    "      contents: write",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "a secret after a quoted }}",
+   "problems": [
+    "can be started by anyone"
+   ],
+   "workflow": [
+    "name: X",
+    "on: issues",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: x",
+    "        env:",
+    "          K: ${{ fromJSON('{\"a\":{\"b\":1}}').a.b && secrets.KEY }}"
+   ]
+  },
+  {
+   "name": "the built-in token by its other spelling",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: issues",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: x",
+    "        env:",
+    "          T: ${{ secrets['GITHUB_TOKEN'] }}"
+   ]
+  },
+  {
+   "name": "the owner check as a step that refuses",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - if: github.actor != github.repository_owner",
+    "        run: exit 1"
+   ]
+  },
+  {
+   "name": "the owner check with the built-in names",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: |",
+    "          [ \"$GITHUB_ACTOR\" = \"$GITHUB_REPOSITORY_OWNER\" ] || exit 1"
+   ]
+  },
+  {
+   "name": "the owner check with case",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - env:",
+    "          ACTOR: ${{ github.actor }}",
+    "          RERUN: ${{ github.triggering_actor }}",
+    "          OWNER: ${{ github.repository_owner }}",
+    "        run: |",
+    "          case \"$ACTOR\" in \"$OWNER\") ;; *) exit 1 ;; esac"
+   ]
+  },
+  {
+   "name": "the owner check with grep",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - env:",
+    "          ACTOR: ${{ github.actor }}",
+    "          RERUN: ${{ github.triggering_actor }}",
+    "          OWNER: ${{ github.repository_owner }}",
+    "        run: |",
+    "          echo \"$ACTOR\" | grep -qx \"$OWNER\""
+   ]
+  },
+  {
+   "name": "the owner check with a default value",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - env:",
+    "          ACTOR: ${{ github.actor }}",
+    "          RERUN: ${{ github.triggering_actor }}",
+    "          OWNER: ${{ github.repository_owner }}",
+    "        run: |",
+    "          [ \"${ACTOR:-}\" = \"$OWNER\" ] || exit 1"
+   ]
+  },
+  {
+   "name": "a list of who may start it",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    if: contains(fromJSON('[\"me\"]'), github.actor)",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "who started it by its other names",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    if: github['actor'] == 'me' || github.event.sender.login == 'me'",
+    "    steps:",
+    "      - run: echo ok"
+   ]
+  },
+  {
+   "name": "the owner check in an action's script",
+   "problems": [
+    "not who re-ran it"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - uses: actions/github-script@0000000000000000000000000000000000000000 # v1",
+    "        with:",
+    "          script: if (context.actor !== 'me') process.exit(1)"
+   ]
+  },
+  {
+   "name": "both, each its own way",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - env:",
+    "          ACTOR: ${{ github.actor }}",
+    "          RERUN: ${{ github.triggering_actor }}",
+    "          OWNER: ${{ github.repository_owner }}",
+    "        run: |",
+    "          [ \"$ACTOR\" = \"$OWNER\" ] && [ \"$GITHUB_TRIGGERING_ACTOR\" = \"$OWNER\" ] || exit 1"
+   ]
+  },
+  {
+   "name": "naming who started it in a message",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - env:",
+    "          ACTOR: ${{ github.actor }}",
+    "          RERUN: ${{ github.triggering_actor }}",
+    "          OWNER: ${{ github.repository_owner }}",
+    "        run: |",
+    "          git commit -m \"Published by $ACTOR\""
+   ]
+  },
+  {
+   "name": "the pull request's own scope script, with an option",
+   "problems": [
+    "could shrink its own check"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: |",
+    "          bash -e scripts/check-scope.sh a b"
+   ]
+  },
+  {
+   "name": "the pull request's own scope script, in quotes",
+   "problems": [
+    "could shrink its own check"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: |",
+    "          bash \"scripts/check-scope.sh\" a b"
+   ]
+  },
+  {
+   "name": "the pull request's own scope script, by its full path",
+   "problems": [
+    "could shrink its own check"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: |",
+    "          \"$GITHUB_WORKSPACE/scripts/check-scope.sh\" a b"
+   ]
+  },
+  {
+   "name": "the pull request's own scope script, sourced",
+   "problems": [
+    "could shrink its own check"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: |",
+    "          . scripts/check-scope.sh"
+   ]
+  },
+  {
+   "name": "the pull request's own scope script, from its folder",
+   "problems": [
+    "could shrink its own check"
+   ],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: |",
+    "          cd scripts && ./check-scope.sh a b"
+   ]
+  },
+  {
+   "name": "a scope script made executable",
+   "problems": [],
+   "workflow": [
+    "name: X",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-slim",
+    "    timeout-minutes: 5",
+    "    steps:",
+    "      - run: chmod +x scripts/check-scope.sh"
    ]
   }
  ]

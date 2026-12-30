@@ -83,6 +83,9 @@ class Scope(unittest.TestCase):
             git("init", "-q")
             for files in ({"README.md": "x\n", **base}, change):
                 for f, text in files.items():
+                    if text is None:
+                        os.remove(os.path.join(repo, f))
+                        continue
                     os.makedirs(os.path.dirname(os.path.join(repo, f)) or repo, exist_ok=True)
                     with open(os.path.join(repo, f), "w", encoding="utf-8") as h:
                         h.write(text)
@@ -98,7 +101,7 @@ class Scope(unittest.TestCase):
 
     def test_the_base_decides_what_a_pull_request_is_checked_with(self):
         flows = [(".github/workflows/check.yml", "scripts/check-scope.sh", "quick")]
-        flows += [(os.path.relpath(f, ROOT), "adapters/common/templates/scripts/check-scope.sh", "docs")
+        flows += [(os.path.relpath(f, ROOT), "adapters/stack/python-service/templates/scripts/check-scope.sh" if "python" in f else "adapters/common/templates/scripts/check-scope.sh", "docs")
                   for f in sorted(glob.glob(os.path.join(ROOT, "adapters/stack/*/templates/github/workflows/ci.yml")))]
         self.assertGreater(len(flows), 3)
         for path, script, small in flows:
@@ -106,6 +109,9 @@ class Scope(unittest.TestCase):
             with self.subTest(path):
                 self.assertEqual(self.scope(run, {S: real}, {"README.md": "y\n"}), small, "a docs change")
                 self.assertEqual(self.scope(run, {S: real}, {"scripts/a.sh": "y\n"}), "full", "a code change")
+                code, moved = "scripts/café.sh", "echo a line long enough for git to call it a rename\n" * 5
+                self.assertEqual(self.scope(run, {S: real}, {"adapters/stack/x/é.sh": "y\n"}), "full", "a name outside ASCII")
+                self.assertEqual(self.scope(run, {S: real, code: moved}, {code: None, "docs/old.md": moved}), "full", "code moved into the docs")
                 self.assertEqual(self.scope(run, {S: real}, {S: f"echo {small}\n", "scripts/a.sh": "y\n"}), "full", "a pull request that rewrites the script")
                 self.assertEqual(self.scope(run, {}, {S: f"echo {small}\n"}), "full", "no script in the base")
                 self.assertEqual(self.scope(run, {S: f"echo {small}\nexit 1\n"}, {"README.md": "y\n"}), "full", "a script that fails")

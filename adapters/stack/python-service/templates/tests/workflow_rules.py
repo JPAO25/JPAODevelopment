@@ -17,8 +17,12 @@ SAFE = {"github.sha", "github.run_id", "github.run_number", "github.run_attempt"
         "github.event.pull_request.number", "github.event.number", "runner.os", "runner.arch", "runner.temp", "job.status"}
 # Events someone with no write access can cause, which still run with the repository's own token and secrets.
 OUTSIDER = {"issue_comment", "issues", "discussion", "discussion_comment", "workflow_run", "pull_request_target",
-            "pull_request_review", "pull_request_review_comment", "fork", "watch"}
-KEY = re.compile(r"([A-Za-z_][\w.-]*):(?: +(.*))?$")
+            "pull_request_review", "pull_request_review_comment", "fork", "watch", "gollum", "check_run", "check_suite", "status"}
+# An action's input that is itself a script or a command line.
+SCRIPT_INPUT = re.compile(r"script(?!ion)|command|cmd|(?<!build-)args|entrypoint|^run$")
+KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_.-]*):(?: +(.*))?$")
+# Line breaks other than a newline, and control characters: another reader may see lines here that this one doesn't.
+CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029\ufeff]")
 
 
 def _uncomment(s):
@@ -84,6 +88,9 @@ def read(text):
     """The workflow as nested dicts, lists and strings. Raises Unreadable on anything outside the plain block style."""
     lines = text.replace("\r\n", "\n").split("\n")
     pos = 0
+    for n, line in enumerate(lines, 1):
+        if CONTROL.search(line):
+            raise Unreadable(f"line {n}: a control character or an unusual line break")
 
     def peek():
         """(indent, text) of the next line that says something, or None at the end."""
@@ -92,13 +99,13 @@ def read(text):
             line = lines[pos]
             body = _uncomment(line.lstrip(" "))
             if body:
-                if body[0] == "\t" or re.search(r"[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029\ufeff]", line):
-                    raise Unreadable(f"line {pos + 1}: a tab or a control character")
+                if "\t" in line:
+                    raise Unreadable(f"line {pos + 1}: a tab (use spaces)")
                 return len(line) - len(line.lstrip(" ")), body
             pos += 1
         return None
 
-    def literal(parent):
+    def literal(parent, folded):
         nonlocal pos
         out, inner = [], None
         while pos < len(lines):
@@ -112,12 +119,17 @@ def read(text):
                     raise Unreadable(f"line {pos + 1}: a block that changes its indentation")
             out.append(line[inner or 0:])
             pos += 1
-        return "\n".join(out)
+        if not folded:
+            return "\n".join(out)
+        text = ""   # a > block: neighbouring lines are one line; an empty or an indented line keeps its break
+        for before, line in zip([""] + out, out):
+            text += line if not text else (" " if before and line and before[0] != " " and line[0] != " " else "\n") + line
+        return text
 
     def value(rest, indent, n):
         """What follows a key or a dash at `indent`: a block, one line, or the lines under it."""
         if re.fullmatch(r"[|>][+-]?", rest):
-            return literal(indent)
+            return literal(indent, rest[0] == ">")
         if rest:
             v = _scalar(rest, n)
             after = peek()
@@ -199,6 +211,7 @@ def _shape(w, text):
         for step in job.get("steps") or []:
             need(isinstance(step, dict), f'job "{name}" has a step that isn\'t a map')
             keys(step, f'a step of job "{name}"')
+            need(("run" in step) != ("uses" in step), f'job "{name}" has a step that neither runs a script nor uses an action')
             for k in ("env", "with"):
                 need(step.get(k) is None or isinstance(step[k], dict), f'a step of job "{name}": {k} isn\'t a map')
             for k in ("run", "uses"):
@@ -207,7 +220,20 @@ def _shape(w, text):
             need(isinstance(p, dict) and all(isinstance(v, str) for v in p.values()) or p in ("read-all", "write-all"), f'job "{name}": permissions can\'t be read')
 
 
-KEYWORDS = {"then", "do", "else", "elif", "if", "while", "until", "!", "{", "exec", "command", "time"}
+KEYWORDS = {"then", "do", "else", "elif", "if", "while", "until", "!", "{", "exec", "command", "time", "sudo", "env", "nohup"}
+HEREDOC = re.compile(r"(?<!<)<<(-?) *\\?[\"']?([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def _no_heredocs(script):
+    """The script without the bodies of its heredocs: they are text, not commands."""
+    out, lines, n = [], script.split("\n"), 0
+    while n < len(lines):
+        out.append(lines[n])
+        n += 1
+        for dash, end in HEREDOC.findall(out[-1]):
+            at = next((i for i in range(n, len(lines)) if (lines[i].lstrip("\t") if dash else lines[i]) == end), None)
+            n = n if at is None else at + 1
+    return "\n".join(out)
 
 
 def commands(script):
@@ -217,12 +243,15 @@ def commands(script):
 
     def end():
         nonlocal words
-        while words and (words[0] in KEYWORDS or re.match(r"[A-Za-z_]\w*=", words[0])):
-            words = words[1:]
+        while words and (words[0] in KEYWORDS or words[0] == "timeout" or re.match(r"[A-Za-z_][A-Za-z0-9_]*=", words[0])):
+            timed, words = words[0] == "timeout", words[1:]
+            while timed and words and words[0].startswith("-"):
+                words = words[2 if words[0] in ("-k", "-s", "--kill-after", "--signal") else 1:]
+            words = words[1:] if timed else words
         if words:
             out.append(words)
         words = []
-    for ch in re.sub(r"\\\n", " ", script) + "\n":
+    for ch in re.sub(r"\\\n", " ", _no_heredocs(script)) + "\n":
         if comment and ch != "\n":
             continue
         comment = False
@@ -280,23 +309,52 @@ def texts(x):
 
 
 def expressions(text):
-    return [e.strip() for e in re.findall(r"\$\{\{(.*?)\}\}", text, re.S)]
+    """What stands inside each ${{ }}; a }} in a quoted string doesn't end it, and one never closed runs to the end."""
+    out, i = [], text.find("${{")
+    while i >= 0:
+        j, quoted = i + 3, False
+        while j < len(text) and (quoted or not text.startswith("}}", j)):
+            quoted ^= text[j] == "'"
+            j += 1
+        out.append(text[i + 3:j].strip())
+        i = text.find("${{", j)
+    return out
 
 
-def _compares(job, top_env, context):
-    """True when the job compares who `context` names (github.actor, github.triggering_actor) for equality: in an
-    `if:`, or in a script through an env name."""
-    name = re.escape(context)
-    equal = re.compile(rf"(?<![\w.]){name}\s*==|==\s*{name}(?![\w.])", re.I)
+# Who started a run, and who re-ran it: as an expression, and as a name every script has.
+STARTED = (r"github(?:\.actor(?:_id)?|\[ *'actor(?:_id)?' *\]|\.event\.sender\.(?:login|id))(?![A-Za-z0-9_])", ["GITHUB_ACTOR", "GITHUB_ACTOR_ID"])
+RERAN = (r"github(?:\.triggering_actor|\[ *'triggering_actor' *\])(?![A-Za-z0-9_])", ["GITHUB_TRIGGERING_ACTOR"])
+A_TEST = re.compile(r"(?:^|[\s;&|(!])(?:\[\[?|test|case|grep)\s|[!=]=|\.includes\(")
+
+
+def _checks(job, top_env, who):
+    """True when the job decides something by who that is: in an `if:`, or on a line of a script that tests it. Leaving
+    out a bot's own runs ('name[bot]') doesn't count."""
+    expr, names = who
+    bot = re.compile(rf"{expr} *[!=]= *'[^']*\[bot\]'|'[^']*\[bot\]' *[!=]= *{expr}", re.I)
     steps = job.get("steps") or []
-    if any(equal.search(str(x.get("if") or "")) for x in [job, *steps]):
+    if any(re.search(expr, bot.sub("", str(x.get("if") or "")), re.I) for x in [job, *steps]):
         return True
     for step in steps:
         env = {**(top_env or {}), **(job.get("env") or {}), **(step.get("env") or {})}
-        for var in [k for k, v in env.items() if isinstance(v, str) and [e.lower() for e in expressions(v)] == [context]]:
-            ref = r"[\"']?\$(?:%s\b|\{%s\})[\"']?" % (var, var)
-            if re.search(rf"{ref} *!?==? *\S|!?==? +{ref}", step.get("run") or ""):
-                return True
+        mine = names + [k for k, v in env.items() if isinstance(v, str) and any(re.fullmatch(expr, e, re.I) for e in expressions(v))]
+        named = re.compile(r"(?:\$\{?|process\.env\.)(?:%s)(?![A-Za-z0-9_])%s" % ("|".join(map(re.escape, mine)), r"|context\.actor(?![A-Za-z0-9_])" if who is STARTED else ""))
+        for script in [step.get("run"), *(step.get("with") or {}).values()]:
+            for line in (script if isinstance(script, str) else "").split("\n"):
+                if named.search(line) and A_TEST.search(line) and "[bot]" not in line:
+                    return True
+    return False
+
+
+# The pull request's own copy of the scope script, by any of its usual names.
+PR_SCOPE = re.compile(r"(?:(?:\./|\$\{?GITHUB_WORKSPACE\}?/)?scripts/|\./)check-scope\.sh")
+
+
+def runs_pr_scope(script):
+    for words in commands(script):
+        plain = [re.sub("[\"']", "", x) for x in words]
+        if any(PR_SCOPE.fullmatch(x) for x in (plain if plain[0] in ("bash", "sh", "source", ".") else plain[:1])):
+            return True
     return False
 
 
@@ -322,24 +380,30 @@ def problems(file, text, id_token_jobs=()):
         if id_token and f"{file}:{name}" not in id_token_jobs:
             add(f"can prove it is this project to other services (`id-token: write`, its own or inherited from the top): take it away, or name \"{file}:{name}\" in the project's idTokenJobs")
         steps = job.get("steps") or []
+        scripts = []
+        for d in (w.get("defaults"), job.get("defaults")):
+            scripts += [("shell:", t) for r in ([d.get("run")] if isinstance(d, dict) else []) if isinstance(r, dict) for t in [r.get("shell")]]
+        for step in steps:
+            scripts += [("run:", step.get("run")), ("shell:", step.get("shell"))]
+            scripts += [(f"a script input ({k})", v) for k, v in (step.get("with") or {}).items() if SCRIPT_INPUT.search(k.lower())]
+        for where, script in scripts:
+            for e in expressions(script) if isinstance(script, str) else []:
+                if e not in SAFE:
+                    add(f"puts ${{{{ {e} }}}} straight into {where} (whoever chooses that value can run commands). Pass it through env:, and use \"$NAME\"")
         for step in steps:
             given = {k.lower(): v for k, v in (step.get("with") or {}).items()}
-            for where, script in (("run:", step.get("run")), ("a script input", given.get("script"))):
-                for e in expressions(script) if isinstance(script, str) else []:
-                    if e not in SAFE:
-                        add(f"puts ${{{{ {e} }}}} straight into {where} (whoever chooses that value can run commands). Pass it through env:, and use \"$NAME\"")
             if (step.get("uses") or "").lower().startswith("actions/checkout@") and str(given.get("persist-credentials", "")).lower() != "false" \
                     and not any(pushes(s.get("run") or "") for s in steps):
                 add("checks out without `persist-credentials: false`: the token stays on disk for every later step, and this job doesn't push")
-            if any(re.fullmatch(r"(\./)?scripts/check-scope\.sh", x) for c in commands(step.get("run") or "") for x in (c[:1] if c[0] not in ("bash", "sh") else c[1:2])):
+            if runs_pr_scope(step.get("run") or ""):
                 add("runs the pull request's own scripts/check-scope.sh, which could shrink its own check: run the base's copy (git show HEAD^1:scripts/check-scope.sh)")
         if outside:
             writes = granted is None or granted == "write-all" or isinstance(granted, dict) and "write" in granted.values()
             held = [w.get("env") or {}, job]
             secret = "environment" in job or "secrets" in job or any(
-                re.search(r"\bsecrets\b", re.sub(r"\bsecrets\.github_token\b", "", e, flags=re.I), re.I) for t in texts(held) for e in expressions(t))
+                re.search(r"\bsecrets\b", re.sub(r"\bsecrets(?:\.github_token\b|\[ *'github_token' *\])", "", e, flags=re.I), re.I) for t in texts(held) for e in expressions(t))
             if writes or secret:
                 add(f"can be started by anyone ({', '.join(outside)}) and has {'write access' if writes else 'a secret'}: split that part into a job an outsider can't start")
-        if _compares(job, w.get("env"), "github.actor") and not _compares(job, w.get("env"), "github.triggering_actor"):
+        if _checks(job, w.get("env"), STARTED) and not _checks(job, w.get("env"), RERAN):
             add("checks who started it, not who re-ran it: compare github.triggering_actor too (a re-run keeps the first person's name)")
     return out

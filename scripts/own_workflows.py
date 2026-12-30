@@ -32,7 +32,7 @@ def problems(file, text):
     events = [w["on"]] if isinstance(w["on"], str) else list(w["on"])
     if "pull_request_target" in events:
         out.append(f"{file}: pull_request_target runs outside code with this repository's access")
-    for line in text.split("\n"):
+    for line in text.replace("\r\n", "\n").split("\n"):
         if re.match(r"\s*(- +)?uses: *[^.\s]", line) and not re.search(r"uses: *[\w./-]+@[0-9a-f]{40} +# *v?\d", line):
             out.append(f'{file}: pin to a commit, with "# vX.Y.Z": {line.strip()}')
     for name, job in w["jobs"].items():
@@ -56,7 +56,7 @@ def main():
     files = sorted(f for f in glob.glob(os.path.join(ROOT, ".github/workflows/*")) if f.endswith((".yml", ".yaml")))
     found = [] if files else ["no workflows found in .github/workflows/"]
     for f in files:
-        with open(f, encoding="utf-8") as h:
+        with open(f, encoding="utf-8", newline="") as h:
             found += problems(os.path.basename(f), h.read())
     if found:
         sys.exit("\n".join(found))

@@ -50,7 +50,7 @@ Production access is the owner's to approve, but today only written instructions
 | ID | Criterion | Proof | Evidence |
 |---|---|---|---|
 | AC-21 | Only the owner can start or re-run a project's Release. The changelog tells the owner to delete earlier Release runs after upgrading, because a re-run uses its old workflow. Where the agent uses the owner's account, the check can't tell them apart (AC-4). | `guard:workflows`, one bad fixture per job that checks the owner: the re-run check is missing. It warns without `workflowHardening` and fails with it. By hand: AC-3 in the playbook's repository; in a project, earlier runs are gone | Guard built: `tests/workflow-cases.json` and `guard:upgrade`. The checks by hand are left |
-| AC-22 | With `workflowHardening` on, the required check fails on a workflow that could be turned against the project. Without it, the same cases only warn. | `guard:workflows`, in both the Node and Python versions, with the fixtures below; one `guard:upgrade` fixture holds every case: it warns, then fails once the key is set | Built: `tests/workflow-cases.json`, run by both versions; `guard:upgrade` warns, then fails with the key, on each stack |
+| AC-22 | With `workflowHardening` on, the required check fails on a workflow that could be turned against the project. Without it, the same cases only warn. | `guard:workflows`, in both the Node and Python versions, with the fixtures below; one `guard:upgrade` fixture holds every case: it warns, then fails once the key is set | Built: `tests/workflow-cases.json`, run by both versions; `guard:upgrade` puts each bad case in a project on each stack: it warns, then fails with the key. Four cases aren't in it, because an older rule fails them without the key (`olderRule` in the file) |
 | AC-23 | Every new scaffold passes with the key on. The playbook's own workflows meet the same rules. | `guard:scaffold` with the key on; `guard:own-workflows`, in quick mode too, with one bad fixture per case below, and for the pinned-action, read-only and trigger rules | Built: `guard:scaffold` with the key on, all stacks and profiles; `guard:own-workflows` in quick mode; `scripts/test_own_workflows.py` |
 
 **Fixtures for AC-22 and AC-23:**
@@ -63,7 +63,7 @@ Production access is the owner's to approve, but today only written instructions
 
 | ID | Criterion | Proof | Evidence |
 |---|---|---|---|
-| AC-24 | A pull request can't shrink its own check by editing the scope script, here or in a project. Check and Release have time limits that their runners honour. | Scope fixtures: a changed script (the base's copy decides); no script in the base, and one that fails (everything runs). The full self-test is timed on the smaller runner | Built: `scripts/test_own_workflows.py` runs the scope step of Check and of each stack. Limits are 15 minutes, the runner's own; the full self-test took 3 to 7 minutes on that runner in 6 runs on 2026-12-30 |
+| AC-24 | A pull request can't shrink its own check by editing the scope script, here or in a project. Check and Release have time limits that their runners honour. | Scope fixtures: a changed script (the base's copy decides); no script in the base, and one that fails (everything runs). The full self-test is timed on the smaller runner | Built: `scripts/test_own_workflows.py` runs the scope step of Check and of each stack, also for code moved into the docs. Limits are 15 minutes, the runner's own; the full self-test took 3 to 7 minutes on that runner in 6 runs on 2026-12-30 |
 
 ### Skill files (rule 10)
 

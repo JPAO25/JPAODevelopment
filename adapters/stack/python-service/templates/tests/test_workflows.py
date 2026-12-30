@@ -300,7 +300,7 @@ class Workflows(unittest.TestCase):
             with open(path, encoding="utf-8") as f:
                 record = json.load(f)
         for name in FILES:
-            with open(os.path.join(D, name), encoding="utf-8") as f:
+            with open(os.path.join(D, name), encoding="utf-8", newline="") as f:
                 found += workflow_rules.problems(name, f.read(), getattr(C, "ID_TOKEN_JOBS", []))
         if (record.get("optIns") or {}).get("workflowHardening") is True and found:
             self.fail("\n".join(found))

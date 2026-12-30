@@ -71,10 +71,10 @@ jobs:
             echo "terminal=yes" >> "$GITHUB_OUTPUT"
           fi
           # The database templates changed: guard:fingerprint-sql needs a real Postgres, so install one and require it.
-          if [ "$EVENT" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(adapters/stack/cloudflare-supabase/templates/db/|scripts/test-fingerprint-sql\.sh$)'; then db=yes; else db=no; fi
+          if [ "$EVENT" != "pull_request" ] || git diff --no-renames --name-only HEAD^1 HEAD | grep -qE '^(adapters/stack/cloudflare-supabase/templates/db/|scripts/test-fingerprint-sql\.sh$)'; then db=yes; else db=no; fi
           echo "db=$db" >> "$GITHUB_OUTPUT"
           echo "Self-test: $s"
-          git diff --name-only HEAD^1 HEAD 2>/dev/null | sed 's/^/  /' || true
+          git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null | sed 's/^/  /' || true
       - name: Quick checks (versions, skills, links, nothing project-specific)
         if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'quick'
         run: ./scripts/selftest.sh --quick

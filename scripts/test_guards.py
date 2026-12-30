@@ -52,6 +52,9 @@ class Templates(unittest.TestCase):
                 ("a duplicate in the opt-in list", {"adapters/common/templates/c": "2"}, "duplicate templates"),
                 ("a template nobody lists", {"adapters/ai/x/templates/.d": "4"}, "not listed"),
                 ("templates with no files.json", {"adapters/ai/y/templates/e": "5"}, "not listed"),
+                ("a files.json that isn't JSON", {"adapters/ai/x/files.json": "{"}, "x/files.json: can't be read"),
+                ("an entry with no src", {"adapters/ai/x/files.json": {"files": [{"dest": "a", "mode": "sync"}]}}, "needs a src"),
+                ("an entry that is only a name", {"adapters/ai/x/files.json": {"files": ["a"]}}, "needs a src"),
                 ("an unknown mode", {"adapters/ai/x/files.json": {"files": [one("a", "copy")], "optIn": ok["adapters/ai/x/files.json"]["optIn"]}}, "mode copy"),
                 ("a shared template nobody uses", {"adapters/common/templates/f": "6"}, "no adapter's files.json")]:
             with self.subTest(name):

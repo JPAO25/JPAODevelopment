@@ -14,8 +14,12 @@ export const SAFE = new Set(["github.sha", "github.run_id", "github.run_number",
   "github.event.pull_request.number", "github.event.number", "runner.os", "runner.arch", "runner.temp", "job.status"]);
 // Events someone with no write access can cause, which still run with the repository's own token and secrets.
 export const OUTSIDER = new Set(["issue_comment", "issues", "discussion", "discussion_comment", "workflow_run", "pull_request_target",
-  "pull_request_review", "pull_request_review_comment", "fork", "watch"]);
+  "pull_request_review", "pull_request_review_comment", "fork", "watch", "gollum", "check_run", "check_suite", "status"]);
+// An action's input that is itself a script or a command line.
+const SCRIPT_INPUT = /script(?!ion)|command|cmd|(?<!build-)args|entrypoint|^run$/;
 const KEY = /^([A-Za-z_][\w.-]*):(?: +(.*))?$/;
+// Line breaks other than a newline, and control characters: another reader may see lines here that this one doesn't.
+const CONTROL = /[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029\ufeff]/;
 const isMap = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
 const indentOf = (l) => l.length - l.replace(/^ +/, "").length;
 const isItem = (s) => s === "-" || s.startsWith("- ");
@@ -69,17 +73,18 @@ function scalar(s, n) {
 export function read(text) {
   const lines = text.replaceAll("\r\n", "\n").split("\n");
   let pos = 0;
+  lines.forEach((line, n) => { if (CONTROL.test(line)) no(`line ${n + 1}: a control character or an unusual line break`); });
   // [indent, text] of the next line that says something, or null at the end.
   const peek = () => {
     for (; pos < lines.length; pos++) {
       const line = lines[pos], body = uncomment(line.replace(/^ +/, ""));
       if (!body) continue;
-      if (body[0] === "\t" || /[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029\ufeff]/.test(line)) no(`line ${pos + 1}: a tab or a control character`);
+      if (line.includes("\t")) no(`line ${pos + 1}: a tab (use spaces)`);
       return [indentOf(line), body];
     }
     return null;
   };
-  const literal = (parent) => {
+  const literal = (parent, folded) => {
     const out = [];
     let inner = null;
     for (; pos < lines.length; pos++) {
@@ -92,11 +97,13 @@ export function read(text) {
       }
       out.push(line.slice(inner ?? 0));
     }
-    return out.join("\n");
+    if (!folded) return out.join("\n");
+    // A > block: neighbouring lines are one line; an empty or an indented line keeps its break.
+    return out.reduce((text, line, i) => (text ? text + (out[i - 1] && line && out[i - 1][0] !== " " && line[0] !== " " ? " " : "\n") + line : line), "");
   };
   // What follows a key or a dash at `indent`: a block, one line, or the lines under it.
   const value = (rest, indent, n) => {
-    if (/^[|>][+-]?$/.test(rest)) return literal(indent);
+    if (/^[|>][+-]?$/.test(rest)) return literal(indent, rest[0] === ">");
     const v = rest ? scalar(rest, n) : null, after = peek();
     if (rest && after && after[0] > indent) no(`line ${pos + 1}: a value that goes on over several lines (use |)`);
     return !rest && after && after[0] > indent ? block(after[0]) : v;
@@ -154,6 +161,7 @@ function shape(w, text) {
     for (const step of job.steps ?? []) {
       need(isMap(step), `job "${name}" has a step that isn't a map`);
       keys(step, `a step of job "${name}"`);
+      need("run" in step !== "uses" in step, `job "${name}" has a step that neither runs a script nor uses an action`);
       for (const k of ["env", "with"]) need(mapOrNone(step[k]), `a step of job "${name}": ${k} isn't a map`);
       for (const k of ["run", "uses"]) need(!(k in step) || typeof step[k] === "string", `a step of job "${name}": ${k} isn't text`);
     }
@@ -162,18 +170,34 @@ function shape(w, text) {
   }
 }
 
-const KEYWORDS = new Set(["then", "do", "else", "elif", "if", "while", "until", "!", "{", "exec", "command", "time"]);
+const KEYWORDS = new Set(["then", "do", "else", "elif", "if", "while", "until", "!", "{", "exec", "command", "time", "sudo", "env", "nohup"]);
+// The script without the bodies of its heredocs: they are text, not commands.
+function noHeredocs(script) {
+  const out = [], lines = script.split("\n");
+  for (let n = 0; n < lines.length;) {
+    out.push(lines[n++]);
+    for (const [, dash, end] of out.at(-1).matchAll(/(?<!<)<<(-?) *\\?["']?([A-Za-z_]\w*)/g)) {
+      const at = lines.findIndex((l, i) => i >= n && (dash ? l.replace(/^\t+/, "") : l) === end);
+      if (at >= 0) n = at + 1;
+    }
+  }
+  return out.join("\n");
+}
 // The commands of a shell script as word lists, with comments, leading VAR=x and keywords left out. A quoted word keeps
 // its quotes, so text inside an echo isn't a command; one inside "$(...)" is.
 export function commands(script) {
   const out = [], outer = [];
   let words = [], word = "", quote = "", comment = false, escaped = false;
   const end = () => {
-    while (words.length && (KEYWORDS.has(words[0]) || /^[A-Za-z_]\w*=/.test(words[0]))) words.shift();
+    while (words.length && (KEYWORDS.has(words[0]) || words[0] === "timeout" || /^[A-Za-z_]\w*=/.test(words[0]))) {
+      if (words.shift() !== "timeout") continue;
+      while (words[0]?.startsWith("-")) words.splice(0, ["-k", "-s", "--kill-after", "--signal"].includes(words[0]) ? 2 : 1);
+      words.shift();
+    }
     if (words.length) out.push(words);
     words = [];
   };
-  for (const ch of script.replaceAll("\\\n", " ") + "\n") {
+  for (const ch of noHeredocs(script).replaceAll("\\\n", " ") + "\n") {
     if (comment && ch !== "\n") continue;
     comment = false;
     if (escaped) { word += ch; escaped = false; }
@@ -203,23 +227,44 @@ export function pushes(script) {
 }
 
 const texts = (x) => (typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(texts) : []);
-const expressions = (text) => [...text.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((m) => m[1].trim());
-const PR_SCOPE = /^(\.\/)?scripts\/check-scope\.sh$/;
-
-// True when the job compares who `context` names (github.actor, github.triggering_actor) for equality: in an `if:`, or
-// in a script through an env name.
-function compares(job, topEnv, context) {
-  const name = context.replaceAll(".", "\\."), steps = job.steps ?? [];
-  const equal = new RegExp(`(?<![\\w.])${name}\\s*==|==\\s*${name}(?![\\w.])`, "i");
-  if ([job, ...steps].some((x) => equal.test(String(x.if ?? "")))) return true;
-  return steps.some((step) => Object.entries({ ...topEnv, ...job.env, ...step.env }).some(([v, val]) => {
-    if (typeof val !== "string") return false;
-    const e = expressions(val);
-    if (e.length !== 1 || e[0].toLowerCase() !== context) return false;
-    const ref = `["']?\\$(?:${v}\\b|\\{${v}\\})["']?`;
-    return new RegExp(`${ref} *!?==? *\\S|!?==? +${ref}`).test(step.run ?? "");
-  }));
+// What stands inside each ${{ }}; a }} in a quoted string doesn't end it, and one never closed runs to the end.
+function expressions(text) {
+  const out = [];
+  for (let i = text.indexOf("${{"); i >= 0;) {
+    let j = i + 3, quoted = false;
+    for (; j < text.length && (quoted || !text.startsWith("}}", j)); j++) if (text[j] === "'") quoted = !quoted;
+    out.push(text.slice(i + 3, j).trim());
+    i = text.indexOf("${{", j);
+  }
+  return out;
 }
+
+// Who started a run, and who re-ran it: as an expression, and as a name every script has.
+const STARTED = [String.raw`github(?:\.actor(?:_id)?|\[ *'actor(?:_id)?' *\]|\.event\.sender\.(?:login|id))(?![A-Za-z0-9_])`, ["GITHUB_ACTOR", "GITHUB_ACTOR_ID"]];
+const RERAN = [String.raw`github(?:\.triggering_actor|\[ *'triggering_actor' *\])(?![A-Za-z0-9_])`, ["GITHUB_TRIGGERING_ACTOR"]];
+const A_TEST = /(?:^|[\s;&|(!])(?:\[\[?|test|case|grep)\s|[!=]=|\.includes\(/;
+
+// True when the job decides something by who that is: in an `if:`, or on a line of a script that tests it. Leaving out a
+// bot's own runs ('name[bot]') doesn't count.
+function checks(job, topEnv, who) {
+  const [expr, names] = who, steps = job.steps ?? [];
+  const bot = new RegExp(`${expr} *[!=]= *'[^']*\\[bot\\]'|'[^']*\\[bot\\]' *[!=]= *${expr}`, "gi");
+  if ([job, ...steps].some((x) => new RegExp(expr, "i").test(String(x.if ?? "").replace(bot, "")))) return true;
+  const whole = new RegExp(`^${expr}$`, "i");
+  return steps.some((step) => {
+    const mine = Object.entries({ ...topEnv, ...job.env, ...step.env }).filter(([, v]) => typeof v === "string" && expressions(v).some((e) => whole.test(e))).map(([k]) => k.replace(/[.]/g, "\\."));
+    const named = new RegExp(`(?:\\$\\{?|process\\.env\\.)(?:${[...names, ...mine].join("|")})(?![A-Za-z0-9_])${who === STARTED ? "|context\\.actor(?![A-Za-z0-9_])" : ""}`);
+    return [step.run, ...Object.values(step.with ?? {})].some((script) => typeof script === "string"
+      && script.split("\n").some((line) => named.test(line) && A_TEST.test(line) && !line.includes("[bot]")));
+  });
+}
+
+// The pull request's own copy of the scope script, by any of its usual names.
+const PR_SCOPE = /^(?:(?:\.\/|\$\{?GITHUB_WORKSPACE\}?\/)?scripts\/|\.\/)check-scope\.sh$/;
+const runsPrScope = (script) => commands(script).some((words) => {
+  const plain = words.map((x) => x.replace(/["']/g, ""));
+  return (["bash", "sh", "source", "."].includes(plain[0]) ? plain : plain.slice(0, 1)).some((x) => PR_SCOPE.test(x));
+});
 
 export function problems(file, text, idTokenJobs = []) {
   let w;
@@ -237,22 +282,25 @@ export function problems(file, text, idTokenJobs = []) {
     if ((all || (isMap(granted) && granted["id-token"] === "write")) && !idTokenJobs.includes(`${file}:${name}`))
       add(`can prove it is this project to other services (\`id-token: write\`, its own or inherited from the top): take it away, or name "${file}:${name}" in the project's idTokenJobs`);
     const steps = job.steps ?? [];
+    const scripts = [w.defaults, job.defaults].map((d) => ["shell:", d?.run?.shell]);
+    for (const step of steps) scripts.push(["run:", step.run], ["shell:", step.shell],
+      ...Object.entries(step.with ?? {}).filter(([k]) => SCRIPT_INPUT.test(k.toLowerCase())).map(([k, v]) => [`a script input (${k})`, v]));
+    for (const [where, script] of scripts)
+      for (const e of typeof script === "string" ? expressions(script) : [])
+        if (!SAFE.has(e)) add(`puts \${{ ${e} }} straight into ${where} (whoever chooses that value can run commands). Pass it through env:, and use "$NAME"`);
     for (const step of steps) {
       const given = Object.fromEntries(Object.entries(step.with ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
-      for (const [where, script] of [["run:", step.run], ["a script input", given.script]])
-        for (const e of typeof script === "string" ? expressions(script) : [])
-          if (!SAFE.has(e)) add(`puts \${{ ${e} }} straight into ${where} (whoever chooses that value can run commands). Pass it through env:, and use "$NAME"`);
       if ((step.uses ?? "").toLowerCase().startsWith("actions/checkout@") && String(given["persist-credentials"] ?? "").toLowerCase() !== "false" && !steps.some((s) => pushes(s.run ?? "")))
         add("checks out without `persist-credentials: false`: the token stays on disk for every later step, and this job doesn't push");
-      if (commands(step.run ?? "").some((c) => PR_SCOPE.test((c[0] === "bash" || c[0] === "sh" ? c[1] : c[0]) ?? "")))
+      if (runsPrScope(step.run ?? ""))
         add("runs the pull request's own scripts/check-scope.sh, which could shrink its own check: run the base's copy (git show HEAD^1:scripts/check-scope.sh)");
     }
     if (outside.length) {
       const writes = granted === undefined || all || (isMap(granted) && Object.values(granted).includes("write"));
-      const secret = "environment" in job || "secrets" in job || texts([w.env, job]).flatMap(expressions).some((e) => /\bsecrets\b/i.test(e.replace(/\bsecrets\.github_token\b/gi, "")));
+      const secret = "environment" in job || "secrets" in job || texts([w.env, job]).flatMap(expressions).some((e) => /\bsecrets\b/i.test(e.replace(/\bsecrets(?:\.github_token\b|\[ *'github_token' *\])/gi, "")));
       if (writes || secret) add(`can be started by anyone (${outside.join(", ")}) and has ${writes ? "write access" : "a secret"}: split that part into a job an outsider can't start`);
     }
-    if (compares(job, w.env, "github.actor") && !compares(job, w.env, "github.triggering_actor"))
+    if (checks(job, w.env, STARTED) && !checks(job, w.env, RERAN))
       add("checks who started it, not who re-ran it: compare github.triggering_actor too (a re-run keeps the first person's name)");
   }
   return out;
