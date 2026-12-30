@@ -79,7 +79,7 @@ flowchart LR
 
    *Enforced by* `guard:enforced-by`, and `guard:secrets` in all three stacks.
 2. **Wrong and outdated claims are fixed before new rules are added**, from REQ-001's closed list (W-1 to W-12, with file and line): each is made true by a guard in this release or rewritten to `review`. The move to OWASP Top 10:2025 and ASVS 5.0 (BP-23) names the edition wherever a category ID is used. *Enforced by* `guard:wrong-claims` (the old text of each claim is absent) and `guard:enforced-by`.
-3. **Upgrades stay hands-free: every new guard is inert until the project opts in** (D2, for this release and every later one):
+3. **Upgrades stay hands-free: every new guard is inert until the project opts in** (D2, for this release and every later one; *changed 2026-12-30:* v4.0.0 requires every opt-in, §15):
    - opt-ins are keys of an `optIns` object in `.playbook.json`, beside `exceptions`, validated by `project.schema.json` and, in a project, by the synced `guard:opt-in` file's key list: an unknown or misspelled key, at the top level too, fails and names itself; an absent key skips the guard and prints its name; new scaffolds set every key;
    - opt-ins only ratchet up: removing a key, the `optIns` object or `.playbook.json`, turning a key off or raising a cutoff fails unless the same pull request adds an exception that names the key and expires within 90 days (no exception covers a removed object or file);
    - what a seed file needs ships as a sync file it already runs, never as an edit to the seed file; the docs guard accepts a page that `.playbook.json` lists as `sync`;
@@ -190,7 +190,7 @@ No change.
 
 ## 9. Consequences
 
-- **New guards are inert on existing projects until they opt in** (rule 3), and an opt-in, once taken, can't be dropped without an expiring exception. Existing projects get the protection only when the owner takes each "After upgrading" step; new scaffolds get it all. The secret guard, and the risk-register gate under D7(a), are on from the upgrade.
+- **New guards are inert on existing projects until they opt in** (rule 3; until v4.0.0, §15), and an opt-in, once taken, can't be dropped without an expiring exception. Existing projects get the protection only when the owner takes each "After upgrading" step; new scaffolds get it all. The secret guard, and the risk-register gate under D7(a), are on from the upgrade.
 - **The free-plan stack gets stricter** (rule 7): production with user data needs platform backups, or an encrypted nightly dump recorded as an expiring exception.
 - **Release A is larger than draft v1's**: it also carries the code-host controls (rule 11), Health's fail-loud fix, and the adr-review work already under `## Unreleased`.
 - **Releases B to D wait for their own ADRs**, so their open questions are asked when they're needed.
@@ -280,6 +280,7 @@ Three rounds, five roles (developer, security, SRE, database, architect), every 
 | 2026-12-07 | Release A ships as **v3.0.0**, not 2.6.0. D2 decided a minor release with no hand steps, but the build added two: D7 (a) turns the risk-register gate on from the upgrade, and the SBOM must be regenerated once. AGENTS.md rule 1 makes that a major bump. The owner was told before the release pull request | The Release A release pull request |
 | 2026-12-30 | **Release C (ADR-0003, REQ-003) is deferred by the owner**, with no date. Phase 2's four-week target no longer applies to it. ADR-0002 and ADR-0004 go ahead | The ADR-0005 close-out pull request |
 | 2026-12-30 | The **architecture reviewer role** (REQ-004, P-2) ships before ADR-0004, an exception to rule 15's order. The owner asked for every finding left by the skill assessment to be finished, this one included, rather than wait for Release D. Rule 15 stands for the rest of Release D | The pull request that closes the assessment's findings |
+| 2026-12-30 | **v4.0.0 requires every opt-in**, as rule 3 said the next major release would. The owner chose it over waiting for v5.0.0. A key that isn't set fails the check and says how to set it, rather than being switched on by the upgrade, because three of them are true only once a person has done something (a restore drill, a file applied to the databases, a described interface). An exception of up to 90 days covers one that isn't ready | The pull request that turns the opt-ins on |
 | 2026-12-30 | **[ADR-0004](0004-checkable-architecture.md) accepted**, amending three rules for Release D. Rule 3: a new scaffold sets every opt-in key except `platformDrift`, which its setup steps turn on. Rule 12: a passed review date of an ADR or a technology only warns. Rule 13: see ADR-0004's rollback steps for a project that has opted in | ADR-0004, REQ-009 to REQ-011 |
 
 ## 16. Implementation notes

@@ -71,6 +71,16 @@ To undo, deploy the same folder from the last good commit.
 
 Undoing takes a **new** migration that restores the old bodies, applied to staging first. Never hand-edit a live function. If the migration dropped or narrowed something, the data is gone from the live database: that takes a restore ([backup and restore](backup-and-restore.md)), and the owner's decision.
 
+## Turning on the schema fingerprint
+
+Once, for a project whose `health()` doesn't return the whole schema yet. Release then compares tables, security, grants and the migration ledger, not only functions. **Set the key last:** set early, Release refuses. Release also refuses from step 1 until step 3 is done, because the two databases differ, so don't start with a release waiting.
+
+1. Apply `db/schema-fingerprint.sql` to staging.
+2. In a new migration, change `health()` so that, when the token matches, it also returns `public.playbook_schema()` under `schema` and `settings.last_dump_at` as `lastDumpAt`. Keep its signature and restate its grants. The playbook's `001_foundation.sql` has the full function to copy. After the merge, apply it to staging and prove it (above).
+3. Ask the owner, listing both the file and the migration for production. With their yes, do steps 1 and 2 there.
+4. Call `health()` on both with the token: each returns `schema` with a `version`.
+5. Set `optIns.schemaFingerprint: true` in `.playbook.json`.
+
 ## Afterwards
 
 Release compares the staging and production **schema fingerprints** (a private function returning a hash of every function body and grant). That shows the two match **each other**. Step 5 is what shows they match **the repo**.

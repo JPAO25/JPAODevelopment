@@ -173,9 +173,9 @@ for A in adapters/stack/*/; do
   echo "✓ adopt ($(basename "$A")): $(head -1 "$F.log" | sed 's/.*: //')"
 done
 
-# 7. An upgrade stays hands-free (ADR-0001 rule 3, REQ-001 AC-5): for each stack, a project scaffolded from the last
+# 7. An upgrade needs only the hand steps it names (ADR-0001 rule 3, REQ-001 AC-5): for each stack, a project scaffolded from the last
 #    release tag, with an upgrade fixture (an exception, an open High, a sync workflow the project edited, older
-#    migrations), upgrades with its own drift script and passes its check with no edit by hand, nothing left pending
+#    migrations), upgrades with its own drift script; its check names each opt-in not set, and passes once each is set or excused, nothing left pending
 #    and the project's edit kept. Then a project that edited the same line the upgrade changes must be left pending
 #    (a conflict is merged by hand, by design), so the step can't pass by not looking. A missing tag fails; a run past
 #    its time limit is reported "did not run", never a pass. Each block runs in a subshell under set -e with nothing
@@ -198,20 +198,14 @@ for A in adapters/stack/*/; do
     python3 - <<'FIX'
 import json, os
 r = json.load(open(".playbook.json"))
+r.pop("optIns", None)   # a project upgraded over the years, which never opted in to anything
 r.setdefault("exceptions", []).append({"id": "EX-1", "rule": "security baseline 15", "owner": "me", "reason": "upgrade fixture", "expires": "2099-01-01"})
 json.dump(r, open(".playbook.json", "w"), indent=2)
 reg = "docs/security/risk-register.md"
 assert os.path.exists(reg), "the fixture needs the risk register"
 open(reg, "a").write("| R-99 | Upgrade fixture: an open High | A01:2021 | High | Open | 2099-01-01 | — | — | — | Fixture. |\n")
 open(".github/workflows/ci.yml", "a").write("# A project's own note at the end of its synced workflow (the upgrade merges it three ways).\n")
-if os.path.isdir("db/migrations") and "migrationGuardsFrom" in r.get("optIns", {}):
-    # A project already under the migration guards: an expand migration that follows them (RLS, its ledger line).
-    open("db/migrations/002_lock_new_table.sql", "w").write(
-        "create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n"
-        "do $$ begin if to_regclass('public.migration_ledger') is null then raise exception 'apply db/schema-fingerprint.sql first'; end if; end $$;\n"
-        "insert into public.migration_ledger (n, file, contract) values (2, '002_lock_new_table.sql', null)\n"
-        "  on conflict (n) do update set file = excluded.file, contract = excluded.contract;\n")
-elif os.path.isdir("db/migrations"):
+if os.path.isdir("db/migrations"):
     open("db/migrations/002_drop_old_column.sql", "w").write("alter table if exists public.settings drop column if exists old_note;\n")
     open("db/migrations/003_lock_new_table.sql", "w").write("create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n")
 FIX
@@ -221,7 +215,33 @@ FIX
     # The changelog's "After upgrading" step for a release whose synced workflows change the SBOM; a project's drift from
     # v3.0.0 on regenerates it itself.
     if [ -f scripts/sbom.mjs ]; then node scripts/sbom.mjs > /dev/null; elif [ -f scripts/sbom.py ]; then python3 scripts/sbom.py > /dev/null; fi
-    if [ -f package.json ]; then limit npm run -s check > ../check.log 2>&1; else limit bash scripts/check.sh > ../check.log 2>&1; fi
+    check() { if [ -f package.json ]; then limit npm run -s check > "$1" 2>&1; else limit bash scripts/check.sh > "$1" 2>&1; fi; }
+    # Every opt-in is required (ADR-0001 rule 3): the check names each key the project hasn't set, and nothing else
+    # fails. An exception for each passes, and so does setting each as the message says.
+    if check ../unset.log; then echo "guard:upgrade: a project with an opt-in not set passed" >> ../unset.log; cat ../unset.log > ../check.log; exit 1; fi
+    python3 - "$ROOT/$A/adapter.json" ../unset.log <<'UNSET'
+import datetime, json, re, sys
+want = json.load(open(sys.argv[1]))["optIns"]; log = open(sys.argv[2]).read(); p = ".playbook.json"; r = json.load(open(p))
+unset = [k for k in want if k not in r.get("optIns", {})]
+named = set(re.findall(r"optIns\.(\w+) isn't set, and every guard is on", log))
+if named != set(unset): sys.exit(f"the check named {sorted(named)}, not {sorted(unset)}")
+failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
+if not failed or failed.group(1) != "1": sys.exit("something besides guard:opt-in failed after the upgrade")
+json.dump(r, open("../record.json", "w"), indent=2)
+until = (datetime.date.today() + datetime.timedelta(days=80)).isoformat()
+r["exceptions"] += [{"id": f"EX-{n + 50}", "rule": f"optIns.{k}", "owner": "me", "reason": "not set up yet", "expires": until} for n, k in enumerate(unset)]
+json.dump(r, open(p, "w"), indent=2)
+UNSET
+    check ../excused.log || { cat ../excused.log > ../check.log; exit 1; }
+    cp ../record.json .playbook.json
+    [ -f docs/api/openapi.json ] || node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --seed docs/api/openapi.json > /dev/null
+    python3 - "$ROOT/$A/adapter.json" <<'SET'
+import json, sys
+want = json.load(open(sys.argv[1]))["optIns"]; p = ".playbook.json"; r = json.load(open(p)); o = r.setdefault("optIns", {})
+for k, v in want.items(): o.setdefault(k, 4 if k == "migrationGuardsFrom" else v)
+json.dump(r, open(p, "w"), indent=2)
+SET
+    check ../check.log
     node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(f'still pending after --apply: {d[\"pending\"]}' if d['pending'] else 0)"
     grep -q "A project's own note" .github/workflows/ci.yml
   ); rc=$?; set -e

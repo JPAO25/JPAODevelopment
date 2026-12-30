@@ -1,5 +1,5 @@
 """guard:opt-in (core/process/playbook-versions.md, "Opt-ins and control files"; ADR-0001 rule 3). .playbook.json holds
-only known keys, its opt-ins are known and typed, an exception that lowers an opt-in expires within 90 days, and opt-ins
+only known keys, every opt-in the stack requires is set (or excused), known and typed, an exception that lowers an opt-in expires within 90 days, and opt-ins
 only go up against the pull request's base (the Check workflow sets PLAYBOOK_BASE; a local run has no base and says so)."""
 import importlib.util
 import json
@@ -26,8 +26,8 @@ def ex(rule, expires):
     return {"id": "EX-1", "rule": rule, "owner": "owner", "reason": "r", "expires": expires}
 
 
-def fails(r):
-    return G.opt_in_problems(r, TODAY)[0]
+def fails(r, required=()):
+    return G.opt_in_problems(r, TODAY, required)[0]
 
 
 class OptIn(unittest.TestCase):
@@ -35,8 +35,7 @@ class OptIn(unittest.TestCase):
         self.assertEqual(fails(rec({"controlFiles": True, "migrationGuardsFrom": 2})), [])
         self.assertEqual(len(fails(rec({"migrationGuardFrom": 2}))), 1)
         self.assertEqual(len(fails(dict(rec({}), optins={}))), 1)
-        self.assertEqual(fails(dict(rec(None), upgraded="x")), [], "before opting in, an unknown top-level key only warns")
-        self.assertEqual(len(G.opt_in_problems(dict(rec(None), upgraded="x"), TODAY)[1]), 1)
+        self.assertEqual(len(fails(dict(rec(None), upgraded="x"))), 1, "an unknown top-level key fails without optIns too")
         self.assertEqual(len(fails(rec({"controlFiles": "yes"}))), 1)
         self.assertEqual(len(fails(rec({"migrationGuardsFrom": True}))), 1)
         self.assertEqual(len(fails(rec({"migrationGuardsFrom": 0}))), 1)
@@ -47,6 +46,19 @@ class OptIn(unittest.TestCase):
         self.assertEqual(len(fails(rec({}, [ex("optIns.controlFiles", "2999-01-01")]))), 1)
         self.assertEqual(fails(rec({}, [ex("optIns.controlFiles", "2027-04-09")])), [])
         self.assertEqual(fails(rec({}, ["not an object"])), [], "a malformed exception is the exceptions guard's to report")
+
+    def test_every_opt_in_the_stack_requires_is_set_or_excused(self):
+        self.assertTrue(all(k in G.OPT_INS and G.HOW[k] for k in G.REQUIRED))
+        two = ["controlFiles", "dependencyGuard"]
+        for r in (rec(None), rec({})):
+            self.assertEqual(len(fails(r, two)), 2)
+            self.assertTrue(all(f"optIns.{k}" in p for k, p in zip(two, fails(r, two))))
+        self.assertEqual(fails(rec({"controlFiles": True, "dependencyGuard": True}), two), [])
+        off = rec({"controlFiles": True}, [ex("optIns.dependencyGuard", "2027-03-01")])
+        self.assertEqual(fails(off, two), [], "a live exception excuses one")
+        self.assertEqual(len(G.opt_in_problems(off, TODAY, two)[1]), 1, "and it's still named")
+        for bad in ("2027-01-01", "2999-01-01"):
+            self.assertEqual(len(fails(rec({"controlFiles": True}, [ex("optIns.dependencyGuard", bad)]), two)), 1, bad)
 
     def test_the_ratchet_catches_every_way_to_lower_an_opt_in(self):
         base = rec({"controlFiles": True, "dependencyGuard": True, "migrationGuardsFrom": 2, "schemaFingerprint": True})
@@ -70,7 +82,7 @@ class OptIn(unittest.TestCase):
         problems, warnings = G.opt_in_problems(json.load(open(P)))
         for w in warnings:
             print(f"guard:opt-in (warning): {w}")
-        self.assertEqual(problems, [])
+        self.assertEqual(problems, [], "\n".join(problems))
 
     def test_guard_opt_in_opt_ins_only_go_up_against_the_base(self):
         base = os.environ.get("PLAYBOOK_BASE")

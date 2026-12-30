@@ -141,7 +141,7 @@
     "optIns": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Opt-ins (core/process/playbook-versions.md, \"Opt-ins and control files\"): a new guard stays off in an upgraded project until its key is set, and keys only go up (tests/opt-in.test.mjs, guard:opt-in).",
+      "description": "Opt-ins (core/process/playbook-versions.md, \"Opt-ins and control files\"): every key the stack requires is set, or excused by an exception of at most 90 days, and keys only go up (tests/opt-in.test.mjs, guard:opt-in).",
       "properties": {
         "controlFiles": {
           "type": "boolean"

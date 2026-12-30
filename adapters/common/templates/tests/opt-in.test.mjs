@@ -1,6 +1,6 @@
 // guard:opt-in (playbook: core/process/playbook-versions.md, "Opt-ins and control files"; ADR-0001 rule 3).
-// .playbook.json holds only known keys (a failure once the project has opted in, a warning before), its opt-ins are
-// known and typed, an opt-in left off has a live exception lasting at most 90 days, and opt-ins only go up against the
+// .playbook.json holds only known keys, every opt-in the stack requires is set, known and typed (or excused by a live
+// exception lasting at most 90 days), and opt-ins only go up against the
 // pull request's base. The Check workflow sets PLAYBOOK_BASE; a local run has no base and says so. A base that's set
 // but can't be read fails: the ratchet never passes by not looking.
 import test from "node:test";
@@ -9,21 +9,20 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { optInProblems, ratchetProblems } from "../scripts/playbook-guards.mjs";
+import { HOW, OPT_INS, REQUIRED, optInProblems, ratchetProblems } from "../scripts/playbook-guards.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const P = join(ROOT, ".playbook.json");
 const TODAY = "2027-01-10";
 const rec = (optIns, exceptions = []) => ({ playbook: "2.6.0", profile: "standard", adapters: {}, values: {}, files: {}, exceptions, ...(optIns ? { optIns } : {}) });
 const ex = (rule, expires) => ({ id: "EX-1", rule, owner: "owner", reason: "r", expires });
-const fails = (r) => optInProblems(r, TODAY).problems;
+const fails = (r, required = []) => optInProblems(r, TODAY, required).problems;
 
 test("the opt-in checks catch unknown keys, wrong types, opt-ins left off and long exceptions", () => {
   assert.deepEqual(fails(rec({ controlFiles: true, migrationGuardsFrom: 2 })), []);
   assert.equal(fails(rec({ migrationGuardFrom: 2 })).length, 1, "a misspelled key fails");
-  assert.equal(fails({ ...rec({}), optins: {} }).length, 1, "an unknown top-level key fails once optIns exists");
-  assert.deepEqual(fails({ ...rec(null), upgraded: "x" }), [], "before opting in, an unknown top-level key only warns");
-  assert.equal(optInProblems({ ...rec(null), upgraded: "x" }, TODAY).warnings.length, 1);
+  assert.equal(fails({ ...rec({}), optins: {} }).length, 1, "an unknown top-level key fails");
+  assert.equal(fails({ ...rec(null), upgraded: "x" }).length, 1, "and without optIns too");
   assert.equal(fails(rec({ controlFiles: "yes" })).length, 1, "a wrong type fails");
   assert.equal(fails(rec({ migrationGuardsFrom: 0 })).length, 1, "a cutoff below 1 fails");
   assert.equal(fails(rec({ schemaFingerprint: false })).length, 1, "an opt-in left off with no exception fails");
@@ -32,7 +31,21 @@ test("the opt-in checks catch unknown keys, wrong types, opt-ins left off and lo
   assert.equal(fails(rec({}, [ex("optIns.controlFiles", "2999-01-01")])).length, 1, "an opt-in exception to 2999 fails");
   assert.deepEqual(fails(rec({}, [ex("optIns.controlFiles", "2027-04-09")])), [], "one 89 days out passes");
   assert.deepEqual(fails(rec({}, [ex("security baseline 15", "2999-01-01")])), [], "other exceptions keep their own limits");
-  assert.ok(optInProblems(rec({ controlFiles: true }), TODAY).warnings.some((w) => w.includes("dependencyGuard")), "each key not set is named");
+});
+
+test("every opt-in the stack requires is set, or excused for at most 90 days", () => {
+  assert.ok(REQUIRED.every((k) => k in OPT_INS && HOW[k]), "each has its type and says how to set it");
+  const two = ["controlFiles", "dependencyGuard"];
+  for (const r of [rec(null), rec({})]) {
+    assert.equal(fails(r, two).length, 2, "each key not set fails, with or without an optIns object");
+    assert.ok(two.every((k, n) => fails(r, two)[n].includes(`optIns.${k}`)), "and is named");
+  }
+  assert.deepEqual(fails(rec({ controlFiles: true, dependencyGuard: true }), two), []);
+  const off = rec({ controlFiles: true }, [ex("optIns.dependencyGuard", "2027-03-01")]);
+  assert.deepEqual(fails(off, two), [], "a live exception excuses one");
+  assert.equal(optInProblems(off, TODAY, two).warnings.length, 1, "and it's still named");
+  assert.equal(fails(rec({ controlFiles: true }, [ex("optIns.dependencyGuard", "2027-01-01")]), two).length, 1, "an expired one doesn't");
+  assert.equal(fails(rec({ controlFiles: true }, [ex("optIns.dependencyGuard", "2999-01-01")]), two).length, 1, "one for ever fails");
 });
 
 test("the ratchet catches every way to lower an opt-in", () => {

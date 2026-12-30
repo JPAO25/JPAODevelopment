@@ -21,7 +21,7 @@ A limit is not a regression. Rewrite a row when a later PR removes the limit; do
 | ADR | Limit |
 |---|---|
 | 0001 | **Node's time limit is per test file.** A hang names the file, not the test (Python names the test). An existing Node project's own `check` only warns until it adds `--test-timeout` |
-| 0001 | **Existing projects opt in by hand.** Each new guard stays off in an upgraded project until its key is set (`controlFiles`, `migrationGuardsFrom`, `schemaFingerprint`, `productionData`, `dependencyGuard`); the next major release turns them on |
+| 0001 | **Existing projects opt in by hand.** Each new guard stays off in an upgraded project until its key is set. From v4.0.0 a key that isn't set fails the check, unless an exception of up to 90 days covers it |
 | 0001 | **`guard:fingerprint-sql` runs only where Postgres 16 is available.** Check installs Postgres and requires the step only when the database templates change. Elsewhere it says it did not run |
 | 0001 | **The pre-apply check is a step someone runs**, not automation. It stops a contract migration applied too early, and under the dump exception one with no fresh dump |
 | 0001 | **A Node test opts in to quarantine itself** (`quarantined(file, name)`). Python's runner skips listed tests by itself |
@@ -52,7 +52,6 @@ Newest first. Each row closes an ADR action or plan phase.
 
 ## Open questions
 
-- Should the next major release turn every opt-in on by default for upgraded projects (as `core/process/playbook-versions.md` already says it will), and when?
 - Should `guard:fingerprint-sql` run on every full Check, at the cost of installing Postgres each time?
 
 ## Housekeeping

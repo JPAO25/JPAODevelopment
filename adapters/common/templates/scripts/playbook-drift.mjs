@@ -5,6 +5,7 @@
 //   node scripts/playbook-drift.mjs --playbook <stack adapter dir> compare with that playbook version too (adapters/stack/<stack> in a playbook checkout)
 //   node scripts/playbook-drift.mjs --playbook <dir> --apply     take every safe upgrade, add new files, update .playbook.json
 //   node scripts/playbook-drift.mjs --playbook <dir> --accept <path> [...]   after merging a conflict by hand
+//   node scripts/playbook-drift.mjs --playbook <dir> --seed <path>           start an optional file from its template
 //   node scripts/playbook-drift.mjs --playbook <dir> --merge <path>      write a conflict as a three-way merge with markers
 //   add --json for a machine-readable report
 //
@@ -38,7 +39,7 @@ export const filesFor = (pb, profile = "standard") => pb.files.filter((f) => !f.
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 
 // The playbook's file list: [{ src, dest, mode }] from <adapter>/files.json, its version, the adapter's defaults, and
-// the opt-ins a new scaffold sets (an upgrade never sets one: core/process/playbook-versions.md, "Opt-ins and control files").
+// the opt-ins a new scaffold sets (an upgrade never sets one; the project does: core/process/playbook-versions.md, "Opt-ins and control files").
 export function loadPlaybook(dir) {
   const files = readJson(join(dir, "files.json")).files;
   const version = readFileSync(join(dir, "VERSION"), "utf8").trim();
@@ -145,6 +146,19 @@ export function mergeInto(repo, pb, dest) {
   return m.clean;
 }
 
+// Start one of the new version's optional seed files, filled in with this project's values. Never overwrites a file. Returns the placeholders left.
+export function seed(repo, pb, dest) {
+  const manifest = readJson(join(repo, ".playbook.json")), f = filesFor(pb, manifest.profile).find((x) => x.dest === dest && x.mode === "seed"), p = join(repo, dest);
+  if (!f) throw new Error(`${dest} isn't a seed file in playbook ${pb.version} for the ${manifest.profile ?? "standard"} profile`);
+  if (existsSync(p)) throw new Error(`${dest} exists: it's the project's own`);
+  const text = renderFrom(pb, f, valuesOf(manifest));
+  mkdirSync(dirname(p), { recursive: true });
+  writeFileSync(p, text);
+  manifest.files[dest] = { src: f.src, mode: f.mode, base: sha(text) };
+  write(repo, manifest);
+  return [...new Set(text.match(/\{\{[A-Z_]+\}\}/g) ?? [])];
+}
+
 // The repo is on the new version once no playbook-owned file is left behind (conflicts, upgrades, new files).
 function finish(repo, pb, manifest) {
   manifest = withDefaults(manifest, pb);
@@ -168,6 +182,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!existsSync(join(repo, ".playbook.json"))) { console.error(`${repo} has no .playbook.json: it wasn't scaffolded from the playbook, or predates v1.0.0`); process.exit(2); }
   const pb = pbDir ? loadPlaybook(resolve(pbDir)) : null;
   if (args.includes("--merge")) { if (!pb) { console.error("--merge needs --playbook <dir>"); process.exit(2); } const d = opt("--merge"); console.log(mergeInto(repo, pb, d) ? `${d} merged cleanly: check it, then --accept it` : `${d} has conflict markers: resolve them, then --accept it`); }
+  if (args.includes("--seed")) {
+    const d = opt("--seed");
+    if (!pb || !d || d.startsWith("--")) { console.error("usage: playbook-drift.mjs --playbook <dir> --seed <path>"); process.exit(2); }
+    let left;
+    try { left = seed(repo, pb, d); } catch (e) { console.error(e.message); process.exit(1); }
+    console.log(`${d} started from the playbook's template: it's the project's own from here.${left.length ? ` Fill in ${left.join(", ")}.` : ""}${/^docs\/.*\.md$/.test(d) ? " List it in docs/README.md." : ""}`);
+  }
   if (args.includes("--accept")) { accept(repo, pb, args.slice(args.indexOf("--accept") + 1).filter((a) => !a.startsWith("--"))); }
   if (args.includes("--apply")) {
     if (!pb) { console.error("--apply needs --playbook <dir>"); process.exit(2); }

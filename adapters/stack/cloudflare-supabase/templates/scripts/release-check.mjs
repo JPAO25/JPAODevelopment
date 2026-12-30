@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILE_VERSION = Number(/'version',\s*(\d+)/.exec(readFileSync(join(ROOT, "db/schema-fingerprint.sql"), "utf8"))?.[1] ?? 0);
-const STEP = "apply db/schema-fingerprint.sql to both databases, point health() at playbook_schema(), then set optIns.schemaFingerprint in .playbook.json";
+const STEP = "apply db/schema-fingerprint.sql and the health() change as docs/runbooks/migrations.md says (\"Turning on the schema fingerprint\"): staging first, production only with the owner's yes, then optIns.schemaFingerprint in .playbook.json";
 const SECTIONS = ["functions", "tables", "rls", "grants", "extensions", "ledger"];
 
 // Compare what staging and production report. Returns { ok, lines }.
@@ -163,7 +163,7 @@ async function release() {
   let ok = cmp.ok;
   if (!Number.isInteger(on.migrationGuardsFrom)) console.log("The ledger isn't compared: optIns.migrationGuardsFrom isn't set.");
   else if (!p.version) {
-    console.log("The ledger isn't compared: production reports the old fingerprint (apply db/schema-fingerprint.sql, then set optIns.schemaFingerprint).");
+    console.log("The ledger isn't compared: production reports the old fingerprint (see above).");
   } else {
     try { sh(["fetch", "--quiet", "origin", "production"]); } catch { /* the trusted-tag check below then trusts nothing */ }
     const trusted = trustedReleases(sh);

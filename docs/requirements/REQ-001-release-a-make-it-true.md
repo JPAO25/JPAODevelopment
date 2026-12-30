@@ -3,6 +3,7 @@
 **Status:** Partial: 27 of 29 criteria Met; AC-20 and AC-26 wait on the check by hand (computed from the evidence below on 2026-12-07, never set by hand)
 **Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v3.0.0 (planned as v2.5, then v2.6; ADR-0001 §15)
 **From:** ADR-0001, from the five-role SDLC review of v2.4.0 (after its third and final review round)
+**Changed 2026-12-30:** v4.0.0 requires every opt-in (ADR-0001 §15). AC-5, AC-6 and the opt-in table below describe v3.0.0. Since then an absent key fails `guard:opt-in` unless an exception covers it, and `guard:upgrade` proves that the check names every unset key and passes once each is set or excused
 **Depends on:** nothing. Releases B, C and D depend on this one.
 
 ## Why

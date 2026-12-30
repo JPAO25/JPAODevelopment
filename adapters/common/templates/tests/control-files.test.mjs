@@ -35,6 +35,8 @@ test("the CODEOWNERS reader reads patterns, comments and the last matching line 
     ].join("\n") + "\n");
     assert.deepEqual(uncovered(dir, ["tests/", "tests/opt-in.test.mjs", "docs/", "db/", "package.json", ".npmrc", "a.json"], "owner"),
       ["tests/", "tests/opt-in.test.mjs", "docs/", "db/", "package.json", "a.json"]);
+    writeFileSync(join(dir, ".github/CODEOWNERS"), "/package.json @{" + "{OWNER}}\n");   // a placeholder nobody filled in
+    assert.deepEqual(uncovered(dir, ["package.json"], null), ["package.json"]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

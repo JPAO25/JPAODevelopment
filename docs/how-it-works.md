@@ -273,6 +273,8 @@ What happens to each file:
 - Files you never touched are upgraded.
 - Files where you and the playbook changed different lines are merged.
 - Only real conflicts are left for you, marked up for a hand merge.
+
+The project's check may then name guards that aren't set up yet, each with how to do it. Set one up, or record an exception for up to 90 days.
 - Files that are yours (`src/`, config, the docs index) are never touched.
 
 The rules are in [`playbook-versions.md`](../core/process/playbook-versions.md).

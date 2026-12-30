@@ -168,7 +168,8 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-skill-assessment/README.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "223dfbc58be78cd6"
+      "wordingOnly": "Also lists guards excused by an exception, with the expiry, because v4.0.0 requires every opt-in",
+      "fingerprint": "ad774d926b81b758"
     },
     {
       "id": "tech-debt-review",

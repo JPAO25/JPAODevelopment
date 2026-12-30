@@ -32,6 +32,8 @@ class ControlFiles(unittest.TestCase):
                 "/pip.conf             @owner"]) + "\n")
             self.assertEqual(G.uncovered(d, ["tests/", "tests/test_opt_in.py", "docs/", "db/", "pyproject.toml", "pip.conf", "a.json"], "owner"),
                              ["tests/", "tests/test_opt_in.py", "docs/", "db/", "pyproject.toml", "a.json"])
+            open(os.path.join(d, ".github/CODEOWNERS"), "w").write("/pyproject.toml @{" + "{OWNER}}\n")   # a placeholder nobody filled in
+            self.assertEqual(G.uncovered(d, ["pyproject.toml"], None), ["pyproject.toml"])
 
     def test_the_change_summary_names_a_control_file_moved_away_and_changed_opt_ins(self):
         with tempfile.TemporaryDirectory() as d:

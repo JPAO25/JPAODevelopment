@@ -16,7 +16,9 @@ The playbook is a family of skills with **one version number**, `major.minor.pat
 
 ## Opt-ins and control files
 
-**Upgrades stay hands-free.** A guard a release adds stays off in an upgraded project until the project sets its key in `.playbook.json`'s `optIns`; a new scaffold sets every key. An absent key skips the guard and names the key; an unknown or misspelled key fails (at the top level, once the project has opted in; a warning before). **Opt-ins only go up:** removing a key that was on or turning one off fails against the pull request's base, and a key stays off only while an exception for it is live, lasting at most 90 days; raising a cutoff, or removing `optIns` or the record itself, always fails. The next major release turns every opt-in on, and until then the status report lists what a project still has off. What a seed file would need ships in a sync file it already runs. *Enforced by* `guard:opt-in`.
+**Every project sets every opt-in its stack has.** An opt-in is a key in `.playbook.json`'s `optIns` that turns a guard on once the project has what the guard checks. A new scaffold sets them all. From v4.0.0, a key that isn't set fails the check, which names the key and how to set it. **Not ready for one yet?** Record an exception for `optIns.<key>` with an owner, a reason and an expiry within 90 days; the guard stays off while it's live. A project just adopted starts with an exception for each. **Opt-ins only go up:** removing a key that was on or turning one off fails against the pull request's base without such an exception; raising a cutoff, or removing `optIns` or the record itself, always fails. An unknown or misspelled key fails.
+
+A guard that a later minor release adds stays off until its key is set, and the next major release requires it. The status report lists what a project still has off. What a seed file would need ships in a sync file it already runs. *Enforced by* `guard:opt-in`.
 
 **Control files** are what an agent must not change without the owner: the guards and tests, the workflows, the project record and guard settings, the package registry settings, the records a gate reads (the risk register, migrations), and the check script. Each stack adapter lists them; the project's code-owners file names the owner for each one on every profile, and the required job runs the guards no stack may drop by name, so a project's own check script can't leave them out. *Enforced by* `guard:control-files`, `guard:workflows`.
 
@@ -27,6 +29,7 @@ node scripts/playbook-drift.mjs --playbook <checkout>/adapters/stack/<stack>   #
 node scripts/playbook-drift.mjs --playbook <dir> --apply                      # safe upgrades, new files, clean merges
 node scripts/playbook-drift.mjs --playbook <dir> --merge <path>               # conflict → file with markers
 node scripts/playbook-drift.mjs --playbook <dir> --accept <path>              # after resolving it
+node scripts/playbook-drift.mjs --playbook <dir> --seed <path>                # start an optional file from its template
 <the check>                                                                     # e.g. npm run check
 ```
 
@@ -44,14 +47,14 @@ The repo moves to the new version once nothing is left pending. Until then, `.pl
 
 **From v1 to v2.** In v2 the `--playbook` folder is the stack adapter (`adapters/stack/<stack>` in a checkout of the playbook), not the new-project skill. Run `--apply` **twice**: the first run, with the project's v1 drift script, takes the new files, including the v2 drift script; the second run, with that new script, records the project's profile and adapters in `.playbook.json`. Until the second run, the playbook test fails and names the command.
 
-A repo made before v1.0.0, by hand, or elsewhere has no `.playbook.json`. Bring it in with the existing-project-onboarding workflow: assess it first (the **assess-codebase** skill), then run the stack adapter's scaffold with `--adopt` on the repository. It never overwrites a file: missing playbook files are written, existing ones are recorded as the project's own (drift shows them as "edited", the honest starting point), and optional seed files are left for `--apply` to offer. Each check that then fails is fixed, or recorded as an exception with an owner and an expiry.
+A repo made before v1.0.0, by hand, or elsewhere has no `.playbook.json`. Bring it in with the existing-project-onboarding workflow: assess it first (the **assess-codebase** skill), then run the stack adapter's scaffold with `--adopt` on the repository. It never overwrites a file: missing playbook files are written, existing ones are recorded as the project's own (drift shows them as "edited", the honest starting point), and optional seed files are left for `--apply` to offer. Every opt-in guard starts excused for 90 days, so the project takes them on one by one. Each check that then fails is fixed, or recorded as an exception with an owner and an expiry.
 
 ## Changing the playbook (for whoever maintains it)
 
 1. Change the standards in `core/`, the contracts in `skills/*/skill.json`, or the templates in a stack adapter. A new or removed template goes in that adapter's `files.json`.
 2. Add lines under `## Unreleased` in `CHANGELOG.md`: what changed, and **what each project must do after `--apply`**. Don't change the version in a work pull request.
 3. Prove it: scaffold a fresh project from each stack adapter (the check passes).
-4. **Release related work together**, once it's all merged, with one release pull request: bump every `VERSION` file (project-playbook, new-project, each stack adapter) and every contract's `version`, by the biggest change in the batch (**major** when projects must change something by hand, **minor** for new templates, guards or runbooks, **patch** for wording); turn `## Unreleased` into `## vX.Y.Z`; and upgrade a project from the last released version (`--apply`, then the check).
+4. **Release related work together**, once it's all merged, with one release pull request: bump every `VERSION` file (project-playbook, new-project, each stack adapter) and every contract's `version`, by the biggest change in the batch (**major** when projects must change something by hand, **minor** for new templates, guards or runbooks, **patch** for wording); turn `## Unreleased` into `## vX.Y.Z`; and upgrade a project from the last released version (`--apply`, set or excuse each opt-in the check names, then the check passes).
 5. After it merges, run the Release, and re-add the changed skills.
 
 **Rolling back a playbook release.** Revert the "Playbook vX.Y.Z" pull request and the work it released, release the revert as a new patch version, and re-add the previous release's skill files. A project that already upgraded runs `--apply` again to come back. What a project applied to its database stays: the previous version's release check reads only the fields both versions write.
