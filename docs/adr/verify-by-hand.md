@@ -166,7 +166,7 @@ When every step of A, B and C passes, the **close-out** skill marks ADR-0001's R
 
 ## D. ADR-0005. Initialize unrelated repositories
 
-**Not run yet.** ADR-0005 is accepted and built (`jpao`). Run this independently of A to C. The owner runs it with disposable targets and synthetic data. Never use production access. See [REQ-005](../requirements/REQ-005-project-independent-initialization.md).
+**Not run yet.** ADR-0005 is built and tested (`jpao`). This is all that's left of it. Steps 1 to 3 can use the first release with `jpao` (v4.0.0), so do it with checklist E. Run this independently of A to C. The owner runs it with disposable targets and synthetic data. Never use production access. See [REQ-005](../requirements/REQ-005-project-independent-initialization.md).
 
 1. Record the candidate version, integrity reference and policy version. Prepare an empty local directory, a disposable GitHub repository with a nonstandard default branch and a second repository with custom CI in an unsupported stack. Record initial file hashes and effective host settings.
 2. With the local bundle offline and no agent, preview initialization in the empty directory. Expect provisional Foundation. Decline once and verify no changes. Approve the local plan and run its check without providing stack or account details.

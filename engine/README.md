@@ -36,7 +36,7 @@ Add `--json` for structured output. Exit 0 means done, 1 means `check` found err
 | `transaction.rs` | `transaction.py` | Receipts, exclusive writes, resume and rollback |
 | `host.rs` | `host.py` | GitHub REST through a small `Api` trait |
 
-Shared data lives beside the code: `rules.json` (risk facts), `discovery.json` (manifests and secret patterns) and `templates.json` (release controls and seed files). JSON written to disk matches Python's `json.dumps(sort_keys=True, indent=2)` byte for byte, so plan IDs and receipts are stable.
+Shared data lives beside the code: `rules.json` (risk facts), `languages.json` (the same facts in Spanish, French, Portuguese, German and Italian, written without accents), `discovery.json` (manifests and secret patterns) and `templates.json` (release controls and seed files). JSON written to disk matches Python's `json.dumps(sort_keys=True, indent=2)` byte for byte, so plan IDs and receipts are stable.
 
 ## Verify
 
