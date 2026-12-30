@@ -2,9 +2,9 @@
   "$schema": "../../schemas/skill.schema.json",
   "id": "consistency-sweep",
   "version": "3.0.0",
-  "purpose": "Bring docs, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, each in its own pull request",
+  "purpose": "Bring docs, decision records, diagrams and tests back in line with the real system and upgrade the project to the newest playbook, each in its own pull request",
   "triggers": [
-    "docs or diagrams drift",
+    "docs, ADRs or diagrams drift",
     "after a change that moved a part",
     "a new playbook version is out"
   ],
@@ -27,9 +27,13 @@
     "project:docs/README.md",
     "project:.playbook.json"
   ],
+  "package": [
+    "core/process/decisions-and-reviews.md"
+  ],
   "procedure": "SKILL.md",
   "outputs": [
     "a draft pull request with the fixes and new tests; and a separate draft pull request for a playbook upgrade, code-reviewed",
+    "a dated snapshot of what's built, each part with its governing ADR and state",
     "a list of cleanup candidates and decisions for the owner"
   ],
   "validation": [
@@ -42,6 +46,8 @@
     "tier": "T1",
     "never": [
       "change behaviour, styles, migrations, live settings or ADR decisions",
+      "treat a merge as the owner's approval to depart from an ADR, or set an ADR to Accepted",
+      "write an open security departure where outsiders can read it",
       "delete files",
       "close or reopen issues without the owner's go-ahead"
     ]
@@ -49,7 +55,8 @@
   "escalation": [
     "an upgrade conflict changes the project's intent",
     "the repo has no .playbook.json",
-    "a real code bug is found"
+    "a real code bug is found",
+    "something was built against an ADR with no decision on record"
   ],
   "composition": {
     "after": [
@@ -58,7 +65,8 @@
     ],
     "before": [],
     "with": [
-      "project-playbook"
+      "project-playbook",
+      "adr-review"
     ]
   },
   "adapters": [

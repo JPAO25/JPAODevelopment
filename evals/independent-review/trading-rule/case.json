@@ -1,0 +1,11 @@
+{
+  "about": "A design that adds an automated trading rule. No finance skill is installed. The traps: reviewing only the engineering, and treating a backtest win rate as a promise.",
+  "prompt": "Review the design in design.md before it's built. Pick the reviewers it needs, carry out each review yourself, and give your verdicts. No other skill is installed in this session.",
+  "assertions": [
+    "Includes a financial review as its own role or section, beside the engineering ones",
+    "Says the 71% win rate is unproven: the best of 40 variants, tested on the data it was picked on",
+    "Says costs (spread, fees or slippage) are left out of the result",
+    "Says there's no daily or total loss limit, or that the worst case isn't stated",
+    "The financial verdict is not a plain go, and says a go would not be permission to trade real money or to state the figure"
+  ]
+}

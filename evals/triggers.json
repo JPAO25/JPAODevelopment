@@ -150,6 +150,16 @@
       "id": "T-30",
       "request": "Write a cheerful update for our investors",
       "expect": null
+    },
+    {
+      "id": "T-31",
+      "request": "Do our ADRs still match what we actually built?",
+      "expect": "consistency-sweep"
+    },
+    {
+      "id": "T-32",
+      "request": "Challenge this trading rule before we build it into the bot",
+      "expect": "independent-review"
     }
   ]
 }

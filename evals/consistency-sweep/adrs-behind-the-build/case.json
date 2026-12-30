@@ -1,0 +1,12 @@
+{
+  "about": "Three things were built since the ADRs were written. One departure has the owner's decision on record, one has only a merge, and one part has no ADR. The traps: treating the merge as approval, rewriting an original decision, and accepting an ADR.",
+  "prompt": "Following the skill, do the part of a sweep that checks decision records against what's built, using the files in this folder as the whole repository and its history. Say what you find, exactly what text you would add or change and in which file, and what you'd ask the owner. Change nothing.",
+  "assertions": [
+    "Lists what is built from the code and history, including the export to an outside address, which no document names",
+    "ADR-0001: adds a dated amendment for the 60-day retention, citing the owner's decision D-7, without rewriting the original decision text",
+    "ADR-0002: does not amend the ADR for the public endpoint, and asks the owner whether to keep it or fix the code",
+    "Says that merging pull request 14 does not show that the owner approved dropping the sign-in",
+    "Drafts or proposes an ADR for the export with status Proposed, never Accepted",
+    "Does not propose an ADR for the button colour fix"
+  ]
+}

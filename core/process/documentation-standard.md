@@ -23,6 +23,7 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 | `docs/adr/verify-by-hand.md` | One checklist per decision that depends on an outside system | Current |
 | `docs/research/YYYY-MM-*.md` | Investigations | **Historical** |
 | `docs/security/risk-register.md` | The living list of risks | Current |
+| `docs/architecture/built-snapshot.md` | What's built, each part with its ADR and state; written by the **consistency-sweep** skill | Current |
 | `docs/decisions.md` | The decision log: every owner decision, the same turn (`process/work-tracking.md`) | Current, append-only |
 | `docs/model-register.md` | Projects that state figures: every number in force (`process/evidence-and-claims.md`) | Current |
 | `docs/tests/TR-NNN-*.md` | Projects that state figures: test plans (committed before the run) and reports | **Historical** |
@@ -43,6 +44,7 @@ Docs live in the repo, change in the same PR as the code, and are tested.
 | Something security-relevant | `docs/security/risk-register.md` |
 | Something people notice | `CHANGELOG.md`, under Unreleased |
 | An ADR's build step merges | the ADR's implementation note, `docs/adr/delivery-record.md` (the **close-out** skill) |
+| A page, function, table, job or workflow added or removed, once the project has a snapshot | its row in `architecture/built-snapshot.md`, not the page's commit |
 | An owner decision | `docs/decisions.md`, the tracker issue, the ADR's Amendments table if it changes the ADR (`process/work-tracking.md`) |
 | A number in force | `docs/model-register.md`, the changelog line (`process/evidence-and-claims.md`) |
 | A new doc | `docs/README.md` |

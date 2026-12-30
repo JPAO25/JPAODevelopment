@@ -8,7 +8,7 @@
 | **Agent** | An AI agent session (or a contributor) | Branch, build, test, open draft PRs, write ADRs, reviews and docs, apply migrations **to staging after the merge**, read live systems | Push `main` or `production`, apply anything to production without the go-ahead, delete files without the go-ahead, change security posture on its own |
 | **Bot** | `<project>-bot`, an app identity on the code host | Push `main` (rebuilt files, nightly data, changelog stamp) and `production` (Release, nightly data) | Anything else. Its key lives only in the `publish` environment, which only `main` may use |
 | **Scheduled task** | The nightly agent run | Push the data branch only, through a fetch guard | Push code, touch workflows, use connectors |
-| **Reviewers** | Independent agent sessions (SRE, developer, database, security, UI/UX) | Give a verdict, "go, with conditions" | Build what they review |
+| **Reviewers** | Independent agent sessions (SRE, developer, database, security, financial, UI/UX) | Give a verdict, "go, with conditions" | Build what they review |
 
 ## What counts as a go-ahead
 
