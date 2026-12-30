@@ -4,6 +4,7 @@
 // No YAML library: the checks read the files line by line, which is enough for workflows written the usual way.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -144,6 +145,69 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
   assert.match(y, /refs\/heads\/main/);
   assert.match(y, /inputs\.confirm/);
   assert.match(y, /cancel-in-progress:\s*false/, "two Releases never run at once");
+});
+
+// Production is the owner's alone. The production job's first step, line for line: a version that compares the owner with
+// itself, or may fail and carry on, checks nothing. OWNER may be a login of the project's own (an organization's repo).
+export const OWNER_STEP = [
+  "- name: Only the owner, from main",
+  "env:",
+  "ACTOR: ${{ github.actor }}",
+  "TRIGGERED_BY: ${{ github.triggering_actor }}",
+  "OWNER: ${{ github.repository_owner }}",
+  "REF: ${{ github.ref }}",
+  "run: |",
+  '[ "$ACTOR" = "$OWNER" ] && [ "$TRIGGERED_BY" = "$OWNER" ] || { echo "Only $OWNER may run production (started by $ACTOR, run by $TRIGGERED_BY)."; exit 1; }',
+  '[ "$REF" = "refs/heads/main" ] || { echo "Run production from main (this run is on $REF)."; exit 1; }',
+];
+export function productionProblems(files, scripts = {}) {
+  const out = [];
+  for (const [name, cmd] of Object.entries(scripts)) if (/--env(?! staging\b)/.test(cmd)) out.push(`package.json's "${name}" may only run staging: production runs from run.yml's production job`);
+  // Everything outside run.yml's production job, read as text, so a workflow-level `env:` or an oddly written job counts too.
+  for (const [file, raw] of Object.entries(files)) {
+    const y = noComments(raw), rest = file === "run.yml" ? y.replace(jobs(y).production?.trimEnd() ?? "", () => "") : y;
+    if (/--env(?! staging\b)/.test(rest)) out.push(`${file}: outside run.yml's production job, a workflow may only run staging`);
+    if (/^\s*environment:\s*(\n\s+name:\s*)?["']?production\b/m.test(rest)) out.push(`${file}: only run.yml's production job uses the production environment`);
+  }
+  const yaml = noComments(files["run.yml"] ?? ""), prod = jobs(yaml).production;
+  if (!prod) return out;
+  if (/^  \S/m.test(prod)) out.push("run.yml writes each job's name plainly, without quotes: another job would read as part of the production one");
+  if (/^\s*defaults:/m.test(yaml)) out.push("run.yml sets no `defaults:`: another shell could skip the owner check");
+  if (!/^    environment:\s*\n\s+name: production\s*\n/m.test(prod)) out.push("the production job waits in the production environment, where the owner is the reviewer");
+  const [first = "", ...rest] = steps(prod);
+  const said = first.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => (/^OWNER: [A-Za-z\d][A-Za-z\d-]*$/.test(l) ? "OWNER: ${{ github.repository_owner }}" : l));
+  if (said.join("\n") !== OWNER_STEP.join("\n")) out.push("the production job's first step must be \"Only the owner, from main\" exactly as in the playbook's run.yml (OWNER may be the owner's login)");
+  for (const s of rest) if (/^\s*(?:- )?["']?(if|continue-on-error)["']?\s*:/m.test(s)) out.push(`a production step may run after the owner check fails: report a failure from another job instead: ${s.trim().split("\n")[0]}`);
+  if (!rest.some((s) => /actions\/checkout@/.test(s) && /^\s+ref: main\s*$/m.test(s))) out.push("the production job checks out `ref: main`");
+  return out;
+}
+
+test("the production checker catches a weakened owner check and a way around it", () => {
+  const first = OWNER_STEP.map((l, n) => (n > 6 ? "          " : n > 1 && n < 6 ? "          " : n ? "        " : "      ") + l).join("\n") + "\n";
+  const co = "      - uses: actions/checkout@x\n        with:\n          ref: main\n", bot = "      - run: node src/bot.mjs --env production\n";
+  const y = (st, env = "    environment:\n      name: production\n      deployment: false\n", staging = "node src/bot.mjs --env staging") => `on: x\njobs:\n  staging:\n    steps:\n      - run: ${staging}\n  production:\n${env}    steps:\n${st}`;
+  const ok = y(first + co + bot);
+  assert.deepEqual(productionProblems({ "run.yml": ok }), []);
+  assert.deepEqual(productionProblems({ "run.yml": ok.replace("${{ github.repository_owner }}", "acme-owner") }), [], "an organization names its owner");
+  for (const bad of [y(co + bot), y(co + first + bot), y(first + co + bot, ""), y(first + bot), ok.replace("${{ github.repository_owner }}", "${{ github.actor }}"), ok.replace("exit 1; }", "exit 0; }"),
+    y(first.replace("        env:", "        if: false\n        env:") + co + bot), y(first.replace("        env:", "        continue-on-error: true\n        env:") + co + bot), y(first + co + bot + "        if: always()\n"),
+    ok.replace("--env staging", "--env production"), ok.replace("--env staging", "--env ${{ inputs.env }}"), ok.replace("on: x", "on: x\ndefaults:\n  run:\n    shell: bash {0} || true")])
+    assert.ok(productionProblems({ "run.yml": bad }).length, bad);
+  assert.ok(productionProblems({ "run.yml": ok, "other.yml": y(bot) }).length, "production from another workflow");
+  assert.ok(productionProblems({ "run.yml": ok, "other.yml": "jobs:\n  x:\n    environment: production\n    steps:\n      - run: y\n" }).length, "the production environment from another workflow");
+  assert.ok(productionProblems({ "bot.yml": ok }).length, "run.yml under another name");
+  assert.ok(productionProblems({ "run.yml": ok.replace("on: x", "on: x\nenv:\n  ARGS: --env production") }).length, "the setting in a workflow-level env");
+  assert.ok(productionProblems({ "run.yml": ok + "  \"go\":\n    steps:\n" + bot }).length, "a quoted job name");
+  assert.ok(productionProblems({ "run.yml": ok }, { prod: "node src/bot.mjs --env production" }).length, "production through a package script");
+  const script = OWNER_STEP.slice(7).join("\n"), status = (ACTOR, TRIGGERED_BY, REF) => spawnSync("bash", ["-ec", script], { env: { PATH: process.env.PATH, OWNER: "owner", ACTOR, TRIGGERED_BY, REF } }).status;
+  assert.equal(status("owner", "owner", "refs/heads/main"), 0);
+  for (const bad of [["agent", "agent", "refs/heads/main"], ["owner", "agent", "refs/heads/main"], ["agent", "owner", "refs/heads/main"], ["owner", "owner", "refs/heads/x"], ["", "", "refs/heads/main"]])
+    assert.notEqual(status(...bad), 0, bad.join(" "));
+});
+
+test("guard:workflows: main's workflows run production only for the owner", { skip: !FILES.length }, () => {
+  const { scripts } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  assert.deepEqual(productionProblems(Object.fromEntries(FILES.map((f) => [f, read(f)])), scripts), []);
 });
 
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step

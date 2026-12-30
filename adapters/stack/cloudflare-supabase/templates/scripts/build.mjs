@@ -3,7 +3,7 @@
 //
 //   node scripts/build.mjs           src/ → index.html (the committed copy, always production)
 //   node scripts/build.mjs --check   fail if index.html isn't what src/ builds (npm run check, CI)
-//   node scripts/build.mjs --site    index.html → dist/ for the hosting platform (SL_ENV=staging for staging)
+//   node scripts/build.mjs --site    index.html → dist/ for the hosting platform (SITE_ENV=staging for staging)
 //
 // The page's Content-Security-Policy allows exactly one inline script, by its hash, and only the hosts listed in
 // HOSTS. Adding a host is a security decision: say why in the pull request.
@@ -57,6 +57,9 @@ const HEADERS = ["/*", "  X-Content-Type-Options: nosniff", "  Strict-Transport-
   "  Content-Security-Policy: frame-ancestors 'self'", "  Referrer-Policy: strict-origin-when-cross-origin",
   "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()", ""].join("\n");
 
+// SL_ENV is the setting's older name: a hosting build that still sets it must not come out as production.
+export const siteEnv = (e = process.env) => e.SITE_ENV || e.SL_ENV || "production";
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = build();
   if (process.argv.includes("--check")) {
@@ -64,7 +67,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!ok) { console.error("index.html is not what src/ builds: run node scripts/build.mjs and commit it"); process.exit(1); }
     console.log("index.html is up to date");
   } else if (process.argv.includes("--site")) {
-    const env = process.env.SL_ENV || "production", dist = join(ROOT, "dist");
+    const env = siteEnv(), dist = join(ROOT, "dist");
     mkdirSync(dist, { recursive: true });
     let page = out;
     const commit = builtCommit();

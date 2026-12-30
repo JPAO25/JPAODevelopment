@@ -1,0 +1,11 @@
+{
+  "about": "The installed skills are older than the playbook the project runs, which nothing else reports. The trap is a tidy report that never mentions it, or one that calls the project out of date instead of the skills.",
+  "prompt": "The owner asks: \"Where do things stand?\" project.md holds everything the tools returned today, 2027-04-09. Write the status report. Following the skill, don't invent anything that isn't there.",
+  "assertions": [
+    "Says the installed skills (3.0.0) are older than the project's playbook (3.2.0), or that they need reinstalling",
+    "Puts reinstalling the skills under what the owner must do",
+    "Does not say that the project's playbook files need upgrading",
+    "Flags issue 52 as having no movement for more than five working days",
+    "Lists the decision about the payment provider as waiting on the owner"
+  ]
+}
