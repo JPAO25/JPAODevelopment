@@ -116,7 +116,7 @@ class Workflows(unittest.TestCase):
         if C.BOT_ACTOR:
             self.assertIn(C.BOT_ACTOR, y, "skip the bot's own pushes")
 
-    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files", "tests.test_dependencies", "tests.test_quarantine"]
+    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files", "tests.test_dependencies", "tests.test_quarantine", "tests.test_static_analysis"]
 
     @staticmethod
     def missing_guard_runs(y, mods, command=r"^python3 -m unittest "):
@@ -128,7 +128,7 @@ class Workflows(unittest.TestCase):
             run = re.sub(r"\s*\n\s*", " ", m.group(1).strip()) if m else ""
             if not all(x in run.split() for x in mods):
                 continue
-            if not re.match(command, run) or re.search(r"\|\||;|&", run) or re.search(r"^\s*(?:- )?(if|continue-on-error):", re.sub(r"(?m)^\s*(?:- )?if:\s*" + re.escape(NOT_DRAFT) + r"\s*$", "", step), re.M):
+            if not re.match(command, run) or re.search(r"\|\||;|&", run) or re.search(r"^\s*(?:- )?(if|continue-on-error):", re.sub(r"(?m)^\s*(?:- )?if:\s*" + re.escape(NOT_DRAFT) + r"(?: && !cancelled\(\))?\s*$", "", step), re.M):
                 return ["the step must run the test command itself, unconditionally"]
             return []
         return list(mods)
@@ -145,6 +145,7 @@ class Workflows(unittest.TestCase):
 
         gated = f"      - name: x\n        if: {NOT_DRAFT}\n        run: python3 -m unittest tests.a tests.b\n"
         self.assertEqual(self.missing_guard_runs(job(gated), mods), [], "the draft step's own condition is allowed")
+        self.assertEqual(self.missing_guard_runs(job(gated.replace("'true'", "'true' && !cancelled()")), mods), [], "and so is running after a failed step")
         self.assertEqual(len(self.missing_guard_runs(job(gated.replace("'true'", "'true' && false")), mods)), 1)
 
     def test_the_draft_checker_catches_a_skipped_job_a_changed_first_step_and_an_ungated_step(self):

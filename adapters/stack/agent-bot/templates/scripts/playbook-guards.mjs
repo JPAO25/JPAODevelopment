@@ -13,13 +13,13 @@ import { fileURLToPath } from "node:url";
 
 // .playbook.json's top-level keys, and the opt-ins with their types.
 export const TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"];
-export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean", workflowHardening: "boolean", layers: "boolean", techStack: "boolean", contractExamples: "boolean" };
+export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean", workflowHardening: "boolean", layers: "boolean", techStack: "boolean", contractExamples: "boolean", staticAnalysis: "boolean" };
 // The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
 export const REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"];
 // Keys the playbook has retired: still accepted, doing nothing, until the next major release drops them.
 export const RETIRED = [];
 // A key that means nothing without another one.
-export const NEEDS = { contractExamples: "openApi" };
+export const NEEDS = { contractExamples: "openApi", staticAnalysis: "dependencyGuard" };
 // How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
 export const HOW = {
   controlFiles: "true, once .github/CODEOWNERS gives the owner a line for each control file (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed .github/CODEOWNERS). guard:control-files names any missing",
@@ -32,6 +32,7 @@ export const HOW = {
   layers: "true, once config/architecture.json lists every part of the code and docs/architecture/overview.md names each (start the file with node scripts/playbook-drift.mjs --playbook <dir> --seed config/architecture.json), and .github/CODEOWNERS gives the owner a line for it and for its script",
   techStack: "true, once every row of docs/architecture/tech-stack.md has a ring, a review date and an exit cost, platforms and runtimes included, and .github/CODEOWNERS gives the owner a line for the review-dates script",
   contractExamples: "true, once every request body and response in docs/api/openapi.json has an example that fits its schema (the check names each one missing or wrong), and .github/CODEOWNERS gives the owner a line for its script. It needs openApi",
+  staticAnalysis: "true, once the code scan's own check passes: .github/workflows/ci.yml has its three steps (upgrade the file if yours is older), .github/CODEOWNERS gives the owner a line for tools/sast/ and its script, and the first scan's findings are fixed or suppressed with a reason. It needs dependencyGuard",
 };
 // What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 export const CONTROL_FILES = [
@@ -39,11 +40,11 @@ export const CONTROL_FILES = [
   ".playbook.json", "tests/playbook.config.mjs", "package.json", ".npmrc", "docs/security/risk-register.md",
   "src/guard.mjs", "config/sources.json", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json",
   "scripts/dependencies.mjs",
-  "config/architecture.json", "scripts/layers.mjs", "scripts/review-dates.mjs",
+  "config/architecture.json", "scripts/layers.mjs", "scripts/review-dates.mjs", "scripts/static-analysis.mjs", "tools/sast/",
 ];
 // Files a project may have had to list by hand: a missing code-owners line only warns until their guard's key is set
 // (null: until the next major release).
-export const CONTROL_FILE_KEYS = { "config/architecture.json": "layers", "scripts/layers.mjs": "layers", "scripts/review-dates.mjs": "techStack" };
+export const CONTROL_FILE_KEYS = { "config/architecture.json": "layers", "scripts/layers.mjs": "layers", "scripts/review-dates.mjs": "techStack", "scripts/static-analysis.mjs": "staticAnalysis", "tools/sast/": "staticAnalysis" };
 // An exception that lowers an opt-in lasts at most this long.
 export const OPT_IN_EXCEPTION_DAYS = 90;
 

@@ -434,6 +434,31 @@
    "mode": "sync"
   },
   {
+   "src": "scripts/static_analysis.py",
+   "dest": "scripts/static_analysis.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_static_analysis.py",
+   "dest": "tests/test_static_analysis.py",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/static-analysis-cases.json",
+   "dest": "tests/static-analysis-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/requirements.txt",
+   "dest": "tools/sast/requirements.txt",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/rules.yml",
+   "dest": "tools/sast/rules.yml",
+   "mode": "sync"
+  },
+  {
    "src": "scripts/contract_examples.py",
    "dest": "scripts/contract_examples.py",
    "mode": "sync"
