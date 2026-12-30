@@ -46,7 +46,7 @@
 - [ ] No new public access (or allowlisted with a reason and a per-caller limit)
 - [ ] New DB functions locked down in the same migration
 - [ ] No secrets
-- [ ] Outbound fetches allowlisted, re-checked after redirects
+- [ ] Outbound fetches allowlisted, each redirect checked before it is followed
 - [ ] Data in the page escaped; links http(s) only
 - [ ] CSP / SRI changes deliberate
 - [ ] Workflows: no new write permissions beyond the job; actions pinned

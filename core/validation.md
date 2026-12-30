@@ -13,7 +13,7 @@
 | **Engineering** | File and migration names, no console in shipped code, the same config keys in every environment, the debt register's owners and dates, the first page's size budget | the stack adapter's engineering guard | The check, CI |
 | **Supply chain** | The committed SBOM is what the repository gives; every CI step pinned | the stack adapter's SBOM guard, the workflow guard | The check, CI |
 | **Security baseline** | Function grants, allowlists, per-caller limits, no `x-forwarded-for`, no secrets | `tests/baseline.test.mjs` | The check, CI |
-| **Workflows** | Read-only by default, SHA pins, no PR secrets, `deployment: false`, runners and timeouts, Check skips drafts, Release guards | `tests/workflows.test.mjs` | The check, CI |
+| **Workflows** | Read-only by default, SHA pins, no PR secrets, `deployment: false`, runners and timeouts, Check never skipped for a draft, Release guards | `tests/workflows.test.mjs` | The check, CI |
 | **Design system** | Palette defined once and used by name, shell tokens, identity contract, dark blocks identical, no merge markers | `tests/design.test.mjs` | The check, CI |
 | **Docs** | Mermaid syntax, links, paths in current docs, the index lists every page, architecture pages name every workflow, function and job | `tests/docs.test.mjs` | The check, CI |
 | **Versions** | Semver from tags, changelog shape, stamping | `tests/changelog.test.mjs` | The check, CI |

@@ -10,7 +10,7 @@ This repository follows the project playbook v{{PLAYBOOK_VERSION}} (`.playbook.j
 4. **Tables keep row-level security with no policies.** Access goes through functions that act only on the caller's own data, or check for an admin themselves.
 5. **Secrets go in Supabase Vault or a GitHub environment, never in the repository.** The publishable key and project URL are public; nothing else is.
 6. **Escape everything placed in HTML** with `esc()`, and use `safeUrl()` for any link from data. Don't loosen the CSP in `scripts/build.mjs`. Pin any CDN file with an SRI hash.
-7. **Outbound fetches** from edge functions go only to allowlisted https hosts, checked again after redirects.
+7. **Outbound fetches** from edge functions go only to allowlisted https hosts, and every redirect is checked before it is followed.
 8. **Workflows are read-only by default**, with writes only on the job that needs them. Pin actions to commit SHAs.
 9. **`main` is protected.** Work on a branch and open a pull request. `npm run check` must pass. Only `{{BOT}}` pushes `main` directly.
 10. **Data from the web is untrusted.** It's written only to its data branch and validated by the gate before it reaches `main`.

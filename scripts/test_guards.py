@@ -156,5 +156,24 @@ class Citations(unittest.TestCase):
         self.assertTrue(any("contradicts" in e for e in run(a)))
 
 
+
+class OwnCheck(unittest.TestCase):
+    """This repository's Check and the three templates decide on a draft the same way (core/process/ci-standard.md)."""
+    def step(self, path, job):
+        text = open(os.path.join(ROOT, path)).read()
+        body = text[text.index(f"\n  {job}:\n"):]
+        head, _, after = body.partition("    steps:\n")
+        self.assertNotRegex(head, r"(?m)^    if:.*(draft|false)|^    needs:", f"{path}: a skipped required check counts as passed")
+        lines = [line for line in after.split("\n") if not line.strip().startswith("#")]
+        end = next(n for n, line in enumerate(lines) if n and line.startswith("      - "))
+        return lines[:end]
+
+    def test_the_required_job_is_never_skipped_for_a_draft_and_its_first_step_is_the_templates(self):
+        own = self.step(".github/workflows/check.yml", "selftest")
+        self.assertIn("Still a draft?", own[0])
+        for s in ("cloudflare-supabase", "agent-bot", "python-service"):
+            self.assertEqual(self.step(f"adapters/stack/{s}/templates/github/workflows/ci.yml", "check"), own, s)
+
+
 if __name__ == "__main__":
     unittest.main()
