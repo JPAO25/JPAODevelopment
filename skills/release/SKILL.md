@@ -55,7 +55,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | "Blocks Release" with a risk-register row | Fix it, or accept a High for at most 30 days with a reason, in a pull request. A rollback to a commit released before can pass an open High with the **rollback** input; a Critical never passes |
 | "production is behind" (the ledger) | Once the owner says yes to it, apply the migration it names to production, then release again |
 | A dated check is past due (a restore drill, say) | Do it and record it, then release again. A rollback to a commit released before only warns |
-| Tagging failed after the push | Production is out. Tag the commit at the tip of `production` before anything else is released (as whoever the tag protection allows): `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the release page from the changelog. Until then, rollbacks and dated guards can't see that release |
+| Tagging failed after the push | Production is out. Tag the release's own merge commit on `production`, not a data push that came after it, before anything else is released (as whoever the tag protection allows): `git tag -a vX.Y.Z "$(git log -1 --merges --first-parent --format=%H origin/production)" -m "…"`, push it, and create the release page from the changelog. Until then, rollbacks and dated guards can't see that release |
 | The production smoke test failed | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the stack adapter's staging runbook has the detail)

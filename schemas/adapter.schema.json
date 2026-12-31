@@ -81,7 +81,8 @@
               "no outbound fetch",
               "no fetch pipeline",
               "nothing autonomous",
-              "no health workflow"
+              "no health workflow",
+              "no release record"
             ]
           },
           "warnOnly": {

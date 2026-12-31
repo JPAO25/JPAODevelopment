@@ -2,7 +2,8 @@ name: Health
 
 # Every hour: is the site up and the database healthy (scripts/health.mjs), is any dated guard past due, and is the
 # backup fresh (scripts/ops-check.mjs)? Opens one issue labelled "health" while
-# something is wrong, keeps it up to date, and closes it when the check passes again.
+# something is wrong, keeps it up to date, and closes it when the check passes again. The code host's own settings
+# (scripts/platform-drift.mjs) have an issue of their own, labelled "platform-settings", so they never hide an outage.
 # GitHub's own schedule drifts or skips runs; have the database's pg_cron dispatch this workflow too (a "workflow
 # clock": a fine-grained token in Vault with actions:write on this repository only).
 on:
@@ -22,7 +23,7 @@ jobs:
   # and the issue step always runs (guard:health-fails-loud).
   health:
     runs-on: ubuntu-slim
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment:
       name: health
       deployment: false
@@ -85,4 +86,42 @@ jobs:
           fi
           if [ -n "$n" ]; then gh issue comment "$n" --body-file "$RUNNER_TEMP/report.txt"
           else gh issue create --title "{{PROJECT}} health check failed" --label health --body-file "$RUNNER_TEMP/report.txt"; fi
+          exit 1
+      # After the outage's issue, so that nothing here can delay it.
+      - name: Platform settings (guard:platform-drift; waits for optIns.platformDrift)
+        id: settings
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          timeout 60 node scripts/platform-drift.mjs --health > "$RUNNER_TEMP/settings.txt" 2>&1; rc=$?
+          [ $rc = 124 ] && echo "The platform settings check timed out after 1 minute." >> "$RUNNER_TEMP/settings.txt"
+          cat "$RUNNER_TEMP/settings.txt"; exit $rc
+      - name: Open, update or close the settings issue
+        if: always()
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SETTINGS: ${{ steps.settings.outcome }}
+        run: |
+          [ -s "$RUNNER_TEMP/settings.txt" ] || echo "The platform settings check timed out after 2 minutes (its step limit), or didn't run." > "$RUNNER_TEMP/settings.txt"
+          gh label create platform-settings --color FBCA04 --description "The code host's settings differ from config/platform.json" 2>/dev/null || true
+          n=$(gh issue list --label platform-settings --state open --json number --jq '.[0].number')
+          if [ "$SETTINGS" = "success" ]; then
+            [ -n "$n" ] && gh issue close "$n" --comment "The settings are right again: $(date -u +%FT%TZ)"
+            exit 0
+          fi
+          if [ -z "$n" ]; then gh issue create --title "{{PROJECT}} platform settings need a look" --label platform-settings --body-file "$RUNNER_TEMP/settings.txt"; exit 1; fi
+          body="$(gh issue view "$n" --json body --jq .body | tr -d '\r')"
+          # An hour that couldn't be read isn't news while the issue is open, unless it names a check by hand the issue doesn't.
+          if grep -qE "Couldn't read|timed out after" "$RUNNER_TEMP/settings.txt" && ! grep '^Problem: ' "$RUNNER_TEMP/settings.txt" | grep -v "Couldn't read" | grep -qvxF -f <(printf '%s\n' "$body"); then exit 1; fi
+          # The issue's text is what was wrong last time. Say something only when that changed.
+          if [ "$body" != "$(cat "$RUNNER_TEMP/settings.txt")" ]; then
+            gh issue edit "$n" --body-file "$RUNNER_TEMP/settings.txt"
+            gh issue comment "$n" --body-file "$RUNNER_TEMP/settings.txt"
+          fi
           exit 1

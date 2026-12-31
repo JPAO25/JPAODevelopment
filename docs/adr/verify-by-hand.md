@@ -12,6 +12,7 @@ Tests use stand-ins for the outside systems a decision depends on: a model, GitH
 | [D. Initialize unrelated repositories](#d-adr-0005-initialize-unrelated-repositories) | [0005](0005-project-independent-initialization.md), rules 1–9 (REQ-005 AC-10, AC-14, SEC-2) | Not run yet |
 | [E. Download jpao, install, protect and undo](#e-adr-0006-and-adr-0007-download-jpao-install-protect-and-undo) | [0006](0006-rust-engine.md) and [0007](0007-owner-onboarding.md) (REQ-006 AC-1, AC-4; REQ-005 AC-10) | Not run yet: needs the first release with `jpao` (v4.0.0) |
 | [F. Agent limits](#f-adr-0002-agent-limits) | [0002](0002-agent-limits-in-code.md), rules 1 to 10 (REQ-007, REQ-008) | Not run yet: needs v4.0.0 |
+| [G. Platform settings on the real code host](#g-adr-0004-platform-settings-on-the-real-code-host) | [0004](0004-checkable-architecture.md), rule 11 (REQ-011 AC-6) | Not run yet: needs v4.0.0 |
 
 Checklists A to C use one throwaway project scaffolded from v3.0.0 (cloudflare-supabase, Standard), so set it up once:
 
@@ -294,3 +295,26 @@ About 10 minutes for each place you run agent sessions: one row of the table in 
 - The date, the tool and its version, and the row of the table.
 - For each step: passed, or the step number and what you saw.
 - Correct the README's table where it says something else.
+
+---
+
+## G. ADR-0004: platform settings on the real code host
+
+**Not run yet.** About 30 minutes, after v4.0.0 is released. Proves REQ-011 AC-6: the comparison reads the real rulesets, finds a change, and stops nothing else. Repeat it when the code host changes its rulesets, or once a year.
+
+You need a throwaway **private** repository on a paid plan (a private one on the Free plan has no rulesets), and the `gh` program signed in as you.
+
+| # | Do | Expect |
+|---|---|---|
+| G1 | Scaffold a cloudflare-supabase project from v4.0.0 with `new-project.sh`, and push it to the new repository. Create a `production` branch from `main` | The first Check on `main` passes. Its log has no comparison: that step runs only on pull requests |
+| G2 | Make the three rulesets as the stack's new-project page says: "Protect main", "Protect production" and "Protect release tags". With no bot yet, let your own admin role bypass them | Three active rulesets under Settings → Rules |
+| G3 | In the project, run `GH_TOKEN=$(gh auth token) node scripts/platform-drift.mjs --compare` | "The code host's settings match config/platform.json (3 rulesets)", and who may bypass each. If it names a difference you didn't mean, the page or the shipped file is wrong: that's the finding |
+| G4 | On a branch, put today's date on each `byHand` entry, remove the one a private repository doesn't have, and set `"platformDrift": true` in `optIns`. Open a pull request, ready for review | Check passes. Its platform step says the settings match, and who may bypass is "not visible to this token" |
+| G5 | In "Protect main", turn off "Require review from Code Owners". Run its Check again on the same pull request | The platform step fails and names `require_code_owner_review`. The code scan, the guards and `npm run check` still ran and passed. The job is red |
+| G6 | Turn it back on, run the job again, and merge the pull request with your bypass | Green before the merge. Health on `main` now has the guard on |
+| G7 | Open a new pull request that changes one word in `docs/README.md` and nothing else | The check says the scope is `docs`, and the platform step ran anyway |
+| G8 | Turn the same setting off, then Actions → Health → Run workflow, twice. Turn it on and run it once more | One `platform-settings` issue, with no second comment from the second run, then closed. Any `health` issue is about the site only |
+| G9 | Make the repository public, turn the setting off, and run the check of G7's pull request again | The log says only that the settings differ. It doesn't name the ruleset or the setting |
+| G10 | Delete the repository | Nothing is left |
+
+Record the date and what you saw in the table at the top, and in [REQ-011](../requirements/REQ-011-settings-and-measures.md), AC-6.

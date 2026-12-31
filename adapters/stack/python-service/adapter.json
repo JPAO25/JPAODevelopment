@@ -133,6 +133,12 @@
     "guard:static-analysis": {
       "file": "tests/test_static_analysis.py"
     },
+    "guard:measures": {
+      "none": "no release record"
+    },
+    "guard:platform-drift": {
+      "file": "tests/test_platform_drift.py"
+    },
     "guard:tech-stack": {
       "file": "tests/test_tech_stack.py"
     }
@@ -164,6 +170,8 @@
     "scripts/contract_examples.py",
     "scripts/static_analysis.py",
     "tools/sast/",
+    "config/platform.json",
+    "scripts/platform_drift.py",
     "docs/flags.md"
   ],
   "optIns": {

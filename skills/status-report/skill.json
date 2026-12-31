@@ -17,12 +17,15 @@
     ]
   },
   "prerequisites": [
-    "read access to the tracker, the repository and CI results"
+    "read access to the tracker, the repository and CI results",
+    "read access to the playbook's releases and their dates, or the report says they weren't read"
   ],
   "context": [
     "core/communication.md",
     "core/process/work-tracking.md",
-    "core/process/scaling-and-measurement.md"
+    "core/process/scaling-and-measurement.md",
+    "project:.playbook.json",
+    "project:config/platform.json"
   ],
   "procedure": "SKILL.md",
   "outputs": [
@@ -32,9 +35,10 @@
   "validation": [
     "every figure links to where it came from",
     "anything stuck five working days or past a deadline is flagged",
-    "decisions and technologies past their review date are listed",
+    "decisions and technologies past their review date, and settings whose check by hand is older than 92 days, are listed",
     "requirement statuses come from validate-acceptance in read-only mode",
     "installed skills older than the project's playbook are reported",
+    "a project missing a playbook release tagged more than 90 days ago is reported as behind",
     "each playbook guard still off is listed with the opt-in key that turns it on"
   ],
   "guardrails": {

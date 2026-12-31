@@ -4,7 +4,7 @@
 
 ## Building and testing
 
-Node 20 or later, no dependencies to install.
+Node 20 or later (the workflows use 22), no dependencies to install.
 
 ```sh
 npm run build    # src/ → index.html

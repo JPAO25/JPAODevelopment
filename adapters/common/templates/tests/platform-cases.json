@@ -1,0 +1,2634 @@
+{
+ "about": "Shared by tests/platform-drift.test.mjs and tests/test_platform_drift.py. answers replace the base's; a list is one answer per call.",
+ "today": "2027-01-10",
+ "file": {
+  "rulesets": [
+   {
+    "name": "Protect main",
+    "target": "branch",
+    "enforcement": "active",
+    "include": [
+     "~DEFAULT_BRANCH"
+    ],
+    "exclude": [],
+    "bypass": "only the bot",
+    "rules": {
+     "deletion": {},
+     "non_fast_forward": {},
+     "pull_request": {
+      "required_approving_review_count": 1,
+      "dismiss_stale_reviews_on_push": true,
+      "require_code_owner_review": true,
+      "require_last_push_approval": true
+     },
+     "required_status_checks": {
+      "required_status_checks": [
+       {
+        "context": "check"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "name": "Protect release tags",
+    "target": "tag",
+    "enforcement": "active",
+    "include": [
+     "refs/tags/v*"
+    ],
+    "exclude": [],
+    "bypass": "only the bot",
+    "rules": {
+     "creation": {},
+     "update": {},
+     "deletion": {}
+    }
+   }
+  ],
+  "byHand": [
+   {
+    "setting": "Who can write",
+    "role": "owner",
+    "date": "2027-01-01"
+   }
+  ]
+ },
+ "base": {
+  "/repos/o/r": {
+   "status": 200,
+   "body": {
+    "private": true,
+    "default_branch": "main"
+   }
+  },
+  "/repos/o/r/rulesets?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "id": 1,
+     "name": "Protect main"
+    }
+   ]
+  },
+  "/repos/o/r/rulesets?per_page=100&page=2": {
+   "status": 200,
+   "body": [
+    {
+     "id": 2,
+     "name": "Protect release tags"
+    }
+   ]
+  },
+  "/repos/o/r/rulesets?per_page=100&page=3": {
+   "status": 200,
+   "body": []
+  },
+  "/repos/o/r/rulesets/1": {
+   "status": 200,
+   "body": {
+    "id": 1,
+    "name": "Protect main",
+    "target": "branch",
+    "enforcement": "active",
+    "conditions": {
+     "ref_name": {
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": []
+     }
+    },
+    "rules": [
+     {
+      "type": "deletion"
+     },
+     {
+      "type": "non_fast_forward"
+     },
+     {
+      "type": "pull_request",
+      "parameters": {
+       "required_approving_review_count": 1,
+       "dismiss_stale_reviews_on_push": true,
+       "require_code_owner_review": true,
+       "require_last_push_approval": true,
+       "required_review_thread_resolution": false,
+       "allowed_merge_methods": [
+        "merge"
+       ]
+      }
+     },
+     {
+      "type": "required_status_checks",
+      "parameters": {
+       "strict_required_status_checks_policy": false,
+       "required_status_checks": [
+        {
+         "context": "lint"
+        },
+        {
+         "context": "check",
+         "integration_id": 15368
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/repos/o/r/rulesets/2": {
+   "status": 200,
+   "body": {
+    "id": 2,
+    "name": "Protect release tags",
+    "target": "tag",
+    "enforcement": "active",
+    "conditions": {
+     "ref_name": {
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": []
+     }
+    },
+    "rules": [
+     {
+      "type": "creation"
+     },
+     {
+      "type": "update"
+     },
+     {
+      "type": "deletion"
+     }
+    ]
+   }
+  }
+ },
+ "cases": [
+  {
+   "why": "everything matches, with a ruleset on the second page",
+   "answers": {},
+   "code": 0,
+   "says": [
+    "match config/platform.json (2 rulesets)",
+    "Protect main: who may bypass it: not visible to this token. It should be: only the bot"
+   ]
+  },
+  {
+   "why": "the bypass list, when the token can see it",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ],
+      "bypass_actors": [
+       {
+        "actor_type": "Integration",
+        "actor_id": 7,
+        "bypass_mode": "always"
+       }
+      ]
+     }
+    }
+   },
+   "code": 0,
+   "says": [
+    "who may bypass it: Integration 7 (always)"
+   ]
+  },
+  {
+   "why": "main by its name is the default branch",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "refs/heads/main"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 0,
+   "says": [
+    "match"
+   ]
+  },
+  {
+   "why": "the default branch is no longer main",
+   "answers": {
+    "/repos/o/r": {
+     "status": 200,
+     "body": {
+      "private": true,
+      "default_branch": "develop"
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "The default branch is develop, not main"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "a ruleset is missing",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 200,
+     "body": [
+      {
+       "id": 9,
+       "name": "Other"
+      }
+     ]
+    }
+   },
+   "code": 1,
+   "says": [
+    "Protect main: this ruleset is missing"
+   ]
+  },
+  {
+   "why": "main is left out",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": [
+         "refs/heads/main"
+        ]
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Protect main: what it leaves out is [\"~DEFAULT_BRANCH\"], not []"
+   ]
+  },
+  {
+   "why": "it covers another branch",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "refs/heads/next"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Protect main: what it covers is"
+   ]
+  },
+  {
+   "why": "enforcement off",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "disabled",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Protect main: its enforcement is disabled, not active"
+   ]
+  },
+  {
+   "why": "only evaluated",
+   "answers": {
+    "/repos/o/r/rulesets/2": {
+     "status": 200,
+     "body": {
+      "id": 2,
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "evaluate",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "refs/tags/v*"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "creation"
+       },
+       {
+        "type": "update"
+       },
+       {
+        "type": "deletion"
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Protect release tags: its enforcement is evaluate"
+   ]
+  },
+  {
+   "why": "zero approvals",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 0,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "pull_request.required_approving_review_count is 0, not 1"
+   ]
+  },
+  {
+   "why": "code-owner review off",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": false,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "pull_request.require_code_owner_review is false, not true"
+   ]
+  },
+  {
+   "why": "the check isn't required",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "has no {\"context\":\"check\"}"
+   ]
+  },
+  {
+   "why": "a rule is gone",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Protect main: the rule deletion is missing",
+    "change the setting, merge the matching config/platform.json, then update the other open branches"
+   ]
+  },
+  {
+   "why": "an extra ruleset only warns",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 200,
+     "body": [
+      {
+       "id": 1,
+       "name": "Protect main"
+      },
+      {
+       "id": 9,
+       "name": "Other"
+      }
+     ]
+    }
+   },
+   "code": 0,
+   "says": [
+    "match",
+    "Warning: a ruleset nobody declared: Other"
+   ]
+  },
+  {
+   "why": "a refused call",
+   "answers": {
+    "/repos/o/r": {
+     "status": 401,
+     "body": {
+      "message": "Bad credentials"
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read the code host's settings: it answered 401"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "the list is refused",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Resource not accessible"
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read",
+    "it answered 403"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "a timeout",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "error": "timed out"
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read",
+    "it timed out"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "no answer",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "error": "ECONNREFUSED"
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read",
+    "no answer (ECONNREFUSED)"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "the repository moved",
+   "answers": {
+    "/repos/o/r": {
+     "status": 301,
+     "body": {}
+    }
+   },
+   "code": 1,
+   "says": [
+    "the repository has moved"
+   ]
+  },
+  {
+   "why": "an empty list",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 200,
+     "body": []
+    }
+   },
+   "code": 1,
+   "says": [
+    "lists no ruleset at all"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "a list that isn't one",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 200,
+     "body": {
+      "message": "x"
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read",
+    "isn't a list"
+   ]
+  },
+  {
+   "why": "no field that says which branches",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read",
+    "doesn't say which branches or tags it covers"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "half of that field",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ]
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": true,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
+   "why": "one failure, then an answer",
+   "answers": {
+    "/repos/o/r/rulesets/1": [
+     {
+      "error": "timed out"
+     },
+     {
+      "status": 200,
+      "body": {
+       "id": 1,
+       "name": "Protect main",
+       "target": "branch",
+       "enforcement": "active",
+       "conditions": {
+        "ref_name": {
+         "include": [
+          "~DEFAULT_BRANCH"
+         ],
+         "exclude": []
+        }
+       },
+       "rules": [
+        {
+         "type": "deletion"
+        },
+        {
+         "type": "non_fast_forward"
+        },
+        {
+         "type": "pull_request",
+         "parameters": {
+          "required_approving_review_count": 1,
+          "dismiss_stale_reviews_on_push": true,
+          "require_code_owner_review": true,
+          "require_last_push_approval": true,
+          "required_review_thread_resolution": false,
+          "allowed_merge_methods": [
+           "merge"
+          ]
+         }
+        },
+        {
+         "type": "required_status_checks",
+         "parameters": {
+          "strict_required_status_checks_policy": false,
+          "required_status_checks": [
+           {
+            "context": "lint"
+           },
+           {
+            "context": "check",
+            "integration_id": 15368
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "code": 0,
+   "says": [
+    "match"
+   ]
+  },
+  {
+   "why": "two failures, then an answer",
+   "answers": {
+    "/repos/o/r/rulesets/1": [
+     {
+      "status": 500,
+      "body": null
+     },
+     {
+      "status": 502,
+      "body": null
+     },
+     {
+      "status": 200,
+      "body": {
+       "id": 1,
+       "name": "Protect main",
+       "target": "branch",
+       "enforcement": "active",
+       "conditions": {
+        "ref_name": {
+         "include": [
+          "~DEFAULT_BRANCH"
+         ],
+         "exclude": []
+        }
+       },
+       "rules": [
+        {
+         "type": "deletion"
+        },
+        {
+         "type": "non_fast_forward"
+        },
+        {
+         "type": "pull_request",
+         "parameters": {
+          "required_approving_review_count": 1,
+          "dismiss_stale_reviews_on_push": true,
+          "require_code_owner_review": true,
+          "require_last_push_approval": true,
+          "required_review_thread_resolution": false,
+          "allowed_merge_methods": [
+           "merge"
+          ]
+         }
+        },
+        {
+         "type": "required_status_checks",
+         "parameters": {
+          "strict_required_status_checks_policy": false,
+          "required_status_checks": [
+           {
+            "context": "lint"
+           },
+           {
+            "context": "check",
+            "integration_id": 15368
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read",
+    "it answered 502"
+   ]
+  },
+  {
+   "why": "a plan with no rulesets",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Not available: this repository's plan has no rulesets"
+   ],
+   "never": [
+    "match config",
+    "Couldn't read"
+   ]
+  },
+  {
+   "why": "the same, with an exception and its risk",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 0,
+   "says": [
+    "Not available",
+    "exception EX-9, R-07, until 2027-02-01",
+    "Nothing was compared"
+   ],
+   "never": [
+    "match config"
+   ],
+   "record": {
+    "exceptions": [
+     {
+      "id": "EX-9",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan, risk R-07",
+      "expires": "2027-02-01"
+     }
+    ]
+   },
+   "register": "| R-07 | No rulesets | High | Open |\n"
+  },
+  {
+   "why": "the same, behind another exception that names no risk",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 0,
+   "says": [
+    "Not available",
+    "exception EX-9, R-07, until 2027-02-01",
+    "Nothing was compared"
+   ],
+   "never": [
+    "match config"
+   ],
+   "record": {
+    "exceptions": [
+     {
+      "id": "EX-1",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan",
+      "expires": "2027-02-01"
+     },
+     {
+      "id": "EX-9",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan, risk R-07",
+      "expires": "2027-02-01"
+     }
+    ]
+   },
+   "register": "| R-07 | No rulesets | High | Open |\n"
+  },
+  {
+   "why": "the same, with exceptions that aren't a list",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Not available"
+   ],
+   "never": [
+    "match config"
+   ],
+   "record": {
+    "exceptions": {
+     "id": "EX-9"
+    }
+   },
+   "register": "| R-07 | No rulesets | High | Open |\n"
+  },
+  {
+   "why": "the same, with the exception past its date",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Not available"
+   ],
+   "record": {
+    "exceptions": [
+     {
+      "id": "EX-9",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan, risk R-07",
+      "expires": "2027-01-09"
+     }
+    ]
+   },
+   "register": "| R-07 | No rulesets | High | Open |\n"
+  },
+  {
+   "why": "the same, with no such risk",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Not available"
+   ],
+   "record": {
+    "exceptions": [
+     {
+      "id": "EX-9",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan, risk R-07",
+      "expires": "2027-02-01"
+     }
+    ]
+   },
+   "register": "| R-08 | x |\n"
+  },
+  {
+   "why": "the same, with no risk named",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Not available"
+   ],
+   "record": {
+    "exceptions": [
+     {
+      "id": "EX-9",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan",
+      "expires": "2027-02-01"
+     }
+    ]
+   },
+   "register": "| R-07 | No rulesets | High | Open |\n"
+  },
+  {
+   "why": "a public repository's log gives no detail",
+   "answers": {
+    "/repos/o/r": {
+     "status": 200,
+     "body": {
+      "private": false,
+      "default_branch": "main"
+     }
+    },
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": false,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "settings differ from config/platform.json",
+    "change the setting, merge the matching"
+   ],
+   "never": [
+    "require_code_owner_review",
+    "Protect main",
+    "bypass"
+   ]
+  },
+  {
+   "why": "nor does one that can't say what it is",
+   "answers": {
+    "/repos/o/r": {
+     "status": 200,
+     "body": {
+      "default_branch": "main"
+     }
+    },
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": false,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Couldn't read"
+   ],
+   "never": [
+    "require_code_owner_review",
+    "Protect main",
+    "bypass"
+   ]
+  },
+  {
+   "why": "a private one does",
+   "answers": {
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": false,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "require_code_owner_review"
+   ]
+  },
+  {
+   "why": "the owner's own machine does",
+   "answers": {
+    "/repos/o/r": {
+     "status": 200,
+     "body": {
+      "private": false,
+      "default_branch": "main"
+     }
+    },
+    "/repos/o/r/rulesets/1": {
+     "status": 200,
+     "body": {
+      "id": 1,
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+       "ref_name": {
+        "include": [
+         "~DEFAULT_BRANCH"
+        ],
+        "exclude": []
+       }
+      },
+      "rules": [
+       {
+        "type": "deletion"
+       },
+       {
+        "type": "non_fast_forward"
+       },
+       {
+        "type": "pull_request",
+        "parameters": {
+         "required_approving_review_count": 1,
+         "dismiss_stale_reviews_on_push": true,
+         "require_code_owner_review": false,
+         "require_last_push_approval": true,
+         "required_review_thread_resolution": false,
+         "allowed_merge_methods": [
+          "merge"
+         ]
+        }
+       },
+       {
+        "type": "required_status_checks",
+        "parameters": {
+         "strict_required_status_checks_policy": false,
+         "required_status_checks": [
+          {
+           "context": "lint"
+          },
+          {
+           "context": "check",
+           "integration_id": 15368
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "require_code_owner_review"
+   ],
+   "ci": false
+  },
+  {
+   "why": "a public repository's extra ruleset gives no name",
+   "answers": {
+    "/repos/o/r": {
+     "status": 200,
+     "body": {
+      "private": false,
+      "default_branch": "main"
+     }
+    },
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 200,
+     "body": [
+      {
+       "id": 1,
+       "name": "Protect main"
+      },
+      {
+       "id": 9,
+       "name": "Other"
+      }
+     ]
+    }
+   },
+   "code": 0,
+   "says": [
+    "Warning: The code host's settings differ"
+   ],
+   "never": [
+    "Other",
+    "bypass"
+   ]
+  },
+  {
+   "why": "a public repository's empty list isn't named",
+   "answers": {
+    "/repos/o/r": {
+     "status": 200,
+     "body": {
+      "private": false,
+      "default_branch": "main"
+     }
+    },
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 200,
+     "body": []
+    }
+   },
+   "code": 1,
+   "says": [
+    "settings differ from config/platform.json"
+   ],
+   "never": [
+    "no ruleset at all"
+   ]
+  },
+  {
+   "why": "Health: a check by hand out of date",
+   "answers": {},
+   "code": 1,
+   "says": [
+    "match",
+    "the check by hand of \"Who can write\" is due since 2027-04-03"
+   ],
+   "health": true,
+   "today": "2027-04-04"
+  },
+  {
+   "why": "Health: on its last day",
+   "answers": {},
+   "code": 0,
+   "says": [
+    "match"
+   ],
+   "health": true,
+   "today": "2027-04-03"
+  },
+  {
+   "why": "the comparison alone leaves that to the check",
+   "answers": {},
+   "code": 0,
+   "says": [
+    "match"
+   ],
+   "today": "2027-04-04"
+  }
+ ],
+ "files": [
+  {
+   "why": "fine",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ],
+    "about": "x"
+   },
+   "says": null
+  },
+  {
+   "why": "no rulesets",
+   "file": {
+    "rulesets": [],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "declares no ruleset for main"
+  },
+  {
+   "why": "main without its check",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {}
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "declares no ruleset for main"
+  },
+  {
+   "why": "main without a pull request",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "declares no ruleset for main"
+  },
+  {
+   "why": "not enforced",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "disabled",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "needs a name, a target"
+  },
+  {
+   "why": "no word on who may bypass",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "needs a name, a target"
+  },
+  {
+   "why": "the same twice",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect main",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "is listed twice"
+  },
+  {
+   "why": "an unknown key",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      },
+      "note": "x"
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "unknown key \"note\""
+  },
+  {
+   "why": "nothing by hand",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": []
+   },
+   "says": "byHand lists what"
+  },
+  {
+   "why": "a value beside the setting",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-01",
+      "value": "off"
+     }
+    ]
+   },
+   "says": "holds only a setting, a role and a date"
+  },
+  {
+   "why": "a person's handle as the role",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "@someone",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "never a person's name"
+  },
+  {
+   "why": "a person's name as the role",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "alex",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "never a person's name"
+  },
+  {
+   "why": "a handle in the setting",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "@someone can write",
+      "role": "owner",
+      "date": "2027-01-01"
+     }
+    ]
+   },
+   "says": "with no person in it"
+  },
+  {
+   "why": "no date yet",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner"
+     }
+    ]
+   },
+   "says": "has no date"
+  },
+  {
+   "why": "a date that isn't one",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-02-30"
+     }
+    ]
+   },
+   "says": "a date that isn't one"
+  },
+  {
+   "why": "a date in the future",
+   "file": {
+    "rulesets": [
+     {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+       "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "deletion": {},
+       "non_fast_forward": {},
+       "pull_request": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": true
+       },
+       "required_status_checks": {
+        "required_status_checks": [
+         {
+          "context": "check"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+       "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the bot",
+      "rules": {
+       "creation": {},
+       "update": {},
+       "deletion": {}
+      }
+     }
+    ],
+    "byHand": [
+     {
+      "setting": "Who can write",
+      "role": "owner",
+      "date": "2027-01-11"
+     }
+    ]
+   },
+   "says": "in the future"
+  },
+  {
+   "why": "a list where an object goes",
+   "file": [],
+   "says": "both lists"
+  }
+ ]
+}

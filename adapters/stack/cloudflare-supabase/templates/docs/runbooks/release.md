@@ -39,7 +39,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | "production is behind" (the ledger) | Once the owner says yes to it, apply the migration it names to production, then release again |
 | A dated check is past due (a restore drill, say) | Do it and record it, then release again. A rollback to a commit released before only warns |
 | Staging is "still serving" another build | Look at the staging deploy in the hosting dashboard; when it has finished, release again |
-| Tagging failed after the push | Production is out. Tag it before anything else is released. If the tag ruleset lets only the bot, the owner adds themselves to its bypass list, tags, and removes themselves: `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the Release page from the changelog |
+| Tagging failed after the push | Production is out. Tag the Release's own merge commit, not a data push that came after it, before anything else is released. If the tag ruleset lets only the bot, the owner adds themselves to its bypass list, tags, and removes themselves: `git tag -a vX.Y.Z "$(git log -1 --merges --first-parent --format=%H origin/production)" -m "…"`, push it, and create the Release page from the changelog |
 | The production smoke test failed | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the project playbook's staging runbook has the detail)

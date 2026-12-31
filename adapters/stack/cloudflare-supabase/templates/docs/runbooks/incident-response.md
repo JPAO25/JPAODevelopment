@@ -8,6 +8,8 @@
 | **SEV2** | One feature broken or wrong (bad data, a dead link-out) | The same, within the hour |
 | **SEV3** | Minor, or internal only | Fix in a PR |
 
+**Open an issue, and the owner puts the label `incident` on it.** Close it by hand when users are well again, not from a pull request: a merge isn't live yet. If outsiders can read it and it's about an open security hole, it says only that there is an incident. The delivery measures count only issues the owner labelled, from their opening to their last close.
+
 Two kinds change what comes first, at any severity. **Silent** (events dropped, a job failing, a missed nightly publish): find how long and how much. **Security** (a possible steered run, exposure, or unexpected push): copy the logs and run records somewhere safe, ask to revoke the credential at its issuer, contain, then rotate secrets (project playbook: untrusted data pipeline, secrets rotation).
 
 **Check production first** ([live-site check](live-site-check.md)). Read the page title: it often tells you the layer at once (an Access page, a platform error, or your app).
