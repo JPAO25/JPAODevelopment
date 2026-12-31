@@ -345,7 +345,7 @@ All five accepted as recommended on 2026-12-30.
 - **Known limits:** SQL and scripts inside HTML aren't scanned. The rules find risky patterns on a line, not a value's path through the program.
 - **Code review:** [the report](../research/2026-12-31-adr-0004-part-2-review.md).
 
-### 2026-12-31: part 3, rules 11 to 14 (#PRNUM)
+### 2026-12-31: part 3, rules 11 to 14 (#85)
 
 - **The comparison looks only at what the file declares.** A ruleset, or a rule, that nobody declared warns. "main" and "the default branch" count as the same.
 - **On a plan with no rulesets** it fails until `.playbook.json` has a live exception for `platform.rulesets` whose reason names a risk that's in the register. Then it says "Not available", never "match".
