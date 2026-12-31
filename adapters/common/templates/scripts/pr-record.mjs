@@ -46,7 +46,7 @@ const some = (list) => list.slice(0, 10).map(code).join(", ") + (list.length > 1
 export function said(body) {
   let fence = "", hidden = false;
   const out = [];
-  for (const raw of String(body ?? "").replace(/`[^`\n]+`/g, (c) => c.replace(/-(?=-)/g, "- ")).split(/\r?\n/)) {
+  for (const raw of String(body ?? "").replace(/`[^`\n]+`/g, (c) => c.split("<!--").join("<! --").split("-->").join("-- >")).split(/\r?\n/)) {
     let l = raw;
     const f = hidden ? null : /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1];
     if (fence) { if (f && f[0] === fence[0] && f.length >= fence.length) fence = ""; continue; }

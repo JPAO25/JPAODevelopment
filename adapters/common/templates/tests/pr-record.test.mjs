@@ -289,6 +289,7 @@ test("guard:pr-record: a summary that names a file can't be broken by its name",
 test("guard:pr-record: the text is read as a page shows it, and quickly", () => {
   assert.deepEqual(said("a\n<!-- b\nc -->\n```\nd\n```\ne"), ["a", "", "", "e"]);
   assert.equal(said(`${"x".repeat(2100)}<!--\nReviewer 2: Cy\n-->`).join("").includes("Cy"), false, "a comment that opens far into a line");
+  assert.deepEqual(said("- `passes --flag on`: obsolete"), ["- `passes --flag on`: obsolete"], "a name in code stays as it is");
   assert.equal(said("see `<!<!----` here\nReviewer 2: Cy")[1], "Reviewer 2: Cy", "a comment's mark in code hides nothing, however it is put together");
   assert.deepEqual(said("```\n<!--\n```\nshown <!-- a --> <!-- b\n``` --> end"), ["shown  ", " end"]);
   const count = (n, ...list) => { for (const x of list) assert.equal(reviewers(x), n, x); };
