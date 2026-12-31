@@ -67,7 +67,7 @@ The process doesn't depend on the stack; the one contract is **a single local co
 |---|---|---|
 | The one check | `npm run check` | lint, then the import-boundary check, then the tests, chained in one script |
 | Lint | (none needed for vanilla JS) | `uv run ruff check .` |
-| Layer guard | a test that reads imports | `uv run lint-imports` (import-linter contracts named in the architecture ADR) |
+| Layer guard | `guard:layers` (`tests/layers.test.mjs`, from `config/architecture.json`) | an import linter; the python-service stack now has `guard:layers` too |
 | Tests | `node --test --test-timeout=60000` | `uv run pytest` (tests needing Postgres, Docker or a browser in their own CI jobs) |
 | Dependencies | none | `uv` with a committed lock file |
 | Built files | `build --check` | a test that the committed bundle matches its sources |

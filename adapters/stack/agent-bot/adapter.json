@@ -123,6 +123,12 @@
     },
     "guard:agent-limits": {
       "file": "tests/agent-limits.test.mjs"
+    },
+    "guard:layers": {
+      "file": "tests/layers.test.mjs"
+    },
+    "guard:tech-stack": {
+      "file": "tests/tech-stack.test.mjs"
     }
   },
   "controlFiles": [
@@ -145,13 +151,18 @@
     ".codex/",
     ".mcp.json",
     "AGENTS.md",
-    "scripts/agent-limits.mjs"
+    "scripts/agent-limits.mjs",
+    "config/architecture.json",
+    "scripts/layers.mjs",
+    "scripts/review-dates.mjs"
   ],
   "optIns": {
     "controlFiles": true,
     "dependencyGuard": true,
     "openApi": true,
     "workflowHardening": true,
+    "layers": true,
+    "techStack": true,
     "agentLimits": true
   },
   "agentLimits": {

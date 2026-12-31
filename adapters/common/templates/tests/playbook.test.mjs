@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { adrReviews, readAdrs, reviewDate } from "../scripts/review-dates.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const P = join(ROOT, ".playbook.json");
@@ -63,6 +64,26 @@ test("guard:dated: an exception expiring within 14 days warns (this stack has no
   assert.deepEqual(exceptionWarnings([{ ...ok, expires: "2027-03-01" }], "2027-01-10"), [], "later is quiet");
   assert.deepEqual(exceptionWarnings([{ ...ok, expires: "2027-01-09" }], "2027-01-10"), [], "expired is guard:exceptions' failure");
   if (existsSync(P)) for (const w of exceptionWarnings(JSON.parse(readFileSync(P, "utf8")).exceptions)) console.log(`- guard:dated warning: ${w}`);
+});
+
+// A decision in force has a review date, or "none" with a reason. A passed one warns here and is listed in the status
+// report; it never fails the check, Health or Release (ADR-0004 rule 4). One that can't be read fails.
+test("guard:dated: a decision's review date warns from 14 days before, and never fails once it can be read", () => {
+  const T = "2027-01-10", adr = (status, by, when = "**Revisit when:** x\n") => adrReviews([{ file: "docs/adr/0002-x.md", text: `# ADR-0002: x\n\n**Status:** ${status}\n${when}${by === null ? "" : `**Review by:** ${by}\n`}` }], T);
+  assert.deepEqual(adr("Accepted (2027-01-01)", "2027-06-01"), { problems: [], warnings: [] });
+  for (const d of ["2027-01-09", "2020-01-01", "2027-01-10", "2027-01-24"]) { const r = adr("Implemented (merged 2027-01-01)", d); assert.deepEqual(r.problems, [], `${d} never fails`); assert.equal(r.warnings.length, 1, `${d} warns`); assert.match(r.warnings[0], /0002-x\.md/, "by name"); }
+  assert.deepEqual(adr("Accepted", "2027-01-25").warnings, []);
+  for (const d of ["", " ", "2027-02-30", "2027-1-1", "next year", "none", "none:", "none: {{why it never needs one}}", "2027-06-011", "YYYY-MM-DD"]) assert.equal(adr("Accepted", d).problems.length, 1, `"${d}" fails`);
+  assert.deepEqual(reviewDate("none: a public standard", T), {});
+  assert.deepEqual(reviewDate("2027-06-01 (after the season)", T), {});
+  for (const s of ["Proposed", "Rejected (2027-01-01: too costly)", "Superseded by ADR-0003"]) assert.deepEqual(adr(s, "2020-01-01"), { problems: [], warnings: [] }, `${s} isn't in force`);
+  assert.equal(adr("Deprecated (built 2026-01-01)", "2020-01-01").warnings.length, 1, "a deprecated one still is");
+  assert.deepEqual(adr("Accepted", null), { problems: [], warnings: [] }, "one from before the template had the line");
+  const own = adr("Accepted", "Q3", "");
+  assert.deepEqual([own.problems.length, own.warnings.length], [0, 1], "a date line of the project's own, from before the template had one, only warns");
+  const { problems, warnings } = adrReviews(readAdrs(ROOT));
+  for (const w of warnings) console.log(`- guard:dated warning: ${w}`);
+  assert.deepEqual(problems, []);
 });
 
 test("the exception checker itself catches what it should", () => {

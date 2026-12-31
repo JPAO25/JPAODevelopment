@@ -32,6 +32,7 @@
   "validation": [
     "every figure links to where it came from",
     "anything stuck five working days or past a deadline is flagged",
+    "decisions and technologies past their review date are listed",
     "requirement statuses come from validate-acceptance in read-only mode",
     "installed skills older than the project's playbook are reported",
     "each playbook guard still off is listed with the opt-in key that turns it on"

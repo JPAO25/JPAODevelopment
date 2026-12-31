@@ -1,7 +1,7 @@
 # REQ-010: A project's documented contracts are true, and its code is scanned on every change
 
 **Status:** Open (computed from the evidence below, never set by hand)
-**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** Release D's own playbook release (ADR-0004, plan)
+**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v4.0.0 ([ADR-0004](../adr/0004-checkable-architecture.md), §15)
 **From:** [ADR-0004](../adr/0004-checkable-architecture.md), rules 7 to 10
 **Depends on:** REQ-009 AC-1 and SEC-1 (how a guard arrives and is protected); the owner's answers to D2 and D3
 

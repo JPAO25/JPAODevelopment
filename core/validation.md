@@ -23,7 +23,7 @@
 | **Deployed site works** | This exact commit is served, its pages, data, 404, a real flow | `scripts/smoke.mjs` (browser automation) | Staging at Release, production on every push to `production` |
 | **Live site up** | Each address answers with the real page (not an error or an Access page), the data parses, the DB `health()` | `scripts/health.mjs` | Hourly (Health workflow), and by hand after any live change |
 | **Visual** | Computed styles identical at 1440, 1024 and 390px in light and dark (for a style-only change) | a browser automation script | Before a style refactor merges |
-| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | review, until the architecture ADR names an import-boundary test or linter; then that guard | The check, CI |
+| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | `guard:layers`, from `optIns.layers`, reading the parts declared in `config/architecture.json`; review until then | The check, CI |
 | **Stated figures** (projects that state numbers) | Each figure quoted in a doc reproduces from the saved results; every number in force is in the register with its evidence | a quoted-figures script and a register test (`process/evidence-and-claims.md`) | The check, CI |
 | **Test datasets** | Every file matches its registered checksum before a test reads it | the project's dataset verifier (`runbooks/test-datasets.md`) | The first step of every test run |
 | **Outside systems** | What the tests replace with stand-ins (a model, the code host, a payment provider, a cloud account) works for real | a checklist per decision in `docs/adr/verify-by-hand.md`, run by the owner | After a decision's build merges (the **close-out** skill) |
@@ -37,7 +37,7 @@
 |---|---|---|
 | The one check | Runs every part below, in one command | CI runs this command and nothing different |
 | Lint | Style and obvious faults | Only where the stack needs it |
-| Layer guard | No import crosses a boundary the architecture ADR draws | Only where that ADR names a test or linter; otherwise review |
+| `guard:layers` | Every code file is in one declared part, which imports and names only what it may, and the overview page names every part | It keeps honest code tidy; it isn't a security boundary |
 | Tests | Guard tests and behaviour tests | Each has a time limit (or each file does, where the runner limits files) and fails by name |
 | Dependencies | A committed lock file, or none | Every dependency is a decision (security baseline rule 28) |
 | Built files | The committed build equals what the sources build | A check mode of the build |

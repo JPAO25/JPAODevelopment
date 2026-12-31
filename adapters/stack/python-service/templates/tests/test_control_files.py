@@ -51,6 +51,15 @@ class ControlFiles(unittest.TestCase):
             self.assertIn("`.playbook.json`", out)
             self.assertIn("`controlFiles`: true → false", out)
 
+    def test_a_control_file_that_came_with_a_newer_guard_only_warns_until_its_key_is_set(self):
+        self.assertEqual({p: G.CONTROL_FILE_KEYS.get(p) for p in ("config/architecture.json", "scripts/layers.py", "scripts/review_dates.py")},
+                         {"config/architecture.json": "layers", "scripts/layers.py": "layers", "scripts/review_dates.py": "techStack"})
+        for path, key in G.CONTROL_FILE_KEYS.items():
+            self.assertIn(path, G.CONTROL_FILES)
+            self.assertEqual(G.split_uncovered([path, "tests/"], {}), (["tests/"], [path]), "off: it warns")
+            if key:
+                self.assertEqual(G.split_uncovered([path], {key: True}), ([path], []), f"{key} on: it fails")
+
     def test_guard_control_files_every_control_file_is_owned_by_the_owner(self):
         p = os.path.join(ROOT, ".playbook.json")
         record = json.load(open(p)) if os.path.exists(p) else {}
@@ -60,10 +69,10 @@ class ControlFiles(unittest.TestCase):
             if missing:
                 print(f"guard:control-files (warning, until optIns.controlFiles is true): CODEOWNERS doesn't give the owner its own line for {', '.join(missing)}")
             return
-        later = [] if record["optIns"].get("agentLimits") is True else [f for f in missing if f in G.agent_limits.AGENT_CONTROL_FILES]
-        if later:
-            print(f"guard:control-files (warning, until optIns.agentLimits is true): CODEOWNERS doesn't give the owner its own line for {', '.join(later)}")
-        self.assertEqual([f for f in missing if f not in later], [], "give each its own line in .github/CODEOWNERS naming the owner, after any broader line (the last matching line wins)")
+        fail, waits = G.split_uncovered(missing, record.get("optIns"))
+        if waits:
+            print(f"guard:control-files (warning, until its guard's key is set): give the owner its own line in CODEOWNERS for {', '.join(waits)}")
+        self.assertEqual(fail, [], "give each its own line in .github/CODEOWNERS naming the owner, after any broader line (the last matching line wins)")
 
 
 if __name__ == "__main__":

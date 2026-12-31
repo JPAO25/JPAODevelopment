@@ -379,7 +379,7 @@
    "mode": "sync"
   },
   {
-   "src": "../../../common/templates/docs/architecture/tech-stack.md",
+   "src": "docs/architecture/tech-stack.md",
    "dest": "docs/architecture/tech-stack.md",
    "mode": "seed"
   },
@@ -422,6 +422,31 @@
    "src": "docs/api/openapi.json",
    "dest": "docs/api/openapi.json",
    "mode": "seed"
+  },
+  {
+   "src": "config/architecture.json",
+   "dest": "config/architecture.json",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/layers.py",
+   "dest": "scripts/layers.py",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/review_dates.py",
+   "dest": "scripts/review_dates.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_layers.py",
+   "dest": "tests/test_layers.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_tech_stack.py",
+   "dest": "tests/test_tech_stack.py",
+   "mode": "sync"
   }
  ]
 }

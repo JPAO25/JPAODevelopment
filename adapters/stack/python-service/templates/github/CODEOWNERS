@@ -26,3 +26,6 @@
 /.mcp.json                       @{{OWNER}}
 /AGENTS.md                       @{{OWNER}}
 /scripts/agent_limits.py         @{{OWNER}}
+/config/architecture.json        @{{OWNER}}
+/scripts/layers.py               @{{OWNER}}
+/scripts/review_dates.py         @{{OWNER}}

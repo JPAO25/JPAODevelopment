@@ -18,9 +18,14 @@ The playbook is a family of skills with **one version number**, `major.minor.pat
 
 ## Opt-ins and control files
 
-**Every project sets every opt-in its stack has.** An opt-in is a key in `.playbook.json`'s `optIns` that turns a guard on once the project has what the guard checks. A new scaffold sets them all. From v4.0.0, a key that isn't set fails the check, which names the key and how to set it. **Not ready for one yet?** Record an exception for `optIns.<key>` with an owner, a reason and an expiry within 90 days; the guard stays off while it's live. A project just adopted starts with an exception for each. **Opt-ins only go up:** removing a key that was on or turning one off fails against the pull request's base without such an exception; raising a cutoff, or removing `optIns` or the record itself, always fails. An unknown or misspelled key fails.
+**Every project sets every opt-in its stack requires.** An opt-in is a key in `.playbook.json`'s `optIns` that turns a guard on once the project has what the guard checks. A new scaffold sets them all. From v4.0.0, a required key that isn't set fails the check, which names the key and how to set it. **Not ready for one yet?** Record an exception for `optIns.<key>` with an owner, a reason and an expiry within 90 days; the guard stays off while it's live. A project just adopted starts with an exception for each. **Opt-ins only go up:** removing a key that was on or turning one off fails against the pull request's base without such an exception; raising a cutoff, or removing `optIns` or the record itself, always fails. An unknown or misspelled key fails.
 
-A guard that a later minor release adds stays off until its key is set, and the next major release requires it. The status report lists what a project still has off. What a seed file would need ships in a sync file it already runs. *Enforced by* `guard:opt-in`.
+**A new guard arrives off**, whatever release adds it, unless a major release requires its key at once and its changelog says so. The guard fails nothing until the project sets the key (it says it's off, or only warns), so taking a release never needs an edit by hand. The next major release requires it, and its changelog lists the setup as a step. The stack's guard script tells the keys required now (`REQUIRED`) from the rest. The status report lists what a project still has off.
+- **A key may need another one**, whose guard it builds on. Set without it, the check fails and names the missing one.
+- **A retired key** stays accepted, does nothing and may be removed, until the next major release drops it.
+- **A control file that came with a new guard** only warns when the code-owners file has no line for it, until that guard's key is set.
+
+What a seed file would need ships in a sync file it already runs. *Enforced by* `guard:opt-in`.
 
 **Control files** are what an agent must not change without the owner: the guards and tests, the workflows, the project record and guard settings, the package registry settings, the agent's own limits and connections, the records a gate reads (the risk register, migrations), and the check script. Each stack adapter lists them; the project's code-owners file names the owner for each one on every profile, and the required job runs the guards no stack may drop by name, so a project's own check script can't leave them out. *Enforced by* `guard:control-files`, `guard:workflows`.
 
@@ -60,5 +65,12 @@ A repo made before v1.0.0, by hand, or elsewhere has no `.playbook.json`. Bring 
 5. After it merges, run the Release, and re-add the changed skills.
 
 **Rolling back a playbook release.** Revert the "Playbook vX.Y.Z" pull request and the work it released, release the revert as a new patch version, and re-add the previous release's skill files. A project that already upgraded runs `--apply` again to come back. What a project applied to its database stays: the previous version's release check reads only the fields both versions write.
+
+**Rolling back one project's upgrade.** The older guard refuses keys it doesn't know, and a key that was on can't simply go:
+1. On a branch, revert the pull requests that upgraded the project and set the new keys, newest first.
+2. In `.playbook.json`, keep in `optIns` every key the older version knows that is on in the main branch now. Leave out the ones it doesn't know.
+3. For each key left out, add an exception: `rule` `optIns.<key>`, an owner, the reason "rolled back to vX.Y.Z", and an expiry within 90 days.
+4. Regenerate the bill of materials and run the check.
+5. Once that is merged, remove those exceptions in the next pull request. They're needed only while the main branch still has the keys, and an expired one fails the check.
 
 Fewer, larger releases cost less to run and to adopt, but each carries more change at once. Release before stacking more work on a change that asks projects to do something by hand, so each such step has its own version and changelog section.

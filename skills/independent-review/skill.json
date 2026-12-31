@@ -22,7 +22,8 @@
   "context": [
     "core/process/decisions-and-reviews.md",
     "core/security/security-baseline.md",
-    "core/process/evidence-and-claims.md"
+    "core/process/evidence-and-claims.md",
+    "project:docs/charter.md"
   ],
   "procedure": "SKILL.md",
   "outputs": [

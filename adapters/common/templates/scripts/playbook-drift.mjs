@@ -199,7 +199,7 @@ export function seed(repo, pb, dest) {
   const manifest = readJson(join(repo, ".playbook.json")), f = filesFor(pb, manifest).find((x) => x.dest === dest && x.mode === "seed"), p = join(repo, dest);
   if (!f) throw new Error(`${dest} isn't a seed file in playbook ${pb.version} for the ${manifest.profile ?? "standard"} profile`);
   if (existsSync(p)) throw new Error(`${dest} exists: it's the project's own`);
-  const text = renderFrom(pb, f, valuesOf(manifest));
+  const text = renderFrom(pb, f, { REVIEW_BY: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10), ...valuesOf(manifest) });
   stayInside(repo, p);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, text);

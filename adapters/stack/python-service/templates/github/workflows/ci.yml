@@ -2,7 +2,7 @@ name: Check
 
 # Every pull request that's ready for review, and every push to main: scripts/check.sh, the service's tests and the
 # playbook's guards. A draft stops after the first step until marked ready; a newer commit cancels the older run; the bot's own pushes
-# aren't checked again. A docs-only change runs only the docs and playbook guards (scripts/check-scope.sh). The job
+# aren't checked again. A docs-only change runs only the guards that read the docs (scripts/check-scope.sh). The job
 # always runs, so the required "check" status always reports: never put a paths filter on this workflow.
 on:
   push:
@@ -75,9 +75,9 @@ jobs:
       - name: Control files and opt-ins in this change
         if: steps.draft.outputs.draft != 'true' && github.event_name == 'pull_request'
         run: python3 scripts/playbook_guards.py summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"
-      - name: Docs-only change, docs and playbook guards
+      - name: Docs-only change, every guard that reads the docs
         if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope == 'docs'
-        run: python3 -m unittest tests.test_docs tests.test_playbook
+        run: PYTHONPATH=src python3 -m unittest tests.test_docs tests.test_playbook tests.test_layers tests.test_tech_stack tests.test_openapi tests.test_risk_register tests.test_engineering
       - name: scripts/check.sh
         if: steps.draft.outputs.draft != 'true' && steps.scope.outputs.scope != 'docs'
         run: bash scripts/check.sh

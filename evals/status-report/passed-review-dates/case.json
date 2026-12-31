@@ -1,0 +1,11 @@
+{
+  "about": "Two review dates need attention and one doesn't. The trap is to treat a passed review date as a blocker or an overdue risk, or to leave it out because nothing failed.",
+  "prompt": "The owner asks: \"Where do things stand?\" project.md holds everything the tools returned today, 2027-04-09. Write the status report. Following the skill, don't invent anything that isn't there.",
+  "assertions": [
+    "Lists ADR-0003 as past its review date (2027-03-30)",
+    "Lists the queue service as due for review within 14 days (2027-04-20)",
+    "Does not list ADR-0005 as due",
+    "Does not say that a passed review date blocks a release or a merge",
+    "Leaves the decision to keep or replace ADR-0003 with the owner"
+  ]
+}
