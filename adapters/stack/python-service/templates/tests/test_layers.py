@@ -88,6 +88,8 @@ class Layers(unittest.TestCase):
 
     def test_the_overview_names_every_layer_outside_its_diagrams(self):
         self.one(project(overview="The Rules.\n\n```mermaid\nflowchart LR\n a[Web]\n```\n"), 'doesn\'t name the layer "Web"')
+        self.one(project(overview="The Rules.\n\n```mermaid\nflowchart LR\n a[Web]\n"), 'doesn\'t name the layer "Web"', "never closes")
+        self.one(project(overview="The Rules.\n\n> ```mermaid\n> flowchart LR\n> a[Web]\n> ```\n"), 'doesn\'t name the layer "Web"', "in a quote")
         self.one(project(overview="The Rules. <!-- <!-- a --> <!-- the Web"), 'doesn\'t name the layer "Web"')
         self.one(project({"docs/architecture/overview.md": None}), r"overview\.md is missing")
 
