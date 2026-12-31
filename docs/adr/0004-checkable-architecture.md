@@ -331,4 +331,13 @@ All five accepted as recommended on 2026-12-30.
 - **The new wording for Deprecated and for review dates** is asked only of ADRs that have the template's "Revisit when" line. An older ADR keeps its own words, so an upgrade can't fail on them.
 - **A file left out of the layers can't be imported by one.** A built file git ignores can be, if a layer's paths hold it.
 - **Known limits:** `guard:layers` doesn't read scripts inside HTML or component files, or follow a file started as a worker. It counts a layer as named wherever its name appears in the overview's text.
-- **Code review:** [two reviewers, 28 findings, all fixed](../research/2026-12-30-adr-0004-part-1-review.md); the reviewers haven't re-read the fixes.
+- **Code review:** [two reviewers, 28 findings, all fixed](../research/2026-12-30-adr-0004-part-1-review.md). Two later checks re-read the fixes and found four more gaps, fixed before merging.
+
+### 2026-12-31: part 2, rules 7 to 10 (#PRNUM)
+
+- **The analyzer is Semgrep, pinned**, with 19 rules of the playbook's own and 67 locked packages. The owner approved the supplier for this use only ([assessment](../research/2026-12-30-semgrep-supplier-assessment.md)).
+- **A file with an ending the analyzer doesn't know** (`.mts`, `.cts`, `.pyw`, or none) is scanned as a copy with the usual ending, and reported under its own name.
+- **The scan refuses a checkout something has changed**, so project code that ran earlier can't hide from it.
+- **Accepted risk:** seven published advisories in packages the scanner needs, none of which can turn a finding into a pass (R-03 in each new project's risk register).
+- **Known limits:** SQL and scripts inside HTML aren't scanned. The rules find risky patterns on a line, not a value's path through the program.
+- **Code review:** [the report](../research/2026-12-31-adr-0004-part-2-review.md).

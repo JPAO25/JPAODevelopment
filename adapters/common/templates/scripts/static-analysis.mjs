@@ -127,7 +127,7 @@ export function install({ python, dir, lock, wheels = join(dir, "sast-wheels"), 
   if (!fetch()) {
     console.error(`couldn't install from ${INDEX}: trying once more`);
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
-    if (!fetch()) throw new Error(`couldn't install the scanner from ${INDEX}. If the index is down, run the job again when it's back : nothing was scanned. See docs/architecture/ci-cd.md`);
+    if (!fetch()) throw new Error(`couldn't install the scanner from ${INDEX}. If the index is down, run the job again when it's back: nothing was scanned. See docs/architecture/ci-cd.md`);
   }
   if (!local(false)) throw new Error("couldn't install the scanner from the packages it downloaded");
   return join(venv, "bin/semgrep");

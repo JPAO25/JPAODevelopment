@@ -204,7 +204,7 @@ def install(python, folder, lock, wheels=None, wait=15):
         print(f"couldn't install from {INDEX}: trying once more", file=sys.stderr)
         time.sleep(wait)
         if not run(fetch):
-            raise RuntimeError(f"couldn't install the scanner from {INDEX}. If the index is down, run the job again when it's back : nothing was scanned. See docs/architecture/ci-cd.md")
+            raise RuntimeError(f"couldn't install the scanner from {INDEX}. If the index is down, run the job again when it's back: nothing was scanned. See docs/architecture/ci-cd.md")
     if not run(local):
         raise RuntimeError("couldn't install the scanner from the packages it downloaded")
     return semgrep
