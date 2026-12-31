@@ -16,9 +16,13 @@ import sys
 
 # .playbook.json's top-level keys, and the opt-ins with their types.
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
-OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean"}
+OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean", "layers": "boolean", "techStack": "boolean"}
 # The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
 REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"]
+# Keys the playbook has retired: still accepted, doing nothing, until the next major release drops them.
+RETIRED = []
+# A key that means nothing without another one.
+NEEDS = {}
 # How to set each one: the message a project sees until it does (core/process/playbook-versions.md).
 HOW = {
     "controlFiles": "true, once .github/CODEOWNERS gives the owner a line for each control file (no such file yet: node scripts/playbook-drift.mjs --playbook <dir> --seed .github/CODEOWNERS). guard:control-files names any missing",
@@ -28,6 +32,8 @@ HOW = {
     "dependencyGuard": "true, once each direct dependency has an exact version, a lockfile entry and, if you keep docs/architecture/tech-stack.md, a row there. Then regenerate the SBOM",
     "openApi": "true, once docs/api/openapi.json describes every interface (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed docs/api/openapi.json). The tests can't see what only your own jobs call: list it in INTERNAL_ROUTES, and hosts built at run time in OUTBOUND_HOSTS (tests/playbook_config.py)",
     "workflowHardening": "true, once guard:workflows gives no hardening warning: it names each workflow and job to fix. A job that must prove it is this project to another service (id-token: write) is named in ID_TOKEN_JOBS (tests/playbook_config.py)",
+    "layers": "true, once config/architecture.json lists every part of the code and docs/architecture/overview.md names each (start the file with node scripts/playbook-drift.mjs --playbook <dir> --seed config/architecture.json), and .github/CODEOWNERS gives the owner a line for it and for its script",
+    "techStack": "true, once every row of docs/architecture/tech-stack.md has a ring, a review date and an exit cost, platforms and runtimes included, and .github/CODEOWNERS gives the owner a line for the review-dates script",
 }
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [
@@ -35,7 +41,11 @@ CONTROL_FILES = [
     "scripts/playbook_guards.py", ".playbook.json", "tests/playbook_config.py", "pyproject.toml", "pip.conf",
     "docs/security/risk-register.md", "scripts/risk_gate.py", "scripts/risk-template-rows.json",
     "scripts/dependencies.py", "scripts/run_tests.py",
+    "config/architecture.json", "scripts/layers.py", "scripts/review_dates.py",
 ]
+# Files a project may have had to list by hand: a missing code-owners line only warns until their guard's key is set
+# (None: until the next major release).
+CONTROL_FILE_KEYS = {"config/architecture.json": "layers", "scripts/layers.py": "layers", "scripts/review_dates.py": "techStack"}
 # An exception that lowers an opt-in lasts at most this long.
 OPT_IN_EXCEPTION_DAYS = 90
 
@@ -61,10 +71,11 @@ def _live(record, key, today):
                for e in record.get("exceptions") or [])
 
 
-def opt_in_problems(record, today=None, required=None):
+def opt_in_problems(record, today=None, required=None, retired=None, needs=None):
     """The record's own problems: unknown keys, unknown or wrongly typed opt-ins, a required opt-in that isn't set or is
     off without a live exception, and opt-in exceptions that last too long. Returns (problems, warnings)."""
     required = REQUIRED if required is None else required
+    retired, needs = RETIRED if retired is None else retired, NEEDS if needs is None else needs
     today = today or _today()
     problems, warnings = [], []
     unknown = [f'.playbook.json: unknown key "{k}" (allowed: {", ".join(TOP_LEVEL)})' for k in record if k not in TOP_LEVEL]
@@ -73,12 +84,15 @@ def opt_in_problems(record, today=None, required=None):
     if not isinstance(opt, dict):
         return problems + ["optIns is an object"], warnings
     for k, v in opt.items():
+        if k in retired:
+            continue
         if k not in OPT_INS:
             problems.append(f'optIns: unknown key "{k}" (allowed: {", ".join(OPT_INS)})')
         elif _type_of(v) != OPT_INS[k] or (k == "migrationGuardsFrom" and v < 1):
             problems.append(f"optIns.{k} is " + ("a whole number, 1 or more" if OPT_INS[k] == "integer" else "true or false"))
         elif v is False and not _live(record, k, today):
             problems.append(f"optIns.{k} is off with no live exception: turn it back on, or add an exception for optIns.{k} (owner, reason, an expiry within {OPT_IN_EXCEPTION_DAYS} days)")
+    problems.extend(f"optIns.{k} needs optIns.{n}, which isn't on: set it first" for k, n in needs.items() if opt.get(k) is True and opt.get(n) is not True)
     limit = _add_days(today, OPT_IN_EXCEPTION_DAYS)
     for e in record.get("exceptions") or []:
         m = re.fullmatch(r"optIns\.(\w+)", e.get("rule", "") if isinstance(e, dict) else "")
@@ -94,7 +108,7 @@ def opt_in_problems(record, today=None, required=None):
     return problems, warnings
 
 
-def ratchet_problems(base, head, today=None):
+def ratchet_problems(base, head, today=None, retired=None):
     """Opt-ins only go up. base and head are the records at the pull request's base and head (None: no .playbook.json).
     Removing a key that was on, or turning one off, needs a live exception in head; raising migrationGuardsFrom never
     passes; removing optIns or the whole record never passes."""
@@ -107,6 +121,8 @@ def ratchet_problems(base, head, today=None):
         return ["optIns was removed: opt-ins only go up"]
     problems = []
     for k, was in (base.get("optIns") or {}).items():
+        if k in (RETIRED if retired is None else retired):
+            continue
         now = head["optIns"].get(k)
         if k == "migrationGuardsFrom" and _type_of(was) == "integer" and _type_of(now) == "integer" and now > was:
             problems.append(f"optIns.migrationGuardsFrom went up from {was} to {now}: the cutoff never goes up (a migration the guards shouldn't read is excused in the migration, not by moving the cutoff)")
@@ -165,6 +181,12 @@ def uncovered(root, items=None, owner=None):
                 or (not owner and not any("@" in o for o in last[1]))):
             bad.append(p)
     return bad
+
+
+def split_uncovered(missing, opt_ins):
+    """The uncovered control files as (those that fail, those that only warn while their guard's key isn't set)."""
+    waits = [p for p in missing if p in CONTROL_FILE_KEYS and (opt_ins or {}).get(CONTROL_FILE_KEYS[p]) is not True]
+    return [p for p in missing if p not in waits], waits
 
 
 def summary(root, base_ref):

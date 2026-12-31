@@ -15,6 +15,7 @@ Each criterion is a checkable statement with its proof. The requirement is Done 
 | ID | Criterion | Proof | Evidence |
 |---|---|---|---|
 | AC-1 | {{e.g. a search for "Mar 12" shows only events on that date}} | {{`tests/core.test.mjs`: "search by date"}} | {{PR #…, passing on `main` at `…`}} |
+| QAS-01 | {{a quality scenario: the trigger, the response and a number, e.g. "100 people search at once: 95% see results within 1 second"; delete the row if none applies}} | {{a load test, a budget guard, a check by hand}} | — |
 | AC-2 | … | {{the check by hand in `docs/adr/verify-by-hand.md`, or a review}} | — |
 
 ## Security acceptance criteria

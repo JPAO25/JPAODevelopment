@@ -1,7 +1,7 @@
 # REQ-011: The owner sees when platform settings change, and how delivery is going, from the record
 
 **Status:** Open (computed from the evidence below, never set by hand)
-**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** Release D's own playbook release (ADR-0004, plan)
+**Owner:** the owner. **Charter goal:** the Definition of Success, items 1, 6 and 9. **Priority:** Must. **Release:** v4.0.0 ([ADR-0004](../adr/0004-checkable-architecture.md), §15)
 **From:** [ADR-0004](../adr/0004-checkable-architecture.md), rules 11 to 14
 **Depends on:** REQ-009 AC-1 and SEC-1 (how a guard arrives and is protected); the owner's answers to D1, D3 and D4
 

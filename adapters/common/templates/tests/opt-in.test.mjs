@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOW, OPT_INS, REQUIRED, optInProblems, ratchetProblems } from "../scripts/playbook-guards.mjs";
+import { HOW, NEEDS, OPT_INS, REQUIRED, RETIRED, optInProblems, ratchetProblems } from "../scripts/playbook-guards.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const P = join(ROOT, ".playbook.json");
@@ -46,6 +46,20 @@ test("every opt-in the stack requires is set, or excused for at most 90 days", (
   assert.equal(optInProblems(off, TODAY, two).warnings.length, 1, "and it's still named");
   assert.equal(fails(rec({ controlFiles: true }, [ex("optIns.dependencyGuard", "2027-01-01")]), two).length, 1, "an expired one doesn't");
   assert.equal(fails(rec({ controlFiles: true }, [ex("optIns.dependencyGuard", "2999-01-01")]), two).length, 1, "one for ever fails");
+});
+
+test("a key added since the last major release may wait, one key may need another, and a retired key does nothing", () => {
+  for (const k of Object.keys(OPT_INS).filter((k) => !REQUIRED.includes(k))) assert.ok(HOW[k], `${k} says how to set it`);
+  assert.deepEqual(fails(rec(Object.fromEntries(REQUIRED.map((k) => [k, OPT_INS[k] === "integer" ? 1 : true]))), REQUIRED), [], "only the required ones are asked for");
+  const of = (optIns, options) => optInProblems(rec(optIns), TODAY, [], options).problems;
+  const needs = { openApi: "controlFiles" };
+  assert.match(of({ openApi: true }, { needs })[0], /optIns\.openApi needs optIns\.controlFiles/);
+  assert.deepEqual(of({ openApi: true, controlFiles: true }, { needs }), []);
+  assert.ok(Object.entries(NEEDS).flat().every((k) => k in OPT_INS));
+  assert.equal(of({ oldGuard: true }, {}).length, 1);
+  assert.deepEqual(of({ oldGuard: "anything" }, { retired: ["oldGuard"] }), [], "a retired key is accepted");
+  assert.deepEqual(ratchetProblems(rec({ oldGuard: true }), rec({}), TODAY, ["oldGuard"]), [], "and may be removed");
+  assert.ok(!RETIRED.some((k) => k in OPT_INS), "a key is live or retired, not both");
 });
 
 test("the ratchet catches every way to lower an opt-in", () => {

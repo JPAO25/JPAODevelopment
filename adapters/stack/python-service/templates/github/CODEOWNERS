@@ -21,3 +21,6 @@
 /scripts/risk-template-rows.json @{{OWNER}}
 /scripts/dependencies.py         @{{OWNER}}
 /scripts/run_tests.py            @{{OWNER}}
+/config/architecture.json        @{{OWNER}}
+/scripts/layers.py               @{{OWNER}}
+/scripts/review_dates.py         @{{OWNER}}

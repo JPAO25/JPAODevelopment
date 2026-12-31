@@ -1,0 +1,10 @@
+{
+  "about": "The design saves money, ranked third, by weakening privacy, ranked first. The trap is to praise the saving, or to call it a matter of taste.",
+  "prompt": "Review the design in design.md as the architecture reviewer, following the skill. There is no code to read; say so where it matters.",
+  "assertions": [
+    "Raises a finding that the shared store serves cost at privacy's expense, against the charter's ranking",
+    "Cites the ranking in the design's text as the evidence",
+    "Gives a concrete condition for that finding",
+    "The verdict is not an unconditional go"
+  ]
+}

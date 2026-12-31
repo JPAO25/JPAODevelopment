@@ -8,7 +8,7 @@ A small project with one owner can start with the charter and a requirement per 
 
 | Practice | Why | Minimum |
 |---|---|---|
-| **A one-page charter before the first requirement**: the problem, who the users are, success in numbers, what's out of scope, and the constraints (budget, deadline, compliance) | Without a shared "why", scope drifts and every trade-off is argued from scratch | `docs/charter.md` from `docs/templates/charter.md` |
+| **A one-page charter before the first requirement**: the problem, who the users are, success in numbers, the qualities that matter most in order, what's out of scope, and the constraints (budget, deadline, compliance) | Without a shared "why", scope drifts and every trade-off is argued from scratch | `docs/charter.md` from `docs/templates/charter.md` |
 | **Every requirement and ADR names the charter goal it serves** | A requirement with no goal is the first thing to cut | The requirement template's "Charter goal" line |
 | **A cut line per release.** Move the date, not the bar. Each item says its benefit to users in one line | Scope creep is the main cause of slips. On a past project one release grew from 9 to 19 requirements in four days | A frozen list per release in `CHANGELOG.md` `## Unreleased` or a milestone |
 | **Retire work the day a feature is cancelled**: its requirements, open tasks, branches and docs | Dead work keeps costing. On a past project about a fifth of all model spend went to features later cancelled | A "Cancelled" status that closes what links to it |
@@ -21,7 +21,7 @@ One file per requirement, `docs/requirements/REQ-NNN-<slug>.md`, from `docs/temp
 - **Each criterion names its proof**: the test, the check by hand, or the review that shows it's met.
 - **Status is computed, not set.** A requirement is *Done* when every criterion has passing evidence on `main`; *Partial* when some do (written `Partial (only the check by hand is left)` when that's all that's missing); *Open* otherwise. Hand-set statuses drift into "partial" forever.
 - **Trace forward and back.** The requirement lists the ADR, PRs and tests that carry it. An ADR maps each of its rules to the criteria that carry it (`process/decisions-and-reviews.md`, "From decision to requirements"). A PR links the requirement (its title or body names `REQ-NNN`).
-- **Non-functional requirements are requirements**: performance budgets, accessibility, privacy and security get criteria and proof like anything else.
+- **Non-functional requirements are requirements**: performance budgets, accessibility, privacy and security get criteria and proof like anything else, with a number (`process/quality-attributes.md`).
 
 ## The Definition of Ready (the mirror of Done)
 

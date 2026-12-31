@@ -4,6 +4,19 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **The architecture is declared and checked (ADR-0004 rules 1 to 6).** Two new guards, both off in an upgraded project until it sets their keys. New scaffolds start with them on.
+  - **`guard:layers`** (`optIns.layers`): `config/architecture.json` lists the parts of the code, what each may import, and the names it may not use. Every code file belongs to exactly one part. A forbidden import or name fails with its line, and `docs/architecture/overview.md` must name every part. It doesn't read scripts inside HTML or component files. It keeps honest code tidy; it isn't a security boundary.
+  - **`guard:tech-stack`** (`optIns.techStack`): `docs/architecture/tech-stack.md` now covers platforms and runtimes too, and each row says its ring (Adopt, Trial or Hold), its review date and its exit cost.
+  - **Decisions come back.** The ADR template has "Revisit when" and "Review by". A date that has passed, or is within 14 days, warns in the check and never blocks anything; `node scripts/review-dates.mjs` (python-service: `python3 scripts/review_dates.py`) lists them. Two statuses are added: Rejected, and Deprecated (built, still in force, not for new work).
+  - **Quality is ranked.** The charter template asks for three to five qualities in order, and a requirement can hold a scenario with a number (`QAS-01`). The new standard is `core/process/quality-attributes.md`. The architecture reviewer judges a design against that order.
+  - **A docs-only pull request runs every guard that reads the docs**, the interface document's included. Before, it ran two.
+  - **Both guards arrive off**, and the next major release requires them. A project can roll its upgrade back: `core/process/playbook-versions.md` has the steps, and the self-test runs them on every stack.
+  - **After upgrading** with `playbook-drift.mjs --apply`, nothing is required. To turn the two guards on, now or before the next major release (`<dir>` is the playbook's folder for your stack):
+    1. **The declared parts.** Run `node scripts/playbook-drift.mjs --playbook <dir> --seed config/architecture.json` and change the parts to match your code. Name each one in `docs/architecture/overview.md`.
+    2. **The technologies.** Add the columns Ring, Review by and Exit cost to `docs/architecture/tech-stack.md`, and a row for each platform and runtime. The template in `<dir>` shows them. No such page yet: start it with `--seed docs/architecture/tech-stack.md`.
+    3. **The owner's review.** Give `.github/CODEOWNERS` a line for `config/architecture.json`, the layers script and the review dates script. The check names any missing.
+    4. Set `"layers": true` and `"techStack": true` in `.playbook.json`'s `optIns`, and run the check.
+
 - **A pull request's check can no longer shrink by accident.** `scripts/check-scope.sh` piped the list of changed files into a search that stops at its first match. Now and then the writer then failed, and the script read that as "only documentation changed": the required check went green without running the code's tests. The longer the list, the likelier. The script no longer uses a pipe, and anything but a clean "no match" runs everything. The playbook's own Check had the same fault.
   - **After upgrading:** nothing by hand. The pull request's base decides which script runs, so the fix works from the pull request after the upgrade. If a past pull request changed code and its Check summary shows only the docs guards, run Check by hand on `main` (Actions → Check → Run workflow).
 

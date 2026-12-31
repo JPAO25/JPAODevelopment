@@ -373,7 +373,7 @@
    "mode": "sync"
   },
   {
-   "src": "../../../common/templates/docs/architecture/tech-stack.md",
+   "src": "docs/architecture/tech-stack.md",
    "dest": "docs/architecture/tech-stack.md",
    "mode": "seed"
   },
@@ -421,6 +421,31 @@
    "src": "docs/api/openapi.json",
    "dest": "docs/api/openapi.json",
    "mode": "seed"
+  },
+  {
+   "src": "config/architecture.json",
+   "dest": "config/architecture.json",
+   "mode": "seed"
+  },
+  {
+   "src": "../../../common/templates/scripts/layers.mjs",
+   "dest": "scripts/layers.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/review-dates.mjs",
+   "dest": "scripts/review-dates.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/layers.test.mjs",
+   "dest": "tests/layers.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/tech-stack.test.mjs",
+   "dest": "tests/tech-stack.test.mjs",
+   "mode": "sync"
   }
  ]
 }

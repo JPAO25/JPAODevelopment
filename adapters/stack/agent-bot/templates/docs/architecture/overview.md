@@ -1,6 +1,12 @@
 # {{PROJECT}}: overview
 
-{{PROJECT}} is a scheduled bot. Each run fetches from allowlisted sources, keeps only clean items, and writes `data/items.json`. Web content is untrusted data: it never steers code, secrets or where the bot goes next.
+## Purpose
+
+{{PROJECT}} is a scheduled bot. Each run fetches from allowlisted sources, keeps only clean items, and writes `data/items.json`.
+
+## Context
+
+Web content is untrusted data: it never steers code, secrets or where the bot goes next.
 
 ```mermaid
 flowchart LR
@@ -17,9 +23,25 @@ flowchart LR
   class clock,sources,kill outside
 ```
 
-| Part | Where | What it does |
-|---|---|---|
-| The run | `src/bot.mjs` | One run: kill switch, budget, fetch, clean, write; an empty run fails |
-| The guard | `src/guard.mjs` | https only, allowlisted hosts on every redirect hop, budgets, item cleaning |
-| Sources | `config/sources.json` | The allowlist and the sources; adding a host is a supplier decision |
-| Settings | `config/environments.json` | Per environment: on or off, budgets, the data branch |
+## Parts
+
+The parts of the code, as `config/architecture.json` declares them. `guard:layers` fails when one isn't named here, or when a file is in none.
+
+| Part | Where | What it does | May use |
+|---|---|---|---|
+| **Run** | `src/bot.mjs` | One run: kill switch, budget, fetch, clean, write; an empty run fails | The Fetch guard, Node.js |
+| **Fetch guard** | `src/guard.mjs` | https only, allowlisted hosts on every redirect hop, budgets, item cleaning | Nothing: it never reaches the network or the environment itself |
+
+Two settings files steer them: `config/sources.json` (the allowlist and the sources; adding a host is a supplier decision) and `config/environments.json` (per environment: on or off, budgets, the data branch).
+
+## Main flows
+
+- **A run:** the clock or the owner starts it; it stops if the kill switch is on, fetches each source through the guard, and writes the clean items.
+
+## Where it runs
+
+In GitHub Actions, from `.github/workflows/run.yml`: staging by default, production only for the owner.
+
+## Known risks
+
+The open ones, with owners and dates, are in `docs/security/risk-register.md`. By design: a source can send anything, so only known fields are kept, with limits.

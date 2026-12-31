@@ -164,6 +164,12 @@
         },
         "workflowHardening": {
           "type": "boolean"
+        },
+        "layers": {
+          "type": "boolean"
+        },
+        "techStack": {
+          "type": "boolean"
         }
       }
     }

@@ -1,0 +1,30 @@
+{
+  "layers": [
+    {
+      "name": "Run",
+      "paths": [
+        "src/bot.mjs"
+      ],
+      "mayImport": [
+        "Fetch guard"
+      ],
+      "packages": [
+        "node:*"
+      ]
+    },
+    {
+      "name": "Fetch guard",
+      "paths": [
+        "src/guard.mjs"
+      ],
+      "forbiddenNames": [
+        "fetch",
+        "process",
+        "globalThis",
+        "eval",
+        "Function"
+      ]
+    }
+  ],
+  "leftOut": []
+}

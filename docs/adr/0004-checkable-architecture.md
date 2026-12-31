@@ -1,12 +1,12 @@
 # ADR-0004: Make the architecture checkable, compare platform settings with what's declared, and compute the measures
 
-**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 2 rounds; not built yet
+**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 2 rounds; part 1 (rules 1 to 6) built in #79, parts 2 and 3 to come
 **Date:** 2026-12-30
 **Deciders:** the owner. Written with Claude.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md), rules 1, 3, 11, 12, 14 and 15, and its 2026-12-30 amendment (the architecture reviewer ships early)
 **Amends:** ADR-0001 (dated row in its §15): rule 3 (a new scaffold leaves `platformDrift` off until its setup is done); rule 13 (rolling back also takes out the new keys, §6); and rule 12 (D5: review dates of ADRs and technologies only warn)
 **Serves:** the Definition of Success (`docs/definition-of-success.md`), items 1, 6 and 9; REQ-004, REQ-009, REQ-010 and REQ-011
-**Amended by:** (none yet; dated rows in §15)
+**Amended by:** one dated row in §15 (2026-12-30: it ships in v4.0.0)
 **Tracked in:** the pull request that adds this file
 
 ## 1. Context
@@ -321,8 +321,14 @@ All five accepted as recommended on 2026-12-30.
 
 | Date | Change | Carried out in |
 |---|---|---|
-| | | |
+| 2026-12-30 | **All three parts ship in v4.0.0, and building starts now.** The owner, in the project chat: "build in all the open items for v4.0". This replaces the wait in §10 (building starts once PR 70 is released) and phase 4 (a playbook release of its own). What a project meets doesn't change: the five keys arrive off in v4.0.0, and the next major release requires them (rule 1) | §10; REQ-009 to REQ-011, "Release" |
 
 ## 16. Implementation notes
 
-None yet.
+### 2026-12-30: part 1, rules 1 to 6 (#79)
+
+- **Two of the five keys exist so far**, `layers` and `techStack`. The rest come with their guards.
+- **The new wording for Deprecated and for review dates** is asked only of ADRs that have the template's "Revisit when" line. An older ADR keeps its own words, so an upgrade can't fail on them.
+- **A file left out of the layers can't be imported by one.** A built file git ignores can be, if a layer's paths hold it.
+- **Known limits:** `guard:layers` doesn't read scripts inside HTML or component files, or follow a file started as a worker. It counts a layer as named wherever its name appears in the overview's text.
+- **Code review:** [two reviewers, 28 findings, all fixed](../research/2026-12-30-adr-0004-part-1-review.md); the reviewers haven't re-read the fixes.

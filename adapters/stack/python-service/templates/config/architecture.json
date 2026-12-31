@@ -1,0 +1,35 @@
+{
+  "layers": [
+    {
+      "name": "Web",
+      "paths": [
+        "src/service/__init__.py",
+        "src/service/__main__.py",
+        "src/service/app.py"
+      ],
+      "mayImport": [
+        "Rules"
+      ],
+      "packages": [
+        "stdlib"
+      ]
+    },
+    {
+      "name": "Rules",
+      "paths": [
+        "src/service/logic.py"
+      ],
+      "packages": [
+        "time",
+        "unicodedata"
+      ],
+      "forbiddenNames": [
+        "open",
+        "print",
+        "eval",
+        "exec"
+      ]
+    }
+  ],
+  "leftOut": []
+}

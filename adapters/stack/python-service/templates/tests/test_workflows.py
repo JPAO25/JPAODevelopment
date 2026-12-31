@@ -4,6 +4,8 @@ and Check never skipped for a draft and cancelling superseded runs."""
 import json
 import os
 import re
+import subprocess
+import tempfile
 import unittest
 
 from tests import playbook_config as C
@@ -159,6 +161,54 @@ class Workflows(unittest.TestCase):
                     y("", first.replace('else echo "draft=false"', 'else echo "draft=true"') + ok), y("", first.replace("curl -fsS", 'cat "$GITHUB_EVENT_PATH" #') + ok),
                     y("", first + "      - run: x\n"), on("github.event.pull_request.draft == false"), on(f"{NOT_DRAFT} || true"), on(f"{NOT_DRAFT} && a || b")):
             self.assertTrue(draft_problems(bad), bad)
+
+    @staticmethod
+    def docs_readers(root):
+        """The playbook's tests that read a page under docs/, themselves or through a script they use."""
+        def text(p):
+            p = os.path.join(root, p)
+            return open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
+
+        def reads(t):
+            return re.search(r"""["'(/]docs(?:/|["'],)""", t)
+        record = json.loads(text(".playbook.json") or "{}").get("files", {})
+        return [p[:-3].replace("/", ".") for p, f in record.items() if f.get("mode") == "sync" and re.match(r"tests/test_\w+\.py$", p)
+                and (reads(text(p)) or any(reads(text(s)) for s in re.findall(r"""["'/](scripts/[\w-]+\.py)""", text(p))))]
+
+    def missing_docs_runs(self, y, readers):
+        docs = next((s for s in re.split(r"\n(?= {6}- )", jobs(no_comments(y)).get("check", "")) if "scope.outputs.scope == 'docs'" in s), "")
+        ok = "python3 -m unittest " in docs and "||" not in docs and "continue-on-error" not in docs
+        named = (docs.split() if ok else []) + self.MUST_RUN
+        return [p for p in readers if p not in named]
+
+    @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
+    def test_guard_workflows_a_docs_only_change_runs_every_guard_that_reads_the_docs(self):
+        # A docs-only change skips the project's check (ADR-0004 rule 1).
+        def ci(step):
+            return f"on: push\njobs:\n  check:\n    steps:\n      - if: steps.scope.outputs.scope == 'docs'\n        run: {step}\n"
+        self.assertEqual(self.missing_docs_runs(ci("python3 -m unittest tests.test_a"), ["tests.test_a", "tests.test_opt_in"]), [])
+        for bad in ("python3 -m unittest tests.test_b", "echo tests.test_a", "python3 -m unittest tests.test_a || true"):
+            self.assertEqual(self.missing_docs_runs(ci(bad), ["tests.test_a"]), ["tests.test_a"], bad)
+        readers = self.docs_readers(ROOT)
+        p = os.path.join(ROOT, ".playbook.json")
+        record = json.load(open(p)).get("files", {}) if os.path.exists(p) else {}
+        for m in ("docs", "layers", "openapi", "risk_register", "tech_stack"):
+            # A project may have had a test of its own under one of these names: then it isn't the playbook's.
+            if (record.get(f"tests/test_{m}.py") or {}).get("mode") == "sync":
+                self.assertIn(f"tests.test_{m}", readers)
+        self.assertEqual(self.missing_docs_runs(open(os.path.join(D, "ci.yml")).read(), readers), [], "name each of these in ci.yml's docs-only step")
+        with tempfile.TemporaryDirectory() as d:   # what the scope script answers for one changed file
+            def git(*a):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], cwd=d, check=True, capture_output=True)
+            git("init", "-q")
+            git("commit", "-q", "--allow-empty", "-m", "base")
+            for path, scope in (("docs/api/openapi.json", "docs"), ("docs/architecture/overview.md", "docs"), ("docs/architecture/tech-stack.md", "docs"), ("config/architecture.json", "full")):
+                os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+                open(os.path.join(d, path), "w").write("x")
+                git("add", "-A")
+                git("commit", "-q", "-m", path)
+                got = subprocess.run(["bash", os.path.join(ROOT, "scripts/check-scope.sh"), "HEAD^1", "HEAD"], cwd=d, capture_output=True, text=True).stdout.strip()
+                self.assertEqual(got, scope, path)
 
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
     def test_guard_workflows_the_required_job_runs_the_guards_no_check_script_can_drop(self):
