@@ -27,6 +27,9 @@ PATTERNS = [
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "an AWS access key", "AK" + "IA" + "Z" * 16),
     (re.compile(r"\bsk_live_[A-Za-z0-9]{20,}\b"), "a Stripe live key", "sk_" + "live_" + "s" * 20),
     (re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}\b"), "a Slack token", "xo" + "xb-" + "1" * 20),
+    (re.compile(r"\bsk-(ant|proj|svcacct|admin|or)-(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{20,}"), "an AI model supplier's key", "sk" + "-ant-1" + "m" * 24),
+    (re.compile(r"\bsk-[A-Za-z0-9]{20}T3Blbk[A-Za-z0-9]{20,}\b"), "an AI model supplier's older key", "sk" + "-" + "m" * 20 + "T3Blbk" + "m" * 22),
+    (re.compile(r"\bhf_[A-Za-z0-9]{30,}\b"), "a model hub token", "hf" + "_" + "m" * 34),
 ]
 
 

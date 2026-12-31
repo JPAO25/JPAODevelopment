@@ -165,7 +165,8 @@
     "scripts/review-dates.mjs",
     "scripts/contract-examples.mjs",
     "scripts/static-analysis.mjs",
-    "tools/sast/"
+    "tools/sast/",
+    "docs/flags.md"
   ],
   "optIns": {
     "controlFiles": true,
@@ -179,7 +180,8 @@
     "techStack": true,
     "contractExamples": true,
     "staticAnalysis": true,
-    "agentLimits": true
+    "agentLimits": true,
+    "flags": true
   },
   "agentLimits": {
     "deployCommands": [

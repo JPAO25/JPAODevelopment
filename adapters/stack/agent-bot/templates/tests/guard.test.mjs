@@ -36,3 +36,28 @@ test("guard:untrusted-items: untrusted items keep only known fields, within limi
   for (const bad of [null, { title: "x".repeat(201), url: "https://a.b/", date: "2027-01-01" }, { title: "x", url: "javascript:alert(1)", date: "2027-01-01" }, { title: "x", url: "https://a.b/", date: "May 1" }])
     assert.equal(cleanItem(bad), null);
 });
+
+// A property test (playbook: core/validation.md): made-up items, hostile ones included. The seed is fixed, so a failure
+// repeats; change SEED to try others.
+test("guard:untrusted-items: whatever arrives, an item is refused or clean, and nothing crashes", { timeout: 10000 }, () => {
+  const SEED = Number(process.env.SEED ?? 1);
+  let s = SEED;
+  const below = (n) => Math.floor(((s = (s * 48271) % 2147483647) / 2147483647) * n);
+  const pick = (list) => list[below(list.length)];
+  const PARTS = ["a", "é", "\u0000", "\u0007", "\n", " ", "\ud800", "\u202e", "<script>", "javascript:", "https://", "http://", "a.example", "/", "@", ":", "2027-01-01", "x".repeat(150)];
+  const text = () => Array.from({ length: below(6) }, () => pick(PARTS)).join("");
+  const value = () => pick([text, text, () => `https://a.example/${text()}`, () => "2027-05-01", () => null, () => 7, () => [], () => ({ toString: null })])();
+  let kept = 0;
+  for (let n = 0; n < 5000; n++) {
+    const raw = pick([() => ({ title: value(), url: pick([value, () => "https://a.example/1"])(), date: pick([value, () => "2027-05-01"])(), admin: true, ["__proto__"]: value() }), value])();
+    const at = `SEED=${SEED}, case ${n}: ${JSON.stringify(raw)}`;
+    let item;
+    try { item = cleanItem(raw); } catch (e) { assert.fail(`${at} crashed: ${e.message}`); }
+    if (item === null) continue;
+    kept++;
+    assert.deepEqual(Object.keys(item), ["title", "url", "date"], at);
+    assert.ok(item.title && item.title.length <= 200 && !/[\u0000-\u001f\u007f]/.test(item.title), at);
+    assert.ok(new URL(item.url).protocol === "https:" && /^\d{4}-\d{2}-\d{2}$/.test(item.date), at);
+  }
+  assert.ok(kept > 100, `only ${kept} items were kept: the test proves little`);
+});

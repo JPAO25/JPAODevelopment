@@ -154,6 +154,11 @@
    "mode": "sync"
   },
   {
+   "src": "../../../common/templates/docs/templates/flags.md",
+   "dest": "docs/templates/flags.md",
+   "mode": "sync"
+  },
+  {
    "src": "../../../common/templates/docs/templates/raci.md",
    "dest": "docs/templates/raci.md",
    "mode": "sync"

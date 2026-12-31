@@ -162,7 +162,8 @@
     "scripts/layers.mjs",
     "scripts/review-dates.mjs",
     "scripts/static-analysis.mjs",
-    "tools/sast/"
+    "tools/sast/",
+    "docs/flags.md"
   ],
   "optIns": {
     "controlFiles": true,
@@ -172,7 +173,8 @@
     "layers": true,
     "techStack": true,
     "staticAnalysis": true,
-    "agentLimits": true
+    "agentLimits": true,
+    "flags": true
   },
   "agentLimits": {
     "deployCommands": [

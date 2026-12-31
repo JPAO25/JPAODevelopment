@@ -168,6 +168,9 @@
         "agentLimits": {
           "type": "boolean"
         },
+        "flags": {
+          "type": "boolean"
+        },
         "layers": {
           "type": "boolean"
         },

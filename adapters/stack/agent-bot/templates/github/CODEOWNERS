@@ -30,3 +30,4 @@
 /scripts/review-dates.mjs        @{{OWNER}}
 /scripts/static-analysis.mjs     @{{OWNER}}
 /tools/sast/                     @{{OWNER}}
+/docs/flags.md                   @{{OWNER}}

@@ -163,7 +163,8 @@
     "scripts/review_dates.py",
     "scripts/contract_examples.py",
     "scripts/static_analysis.py",
-    "tools/sast/"
+    "tools/sast/",
+    "docs/flags.md"
   ],
   "optIns": {
     "controlFiles": true,
@@ -174,7 +175,8 @@
     "techStack": true,
     "contractExamples": true,
     "staticAnalysis": true,
-    "agentLimits": true
+    "agentLimits": true,
+    "flags": true
   },
   "agentLimits": {
     "deployCommands": [

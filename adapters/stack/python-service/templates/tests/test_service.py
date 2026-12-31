@@ -1,6 +1,9 @@
 """The service's behaviour (core/engineering/api-design.md): health, paging, validation, stable errors, limits."""
 import io
 import json
+import os
+import random
+import unicodedata
 import unittest
 
 from service.app import make_app
@@ -65,6 +68,29 @@ class Service(unittest.TestCase):
         with self.assertRaises(ApiError):
             limiter.check("a")
         limiter.check("a")  # a minute later
+
+    def test_whatever_arrives_a_field_is_refused_or_clean_and_nothing_crashes(self):
+        """A property test (core/validation.md): made-up input, hostile kinds included, from a fixed seed, so a failure repeats."""
+        seed = int(os.environ.get("SEED", "1"))
+        rng = random.Random(seed)
+        parts = ["a", "é", "\x00", "\n", " ", "\ud800", "\u202e", "<script>", "²", "٣", "-", "1", "9" * 5000, "x" * 150]
+        kept = {"title": 0, "size": 0}
+        for n in range(5000):
+            raw = rng.choice([None, 7, [], {}, str(rng.randrange(2000)), *["".join(rng.choices(parts, k=rng.randrange(6))) for _ in range(6)]])
+            with self.subTest(seed=seed, case=n, raw=repr(raw)[:80]):
+                try:
+                    title = clean_title(raw)
+                    self.assertTrue(0 < len(title) <= 200 and not any(unicodedata.category(c) == "Cc" for c in title))
+                    kept["title"] += 1
+                except ApiError as e:
+                    self.assertEqual(e.status, 400)
+                try:
+                    self.assertTrue(1 <= page_size(raw) <= 50)
+                    kept["size"] += raw not in (None, "")
+                except ApiError as e:
+                    self.assertEqual(e.status, 400)
+        self.assertGreater(kept["title"], 100, "too few titles were accepted to prove much")
+        self.assertGreater(kept["size"], 100, "too few page sizes were accepted to prove much")
 
 
 if __name__ == "__main__":
