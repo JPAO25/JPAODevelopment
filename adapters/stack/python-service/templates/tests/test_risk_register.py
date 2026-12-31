@@ -87,6 +87,12 @@ class RiskRegister(unittest.TestCase):
         self.assertTrue(stops(reg(row("R-1", "Low", "Open", "2027-01-01"), "more", crit[2:])), "and one after a row with no pipe at all")
         self.assertTrue(stops(low + "\n" + bare), "a second table")
         self.assertTrue(stops("## Register\n\n" + bare + "\n" + low.replace("## Register\n\n", "")), "and one before the register")
+        self.assertTrue(stops(low + "\n" + re.sub("-{3,}", "-", bare)), "one with single hyphens")
+        self.assertTrue(stops(low + "\n" + re.sub("(?m)^", "> ", bare)), "one in a quote")
+        self.assertTrue(stops(low + "\n```\n# a comment\n```\n\n" + bare), "one after a code block that holds a # line")
+        self.assertTrue(stops(low + "\u00a0\n" + crit[2:] + "\n"), "a row after a line that only looks blank")
+        self.assertTrue(stops(low + "R-2 Critical Open\n"), "a row that is one cell of text")
+        self.assertFalse(stops(re.sub("-{3,}", "--", low)), "two hyphens are enough")
         self.assertFalse(stops(low + "\nA note: `a|b` is fine after a blank line.\n\n---\n"))
 
     def test_guard_risk_register_blocks_and_fails_closed(self):

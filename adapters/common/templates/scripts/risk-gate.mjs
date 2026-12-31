@@ -27,7 +27,7 @@ const plain = (c) => c.replace(/\*\*|__/g, "").trim();
 // A table line's cells: split on unescaped pipes only (GitHub renders "\|" as text), one edge pipe each side.
 const cells = (line) => line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim());
 const isTable = (l) => /^\s*\|/.test(l);
-const DELIM = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+const DELIM = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 // The one table under the one "## <title>" heading: { names, lines: [{ line, cells }] }, or { error } when it can't be read
 // as one table. The section runs to the next "#" or "##" heading, and holds exactly one table: a header, its delimiter
@@ -37,7 +37,14 @@ function readTable(text, title, thing, columns, hint = "") {
   const heads = lines.map((l, i) => (T.test(l) || (U.test(l) && /^\s*(=+|-+)\s*$/.test(lines[i + 1] ?? "")) ? i : -1)).filter((i) => i >= 0);
   if (!heads.length || !new RegExp(`^##\\s+${title}\\s*$`).test(lines[heads[0]])) return { error: `no "## ${title}" section` };
   if (heads.length > 1) return { error: `"${title}" is a heading ${heads.length} times: keep one ${thing}` };
-  const start = heads[0], end = lines.findIndex((l, i) => i > start && /^#{1,2}\s/.test(l));
+  // A "#" line inside a code block is no heading, so it doesn't end the section.
+  let fence = "";
+  const code = lines.map((l) => {
+    const f = /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1], was = fence;
+    if (f && !fence) fence = f; else if (f && f[0] === fence[0] && f.length >= fence.length) fence = "";
+    return was !== "" || fence !== "";
+  });
+  const start = heads[0], end = lines.findIndex((l, i) => i > start && !code[i] && /^#{1,2}\s/.test(l));
   const section = lines.slice(start + 1, end < 0 ? lines.length : end);
   const head = section.findIndex(isTable);
   if (head < 0) return { error: `no table under ## ${title}` };
@@ -45,10 +52,10 @@ function readTable(text, title, thing, columns, hint = "") {
   let last = head + 1;
   while (last + 1 < section.length && isTable(section[last + 1])) last++;
   if (section.slice(last + 1).some(isTable)) return { error: `a table line after a break in the ${thing} (a blank line, a comment or a second table): keep one unbroken table` };
-  // A row or a table needs no leading pipe: GitHub shows both, so neither may hide from this reader.
+  // A row or a table needs no leading pipe, and a table can sit in a quote: GitHub shows them all, so none may hide here.
   const PIPE = /(?<!\\)\|/;
-  for (let i = last + 1; section[i]?.trim(); i++) if (PIPE.test(section[i])) return { error: `a row of the ${thing} has no leading |: give every row one` };
-  if (section.some((l, i) => i !== head + 1 && PIPE.test(l) && DELIM.test(l))) return { error: `a second table in the ${thing}: keep one unbroken table` };
+  for (let i = last + 1; /[^ \t]/.test(section[i] ?? ""); i++) if (PIPE.test(section[i]) || /^[\s*_]*[\p{L}\p{N}]/u.test(section[i])) return { error: `a row of the ${thing} has no leading |: give every row one, and leave a blank line before any text` };
+  if (section.some((l, i) => i !== head + 1 && PIPE.test(l) && DELIM.test(l.replace(/^[\s>]+/, "")))) return { error: `a second table in the ${thing}: keep one unbroken table` };
   const cols = cells(section[head]).map((c) => plain(c).toLowerCase());
   const dup = cols.filter((c, i) => c && cols.indexOf(c) !== i);
   if (dup.length) return { error: `the ${thing}'s table has the column ${dup[0]} twice` };

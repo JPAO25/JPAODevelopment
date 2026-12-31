@@ -85,6 +85,13 @@ test("guard:risk-register: what blocks, and what it can't read", () => {
   assert.ok(blocks(reg(row("R-1", "Low", "Open", "2027-01-01"), "more", crit.slice(2))), "and one after a row with no pipe at all");
   const bare = (HEAD.replace("## Register\n\n", "") + crit).split("\n").map((l) => l.replace(/^\|\s*/, "")).join("\n") + "\n";
   assert.ok(blocks(reg(row("R-1", "Low", "Open", "2027-01-01")) + "\n" + bare), "a second table with no leading pipes");
+  const low = reg(row("R-1", "Low", "Open", "2027-01-01"));
+  assert.ok(blocks(low + "\n" + bare.replace(/-{3,}/g, "-")), "one with single hyphens");
+  assert.ok(blocks(low + "\n" + bare.replace(/^/gm, "> ")), "one in a quote");
+  assert.ok(blocks(low + "\n```\n# a comment\n```\n\n" + bare), "one after a code block that holds a # line");
+  assert.ok(blocks(low + "\u00a0\n" + crit.slice(2) + "\n"), "a row after a line that only looks blank");
+  assert.ok(blocks(low + "R-2 Critical Open\n"), "a row that is one cell of text");
+  assert.equal(blocks(low.replace(/-{3,}/g, "--")), false, "two hyphens are enough");
   assert.ok(blocks("## Register\n\n" + bare + "\n" + reg(row("R-1", "Low", "Open", "2027-01-01")).replace("## Register\n\n", "")), "and one before the register");
   assert.equal(blocks(reg(row("R-1", "Low", "Open", "2027-01-01")) + "\nA note: `a|b` is fine after a blank line.\n\n---\n"), false, "ordinary text and a rule after it");
   assert.ok(blocks("Register\n========\n\n" + reg(crit)), "a setext Register heading too");

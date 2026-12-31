@@ -39,7 +39,7 @@ def _is_table(l):
     return re.match(r"\s*\|", l) is not None
 
 
-DELIM = re.compile(r"\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*")
+DELIM = re.compile(r"\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*")
 PIPE = re.compile(r"(?<!\\)\|")
 
 
@@ -55,7 +55,16 @@ def _read_table(text, title, thing, columns, hint=""):
     if len(heads) > 1:
         return None, f'"{title}" is a heading {len(heads)} times: keep one {thing}'
     start = heads[0]
-    end = next((i for i in range(start + 1, len(lines)) if re.match(r"#{1,2}\s", lines[i])), len(lines))
+    # A "#" line inside a code block is no heading, so it doesn't end the section.
+    code, fence = [], ""
+    for l in lines:
+        f, was = re.match(r" {0,3}(`{3,}|~{3,})", l), fence
+        if f and not fence:
+            fence = f[1]
+        elif f and f[1][0] == fence[0] and len(f[1]) >= len(fence):
+            fence = ""
+        code.append(bool(was or fence))
+    end = next((i for i in range(start + 1, len(lines)) if not code[i] and re.match(r"#{1,2}\s", lines[i])), len(lines))
     section = lines[start + 1:end]
     head = next((i for i, l in enumerate(section) if _is_table(l)), -1)
     if head < 0:
@@ -67,11 +76,11 @@ def _read_table(text, title, thing, columns, hint=""):
         last += 1
     if any(_is_table(l) for l in section[last + 1:]):
         return None, f"a table line after a break in the {thing} (a blank line, a comment or a second table): keep one unbroken table"
-    # A row or a table needs no leading pipe: GitHub shows both, so neither may hide from this reader.
-    after = next((i for i in range(last + 1, len(section)) if not section[i].strip()), len(section))
-    if any(PIPE.search(l) for l in section[last + 1:after]):
-        return None, f"a row of the {thing} has no leading |: give every row one"
-    if any(i != head + 1 and PIPE.search(l) and DELIM.fullmatch(l) for i, l in enumerate(section)):
+    # A row or a table needs no leading pipe, and a table can sit in a quote: GitHub shows them all, so none may hide here.
+    after = next((i for i in range(last + 1, len(section)) if not section[i].strip(" \t")), len(section))
+    if any(PIPE.search(l) or re.sub(r"^[\s*_]+", "", l)[:1].isalnum() for l in section[last + 1:after]):
+        return None, f"a row of the {thing} has no leading |: give every row one, and leave a blank line before any text"
+    if any(i != head + 1 and PIPE.search(l) and DELIM.fullmatch(re.sub(r"^[\s>]+", "", l)) for i, l in enumerate(section)):
         return None, f"a second table in the {thing}: keep one unbroken table"
     cols = [_plain(c).lower() for c in _cells(section[head])]
     dup = [c for i, c in enumerate(cols) if c and cols.index(c) != i]

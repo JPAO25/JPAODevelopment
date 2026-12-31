@@ -119,7 +119,7 @@ async function main(mode) {
     if (!sha) { console.error("SHA isn't set: the commit being released is needed"); process.exit(1); }
     try { releasedBefore = releasedBeforeSha(sha); } catch (e) { console.error(`couldn't read the release tags (${e.message}): treating ${sha.slice(0, 7)} as new`); }
   }
-  const r = evaluate(datedItems(record, read(DRILL_FILE), today, read(REGISTER_FILE), read(FLAGS_FILE)), today, mode, releasedBefore);
+  const r = evaluate(datedItems(record, read(DRILL_FILE), today, read(REGISTER_FILE), read(FLAGS_FILE) || (existsSync(join(ROOT, FLAGS_FILE)) ? "\n" : "")), today, mode, releasedBefore);
   if (mode === "health") {
     // The rule alone says a dump is expected: an expired exception is guard:exceptions' failure, not a reason to stop watching.
     const exception = (record.exceptions ?? []).some((e) => e?.rule === DUMP_EXCEPTION);
