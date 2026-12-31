@@ -93,6 +93,17 @@ class RiskRegister(unittest.TestCase):
         self.assertTrue(stops(low + "\u00a0\n" + crit[2:] + "\n"), "a row after a line that only looks blank")
         self.assertTrue(stops(low + "R-2 Critical Open\n"), "a row that is one cell of text")
         self.assertFalse(stops(re.sub("-{3,}", "--", low)), "two hyphens are enough")
+        # A "#" line that's no heading doesn't end the section, and what can't be told fails.
+        for no in ("<!--\n# old\n-->", "``` js\n``` js\n# x\n```", "```a`b\n\n```\n# x\n```", "#\u00a0x", "```\u2028`\n\n```\n# x\n```", "<pre>\n# x\n</pre>", "- a\n  ```\n\n```\n# x\n```", "<!-- never closed"):
+            self.assertTrue(stops(f"{low}\n{no}\n\n" + re.sub("(?m)^|$", "|", bare) + "\n"), no)
+        self.assertTrue(stops(f"{low}\n# Other\n\n ## Register\n\n{bare}"), "a second Register heading, one space in")
+        self.assertFalse(stops(low.replace("| r |", "| in `<td>` |")), "a row that names a tag as code")
+        for one in ("[R-9](x) Critical Open", "`R-9` Critical Open"):
+            self.assertTrue(stops(f"{low.rstrip()}\n{one}\n"), one)
+        for t in ("<table><tr><td>Critical</td></tr></table>", "> | R-9 Critical Open |\n> :-", "x\n:-\nR-9 Critical Open"):
+            self.assertTrue(stops(f"{low}\n{t}\n"), t)
+        for fine in ("<!-- a note -->", "<!--\n# old\n-->", "```sh\n# x\n```", "- a list\n- `<b>` in it", "> a quote"):
+            self.assertFalse(stops(f"{low}\n{fine}\n"), fine)
         self.assertFalse(stops(low + "\nA note: `a|b` is fine after a blank line.\n\n---\n"))
 
     def test_guard_risk_register_blocks_and_fails_closed(self):

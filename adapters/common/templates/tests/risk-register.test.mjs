@@ -92,6 +92,13 @@ test("guard:risk-register: what blocks, and what it can't read", () => {
   assert.ok(blocks(low + "\u00a0\n" + crit.slice(2) + "\n"), "a row after a line that only looks blank");
   assert.ok(blocks(low + "R-2 Critical Open\n"), "a row that is one cell of text");
   assert.equal(blocks(low.replace(/-{3,}/g, "--")), false, "two hyphens are enough");
+  // A "#" line that's no heading doesn't end the section, and what can't be told fails.
+  for (const no of ["<!--\n# old\n-->", "``` js\n``` js\n# x\n```", "```a`b\n\n```\n# x\n```", "#\u00a0x", "```\u2028`\n\n```\n# x\n```", "<pre>\n# x\n</pre>", "- a\n  ```\n\n```\n# x\n```", "<!-- never closed"]) assert.ok(blocks(`${low}\n${no}\n\n${bare.replace(/^|$/gm, "|")}\n`), no);
+  assert.ok(blocks(`${low}\n# Other\n\n ## Register\n\n${bare}`), "a second Register heading, one space in");
+  assert.equal(blocks(low.replace("| r |", "| in `<td>` |")), false, "a row that names a tag as code");
+  for (const row of ["[R-9](x) Critical Open", "`R-9` Critical Open"]) assert.ok(blocks(`${low.trimEnd()}\n${row}\n`), row);
+  for (const t of ["<table><tr><td>Critical</td></tr></table>", "> | R-9 Critical Open |\n> :-", "x\n:-\nR-9 Critical Open"]) assert.ok(blocks(`${low}\n${t}\n`), t);
+  for (const fine of ["<!-- a note -->", "<!--\n# old\n-->", "```sh\n# x\n```", "- a list\n- `<b>` in it", "> a quote"]) assert.equal(blocks(`${low}\n${fine}\n`), false, fine);
   assert.ok(blocks("## Register\n\n" + bare + "\n" + reg(row("R-1", "Low", "Open", "2027-01-01")).replace("## Register\n\n", "")), "and one before the register");
   assert.equal(blocks(reg(row("R-1", "Low", "Open", "2027-01-01")) + "\nA note: `a|b` is fine after a blank line.\n\n---\n"), false, "ordinary text and a rule after it");
   assert.ok(blocks("Register\n========\n\n" + reg(crit)), "a setext Register heading too");
