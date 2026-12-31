@@ -171,7 +171,8 @@
     "scripts/static_analysis.py",
     "tools/sast/",
     "config/platform.json",
-    "scripts/platform_drift.py"
+    "scripts/platform_drift.py",
+    "docs/flags.md"
   ],
   "optIns": {
     "controlFiles": true,
@@ -182,7 +183,8 @@
     "techStack": true,
     "contractExamples": true,
     "staticAnalysis": true,
-    "agentLimits": true
+    "agentLimits": true,
+    "flags": true
   },
   "agentLimits": {
     "deployCommands": [

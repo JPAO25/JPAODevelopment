@@ -8,6 +8,7 @@
 |---|---|---|---|
 | **Data** | Schema, http(s)-only links, no sudden drop against the published version | `scripts/validate-*.mjs` | The check, CI, the data gate |
 | **Logic** | Pure functions (dates, ids, share links, search, calendar text) | unit tests on `core.js` | The check, CI |
+| **Parsers of untrusted input** | Any input, however hostile, is parsed or refused: never a crash, never let through | property tests: made-up inputs from a printed seed | The check, CI |
 | **Output safety** | `esc`, `safeUrl`, `jsonForHtml`, `cleanText`, `allowedFetch` | `tests/safety.test.mjs` | The check, CI |
 | **Built files** | The committed built page (and any generated copies) equal what the sources build | `node scripts/build.mjs --check` | The check, CI. On `main` the bot rebuilds if stale |
 | **Engineering** | File and migration names, no console in shipped code, the same config keys in every environment, the debt register's owners and dates, the first page's size budget | the stack adapter's engineering guard | The check, CI |
@@ -54,6 +55,8 @@ A check is only worth its result if the result is honest. These rules keep it th
 | **Three tiers.** While working, run the fast tier (the smoke tests, seconds) and the tests for what changed. Before every push, run the full check. CI runs the full check once per ready PR | A smoke marker or file; the check is the full tier |
 | **One command runs the checks exactly as CI does.** Same flags, same environment variables | The check: one command, the same locally and in CI |
 | **Write the test first and see it fail for the right reason.** A guard test is mutated once (below) | Part of the Definition of Done |
+| **A parser of untrusted input also gets property tests.** The test makes up inputs, hostile ones included, and claims what holds for all of them: it never crashes, and nothing forbidden gets through | A fixed number of cases, a time limit, and the seed printed on failure, so the same case runs again. No new dependency is needed: a small seeded generator does it |
+| **Test the tests of pure logic by hand.** Break the rule once and see the test fail (below). No project needs a mutation tool. One added later has a time limit and reports "did not run" when it runs out, never "passed" | The mutation recorded with the test |
 | **Confirm a red before you act on it**: run it three times. If it fails every time, it's not flaky | Never re-run CI to see if it goes away; read the log (`process/ci-standard.md`) |
 | **Quarantine a truly flaky test with an owner and an expiry** (default: at most 5 tests, 5 working days), then fix or delete it. A guard test is never quarantined | A dated quarantine list in the test config; `guard:quarantine` fails a sixth entry, an expired one or a guard test |
 | **A red `main` comes first.** One owner fixes it; other merges wait; only failures new to a PR are that PR's problem | The health of `main` is checked before any PR is marked ready |

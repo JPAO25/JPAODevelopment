@@ -68,6 +68,8 @@ The thirteen principles, each with what enforces it, are in `core/principles.md`
 | Writing a migration (applying one: **apply-migration**) | `core/security/security-baseline.md` (rules 1–7) |
 | Styles, a new page or component | `core/design/design-system-standard.md`, `core/design/ux-and-accessibility.md` |
 | Writing code: modules, names, an API, logs, configuration | `core/engineering/` (`coding-and-naming.md`, `api-design.md`, `logging.md`, `configuration.md`) |
+| A feature that calls an AI model | `core/engineering/ai-features.md` |
+| A release toggle | `core/engineering/configuration.md` (rule 8) |
 | A shortcut taken, or a speed budget | `core/engineering/technical-debt.md`, `core/engineering/performance.md` |
 | A dependency, the SBOM, a vulnerability | `core/security/supply-chain.md` |
 | An event, or a webhook sent or received | `core/engineering/events-and-webhooks.md` |

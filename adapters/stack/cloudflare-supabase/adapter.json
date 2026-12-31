@@ -174,7 +174,8 @@
     "tools/sast/",
     "config/platform.json",
     "scripts/platform-drift.mjs",
-    "scripts/measures.mjs"
+    "scripts/measures.mjs",
+    "docs/flags.md"
   ],
   "optIns": {
     "controlFiles": true,
@@ -188,7 +189,8 @@
     "techStack": true,
     "contractExamples": true,
     "staticAnalysis": true,
-    "agentLimits": true
+    "agentLimits": true,
+    "flags": true
   },
   "agentLimits": {
     "deployCommands": [

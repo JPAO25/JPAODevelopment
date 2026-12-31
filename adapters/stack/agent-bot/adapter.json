@@ -170,7 +170,8 @@
     "scripts/static-analysis.mjs",
     "tools/sast/",
     "config/platform.json",
-    "scripts/platform-drift.mjs"
+    "scripts/platform-drift.mjs",
+    "docs/flags.md"
   ],
   "optIns": {
     "controlFiles": true,
@@ -180,7 +181,8 @@
     "layers": true,
     "techStack": true,
     "staticAnalysis": true,
-    "agentLimits": true
+    "agentLimits": true,
+    "flags": true
   },
   "agentLimits": {
     "deployCommands": [

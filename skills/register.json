@@ -46,9 +46,10 @@
       "measure": "Defects reaching main that a reviewer could have seen, and the share of findings judged real",
       "verdict": "improve",
       "reviewed": "2026-12-31",
-      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
+      "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "9d6d930db3a9e7f4"
+      "lastFix": "2026-12-31: Two reviewed changes merged: ADR-0002 step 7 and ADR-0004 part 2; no new text",
+      "fingerprint": "1d6338a2e55a649b"
     },
     {
       "id": "consistency-sweep",
@@ -126,9 +127,10 @@
       "measure": "Pull requests sent back for breaking a rule it states",
       "verdict": "keep",
       "reviewed": "2026-12-31",
-      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
+      "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "39a8693945edeb86"
+      "lastFix": "2026-12-31: Two reviewed changes merged: ADR-0002 step 7 and ADR-0004 part 2; no new text",
+      "fingerprint": "98da057788aaaa58"
     },
     {
       "id": "release",
@@ -186,10 +188,10 @@
       "why": "A test that never failed proves nothing",
       "measure": "Generated tests that fail when the rule they name is broken on purpose",
       "verdict": "improve",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "7dcea2eb4d0478f5"
+      "fingerprint": "5610008efab06d13"
     },
     {
       "id": "ux-review",

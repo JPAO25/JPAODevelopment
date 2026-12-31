@@ -34,3 +34,4 @@
 /scripts/contract_examples.py    @{{OWNER}}
 /config/platform.json            @{{OWNER}}
 /scripts/platform_drift.py       @{{OWNER}}
+/docs/flags.md                   @{{OWNER}}
