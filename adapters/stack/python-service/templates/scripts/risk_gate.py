@@ -29,7 +29,7 @@ def _plain(c):
 
 
 def _cells(line):
-    """Split on unescaped pipes only, one edge pipe each side (GitHub renders "\|" as text)."""
+    r"""Split on unescaped pipes only, one edge pipe each side (GitHub renders "\|" as text)."""
     t = re.sub(r"^\|", "", line.strip())
     t = re.sub(r"(?<!\\)\|$", "", t)
     return [c.strip() for c in re.split(r"(?<!\\)\|", t)]
@@ -43,28 +43,58 @@ DELIM = re.compile(r"\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*")
 PIPE = re.compile(r"(?<!\\)\|")
 
 
+# What ends a table with no blank line: a heading, a comment, a quote, a code block, a list or a rule.
+NEW_BLOCK = re.compile(r"#{1,6}(?:[ \t]|$)|<!--|>|```|~~~|[-*+][ \t]|([-*_])[ \t]*(?:\1[ \t]*){2,}$")
+# The marks a list or a quote puts before a line, and the start of HTML after them.
+LEAD = re.compile(r"^(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])+")
+HTML = re.compile(r"<(?:[a-z][a-z0-9-]*(?:[\s/>]|$)|[/!?])", re.I)
+HTML_TABLE = re.compile(r"</?(?:table|t[rhd]|thead|tbody|tfoot)(?:[\s/>]|$)", re.I)
+
+
+def _section_end(lines, start):
+    """Where the section that starts at line "start" ends: at the next "#" or "##" heading, as the page shows it. A "#" line
+    inside a code block or a comment is none. -1 when that can't be told for sure."""
+    fence, comment = "", False
+    for i in range(start + 1, len(lines)):
+        l = lines[i]
+        if comment:
+            comment = "-->" not in l
+            continue
+        if fence:
+            f = re.fullmatch(r" {0,3}(`{3,}|~{3,})[ \t]*", l)
+            if f and f[1][0] == fence[0] and len(f[1]) >= len(fence):
+                fence = ""
+            continue
+        if re.match(r"#{1,2}(?:[ \t]|$)", l):
+            return i
+        f = re.match(r"`{3,}(?!.*`)|~{3,}", l)
+        if f:
+            fence = f[0]
+            continue
+        if l.startswith("<!--"):
+            comment = "-->" not in l
+            continue
+        rest = LEAD.sub("", l)
+        if re.match(r"`{3}|~{3}", rest) or HTML_TABLE.search(l) or (HTML.match(rest) and not re.fullmatch(r"<!--.*-->\s*", rest)):
+            return -1
+    return -1 if comment else len(lines)
+
+
 def _read_table(text, title, thing, columns, hint=""):
     """(rows, error). One "## <title>" heading, one unbroken table after it, or it fails closed. columns: {key: [the names
     its header may have]}."""
-    lines = re.split(r"\r?\n", text.lstrip("\ufeff"))
+    lines = re.split(r"\r\n?|\n", text.lstrip("\ufeff"))
     heads = [i for i, l in enumerate(lines)
-             if re.fullmatch(rf"#{{1,6}}\s+{title}\s*#*\s*", l, re.I)
+             if re.fullmatch(rf"#{{1,6}}[ \t]+{title}[ \t]*#*[ \t]*", l, re.I)
              or (re.fullmatch(rf"\s*{title}\s*", l, re.I) and i + 1 < len(lines) and re.fullmatch(r"\s*(=+|-+)\s*", lines[i + 1]))]
-    if not heads or not re.fullmatch(rf"##\s+{title}\s*", lines[heads[0]]):
+    if not heads or not re.fullmatch(rf"##[ \t]+{title}[ \t]*", lines[heads[0]]):
         return None, f'no "## {title}" section'
     if len(heads) > 1:
         return None, f'"{title}" is a heading {len(heads)} times: keep one {thing}'
     start = heads[0]
-    # A "#" line inside a code block is no heading, so it doesn't end the section.
-    code, fence = [], ""
-    for l in lines:
-        f, was = re.match(r" {0,3}(`{3,}|~{3,})", l), fence
-        if f and not fence:
-            fence = f[1]
-        elif f and f[1][0] == fence[0] and len(f[1]) >= len(fence):
-            fence = ""
-        code.append(bool(was or fence))
-    end = next((i for i in range(start + 1, len(lines)) if not code[i] and re.match(r"#{1,2}\s", lines[i])), len(lines))
+    end = _section_end(lines, start)
+    if end < 0:
+        return None, f"HTML, or a code block or comment that doesn't start its line, in the {thing}'s section: where the section ends can't be told. Move it out, or write it from the start of the line"
     section = lines[start + 1:end]
     head = next((i for i, l in enumerate(section) if _is_table(l)), -1)
     if head < 0:
@@ -78,9 +108,9 @@ def _read_table(text, title, thing, columns, hint=""):
         return None, f"a table line after a break in the {thing} (a blank line, a comment or a second table): keep one unbroken table"
     # A row or a table needs no leading pipe, and a table can sit in a quote: GitHub shows them all, so none may hide here.
     after = next((i for i in range(last + 1, len(section)) if not section[i].strip(" \t")), len(section))
-    if any(PIPE.search(l) or re.sub(r"^[\s*_]+", "", l)[:1].isalnum() for l in section[last + 1:after]):
+    if any(PIPE.search(l) or not NEW_BLOCK.match(l) for l in section[last + 1:after]):
         return None, f"a row of the {thing} has no leading |: give every row one, and leave a blank line before any text"
-    if any(i != head + 1 and PIPE.search(l) and DELIM.fullmatch(re.sub(r"^[\s>]+", "", l)) for i, l in enumerate(section)):
+    if any(i != head + 1 and (":" in l or PIPE.search(l) or i and PIPE.search(section[i - 1])) and DELIM.fullmatch(LEAD.sub("", l)) for i, l in enumerate(section)):
         return None, f"a second table in the {thing}: keep one unbroken table"
     cols = [_plain(c).lower() for c in _cells(section[head])]
     dup = [c for i, c in enumerate(cols) if c and cols.index(c) != i]
