@@ -334,7 +334,7 @@ All five accepted as recommended on 2026-12-30.
 - **Known limits:** `guard:layers` doesn't read scripts inside HTML or component files, or follow a file started as a worker. It counts a layer as named wherever its name appears in the overview's text.
 - **Code review:** [two reviewers, 28 findings, all fixed](../research/2026-12-30-adr-0004-part-1-review.md). Two later checks re-read the fixes and found four more gaps, fixed before merging.
 
-### 2026-12-31: part 2, rules 7 to 10 (#PRNUM)
+### 2026-12-31: part 2, rules 7 to 10 (#81)
 
 - **The analyzer is Semgrep, pinned**, with 19 rules of the playbook's own and 67 locked packages. The owner approved the supplier for this use only ([assessment](../research/2026-12-30-semgrep-supplier-assessment.md)).
 - **A file with an ending the analyzer doesn't know** (`.mts`, `.cts`, `.pyw`, or none) is scanned as a copy with the usual ending, and reported under its own name.
