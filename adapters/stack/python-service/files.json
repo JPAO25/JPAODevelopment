@@ -454,6 +454,26 @@
    "mode": "sync"
   },
   {
+   "src": "config/platform.json",
+   "dest": "config/platform.json",
+   "mode": "seed"
+  },
+  {
+   "src": "scripts/platform_drift.py",
+   "dest": "scripts/platform_drift.py",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_platform_drift.py",
+   "dest": "tests/test_platform_drift.py",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/platform-cases.json",
+   "dest": "tests/platform-cases.json",
+   "mode": "sync"
+  },
+  {
    "src": "scripts/static_analysis.py",
    "dest": "scripts/static_analysis.py",
    "mode": "sync"

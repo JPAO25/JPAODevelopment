@@ -30,6 +30,8 @@
 /scripts/review-dates.mjs        @{{OWNER}}
 /scripts/static-analysis.mjs     @{{OWNER}}
 /tools/sast/                     @{{OWNER}}
+/config/platform.json            @{{OWNER}}
+/scripts/platform-drift.mjs      @{{OWNER}}
 /docs/flags.md                   @{{OWNER}}
 /config/pr-record.json           @{{OWNER}}
 /scripts/pr-record.mjs           @{{OWNER}}

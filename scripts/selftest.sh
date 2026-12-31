@@ -102,6 +102,8 @@ absent("W-12", r"string_agg\(proname \|\| md5\(prosrc\)|over public functions, w
 #       The code scan's own --scan (ADR-0004 rule 9) isn't the old engine's.
 install_docs = ["README.md", "BOOTSTRAP.md", "AGENTS.md", "CONTRIBUTING.md", "terminal/README.md", "engine/README.md", "docs/how-it-works.md"]
 absent("W-13", r"--authorization|--supplier\b|--proof\b|(?<!static-analysis\.mjs )(?<!static_analysis\.py )--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
+# W-15: the workflows pin the runtime; no stack ships a version file (ADR-0004 rule 12).
+absent("W-15", r"\.node-version|\.python-version", everything + glob.glob("adapters/stack/*/templates/docs/**/*.md", recursive=True))
 # W-14: the README's "In this repository" table names every top-level folder that holds the playbook.
 readme = open("README.md").read().split("## In this repository", 1)[1].split("\n## ", 1)[0]
 for folder in ["adapters", "core", "docs", "engine", "evals", "profiles", "schemas", "skills", "terminal", "workflows"]:
@@ -169,6 +171,16 @@ for A in adapters/stack/*/; do
     (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
     grep -q '@me' "$T/SECURITY.md" && ! grep -q '{{' "$T/SECURITY.md" || { echo "SECURITY.md isn't filled in ($(basename "$A"), $P)"; exit 1; }
     echo "✓ guard:scaffold ($(basename "$A"), $P)"
+    # As after the last setup step: the shipped settings file and the comparison's step pass with the guard on.
+    [ "$P" = standard ] || continue
+    (cd "$T" && python3 - <<'PY'
+import datetime, json
+for f, change in (("config/platform.json", lambda d: [b.update(date=datetime.date.today().isoformat()) for b in d["byHand"]]), (".playbook.json", lambda d: d["optIns"].update(platformDrift=True))):
+    d = json.load(open(f)); change(d); json.dump(d, open(f, "w"), indent=2)
+PY
+    if [ -f tests/platform-drift.test.mjs ]; then node --test tests/platform-drift.test.mjs; else python3 -B -m unittest tests.test_platform_drift; fi) > "$T.log" 2>&1 || { tail -40 "$T.log"; exit 1; }
+    ! grep -qE "^# skipped [1-9]|skipped=" "$T.log" || { echo "guard:platform-drift skipped with its key on"; exit 1; }
+    echo "✓ guard:platform-drift on, with the shipped file ($(basename "$A"))"
   done
   # Onboarding: --adopt brings in a repository the playbook didn't make, without overwriting its files.
   F="$(mktemp -d)/existing"; mkdir -p "$F/src"; echo "# Existing" > "$F/README.md"; echo "print('hi')" > "$F/src/main.py"

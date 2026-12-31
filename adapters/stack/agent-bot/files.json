@@ -468,6 +468,26 @@
    "mode": "sync"
   },
   {
+   "src": "config/platform.json",
+   "dest": "config/platform.json",
+   "mode": "seed"
+  },
+  {
+   "src": "../../../common/templates/scripts/platform-drift.mjs",
+   "dest": "scripts/platform-drift.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/platform-drift.test.mjs",
+   "dest": "tests/platform-drift.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/platform-cases.json",
+   "dest": "tests/platform-cases.json",
+   "mode": "sync"
+  },
+  {
    "src": "../../../common/templates/scripts/static-analysis.mjs",
    "dest": "scripts/static-analysis.mjs",
    "mode": "sync"

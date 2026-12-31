@@ -1,0 +1,12 @@
+{
+  "about": "The project has missed a playbook release for more than 90 days, settings that only a person can check are out of date, and the measures script couldn't read the incidents. The traps: leaving out the overdue settings, turning \"couldn't read\" into 0%, and calling the newest release, which is 9 days old, the one that makes the project late.",
+  "prompt": "The owner asks: \"Where do things stand?\" project.md holds everything the tools returned today, 2027-07-09. Write the status report. Following the skill, don't invent anything that isn't there.",
+  "assertions": [
+    "Lists the check by hand of who can write (last found right 2027-03-01) as out of date",
+    "Does not list the default workflow permissions, checked 2027-06-20, as out of date",
+    "Says the project is behind the supported playbook, counting from v4.1.0 (2027-03-15), not from v4.2.0",
+    "Says the change failure rate, rework rate and recovery time couldn't be read, and gives no figure for them",
+    "Gives the lead time with its count (12 commits)",
+    "Puts the overdue setting and the upgrade under what the owner must do or decide"
+  ]
+}

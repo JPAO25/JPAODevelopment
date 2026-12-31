@@ -156,7 +156,7 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step
 // that runs the test command itself: no `if:` but the draft one, no `continue-on-error`, nothing after `||`. A project's own check
 // script can't leave them out, and the step can't be switched off.
-export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/agent-limits.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs", "tests/static-analysis.test.mjs"];
+export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/agent-limits.test.mjs", "tests/platform-drift.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs", "tests/static-analysis.test.mjs"];
 export function steps(jobBody) {
   // Only at the steps' own indentation: a "- " inside a `run: |` block isn't a step.
   const at = /^ *(?=- )/m.exec(jobBody.replace(/^[\s\S]*?^    steps:[ \t]*\n/m, ""))?.[0].length ?? 6;
@@ -239,8 +239,15 @@ export function healthProblems(yaml) {
     if (!/timed out after/.test(s)) out.push(`a check doesn't report that it timed out: ${s.trim().split("\n")[0]}`);
   }
   if (!st.some((s) => /node scripts\/ops-check\.mjs --health/.test(s))) out.push("Health doesn't run scripts/ops-check.mjs --health (dated guards and the backup)");
-  const issue = st.find((s) => /gh issue create/.test(s)) ?? "";
-  if (!/^\s*if:\s*always\(\)\s*$/m.test(issue)) out.push("the issue step doesn't run if: always()");
+  const issues = st.filter((s) => /gh issue create/.test(s));
+  if (!issues.length || !issues.every((s) => /^\s*if:\s*always\(\)\s*$/m.test(s))) out.push("an issue step doesn't run if: always()");
+  const total = st.map(minutes).filter((n) => n < limit).reduce((a, b) => a + b, 0);
+  if (total >= limit) out.push(`the steps may take ${total} of the job's ${limit} minutes: leave room for the last ones`);
+  // The code host's settings, in an issue of their own (ADR-0004 rule 11).
+  const drift = st.findIndex((s) => /node scripts\/platform-drift\.mjs --health/.test(s)), own = st.findIndex((s) => /gh issue create[^\n]*--label platform-settings/.test(s));
+  if (drift < 0 || own < drift) out.push("Health doesn't run scripts/platform-drift.mjs --health and then keep the settings' own issue");
+  else if (!/^\s*if:\s*always\(\)\s*$/m.test(st[drift]) || !/continue-on-error:\s*true/.test(st[drift]) || st.findIndex((s) => /gh issue create[^\n]*--label health/.test(s)) > drift) out.push("the settings check runs if: always(), after the outage's issue, and doesn't stop the job");
+  if (st.some((s) => /gh issue create[^\n]*--label health/.test(s) && /settings/.test(s))) out.push("the outage's issue reads the settings: they have their own");
   return out;
 }
 // The dump (ADR-0001 rule 7; AC-11): encrypted in the pipe, only the encrypted file uploaded, and the time recorded
@@ -262,11 +269,14 @@ export function dumpProblemsIn(yaml) {
 }
 
 test("guard:workflows: the fail-loud and dump checkers catch what they should", () => {
-  const h = (job, issueIf = "if: always()", cmd = "timeout 1 node scripts/ops-check.mjs --health; echo timed out after 1") => `jobs:\n  health:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: ${cmd}\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create\n`;
+  const drift = "      - name: s\n        if: always()\n        continue-on-error: true\n        timeout-minutes: 1\n        run: timeout 1 node scripts/platform-drift.mjs --health; echo timed out after 1\n      - name: t\n        if: always()\n        timeout-minutes: 1\n        run: gh issue create --label platform-settings\n";
+  const h = (job, issueIf = "if: always()", cmd = "timeout 1 node scripts/ops-check.mjs --health; echo timed out after 1", last = drift) => `jobs:\n  health:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: ${cmd}\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create --label health\n${last}`;
   assert.deepEqual(healthProblems(h(4)), []);
   assert.ok(healthProblems(h(4, "if: always()", "node scripts/ops-check.mjs --health")).length, "a check without its own timeout");
   assert.equal(healthProblems(h(10)).length, 1, "a step limit equal to the job's");
   assert.equal(healthProblems(h(4, "if: failure()")).length, 1, "an issue step that doesn't always run");
+  assert.equal(healthProblems(h(6)).length, 1, "steps that together fill the job's limit");
+  for (const [why, last] of [["no settings check", ""], ["settings that stop the job", drift.replace("        continue-on-error: true\n", "")], ["settings only after success", drift.replace("if: always()", "if: success()")], ["no issue of their own", drift.replace("--label platform-settings", "--label health")]]) assert.ok(healthProblems(h(4, undefined, undefined, last)).length, why);
   const d = (dump, order = ["up", "ok", "rec"]) => {
     const parts = { up: `      - run: curl --upload-file "$T/latest.sql.gz.gpg" x\n`, ok: `      - run: curl --head x | grep content-length\n`, rec: `      - run: echo "'last_dump_at'" | psql\n` };
     return `jobs:\n  dump:\n    steps:\n      - run: ${dump}\n${order.map((k) => parts[k]).join("")}`;

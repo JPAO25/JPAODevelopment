@@ -1,6 +1,6 @@
 # Stack adapter: Cloudflare + Supabase
 
-A static site on Cloudflare Workers (static assets), Supabase behind it (Postgres, edge functions, Vault), and Node 20+ with no npm dependencies. It's the stack every playbook project used up to v1.4, and still the default.
+A static site on Cloudflare Workers (static assets), Supabase behind it (Postgres, edge functions, Vault), and Node (20 at least; the workflows pin 22) with no npm dependencies. It's the stack every playbook project used up to v1.4, and still the default.
 
 It suits sites and small products whose pages can be built ahead of time, with a database for counts, settings and small records. For a different stack, copy this folder as a starting point and change the files named in [`tech-stack.md`](tech-stack.md).
 

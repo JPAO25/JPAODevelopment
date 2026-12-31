@@ -89,7 +89,7 @@ export const SCAN_STEPS = [
 ].map((s) => s.join("\n"));
 const BASE = "PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}";
 const SELF = "tests/static-analysis.test.mjs", AGE = "run: node scripts/dependencies.mjs --age", ROOM = 5;
-const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "agent-limits", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
+const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "agent-limits", "platform-drift", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
 // The scope step, line for line: a version that always answers "docs" would skip the scan.
 export const SCOPE_STEP = [
   "- name: Which checks this change needs",
@@ -104,13 +104,31 @@ export const SCOPE_STEP = [
   "[ \"$s\" = docs ] || s=full",
   "echo \"scope=$s\" >> \"$GITHUB_OUTPUT\"",
 ].join("\n");
+// The platform comparison (rule 11): after the scan, before anything that loads the project's code, with the job's own token.
+export const PLATFORM_STEP = ["- name: Platform settings (guard:platform-drift; waits for optIns.platformDrift)", `if: ${ANYWAY} && github.event_name == 'pull_request'`, "timeout-minutes: N", "env:", "GH_TOKEN: ${{ github.token }}", "run: node scripts/platform-drift.mjs --compare"].join("\n");
 const KEYS = "name|id|if|timeout-minutes", all = (s, re) => s.replace(/^- /, "").split("\n").every((l) => re.test(l));
 // A step that sets up and nothing else, with no setting that could change what the later steps run.
 const setup = (s) => (s.match(/^(?:- )?uses: /gm) ?? []).length === 1 && (all(s, new RegExp(`^(?:(?:${KEYS}|fetch-depth|persist-credentials): .*|with:|uses: actions/checkout@[0-9a-f]{40})$`))
   || all(s, new RegExp(`^(?:(?:${KEYS}|(?:node|python)-version(?:-file)?|cache-dependency-path|package-manager-cache|check-latest|architecture|update-environment): .*|cache: ["']?(?:npm|pip)["']?|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{40})$`)));
 const plain = (s, run) => all(s, new RegExp(`^(?:(?:${KEYS}|run): .*)$`)) && (s.match(/^(?:- )?run: /gm) ?? []).length === 1 && s.replace(/^- /, "").split("\n").some(run);
 const direct = (s) => plain(s, (l) => { const m = /^run: node --test (.+)$/.exec(l); return m !== null && m[1].split(/\s+/).every((f) => DIRECT.includes(f)); });
+const pinned = (s) => s.replace(/^(uses: actions\/[\w-]+)@[0-9a-f]{40}$/m, "$1@SHA");
 const isAge = (s) => plain(s, (l) => l === AGE);
+
+// What reaches every step of the check job from outside it: the scan's, and the one that holds a token.
+function reachProblems(yaml, lines, job) {
+  const out = [];
+  // Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
+  // So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
+  if (/[^\S\t\n ]|[\0-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text or a plain space, which could hide a command");
+  for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)$/]])
+    for (const l of list) { const m = re.exec(l); if (m && !ok.test(m[1])) out.push(`take "${m[1].slice(0, 60)}" out of ci.yml's ${list === job ? "check job" : "top level"}: it could change what the scan's and the platform comparison's steps run. Set it on the step that needs it`); }
+  const env = job.indexOf("    env:");
+  if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (l !== `      ${BASE}`) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan and the platform comparison. Set it on the step that needs it`); }
+  const services = job.findIndex((l) => l.startsWith("    services:"));
+  if (services >= 0) for (const [i, l] of job.slice(services).entries()) { if (i && /^ {0,4}\S/.test(l)) break; if (/volumes|options|\\/.test(l) || (l.includes("${{") && !/^ {10}\w+: /.test(l))) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's services: a service that reaches the runner's files could change what is scanned or compared`); }
+  return out;
+}
 
 export function orderProblems(yaml) {
   const lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
@@ -118,20 +136,12 @@ export function orderProblems(yaml) {
   const jobs = lines.indexOf("jobs:"), from = jobs < 0 ? -1 : lines.indexOf("  check:", jobs), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
   const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:");
   if (at < 0) return ["ci.yml has no job named check with steps"];
-  // Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
-  // So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
-  if (/[^\S\t\n ]|[\0-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text or a plain space, which could hide a command");
-  for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)$/]])
-    for (const l of list) { const m = re.exec(l); if (m && !ok.test(m[1])) out.push(`take "${m[1].slice(0, 60)}" out of ci.yml's ${list === job ? "check job" : "top level"}: it could change what the scan's steps run. Set it on the step that needs it`); }
-  const env = job.indexOf("    env:");
-  if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (l !== `      ${BASE}`) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan. Set it on the step that needs it`); }
-  const services = job.findIndex((l) => l.startsWith("    services:"));
-  if (services >= 0) for (const [i, l] of job.slice(services).entries()) { if (i && /^ {0,4}\S/.test(l)) break; if (/volumes|options|\\/.test(l) || (l.includes("${{") && !/^ {10}\w+: /.test(l))) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's services: a service that reaches the runner's files could change what is scanned`); }
+  out.push(...reachProblems(yaml, lines, job));
   const minutes = (s) => Number(/^timeout-minutes: (\d+)$/m.exec(s)?.[1] ?? NaN);
   const steps = [];
   for (const l of job.slice(at + 1)) { if (/^ {0,4}\S/.test(l)) break; if (/^ {6}- /.test(l)) steps.push([]); if (!steps.length || /^\s*-$/.test(l)) out.push(`write each step of the check job as "- name: …", six spaces in: ${l.trim().slice(0, 60)}`); steps.at(-1)?.push(l.trim()); }
   const raw = steps.map((s) => s.join("\n"));
-  const same = raw.map((s) => s.replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N").replace(/^(uses: actions\/[\w-]+)@[0-9a-f]{40}$/m, "$1@SHA"));
+  const same = raw.map((s) => pinned(s.replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N")));
   const first = same.indexOf(SCAN_STEPS[0]);
   if (first < 0 || !SCAN_STEPS.every((s, i) => same[first + i] === s)) return [...out, "the check job's three code scan steps must be there, in a row, exactly as in the playbook's ci.yml"];
   // The first step is the draft one; draftProblems compares it line for line.
@@ -140,10 +150,29 @@ export function orderProblems(yaml) {
   for (const s of raw.slice(first + 3)) if (!new RegExp(`^(?:- )?if: .*!cancelled\\(\\)`, "m").test(s)) out.push(`add "&& !cancelled()" to this step's condition, so that a failed guard or scan doesn't stop it: ${s.split("\n")[0]}`);
   const age = raw.findIndex(isAge);
   if (age < 0 || age > first || !raw[age].split("\n").includes("id: age") || !raw[age].split("\n").includes(`if: ${ANYWAY}`)) out.push(`the dependency age step comes before the scan, with "id: age" and "if: ${ANYWAY}"`);
-  if (!direct(raw[first + 3] ?? "") || !raw[first + 3].split(/\s+/).includes(SELF)) out.push(`the step right after the scan runs the playbook's direct guards and nothing else, ${SELF} among them`);
+  const next = raw[first + 3 + (same[first + 3] === PLATFORM_STEP ? 1 : 0)] ?? "";
+  if (!direct(next) || !next.split(/\s+/).includes(SELF)) out.push(`the step right after the scan and the platform comparison runs the playbook's direct guards and nothing else, ${SELF} among them`);
   if (raw.some((s) => /continue-on-error/.test(s))) out.push("no step of the check job may continue on error");
-  const total = Number(/^    timeout-minutes: (\d+)$/m.exec(job.join("\n"))?.[1] ?? NaN), used = [raw[age] ?? "", ...raw.slice(first, first + 3)].reduce((n, s) => n + minutes(s), 0);
-  if (!(used + ROOM <= total)) out.push(`the age and scan steps may take ${used} minutes of the job's ${total}: leave at least ${ROOM} for the tests`);
+  const total = Number(/^    timeout-minutes: (\d+)$/m.exec(job.join("\n"))?.[1] ?? NaN), used = [raw[age] ?? "", ...raw.slice(first, first + 3), ...raw.filter((s, i) => same[i] === PLATFORM_STEP)].reduce((n, s) => n + minutes(s), 0);
+  if (!(used + ROOM <= total)) out.push(`the age, scan and platform steps may take ${used} minutes of the job's ${total}: leave at least ${ROOM} for the tests`);
+  return out;
+}
+// The comparison's own place and token, whether or not the code scan is on.
+export function platformStepProblems(yaml) {
+  const lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
+  const jobs = lines.indexOf("jobs:"), from = jobs < 0 ? -1 : lines.indexOf("  check:", jobs), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
+  const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:"), steps = [];
+  for (const l of job.slice(at + 1)) { if (/^ {6}- /.test(l)) steps.push([]); if (!steps.length || /^\s*-$/.test(l)) out.push(`write each step of the check job as "- name: …", six spaces in: ${l.trim().slice(0, 60)}`); steps.at(-1)?.push(l.trim()); }
+  const same = steps.map((s) => s.join("\n").replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N")), i = same.indexOf(PLATFORM_STEP), TOKEN = /\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))/i;
+  if (i < 0) return [...out, "the check job's platform settings step must be there, exactly as in the playbook's ci.yml"];
+  out.push(...reachProblems(yaml, lines, job));
+  // Before it, only the steps the scan allows before itself, and the scan: no code or setting of the project's.
+  for (const [n, s] of steps.slice(0, i).map((x) => x.join("\n")).entries()) if (!(n === 0 && /^id: draft$/m.test(s)) && s !== SCOPE_STEP && !setup(s) && !isAge(s) && !SCAN_STEPS.includes(pinned(same[n]))) out.push(`move this step after the platform settings step, which holds a token: ${s.split("\n")[0]}`);
+  for (const s of same.slice(i + 1)) if (!/^(?:- )?if: .*!cancelled\(\)/m.test(s)) out.push(`add "&& !cancelled()" to this step's condition, so that changed settings don't stop it: ${s.split("\n")[0]}`);
+  if ([...lines.slice(0, Math.max(jobs, 0)), ...job.slice(0, at)].some((l) => TOKEN.test(l))) out.push("no token for the whole workflow or check job: only the step that needs it gets one");
+  if (same.some((s, n) => n !== i && !/^id: draft$/m.test(s) && TOKEN.test(s))) out.push("only the draft step and the platform settings step of the check job may have a token");
+  const own = job.slice(0, at).join("\n"), top = lines.slice(0, Math.max(jobs, 0)).join("\n"), given = /^    permissions:/m.test(own) ? own : top;
+  if (/: *(?:["']?write["']?|["']?write-all["']?)\s*$/m.test(given.replace(/[{},]/g, "\n")) || !/^ *permissions:/m.test(given)) out.push("the check job's permissions are read-only");
   return out;
 }
 // The check a pull request must pass is found by its name, so only ci.yml's check job may carry it.

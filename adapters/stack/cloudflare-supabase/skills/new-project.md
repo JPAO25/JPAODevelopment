@@ -51,15 +51,15 @@ What it creates:
 
 1. **Create the repo** (private if needed) and push `main`.
 2. **The bot:** create a GitHub App `<project>-bot` with Contents: read and write, installed on this repo only. Add variable `BOT_APP_ID` and secret `BOT_PRIVATE_KEY` to an **environment `publish`** with deployment branches set to `main` only.
-3. **The ruleset "Protect main":** require a PR and the status `check`, block force pushes, and let the bot bypass.
+3. **The ruleset "Protect main"**, set to Active (a new one starts disabled) and covering the default branch, `main`: require a PR and the status `check`, block force pushes, restrict deletions, and let the bot bypass.
 4. **Agents can't approve their own gates** (the playbook's playbook-versions standard, "Opt-ins and control files"):
    - the agent works as its own GitHub account or App, with write access but not admin, and no bypass on any ruleset;
-   - "Protect main" also requires review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
-   - a ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the bot bypass;
+   - "Protect main" also requires 1 approval and review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
+   - an active ruleset **"Protect release tags"** on `refs/tags/v*`: restrict creation, update and deletion, and let only the bot bypass;
    - the agent's environment holds no production key (only the owner switches production's connection on, for steps they approved), no `BOT_PRIVATE_KEY` and no publish secret;
    - **If the agent has to work under your own account** (some hosted sessions do): the code host can't tell the two of you apart. Only an instruction then stops it merging or running Release, and the ruleset can't ask for your approval, because nobody can approve their own pull request. Add this to `docs/security/risk-register.md`, with your reason and today's date, and accept it again with a fresh reason every 30 days, or give the agent its own account: `| R-NN | The agent acts as the owner's code-host account: only an instruction stops a merge or a Release | A01:2025 | High | **Accepted** | — | — | <today> | <at most 30 days on> | <why, and what limits it> |`. The check warns before it expires, and Release refuses after it;
    - check by hand once, and record the date in `docs/decisions.md`: the agent's identity is refused a merge with no approval, refused after pushing one commit past the owner's approval, and refused a `v*` tag push.
-5. **Settings → Actions:** workflow permissions read-only. Leave "Allow GitHub Actions to create and approve pull requests" unchecked. In a public repository, also turn on private vulnerability reporting (Settings → Advanced Security), which `SECURITY.md` points to. A private one doesn\'t have it: there, the file asks people to contact the owner first.
+5. **Settings → Actions:** workflow permissions read-only. Leave "Allow GitHub Actions to create and approve pull requests" unchecked. In a public repository, also turn on private vulnerability reporting (Settings → Advanced Security), which `SECURITY.md` points to. A private one doesn't have it: there, the file asks people to contact the owner first.
 6. **Environments `staging` and `health`**, with deployment branches set to `main` only, for their secrets (later).
 
 ## Day 1: Supabase (owner + agent)
@@ -80,8 +80,14 @@ What it creates:
 
 ## Day 2: production behind Release
 
-1. Create the `production` branch from `main`, with the ruleset **"Protect production"**: restrict creation, update and deletion, block force pushes, and let the bot bypass (always).
+1. Create the `production` branch from `main`, with the active ruleset **"Protect production"**: restrict creation, update and deletion, block force pushes, and let the bot bypass (always).
 2. **(owner)** Switch the production Worker's build branch from `main` to `production`.
 3. Check that `health()` answers the schema fingerprint on both databases with their tokens (`node scripts/release-check.mjs` from `main` compares them, as Release will).
 4. Fill in `ENVS` and `NAME` in `scripts/smoke.mjs` (the scaffold already pinned Playwright in the workflows).
 5. **(owner) The first Release:** follow the **release** skill. Bump `patch` → `v1.0.0`, then check the live site.
+6. **Turn on the comparison of these settings,** as the last step, once "Protect production" and every ruleset exists:
+   - compare `config/platform.json` with what you set. It ships with the values on this page; if yours differ on purpose, such as no required approval because the agent works under your account, change the file;
+   - run `GH_TOKEN=$(gh auth token) node scripts/platform-drift.mjs --compare`. It names each difference;
+   - check each setting in the file's `byHand` list yourself: a read-only token can't see these. Remove an entry your repository or plan doesn't have, such as private vulnerability reporting in a private repository. Tell the agent which ones you found right, and it writes today's date on them. Check them again at least every 92 days;
+   - the agent sets `"platformDrift": true` in `.playbook.json`'s `optIns`, and puts it all in one pull request that you approve: these are control files, and you can't approve your own pull request. From then on each pull request compares the settings. To change one on purpose: change it, merge the matching file, then update the other open branches. Health compares them every hour too, and keeps what differs in an issue of its own, `platform-settings`;
+   - **a private repository on the Free plan has no rulesets**, so nothing protects `main`. Upgrade, or add a risk to `docs/security/risk-register.md` and an exception for `platform.rulesets` whose reason names that risk.
