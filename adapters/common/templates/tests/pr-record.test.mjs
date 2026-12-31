@@ -80,7 +80,7 @@ test("guard:pr-record: a full record reads recorded; each missing part reads mis
 });
 
 test("guard:pr-record: depth comes from the paths, whatever the text says", () => {
-  const paths = { [`${DOCS}/security/risk-register.md`]: "control files", [`${DOCS}/flags.md`]: "control files", ".github/workflows/ci.yml": "control files", "db/migrations/002.sql": "migrations", "package.json": "dependency files", "package-lock.json": "dependency files", "src/guard.mjs": "access", "tests/ours.test.mjs": "control files", "CLAUDE.md": "an agent's instructions", "src/prompts/system.md": "an agent's instructions", "packages/a/package.json": "dependency files", ".github/actions/x/action.yml": "what CI runs", [`${DOCS}/api/openapi.json`]: "interfaces" };
+  const paths = { [`${DOCS}/security/risk-register.md`]: "control files", [`${DOCS}/flags.md`]: "control files", ".github/workflows/ci.yml": "control files", "db/migrations/002.sql": "migrations", "package.json": "dependency files", "package-lock.json": "dependency files", "src/guard.mjs": "access", "tests/ours.test.mjs": "control files", "CLAUDE.md": "an agent's instructions", "claude.md": "an agent's instructions", [`${DOCS}/SYSTEM_PROMPT.md`]: "an agent's instructions", "src/prompts/system.md": "an agent's instructions", "packages/a/package.json": "dependency files", ".github/actions/x/action.yml": "what CI runs", [`${DOCS}/api/openapi.json`]: "interfaces" };
   for (const [f, name] of Object.entries(paths)) {
     const alone = one({ [f]: "changed\n" }, { who: "Bo", more: "This is low risk." });
     assert.equal(alone.line, "Review missing", f);
@@ -119,10 +119,11 @@ test("guard:pr-record: the record is read in the ways people write it", () => {
   r("## Code review:\n**Commit reviewed:**\nSHA\n\n**Reviewers:**\n\n1. Bo: correctness, tests\n2. Cy: security", REC);
   r("## Code review\n1. Reviewed commit: SHA\n2. Reviewed by: @bo @cy", REC);
   r("## Code review\nThe text said `<!--` before.\nReviewed commit: SHA\nReviewers: Bo & Cy", REC);
+  assert.match(one(app, { body: (sha) => `ADR-0002\n## Code review\nReviewed commit: ${sha}\nReviewer 1: Bo\nReviewer 2: Cy (pending)` }).add.join(), /reads as a review that isn't done yet/);
   const two = (text, want) => r(`## Code review\n- Reviewed commit: SHA\n${text}`, want);
   for (const t of ["- Reviewer 1: Opus 5.6, SQL injection and RLS\n- Reviewer 2:", "- Reviewer 1: Bo: races, SQL and XSS", "- Reviewer 1: 2 rounds, Bo", "- Reviewer 1: Bo\n- Reviewer 2: Cy (not yet)", "- Reviewer 1: Bo\n- Reviewer 2: only for high risk", "- Reviewer 1: Bo\n- Reviewer 2: Bo",
-    "- Reviewer 1:\n  - Bo\n  - Found two bugs, both fixed\n- Reviewer 2:", "\nReviewer 1: Bo\nReviewer 2:\nDepth and why. 3 findings", "\nReviewer 1:\nReviewer 2:\n3 findings, all fixed with a test.", "\nReviewers:\nBo read the diff.\nAll findings were fixed.", "\nReviewers:\n- Bo\n  - found 3 issues\n  - all fixed", "\n| Reviewer | Looked for |\n|---|---|\n| Bo | tests |"]) two(t, MISS);
-  for (const t of ["- Reviewer 1 (correctness): Claude Opus\n- Reviewer 2 (security): Claude Opus, another session", "- Reviewer #1: Bo\n- Reviewer #2: Cy", "- Reviewers (2): Bo, Cy", "- Reviewers:\n  - Bo: races\n    - found one\n  - Cy: access"]) two(t, REC);
+    "- Reviewer 1:\n  - Bo\n  - Found two bugs, both fixed\n- Reviewer 2:", "\nReviewer 1: Bo\nReviewer 2:\nDepth and why. 3 findings", "\nReviewer 1:\nReviewer 2:\n3 findings, all fixed with a test.", "\nReviewers:\nBo read the diff.\nAll findings were fixed.", "\nReviewers:\n- Bo\n  - found 3 issues\n  - all fixed", "- Reviewers: Bo\n- Findings: 1, fixed\n- Reviewers: Bo", "- Reviewers:\n  - Reviewer 1: Bo\n  - Reviewer 2: not needed", "\nReviewers:\n- Reviewer 1: Bo", "\nReviewers:\n- Bo (correctness)\n- Findings: 2, both fixed", "\nReviewers:\n- Bo\n- Depth: High", "- Reviewers: Bo\n- Reviewed by: Bo", "- Reviewers: 1\n- Reviewer 1: Bo", "- Reviewers: Bo\n- Reviewer 1: Bo (correctness)", "\n**Reviewers:**\n\n- Finding 1: a race, fixed\n- Finding 2: a leak, fixed", "- Reviewer 1: Bo, first read\n- Reviewer 1: Bo, read the fixes", "\n| Reviewer | Looked for |\n|---|---|\n| Bo | tests |"]) two(t, MISS);
+  for (const t of ["- Reviewer 1 (correctness): Claude Opus\n- Reviewer 2 (security): Claude Opus, another session", "- Reviewer 1 (correctness): Claude Opus\n- Reviewer 2 (security): Claude Opus", "- Reviewer #1: Bo\n- Reviewer #2: Cy", "- Reviewers (2): Bo, Cy", "- Reviewers:\n  - Bo: races\n    - found one\n  - Cy: access"]) two(t, REC);
   r("## Code review\n- Reviewed commit:\n- Reviewer 1:\n- Reviewer 2:", MISS, { "src/app.mjs": "x\n" });
 });
 
@@ -221,6 +222,7 @@ test("guard:pr-record: the dependency bot's own update, and nobody else's", () =
   no(bot(deps, { sign: (s) => signed(s, { author: { id: 7 } }) }), "written by someone else");
   assert.equal(bot({ ...deps, "package-lock.json": LOCK(2).replace(" }", ', "funding": "https://github.com/sponsors/x" }') }).line, OWN, "a link in a lock file is no address of a package");
   no(bot({ ...deps, "package-lock.json": LOCK(2, "evil.example").replaceAll("/", "\\/") }), "an address written with escapes");
+  no(bot({ ...deps, "package-lock.json": LOCK(2, "evil.example").replace(": \"https", ":\n\"https").replace("resolved", "\\u0072esolved") }), "an address on the next line, its key in escapes");
   no(bot({ ...deps, "package-lock.json": '{ "v": 2, "resolved": "github:evil/left" }\n' }), "a package from a repository");
   no(bot(deps, { sign: (s) => signed(s, { commit: { verification: { verified: true }, message: "Bump\n\nCo-authored-by: Eve <e@example.invalid>" } }) }), "someone else's change squashed into it");
   no(bot({ ...deps, "package-lock.json": LOCK(2, "evil.example") }), "a lock file that takes a package from a new address");
@@ -286,10 +288,11 @@ test("guard:pr-record: a summary that names a file can't be broken by its name",
 
 test("guard:pr-record: the text is read as a page shows it, and quickly", () => {
   assert.deepEqual(said("a\n<!-- b\nc -->\n```\nd\n```\ne"), ["a", "", "", "e"]);
+  assert.equal(said(`${"x".repeat(2100)}<!--\nReviewer 2: Cy\n-->`).join("").includes("Cy"), false, "a comment that opens far into a line");
   assert.deepEqual(said("```\n<!--\n```\nshown <!-- a --> <!-- b\n``` --> end"), ["shown  ", " end"]);
   const count = (n, ...list) => { for (const x of list) assert.equal(reviewers(x), n, x); };
-  count(0, "none", "", "pending", "not reviewed yet", "n/a", "TBD", "nobody", "still to come; owner please review", "not needed: docs only", "-", "waiting for Bo and Cy", "Bo (pending)", "Cy (not yet)", "skipped, tiny change", "Bo hasn't looked yet", "Bo will review", "<name, and what they looked for>", "owner to assign", "in progress");
-  count(1, "Bo", "bo", "Bo (correctness, security)", "Bo, correctness and security", "Claude Opus, independent session", "Opus 5.6, SQL injection and RLS", "Bo for the diff, then the callers", "Bo; he looked for races, leaks", "1. Bo", "Will (correctness)", "Noé", "2 rounds by Bo", "3 findings, all fixed (Bo)", "12/31 Bo", "Bo, bo", "Bo: races, SQL and XSS", "Bo: no findings");
+  count(0, "none", "", "pending", "not reviewed yet", "n/a", "TBD", "nobody", "still to come; owner please review", "not needed: docs only", "-", "waiting for Bo and Cy", "Bo (pending)", "Cy (not yet)", "skipped, tiny change", "Bo hasn't looked yet", "Bo will review", "<name, and what they looked for>", "owner to assign", "in progress", "did not run", "optional", "Cy (requested)");
+  count(1, "Bo", "bo", "Bo (correctness, security)", "Bo, correctness and security", "Claude Opus, independent session", "Opus 5.6, SQL injection and RLS", "Bo for the diff, then the callers", "Bo; he looked for races, leaks", "1. Bo", "Will (correctness)", "Noé", "2 rounds by Bo", "3 findings, all fixed (Bo)", "12/31 Bo", "Bo, bo", "Bo: races, SQL and XSS", "Bo: no findings", "Bo (correctness; didn't find a bug)", "Bo: checked that a fork can't reach a secret", "Bo <bo@example.invalid>", "Bo, who asked what will be printed", "Cy, looked for `<script>` in the output");
   count(2, "2 (Bo, Cy)", "two", "two independent reviewers", "Bo and Cy", "both Bo and Cy", "Bo & Cy", "@bo @cy", "@bo, @cy", "Bo / Cy", "1. Bo, 2. Cy", "[Bo](https://x.invalid/a,b), [Cy](https://x.invalid)", "Bo (tests, docs), Cy (security)", "Correctness (Claude), Security (Claude)");
   count(3, "Bo; Cy; Di");
   const start = Date.now();

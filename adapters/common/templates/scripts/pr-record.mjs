@@ -29,7 +29,9 @@ const SIZE = 400;
 // "x/" is a folder, and also a link of that name.
 const inList = (list, f) => list.some((p) => (p.endsWith("/") ? f.startsWith(p) || f === p.slice(0, -1) : f === p));
 // What an agent reads as instructions is no ordinary document, wherever it sits; nor is a page's script or its built file.
-const PROMPT = /(?:^|\/)(?:CLAUDE|GEMINI|AGENTS|SKILL|CONVENTIONS|copilot-instructions)(?:\.\w+)?\.md$|(?:^|\/)\.(?:cursor|windsurf|clinerules|github\/(?:instructions|prompts))|(?:^|\/)[Pp]rompts?\/|(?:^|[\/_-])prompts?\.(?:md|txt|ya?ml|json)$/;
+const NAMES = "(?:claude|gemini|agents|skill|conventions|copilot-instructions)(?:\\.\\w+)?\\.md$";
+const PROMPT = new RegExp(`(?:^|/)${NAMES}|(?:^|/)\\.(?:cursor|windsurf|clinerules|github/(?:instructions|prompts))|(?:^|/)prompts?/|(?:^|[/_-])prompts?\\.(?:md|txt|ya?ml|json)$`, "i"), PAGE = new RegExp(`^docs/(?:.*/)?${NAMES}`);
+const instructs = { test: (f) => PROMPT.test(f) && !PAGE.test(f) };   // docs/agents.md is a page about agents
 const DOCS = /^[^/]+\.md$|(?:^|\/)(?:README|CHANGELOG)\.md$|^docs\/.*\.(?:md|txt|png|jpe?g|gif|webp|svg|pdf|mmd)$|^LICENSE$|^\.github\/ISSUE_TEMPLATE\/|^\.github\/pull_request_template\.md$/;
 // High in any project, whatever its own lists say: packages at any depth, and what else decides what CI runs.
 const LOCK = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|uv\.lock|poetry\.lock|Pipfile\.lock|Cargo\.lock|go\.sum)$/;
@@ -45,7 +47,7 @@ export function said(body) {
   let fence = "", hidden = false;
   const out = [];
   for (const raw of String(body ?? "").replace(/`[^`\n]+`/g, (c) => c.replace(/<!--|-->/g, "")).split(/\r?\n/)) {
-    let l = raw.slice(0, 2000);
+    let l = raw;
     const f = hidden ? null : /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1];
     if (fence) { if (f && f[0] === fence[0] && f.length >= fence.length) fence = ""; continue; }
     if (f) { fence = f; continue; }
@@ -56,15 +58,16 @@ export function said(body) {
       if (at < 0) break;
       l = l.slice(at + (hidden ? 3 : 4)); hidden = !hidden;
     }
+    shown = shown.slice(0, 2000);
     out.push(/^\s*\|.*\|\s*$/.test(shown) ? shown.trim().slice(1, -1).trim().replace(/\s*\|\s*/, ": ") : shown);
   }
   return out;
 }
-// What follows "<label>:", bold or not, in a list or not: one entry for each such line, { at: its line, v }.
+// What follows "<label>:", bold or not, in a list or not: one entry for each such line, { at: its line, v, label }.
 const MARKS = "[\\s>*_+-]*(?:\\d+[.)]\\s+)?[*_`]*";
 const entries = (lines, label) => {
-  const want = new RegExp(`^${MARKS}(?:${label})[*_\`]*\\s*:[*_\\s]*(.*)$`, "i");
-  return lines.flatMap((l, at) => { const m = want.exec(l); return m ? [{ at, v: m.at(-1).trim() }] : []; });
+  const want = new RegExp(`^${MARKS}(${label})[*_\`]*\\s*:[*_\\s]*(.*)$`, "i");
+  return lines.flatMap((l, at) => { const m = want.exec(l); return m ? [{ at, v: m[2].trim(), label: m[1] }] : []; });
 };
 const field = (lines, label) => entries(lines, label).map((e) => e.v).filter(Boolean).join(" ");
 // The first line with words after line "at", past empty ones: where a value goes when nothing follows its label.
@@ -83,7 +86,7 @@ function reviewSection(lines) {
 // short is asked for again, one that looks complete is not.
 const END = "(?![\\p{L}\\p{N}])";
 const NOBODY = new RegExp(`^[^\\p{L}\\p{N}@]*(?:$|(?:no|none|nobody|not|n/?a|tbd|tba|todo|to|still|later|soon|asked|asking|needs?|same as|me|myself|self|the author|author|looked for|what|role|focus|verdict|name)${END})`, "iu");
-const NOT_DONE = new RegExp(`(?:^|[(,;:.–—]\\s*|\\s-\\s+)(?:not (?:yet|reviewed|needed|required|done|started|available|assigned)|pending|skipped|in progress|unavailable|unassigned|waiting|awaiting|tbd|tba|todo|to come|only for|only if)${END}|(?:hasn|haven|didn|won|isn|can)['’]?t${END}|not yet|is enough|never ran|will (?:be|do|review|look|follow|read)${END}| to (?:assign|pick|confirm|follow|be named)${END}|<[^>]*>|\\{\\{`, "iu");
+const NOT_DONE = new RegExp(`(?:^|[(,;:.–—]\\s*|\\s-\\s+)(?:not (?:yet|reviewed|needed|required|done|started|available|assigned)|pending|requested|optional|skipped|in progress|unavailable|unassigned|waiting|awaiting|tbd|tba|todo|to come|only for|only if|only one needed)${END}|(?:hasn|haven)['’]?t${END}|(?:did not|didn['’]?t|won['’]?t|can['’]?t)\\s+(?:yet\\s+)?(?:review|look|read|run|start)${END}|not yet|is enough|never ran|^\\S+(?:\\s\\S+)? will (?:be|do|review|look|follow|read)${END}| to (?:assign|pick|confirm|follow|be named)${END}|^<|\\{\\{`, "iu");
 const nobody = (t) => NOBODY.test(t) || NOT_DONE.test(t);
 const NUMBERS = { two: 2, three: 3, four: 4 }, ROLE = /^(?:correctness|security|performance|accessibility|tests?|design|architecture|docs?|code|access|data|quality|independent|separate|fresh|session|round|also|then|the|found|all)$/i;
 export function reviewers(text) {
@@ -97,19 +100,30 @@ export function reviewers(text) {
   const names = parts.every((x) => /^[^()]+\([^()]+\)$/.test(x)) || parts.map((x) => x.replace(/\([^()]*\)/g, "").trim()).every((x) => /^[@\p{L}]/u.test(x) && x.split(/\s+/).length <= 3 && x.split(/\s+/).every((w) => /^@?[\p{Lu}\p{Lo}]|^\d[\d.]*$/u.test(w) && !(w.length > 1 && /^\p{Lu}+$/u.test(w)) && !ROLE.test(w)));
   return names ? new Set(parts.map((x) => x.toLowerCase())).size : 1;
 }
+// A line of a list that is about the review, not about who did it.
+const NOTE = /^(?:reviewer|depth|findings?|verdict|size|testing|tests|risk|urgent|reviewed|commits?|round|result|notes?)\b[^:]{0,30}:|^\d+\s/i;
+// { count, unfinished: a line that names someone reads as not done yet }
 function reviewersIn(section) {
-  const one = new Set(), WHO = "(?:\\s*\\([^)]*\\))?";
-  let more = 0;
-  for (const { v } of entries(section, `reviewer(?:\\s*#?\\d+)?${WHO}|reviewers\\s*#?\\d+${WHO}`)) if (!nobody(v)) one.add(v.toLowerCase());
-  for (const { at, v } of entries(section, `reviewers${WHO}|reviewed by`)) {
-    if (v) { more += reviewers(v); continue; }
+  const role = "(?:\\s*\\([^)]*\\))?", said = (list) => list.filter((v) => v && nobody(v)).some((v) => /^[@\p{L}]/u.test(v) && !NOBODY.test(v));
+  // "Reviewer 1" is one person, however often the line comes back. Where there are such lines, only they count.
+  const lines = entries(section, `reviewers?\\s*#?\\d+${role}|reviewer${role}`).filter((e) => e.v), byNumber = new Map();
+  for (const { v, label } of lines) if (!nobody(v)) { const who = `${/\([^)]*\)/.exec(label)?.[0] ?? ""} ${v}`.toLowerCase(), n = /\d+/.exec(label)?.[0] ?? who; if (!byNumber.has(n)) byNumber.set(n, who); }
+  if (lines.length) return { count: new Set(byNumber.values()).size, unfinished: said(lines.map((e) => e.v)) };
+  // Else the one "Reviewers:" that names most: a second round repeats the first one's.
+  const counts = entries(section, `reviewers${role}|reviewed by`).map(({ at, v }) => {
+    if (v) return reviewers(v);
     const first = below(section, at);
-    if (first < 0 || (item(section[at]) && !(item(section[first]) && indent(section[first]) > indent(section[at])))) continue;
-    if (!item(section[first])) { more += reviewers(section[first]); continue; }
+    if (first < 0 || (item(section[at]) && !(item(section[first]) && indent(section[first]) > indent(section[at])))) return 0;
+    const bare = (l) => l.replace(new RegExp(`^${MARKS}`), "").trim(), named = new Set();
+    if (!item(section[first])) return NOTE.test(bare(section[first])) ? 0 : reviewers(section[first]);
     // One person for each item of the list, not for what's set further in.
-    for (let i = first; i < section.length && (item(section[i]) || indent(section[i]) > indent(section[first])); i++) if (item(section[i]) && indent(section[i]) === indent(section[first])) { const t = section[i].replace(new RegExp(`^${MARKS}`), "").trim(); if (!nobody(t)) one.add(t.toLowerCase()); }
-  }
-  return one.size + more;
+    for (let i = first; i < section.length && (item(section[i]) || indent(section[i]) > indent(section[first])); i++) {
+      const t = bare(section[i]);
+      if (item(section[i]) && indent(section[i]) === indent(section[first]) && !NOTE.test(t) && /^[@\p{Lu}\p{Lo}]|^\p{L}+$/u.test(t) && !nobody(t)) named.add(t.toLowerCase());
+    }
+    return named.size;
+  });
+  return { count: Math.max(0, ...counts), unfinished: said(entries(section, `reviewers${role}|reviewed by`).map((e) => e.v)) };
 }
 
 // ── What changed ────────────────────────────────────────────────────────────────────────────────────────
@@ -202,10 +216,14 @@ function moreThanVersions(git, base, result, f, rules) {
   const lines = diff.slice(diff.findIndex((l) => l.startsWith("@@"))).filter((l) => /^[+-]/.test(l)), of = (sign) => lines.filter((l) => l[0] === sign).map((l) => l.slice(1));
   if (!lines.length || diff.some((l) => /^(?:old|new) mode /.test(l))) return "its lines can't be compared";
   if (LOCK.test(f) || inList(rules.locks, f)) {
-    // npm names each package's address in "resolved"; the other addresses in its file are only links. The rest name it anywhere.
-    const known = hosts((git.show(base, f) ?? "").replaceAll("\\/", "/")), json = f.endsWith(".json");
-    const from = of("+").map((l) => l.replaceAll("\\/", "/")).flatMap((l) => (json ? [...l.matchAll(/"resolved"\s*:\s*"([^"]*)"/g)].map((m) => m[1]) : [l]));
-    if (json && from.some((a) => !a.startsWith("https://"))) return "it takes a package from an address that isn't https";
+    // npm names each package's address as "resolved"; the other addresses in its file are only links. The rest name it anywhere.
+    const was = git.show(base, f) ?? "", now = git.show(result, f) ?? "", json = f.endsWith(".json");
+    let known, from;
+    if (json) {
+      const taken = (text) => { const out = new Set(); JSON.parse(text, (k, v) => { if (k === "resolved") out.add(String(v)); return v; }); return out; };
+      try { const old = taken(was); known = hosts([...old].join("\n")); from = [...taken(now)].filter((a) => !old.has(a)); } catch { return "it can't be read"; }
+      if (from.some((a) => !/^https:\/\/[^\s"']+$/.test(a))) return "it takes a package from an address that isn't https";
+    } else { known = hosts(was); from = of("+"); }
     return [...hosts(from.join("\n"))].every((h) => known.has(h)) ? null : "it takes a package from a new address";
   }
   // In a requirements file, comments and hashes follow from the versions.
@@ -262,7 +280,7 @@ export function assess({ root, git = repository(root), base, head, result, pr, c
   const { rules, owner, own } = readRules(git, base, result);
   const changed = git.changes(base, result), files = changed.map((c) => c.file);
   const is = (list, more) => (f) => inList(list, f) || Boolean(more?.test(f));
-  const kinds = [["control files", is(rules.deep)], ["what CI runs", is([], RUNS)], ["migrations", is(rules.migrations)], ["dependency files", is([...rules.dependencies, ...rules.locks], new RegExp(`${LOCK.source}|${PACKAGES.source}`))], ["access", is(rules.access)], ["interfaces", is(rules.interfaces)], ["an agent's instructions", is([], PROMPT)]];
+  const kinds = [["control files", is(rules.deep)], ["what CI runs", is([], RUNS)], ["migrations", is(rules.migrations)], ["dependency files", is([...rules.dependencies, ...rules.locks], new RegExp(`${LOCK.source}|${PACKAGES.source}`))], ["access", is(rules.access)], ["interfaces", is(rules.interfaces)], ["an agent's instructions", is([], instructs)]];
   const high = kinds.map(([name, hit]) => [name, files.filter(hit)]).filter(([, hit]) => hit.length);
   const ordinary = (f) => DOCS.test(f) && !inList(rules.control, f) && !kinds.some(([, hit]) => hit(f));
   const notes = [], warnings = [], add = [];
@@ -296,8 +314,8 @@ export function assess({ root, git = repository(root), base, head, result, pr, c
     if (!named.length) add.push('In "Code review", add a line "Reviewed commit:" with the commit the reviewer read.');
     else if (!found.length) add.push("The reviewed commit isn't one of this pull request's commits. Name one that is.");
     else if (!later.includes(null)) add.push(`Commit ${code(later.at(-1).slice(0, 12))} came after the review and changes more than ordinary docs. Have it reviewed, and name the commit that was read.`);
-    const n = reviewersIn(section), need = high.length ? 2 : 1;
-    if (n < need) add.push(need === 2 ? 'High depth needs two reviewers. In "Code review", name each on a line of their own, "Reviewer 1:" and "Reviewer 2:", with what they looked for.' : 'In "Code review", add a line "Reviewer 1:" that names who reviewed it.');
+    const { count: n, unfinished } = reviewersIn(section), need = high.length ? 2 : 1;
+    if (n < need) add.push((need === 2 ? 'High depth needs two reviewers. In "Code review", name each on a line of their own, "Reviewer 1:" and "Reviewer 2:", with what they looked for.' : 'In "Code review", add a line "Reviewer 1:" that names who reviewed it.') + (unfinished ? " A line there reads as a review that isn't done yet, so it doesn't count." : ""));
   }
   const removed = removedTests(git, base, result, changed).filter((t) => !explained(lines, t));
   if (removed.length) add.push(`Say why each removed or renamed test is gone, one line each, with its name in quotes: ${some(removed)}.`);
