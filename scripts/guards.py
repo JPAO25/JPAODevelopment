@@ -9,6 +9,9 @@ Every "Enforced by" in core/ and in a stack's seeded ADRs starts with registered
 "review". It takes three forms: a "## Enforced by" section, a table column headed "Enforced by", and an inline
 **Enforced by** paragraph. validate.py calls these functions; scripts/test_guards.py feeds them fixtures.
 """
+import glob
+import json
+import os
 import re
 
 # Names that tie text to one vendor, tool brand or AI platform. core/ and SKILL.md stay free of them.
@@ -59,7 +62,7 @@ START = re.compile(r"^(?:review\b|`" + GUARD_PATTERN + r"`)")
 # Guards no stack may opt out of (ADR-0001 rule 1). Only those already registered are checked.
 NEVER_NULL = {"guard:secrets", "guard:workflows", "guard:opt-in", "guard:control-files", "guard:risk-register", "guard:dependencies"}
 # The only reasons a stack may give for having nothing to guard.
-NULL_REASONS = {"no database", "no site", "no public endpoint", "no outbound fetch", "no fetch pipeline", "nothing autonomous", "no health workflow"}
+NULL_REASONS = {"no database", "no site", "no public endpoint", "no outbound fetch", "no fetch pipeline", "nothing autonomous", "no health workflow", "no release record"}
 # The only reason a shipped guard may only warn: a stack with neither Health nor Release (ADR-0001 rules 9 and 12).
 WARN_ONLY_REASONS = {"no Health or Release"}
 WARN_ONLY_GUARDS = {"guard:dated", "guard:risk-register"}
@@ -116,6 +119,35 @@ def grammar_problems(path, md):
             for n, t in enforced_by(md) if not START.match(t)]
 
 
+# guard:production-switch (ADR-0002 rule 1): the skills that change production start with the switch, ask before each
+# action, and end with the switch off. Each step is one paragraph or list item that opens with its bold label and says
+# what makes it hold. It can't see every contradiction in the text around them: a change to a skill needs a review
+# (guard:skill-register).
+SWITCH_SKILLS = ("release", "apply-migration", "production-incident")
+SWITCH_STEPS = {
+    "Switch on": (r"\b[Tt]he owner stops other agent threads and scheduled agent tasks\b", r"\bthen switches production on for this one session\b", r"\bAn unattended session never has it: it "),
+    "Go-ahead": (r"\b(?:owner approves|waits for the owner's yes)\b", r"\b[Ee]ach action\b|\bexact list\b"),
+    "Switch off": (r"\bThe owner disconnects it at the account or revokes the credential\b|\bthe owner disconnects it at the account or revokes the credential\b",
+                   r"\bfrom this session, any thread opened before or messaged meanwhile, and a fresh one\b", r"\bnever with a real change\b"),
+}
+
+
+def switch_problems(path, md):
+    md = re.sub(r"<!--.*?(?:-->|\Z)", "", md, flags=re.S)
+    md = re.sub(r"(?ms)^ *(`{3,}|~{3,}).*?^ *\1[`~]* *$", "", md)
+    out, at = [], {}
+    for label, needs in SWITCH_STEPS.items():
+        steps = list(re.finditer(r"^[ \t]*(?:[-*+] |\d+[.)] )?\*\*" + label + r"\b[^*\n]*\*\*(.*)$", md, re.M | re.I))
+        if len(steps) != 1 or re.search(r"^[ \t]*(?:[-*+] |\d+[.)] )?__" + label + r"\b", md, re.M | re.I):
+            out.append(f'{path}: needs exactly one step that opens "**{label}.**", on one line (it has {len(steps)})')
+            continue
+        at[label] = steps[0].start()
+        out += [f'{path}: the "{label}" step, one line, no longer says {n!r}' for n in needs if not re.search(n, steps[0].group(1))]
+    if at.get("Switch on", 0) > at.get("Switch off", len(md)):
+        out.append(f"{path}: production is switched off before it is switched on")
+    return out
+
+
 def cited(md):
     """(line number, guard token) for every backticked guard token, malformed ones included."""
     return [(n, g) for n, line in enumerate(md.split("\n"), 1) for g in ANY_GUARD.findall(line)]
@@ -153,6 +185,60 @@ def names_test(gid, path, text):
 def prints_id(gid, text):
     """True if a live print or echo line names the guard ID as a whole word."""
     return re.search(r"^\s*[^#\n]*\b(?:print|echo)\b[^\n]*" + re.escape(gid) + r"(?![\w-])", text, re.M) is not None
+
+
+def template_problems(root="."):
+    """Every adapter that scaffolds files (stack and AI): each list in its files.json names templates that exist, with a
+    mode, and every template is listed; and no two templates, shared ones included, hold the same bytes."""
+    errors, used, seen, dests = [], set(), {}, {}
+    folders = sorted(glob.glob(os.path.join(root, "adapters/stack/*/")) + glob.glob(os.path.join(root, "adapters/ai/*/")))
+    shared = os.path.join(root, "adapters/common/templates")
+    name = lambda f: os.path.relpath(f, root)
+    under = lambda d: [os.path.normpath(os.path.join(b, f)) for b, _, fs in os.walk(d) if "__pycache__" not in b for f in sorted(fs)]
+    for a in folders:
+        listing, templates = os.path.join(a, "files.json"), os.path.join(a, "templates")
+        entries = []
+        if os.path.exists(listing):
+            with open(listing, encoding="utf-8") as f:
+                try:
+                    lists = json.load(f)
+                    entries = [e for v in lists.values() if isinstance(v, list) for e in v]
+                    waiting = lists.get("optInFiles") or []
+                except (ValueError, AttributeError) as e:
+                    errors.append(f"{name(listing)}: can't be read: {e}")
+                    continue
+        elif not os.path.isdir(templates):
+            continue   # an adapter that is only instructions
+        mine = set()
+        for e in entries:
+            if not isinstance(e, dict) or not all(isinstance(e.get(k), str) for k in ("src", "dest", "mode")):
+                errors.append(f"{name(listing)}: an entry needs a src, a dest and a mode: {json.dumps(e)}")
+                continue
+            src = os.path.normpath(os.path.join(templates, e["src"]))
+            mine.add(src)
+            dests.setdefault(a, []).append(e["dest"])
+            if not os.path.isfile(src):
+                errors.append(f"{name(listing)}: no template {e['src']}")
+            if (e in waiting) != ("optIn" in e):
+                errors.append(f"{name(listing)}: {e['src']}: an entry with an optIn key belongs in optInFiles, which an older drift script doesn't read, and only such an entry does")
+            if e["mode"] not in ("sync", "seed"):
+                errors.append(f"{name(listing)}: {e['src']} mode {e['mode']}")
+        errors += [f"{name(listing)}: template not listed: {name(f)}" for f in under(templates) if f not in mine]
+        used |= mine
+    # A project takes one stack's files and one AI adapter's, so no path may come from both, or twice from one.
+    for a, mine in dests.items():
+        errors += [f"{name(a)}/files.json: {d} is listed twice" for d in sorted({d for d in mine if mine.count(d) > 1})]
+        for b, theirs in dests.items():
+            if "/stack/" in a and "/ai/" in b:
+                errors += [f"{d} is in both {name(a)}/files.json and {name(b)}/files.json: a project would get two" for d in sorted(set(mine) & set(theirs))]
+    errors += [f"{name(f)}: no adapter's files.json uses this shared template" for f in under(shared) if f not in used]
+    for f in sorted(f for d in [shared, *(os.path.join(a, "templates") for a in folders)] for f in under(d)):
+        with open(f, "rb") as h:
+            data = h.read()
+        if data:
+            seen.setdefault(data, []).append(name(f))
+    errors += [f"duplicate templates {', '.join(c)}: keep one in adapters/common/templates/ and point each files.json at it" for c in seen.values() if len(c) > 1]
+    return errors
 
 
 def registry_problems(stacks, playbook, citations, read):

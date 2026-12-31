@@ -22,8 +22,10 @@
   "context": [
     "core/process/decisions-and-reviews.md",
     "core/security/security-baseline.md",
-    "core/process/evidence-and-claims.md"
+    "core/process/evidence-and-claims.md",
+    "project:docs/charter.md"
   ],
+  "package": ["core/engineering/events-and-webhooks.md"],
   "procedure": "SKILL.md",
   "outputs": [
     "a review per role: go, go with conditions, or no-go",

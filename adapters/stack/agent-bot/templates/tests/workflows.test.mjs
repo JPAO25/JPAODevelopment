@@ -5,10 +5,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import C from "./playbook.config.mjs";
+import { problems as hardeningProblems } from "./workflow-rules.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = join(ROOT, ".github/workflows");
@@ -55,7 +57,7 @@ for (const f of FILES) {
   test(`${f}: nothing that can push or holds a secret runs on a pull request`, () => {
     if (!/pull_request/.test(on)) return;
     for (const [name, body] of Object.entries(J)) {
-      const powerful = /contents:\s*write|environment:|\$\{\{(?:(?!\}\}).)*\bsecrets\b|^\s*secrets:\s*inherit/m.test(body);
+      const powerful = /contents:\s*write|^\s*environment:|\$\{\{(?:(?!\}\}).)*\bsecrets\b|^\s*secrets:\s*inherit/m.test(body);
       if (powerful) assert.match(body, /if:[^\n]*(event_name\s*==\s*'push'|github\.ref\s*==)/, `job "${name}" has write access or secrets: limit it to pushes (if: github.event_name == 'push')`);
     }
   });
@@ -213,7 +215,7 @@ test("guard:workflows: main's workflows run production only for the owner", { sk
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step
 // that runs the test command itself: no `if:` but the draft one, no `continue-on-error`, nothing after `||`. A project's own check
 // script can't leave them out, and the step can't be switched off.
-export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs"];
+export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/agent-limits.test.mjs", "tests/platform-drift.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs", "tests/static-analysis.test.mjs"];
 export function steps(jobBody) {
   // Only at the steps' own indentation: a "- " inside a `run: |` block isn't a step.
   const at = /^ *(?=- )/m.exec(jobBody.replace(/^[\s\S]*?^    steps:[ \t]*\n/m, ""))?.[0].length ?? 6;
@@ -223,7 +225,7 @@ export function missingGuardRuns(yaml, files = MUST_RUN, command = /^node --test
   for (const step of steps(jobs(noComments(yaml)).check ?? "")) {
     const run = /^\s*(?:- )?run:\s*\|?\s*\n?([\s\S]*?)(?=\n\s*[\w-]+:|$)/m.exec(step)?.[1]?.trim().replace(/\s*\n\s*/g, " ") ?? "";
     if (!files.every((f) => run.split(/\s+/).includes(f))) continue;
-    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step.split("\n").filter((l) => l.replace(/^\s*(- )?/, "").trim() !== `if: ${NOT_DRAFT}`).join("\n"))) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
+    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step.split("\n").filter((l) => ![`if: ${NOT_DRAFT}`, `if: ${NOT_DRAFT} && !cancelled()`].includes(l.replace(/^\s*(- )?/, "").trim())).join("\n"))) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
     return [];
   }
   return files;
@@ -238,7 +240,42 @@ test("the guard-run checker wants the real command, always on", () => {
     `      - continue-on-error: true\n        run: node --test ${all}\n`])
     assert.equal(missingGuardRuns(job(bad), ["tests/a.test.mjs", "tests/b.test.mjs"]).length, 1, bad);
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        if: ${NOT_DRAFT}\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "the draft step's own condition is allowed");
+  assert.deepEqual(missingGuardRuns(job(`      - name: x\n        if: ${NOT_DRAFT} && !cancelled()\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "and so is running after a failed step");
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        run: |\n          node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "a multi-line run block");
+});
+
+// A docs-only change skips the project's check, so every playbook test that reads a page under docs/ (itself, or through
+// a script it uses) runs by name in the docs-only step or in the direct one (ADR-0004 rule 1).
+export function docsReaders(root) {
+  const text = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : ""), reads = (t) => /["'`(/]docs(?:\/|["'`],)/.test(t);
+  const record = JSON.parse(text(".playbook.json") || "{}").files ?? {};
+  return Object.keys(record).filter((p) => record[p].mode === "sync" && /^tests\/.*\.test\.mjs$/.test(p))
+    .filter((p) => { const t = text(p); return reads(t) || [...t.matchAll(/["'`/](scripts\/[\w-]+\.mjs)/g)].some((m) => reads(text(m[1]))); });
+}
+export function missingDocsRuns(yaml, readers) {
+  const all = steps(jobs(noComments(yaml)).check ?? ""), docs = all.find((s) => /scope\.outputs\.scope == 'docs'/.test(s)) ?? "";
+  const named = `${docs.includes("node --test ") && !/\|\||continue-on-error/.test(docs) ? docs : ""}\n${MUST_RUN.join(" ")}`.split(/\s+/);
+  return readers.filter((p) => !named.includes(p));
+}
+test("guard:workflows: a docs-only change runs every guard that reads the docs", { skip: !FILES.includes("ci.yml") }, () => {
+  const ci = (step) => `jobs:\n  check:\n    steps:\n      - if: steps.scope.outputs.scope == 'docs'\n        run: ${step}\n`;
+  assert.deepEqual(missingDocsRuns(ci("node --test tests/a.test.mjs"), ["tests/a.test.mjs", "tests/secrets.test.mjs"]), []);
+  for (const bad of ["node --test tests/b.test.mjs", "echo tests/a.test.mjs", "node --test tests/a.test.mjs || true"]) assert.deepEqual(missingDocsRuns(ci(bad), ["tests/a.test.mjs"]), ["tests/a.test.mjs"], bad);
+  const readers = docsReaders(ROOT);
+  // A project may have had a test of its own under one of these names: then it isn't the playbook's.
+  const record = existsSync(join(ROOT, ".playbook.json")) ? JSON.parse(readFileSync(join(ROOT, ".playbook.json"), "utf8")).files : {};
+  for (const p of ["tests/docs.test.mjs", "tests/layers.test.mjs", "tests/openapi.test.mjs", "tests/risk-register.test.mjs", "tests/tech-stack.test.mjs"]) if (record[p]?.mode === "sync") assert.ok(readers.includes(p), `${p} reads the docs`);
+  assert.deepEqual(missingDocsRuns(read("ci.yml"), readers), [], "name each of these in ci.yml's docs-only step");
+  // What the scope script answers for one changed file.
+  const d = mkdtempSync(join(tmpdir(), "scope-")), git = (...a) => assert.equal(spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], { cwd: d }).status, 0, a.join(" "));
+  try {
+    git("init", "-q"); git("commit", "-q", "--allow-empty", "-m", "base");
+    for (const [path, scope] of [["docs/api/openapi.json", "docs"], ["docs/architecture/overview.md", "docs"], ["docs/architecture/tech-stack.md", "docs"], ["config/architecture.json", "full"]]) {
+      mkdirSync(dirname(join(d, path)), { recursive: true }); writeFileSync(join(d, path), "x");
+      git("add", "-A"); git("commit", "-q", "-m", path);
+      assert.equal(spawnSync("bash", [join(ROOT, "scripts/check-scope.sh"), "HEAD^1", "HEAD"], { cwd: d, encoding: "utf8" }).stdout.trim(), scope, path);
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
 test("guard:workflows: the required job runs the guards no check script can drop, with the ratchet's base", { skip: !FILES.includes("ci.yml") }, () => {
@@ -350,4 +387,21 @@ test("guard:workflows: the install checker catches what it should", () => {
 
 test("guard:workflows: every workflow installs only from a lockfile, with scripts off", () => {
   assert.deepEqual(FILES.flatMap((f) => unlockedInstalls(read(f)).map((p) => `${f}: ${p}`)), []);
+});
+
+// Workflows are harder to turn against the project (ADR-0002 rule 9; tests/workflow-rules.mjs): a warning until
+// optIns.workflowHardening is on, then a failure.
+test("guard:workflows: the hardening rules catch what they should", () => {
+  for (const c of JSON.parse(readFileSync(join(ROOT, "tests/workflow-cases.json"), "utf8")).cases) {
+    const found = hardeningProblems("x.yml", c.workflow.join("\n"), c.idTokenJobs);
+    assert.equal(found.length, c.problems.length, `${c.name}: ${found.join("; ") || "nothing found"}`);
+    c.problems.forEach((p, i) => assert.ok(found[i].includes(p), `${c.name}: ${found[i]}`));
+  }
+});
+
+test("guard:workflows: no workflow can be turned against the project", () => {
+  const record = existsSync(join(ROOT, ".playbook.json")) ? JSON.parse(readFileSync(join(ROOT, ".playbook.json"), "utf8")) : {};
+  const found = FILES.flatMap((f) => hardeningProblems(f, read(f), C.idTokenJobs));
+  if (record.optIns?.workflowHardening === true) assert.ok(!found.length, found.join("\n"));
+  else for (const p of found) console.log(`guard:workflows (warning, a failure once optIns.workflowHardening is on): ${p}`);
 });

@@ -7,7 +7,7 @@ The default stack, why each part is there, and what was declined. It's a small-t
 | Layer | Choice | Why | Notes |
 |---|---|---|---|
 | **Pages** | Vanilla HTML, CSS and JS. No framework, no bundler, **no npm dependencies** | Nothing to upgrade or audit, and the build stays readable. The page can also be one self-contained file that works embedded or opened from disk | `src/` holds the sources. `scripts/build.mjs` joins them into `index.html`, and `npm run site` writes `dist/` (one pre-rendered page per view and per item) |
-| **Runtime for tooling** | Node 20+ (`.node-version` pins 22) | Built-in `node --test`, `fetch` and `crypto`, so there's nothing to install | Tests are `tests/*.test.mjs` with `node:test` and `node:assert/strict` |
+| **Runtime for tooling** | Node 22, pinned in each workflow (`node-version`) | Built-in `node --test`, `fetch` and `crypto`, so there's nothing to install | Tests are `tests/*.test.mjs` with `node:test` and `node:assert/strict` |
 | **Pure logic** | `src/core.js`: dates, escaping (`esc`), link safety (`safeUrl`), ids, share links | It's unit-testable without a DOM, and it's reused by edge functions through a built copy (`core.mjs`) | Logic that doesn't touch the page always goes here, with a test |
 | **Hosting** | Cloudflare Workers static assets (`wrangler.jsonc`), built by **Workers Builds** from git | Free, fast, and no deploy key stored in GitHub, because Cloudflare pulls from the repo | `workers_dev: false` and `preview_urls: false`, so no second public copy exists. `_headers` sets HSTS, nosniff, frame-ancestors and Permissions-Policy |
 | **Edge code** | One small Worker (`worker/index.js`) on one path only | Everything else stays a static file | It serves the raw data file only to the database, with a shared secret |
@@ -46,7 +46,7 @@ data/           data files plus their JSON schema
 docs/           README.md (index), development.md, design-system.md, architecture/, runbooks/, adr/, research/, security/
 .github/        workflows/, pull_request_template.md, dependabot.yml, CODEOWNERS
 .claude/skills/ project skills
-wrangler.jsonc  package.json (scripts only)  .node-version
+wrangler.jsonc  package.json (scripts only)
 ```
 
 ## `package.json` scripts (the contract)
@@ -67,7 +67,7 @@ The process doesn't depend on the stack; the one contract is **a single local co
 |---|---|---|
 | The one check | `npm run check` | lint, then the import-boundary check, then the tests, chained in one script |
 | Lint | (none needed for vanilla JS) | `uv run ruff check .` |
-| Layer guard | a test that reads imports | `uv run lint-imports` (import-linter contracts named in the architecture ADR) |
+| Layer guard | `guard:layers` (`tests/layers.test.mjs`, from `config/architecture.json`) | an import linter; the python-service stack now has `guard:layers` too |
 | Tests | `node --test --test-timeout=60000` | `uv run pytest` (tests needing Postgres, Docker or a browser in their own CI jobs) |
 | Dependencies | none | `uv` with a committed lock file |
 | Built files | `build --check` | a test that the committed bundle matches its sources |

@@ -23,7 +23,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 | # | Rule | Enforced by |
 |---|---|---|
 | 8 | **Each function checks its own callers.** Public ones rate-limit as in rule 4. Job functions require their vault secret before doing anything | review |
-| 9 | **Outbound fetches go only to allowlisted https hosts, and every redirect is checked before it is followed.** Never fetch an address taken from user input or a third party's answer without that check | `guard:fetch-allowlist` |
+| 9 | **Outbound fetches go only to allowlisted https hosts, and every redirect is checked before it is followed.** Never fetch an address taken from user input or a third party's answer without that check. The one exception is a webhook to a customer's address: `core/engineering/events-and-webhooks.md`, rule 9 | `guard:fetch-allowlist` |
 | 10 | **Allowed browser origins are the site's own.** After changing them, test from the live site | review |
 
 ### The site
@@ -32,7 +32,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 |---|---|---|
 | 11 | **All data placed in HTML is escaped** (`esc()`), and **links from data are http(s) only** (`safeUrl()`). JSON placed inside `<script>` escapes `<`, `>`, `&`, U+2028 and U+2029. Calendar or other text formats strip lone CRs | `guard:html-escape` |
 | 12 | **A strict CSP:** one inline script pinned by hash, named hosts only, and **SRI on every CDN file** (exact version). A new host is a security decision | review: the build pins the inline script's hash; SRI and hosts in review |
-| 12b | **Response headers stay on:** `nosniff`, HSTS with `includeSubDomains`, `frame-ancestors 'self'` (`'none'` for admin), a Permissions-Policy, and `no-store` plus `no-referrer` on admin | review |
+| 12b | **Response headers stay on:** `nosniff`, HSTS with `includeSubDomains`, `frame-ancestors 'self'` (`'none'` for admin), a Permissions-Policy, and `no-store` plus `no-referrer` on admin | review: a test of the deployed site, which Release waits for where the stack has one |
 | 12c | **No second public copy:** `workers_dev: false`, `preview_urls: false` | review |
 
 ### The repository and its automation
@@ -40,8 +40,8 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 | # | Rule | Enforced by |
 |---|---|---|
 | 13 | **No secrets in the repository**: no keys, tokens or `.env` files. This matters more when the repo is private and free secret scanning doesn't apply. The publishable key and project URL are public by design | `guard:secrets` |
-| 14 | **Changes reach `main` only through PRs** with `check` green. Only the bot pushes directly | review: the "Protect main" ruleset |
-| 15 | **Workflows are read-only by default.** Writes are granted per job, never to PR runs. Actions are pinned to commit SHAs, and a dependency bot proposes updates. Environments are limited to `main` and use `deployment: false` | `guard:workflows` |
+| 14 | **Changes reach `main` only through PRs** with `check` green. Only the bot pushes directly | `guard:platform-drift`: the "Protect main" ruleset is as declared; review: who may bypass it |
+| 15 | **Workflows are read-only by default.** Writes are granted per job, never to PR runs. Actions are pinned to commit SHAs, and a dependency bot proposes updates. Environments are limited to `main` and use `deployment: false`. Outside values never go straight into a script, and an outsider can start only jobs with no secret and no write access (`process/ci-standard.md`) | `guard:workflows` |
 | 16 | **Data from the web is untrusted input.** It goes only to a data branch, a gate validates it, and new link hosts are held for a person to look at | `guard:fetch-allowlist`, `guard:untrusted-items` where the stack ships a fetch pipeline; review: the gate, `runbooks/untrusted-data-pipeline.md` |
 
 ### Process

@@ -23,7 +23,9 @@
   "context": [
     "core/security/security-baseline.md",
     "core/security/supply-chain.md",
-    "core/security/security-testing.md"
+    "core/security/security-testing.md",
+    "core/security/ssdf-map.md",
+    "core/engineering/events-and-webhooks.md"
   ],
   "procedure": "SKILL.md",
   "outputs": [

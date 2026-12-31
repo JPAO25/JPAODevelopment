@@ -11,7 +11,7 @@ Tests are evidence only if they can fail. This skill writes tests from acceptanc
 
 1. **Start from the claim to prove**: an acceptance criterion (`AC-n`), a bug's reproduction, or a security criterion. Write the test's name as that claim in words.
 2. **Pick the smallest level that proves it**: a unit test for pure logic, a behaviour test for the database, a browser test only for what a visitor does. Prefer the fast tier.
-3. **Cover the edges the claim implies**: empty, the limit and one past it, wrong type, not allowed, a hostile input (`core/security/security-testing.md`), a timeout.
+3. **Cover the edges the claim implies**: empty, the limit and one past it, wrong type, not allowed, a hostile input (`core/security/security-testing.md`), a timeout. **A parser of untrusted input also gets a property test**: a fixed number of made-up inputs from a seed it prints, under a time limit, claiming that none crashes it and nothing forbidden gets through (`core/validation.md`).
 4. **Make it fail first.** Run the test against the code before the change, or with the rule broken on purpose. Record the failure message: it has to be the assertion about the claim. "Not found" or a syntax error proves nothing, so when the code doesn't exist yet, start from a stub that returns a wrong answer. A test that passes before the fix is testing something else; rewrite it.
 5. **Make it pass for the right reason.** After the change, check that the assertion that passes is the one about the claim, not a setup step or a stand-in that agrees with anything.
 6. **Make it honest**:
@@ -24,7 +24,7 @@ Tests are evidence only if they can fail. This skill writes tests from acceptanc
 
 ## Output
 
-The tests, in the project's test folder, and one line per test in the pull request body: its claim, its level, and "failed before / passes after". A guard test for a rule also records its mutation (the rule broken, the test failing, the rule restored).
+The tests, in the project's test folder, and one line per test in the pull request body: its claim, its level, and "failed before / passes after". A guard test for a rule, or a test of pure logic, also records its mutation (the rule broken, the test failing, the rule restored).
 
 ## Guardrails
 

@@ -161,6 +161,33 @@
         },
         "openApi": {
           "type": "boolean"
+        },
+        "workflowHardening": {
+          "type": "boolean"
+        },
+        "agentLimits": {
+          "type": "boolean"
+        },
+        "flags": {
+          "type": "boolean"
+        },
+        "prRecord": {
+          "type": "boolean"
+        },
+        "layers": {
+          "type": "boolean"
+        },
+        "techStack": {
+          "type": "boolean"
+        },
+        "contractExamples": {
+          "type": "boolean"
+        },
+        "staticAnalysis": {
+          "type": "boolean"
+        },
+        "platformDrift": {
+          "type": "boolean"
         }
       }
     }

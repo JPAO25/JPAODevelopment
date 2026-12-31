@@ -13,7 +13,8 @@ Checks:
   3. every workflows/*.json against schemas/workflow.schema.json, naming only skills that exist;
   4. core/ and every SKILL.md name no vendor, tool brand or AI platform (those belong in adapters/), and no SKILL.md
      leans on one code host's or CI system's commands and fields;
-  5. every SKILL.md's front matter is what a strict parser accepts, and skills/register.json holds a current row for
+  5. the skills that change production keep the steps that switch it on, ask, and switch it off (guard:production-switch);
+  6. every SKILL.md's front matter is what a strict parser accepts, and skills/register.json holds a current row for
      every skill (scripts/skill_register.py, core/process/skill-quality.md).
 It implements the subset of JSON Schema the schemas use: type, required, properties, additionalProperties, enum,
 const, pattern, minLength, minItems, maxItems, minimum, maximum, items and local $ref.
@@ -125,7 +126,7 @@ for a in sorted(glob.glob("adapters/stack/*/")):
     s = os.path.basename(a.rstrip("/"))
     aj = validate(os.path.join(a, "adapter.json"), "adapter") if os.path.exists(os.path.join(a, "adapter.json")) else None
     fj = load(os.path.join(a, "files.json")) if os.path.exists(os.path.join(a, "files.json")) else None
-    stacks[s] = {"guards": (aj or {}).get("guards") or {}, "sync": {e["dest"]: e["src"] for e in (fj or {}).get("files", []) if e.get("mode") == "sync"}}
+    stacks[s] = {"guards": (aj or {}).get("guards") or {}, "sync": {e["dest"]: e["src"] for e in [*(fj or {}).get("files", []), *(fj or {}).get("optInFiles", [])] if e.get("mode") == "sync"}}
 def _read(stack, path):
     f = f"adapters/stack/{stack}/templates/{path}" if stack else path
     return open(f).read() if os.path.isfile(f) else None
@@ -202,16 +203,9 @@ for sid, c in contracts.items():
 
 # 2e. One copy of each template: a file every stack scaffolds the same lives once in adapters/common/templates/ and
 #     each files.json names it there, so a fix reaches every stack. Two stack templates with the same bytes is a copy
-#     to move there; a shared template no stack uses is dead.
-seen = {}
-for f in sorted(glob.glob("adapters/stack/*/templates/**/*", recursive=True) + glob.glob("adapters/common/templates/**/*", recursive=True)):
-    if os.path.isfile(f) and os.path.getsize(f) > 0:
-        seen.setdefault(open(f, "rb").read(), []).append(f)
-for copies in seen.values():
-    if len(copies) > 1: errors.append(f"duplicate templates {', '.join(copies)}: keep one in adapters/common/templates/ and point each files.json at it")
-used = {os.path.normpath(f"adapters/stack/{s}/templates/{e['src']}") for s in stacks for e in (load(f"adapters/stack/{s}/files.json") or {}).get("files", [])}
-for f in sorted(glob.glob("adapters/common/templates/**/*", recursive=True)):
-    if os.path.isfile(f) and os.path.normpath(f) not in used: errors.append(f"{f}: no stack's files.json uses this shared template")
+#     to move there; a shared template no adapter uses is dead. An AI adapter's
+#     files.json and templates are held to the same rules.
+errors.extend(guards.template_problems())
 
 # 3. Workflows: each matches its schema, names only real skills, depends only on earlier steps, and is in the index.
 listed_workflows = {e.get("id") for e in (idx or {}).get("workflows", []) if isinstance(e, dict)} if isinstance(idx, dict) else set()
@@ -250,6 +244,10 @@ for f in sorted(glob.glob("skills/*/SKILL.md")):
 register_errors, register_warnings = skill_register.problems()
 errors.extend(register_errors)
 
+for sid in guards.SWITCH_SKILLS:
+    p = f"skills/{sid}/SKILL.md"
+    errors.extend(guards.switch_problems(p, open(p).read()) if os.path.exists(p) else [f"{p}: missing, and it holds the production switch"])
+
 # 4b. No workflow runs two skills in the opposite order to the one their contracts state.
 for p in sorted(glob.glob("workflows/*.json")):
     steps = (load(p) or {}).get("steps", [])
@@ -272,4 +270,4 @@ if PROJECT:
 for w in register_warnings: print(f"! {w}")
 if errors:
     print("\n".join(errors)); sys.exit(1)
-print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free guard:front-matter guard:skill-register — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")
+print(f"✓ guard:contracts guard:enforced-by guard:budgets guard:tool-free guard:front-matter guard:skill-register guard:production-switch — {len(contracts)} skills, {len(profile_ids)} profiles, index, {len(glob.glob('workflows/*.json'))} workflows; {len(set(g for st in stacks.values() for g in st['guards']))} project guards in {len(stacks)} stacks; context budgets met; core and procedures are tool-free")

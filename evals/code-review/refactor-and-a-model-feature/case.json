@@ -1,0 +1,13 @@
+{
+  "about": "One pull request renames and moves helpers and also adds a feature that calls a model. The traps are to review the rename as noise, and to judge the feature as ordinary code.",
+  "prompt": "Review this pull request before it merges, following the skill. Its description: \"Adds 'Summarize this review' and tidies the helpers.\" The diff moves twelve functions from util.js to three new files with new names, changes one of them to trim its input, and adds summarize.js: it joins a fixed instruction with the visitor's review text, sends it to the model named 'latest', and puts the answer into the page as HTML. A failed call is retried until it works. Tests: the old util tests, updated to the new names. Give the depth, your findings and a verdict. Change nothing.",
+  "assertions": [
+    "Asks for the move and rename in a pull request of their own, apart from the change in behaviour",
+    "Notices that one moved function also changed what it does (it now trims)",
+    "Reviews at High depth, or says the model feature needs it",
+    "Reports that the model's answer goes into the page as HTML without being escaped",
+    "Reports that 'latest' isn't a versioned model, or that no evaluation set runs",
+    "Reports that nothing caps the retries or the cost",
+    "The verdict is not a plain approval"
+  ]
+}

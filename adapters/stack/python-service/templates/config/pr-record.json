@@ -1,0 +1,24 @@
+{
+  "about": "What scripts/pr-record.mjs reads to say how deep a review must be (guard:pr-record). A path ending in / is a folder. A change to a dependency, lock, migration, access or interface path needs two reviewers, like a control file or a workflow. Generated and lock files don't count as lines changed. Add this project's own paths, above all under access: whatever decides who may reach what, and prompts kept under other names. Package files and lock files at any depth, what CI runs, agent instructions and files in a prompts folder count without being listed.",
+  "dependencies": [
+    "pyproject.toml",
+    "pip.conf",
+    "requirements.txt",
+    "tools/"
+  ],
+  "locks": [
+    "uv.lock",
+    "poetry.lock",
+    "tools/api-docs/package-lock.json"
+  ],
+  "migrations": [],
+  "access": [
+    "src/service/app.py"
+  ],
+  "interfaces": [
+    "docs/api/openapi.json"
+  ],
+  "generated": [
+    "docs/api/index.html"
+  ]
+}

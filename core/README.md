@@ -19,6 +19,7 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`process/decisions-and-reviews.md`](process/decisions-and-reviews.md) | ADRs, Implemented vs Verified, the delivery record, reviews, declined options |
 | [`process/documentation-standard.md`](process/documentation-standard.md) | Which docs exist, current vs historical, diagrams |
 | [`process/requirements-and-traceability.md`](process/requirements-and-traceability.md) | Charter, requirements and acceptance criteria, Definition of Ready, decision rights, escalations, RAID log |
+| [`process/quality-attributes.md`](process/quality-attributes.md) | Which quality wins when two conflict, and scenarios with a number as criteria |
 | [`process/fail-loud-and-observability.md`](process/fail-loud-and-observability.md) | Fail closed, fail loud, fail safe; logs, health and signals; severity levels |
 | [`process/scaling-and-measurement.md`](process/scaling-and-measurement.md) | Small batches, records that don't collide, flow, metrics, cost guardrails, lessons, anti-patterns |
 | [`process/work-tracking.md`](process/work-tracking.md) | One tracker, closing on evidence, the decision log, the "What's left" block, what a session can't do |
@@ -34,12 +35,15 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`security/security-baseline.md`](security/security-baseline.md) | The baseline rules, findings and data protection, and how each is enforced |
 | [`security/supply-chain.md`](security/supply-chain.md) | Dependencies as decisions, pinning, a checked SBOM, scans, vulnerability deadlines |
 | [`security/security-testing.md`](security/security-testing.md) | Security acceptance criteria per requirement, and the kinds of security test |
+| [`security/ssdf-map.md`](security/ssdf-map.md) | The Secure Software Development Framework mapped to the rules, and what isn't covered |
 | [`engineering/coding-and-naming.md`](engineering/coding-and-naming.md) | Module boundaries, small functions, no dead code, naming conventions |
 | [`engineering/api-design.md`](engineering/api-design.md) | Contract first, private by default, validated input, stable errors, versioning |
+| [`engineering/events-and-webhooks.md`](engineering/events-and-webhooks.md) | Events with stable IDs and versions; signed webhooks, replays, secrets, hostile cases |
 | [`engineering/logging.md`](engineering/logging.md) | Structured logs, correlation IDs, levels, no secrets or personal data |
 | [`engineering/configuration.md`](engineering/configuration.md) | Per-environment config with the same keys, secrets in stores, safe defaults |
 | [`engineering/technical-debt.md`](engineering/technical-debt.md) | The debt register: recorded when taken on, owned, reviewed by a date |
 | [`engineering/performance.md`](engineering/performance.md) | Budgets the check enforces; measure before and after |
+| [`engineering/ai-features.md`](engineering/ai-features.md) | Features that call a model: versioned prompts, evaluations, untrusted output, caps, a kill switch |
 | [`engineering/data-evolution.md`](engineering/data-evolution.md) | Expand then contract, the migration ledger, whole-schema fingerprints, row-level security, trusted release tags |
 | [`runbooks/untrusted-data-pipeline.md`](runbooks/untrusted-data-pipeline.md) | Scheduled AI or scraping jobs: guard, gate, kill switches |
 | [`runbooks/test-datasets.md`](runbooks/test-datasets.md) | Test data: one job per store, the registry, checksums, the mirror, verify before use |

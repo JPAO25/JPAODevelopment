@@ -1,10 +1,12 @@
 # ADR-NNNN: {{Title, as a plain statement of the decision}}
 
-**Status:** Proposed | Accepted (approved by the owner YYYY-MM-DD) | Accepted in part | Implemented (merged YYYY-MM-DD, not yet checked by hand) | Verified (checked by hand YYYY-MM-DD) | Complete (closed YYYY-MM-DD) | Superseded by ADR-NNNN
+**Status:** Proposed | Accepted (approved by the owner YYYY-MM-DD) | Accepted in part | Implemented (merged YYYY-MM-DD, not yet checked by hand) | Verified (checked by hand YYYY-MM-DD) | Complete (closed YYYY-MM-DD) | Superseded by ADR-NNNN | Rejected (YYYY-MM-DD: why) | Deprecated (built YYYY-MM-DD; new work uses …)
 **Date:** YYYY-MM-DD
 **Deciders:** {{OWNER}} (owner). Written with Claude.
 **Builds on:** ADR-…, the review of …, `docs/…`
 **Serves:** {{the charter goal}}; REQ-…
+**Revisit when:** {{the event that would change this answer, for example "more than 10,000 users a day"}}
+**Review by:** YYYY-MM-DD, or "none: {{why it never needs one}}"
 **Amended by:** (none yet; dated rows in §15)
 **Tracked in:** #nn
 

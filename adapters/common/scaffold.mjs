@@ -2,7 +2,7 @@
 // skills/new-project.md says how).
 //
 //   node scaffold.mjs <target-dir> --name "Acme" --domain acme.app --owner <github-owner> --bot acme-bot
-//        [--data-path /data/index.json] [--timezone America/Chicago] [--description "One line."]
+//        [--ai claude|codex|generic] [--data-path /data/index.json] [--timezone America/Chicago] [--description "One line."]
 //
 // Copies every file in files.json, fills in the {{PLACEHOLDERS}} it was given, and writes .playbook.json: the playbook
 // version, the values used, and each file's mode and base hash, so scripts/playbook-drift.mjs can tell later what the
@@ -19,7 +19,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k);
 const target = args[0] && !args[0].startsWith("--") ? resolve(args[0]) : null;
 const name = opt("--name"), domain = opt("--domain"), owner = opt("--owner"), bot = opt("--bot");
 if (!target || !name || !domain || !owner || !bot) {
-  console.error('usage: node scaffold.mjs <target-dir> --name "Acme" --domain acme.app --owner <github-owner> --bot acme-bot [--profile lightweight|standard|advanced] [--adopt] [--data-path /data/index.json] [--timezone America/Chicago] [--description "…"]');
+  console.error('usage: node scaffold.mjs <target-dir> --name "Acme" --domain acme.app --owner <github-owner> --bot acme-bot [--profile lightweight|standard|advanced] [--ai claude|codex|generic] [--adopt] [--data-path /data/index.json] [--timezone America/Chicago] [--description "…"]');
   process.exit(2);
 }
 // --adopt brings an existing repository onto the playbook (the existing-project-onboarding workflow): it never
@@ -44,14 +44,18 @@ const values = {
 
 const profile = opt("--profile", pb.defaults.profile);
 if (!["lightweight", "standard", "advanced"].includes(profile)) { console.error(`--profile is lightweight, standard or advanced, not ${profile}`); process.exit(2); }
-const files = filesFor(pb, profile);
+const ai = opt("--ai", pb.defaults.adapters.ai);
+if (!pb.ai.includes(ai)) { console.error(`--ai is ${pb.ai.join(", ")}, not ${ai}`); process.exit(2); }
 // A new project sets every opt-in. An adopted one starts with each excused for 90 days, so it can take them on one by one.
 const until = new Date(new Date(`${values.TODAY}T00:00:00Z`).getTime() + 89 * 86400000).toISOString().slice(0, 10);
 const excused = Object.keys(pb.optIns).map((k, n) => ({ id: `EX-${n + 1}`, rule: `optIns.${k}`, owner, reason: "Adopting the playbook: not set up yet", expires: until }));
-const manifest = { playbook: pb.version, scaffolded: values.TODAY, profile, adapters: pb.defaults.adapters, values, exceptions: adopt ? excused : [], optIns: adopt ? {} : { ...pb.optIns }, files: {} };
+const manifest = { playbook: pb.version, scaffolded: values.TODAY, profile, adapters: { ...pb.defaults.adapters, ai }, values, exceptions: adopt ? excused : [], optIns: adopt ? {} : { ...pb.optIns }, files: {} };
+const files = filesFor(pb, manifest);
+// A year from today, for the first review of each technology. Only the seeded page uses it, so it isn't recorded.
+const REVIEW_BY = new Date(new Date(`${values.TODAY}T00:00:00Z`).getTime() + 365 * 86400000).toISOString().slice(0, 10);
 const written = [], kept = [], offered = [];
 for (const f of files) {
-  const text = renderFrom(pb, f, { ...values, PROFILE: profile }), p = join(target, f.dest);
+  const text = renderFrom(pb, f, { ...values, REVIEW_BY, PROFILE: profile }), p = join(target, f.dest);
   if (adopt && existsSync(p)) kept.push(f.dest);                       // the project's own: never overwritten
   else if (adopt && f.mode === "seed" && !f.adopt) { offered.push(f.dest); continue; }
   else { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); written.push(f.dest); }

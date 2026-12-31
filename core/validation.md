@@ -8,9 +8,11 @@
 |---|---|---|---|
 | **Data** | Schema, http(s)-only links, no sudden drop against the published version | `scripts/validate-*.mjs` | The check, CI, the data gate |
 | **Logic** | Pure functions (dates, ids, share links, search, calendar text) | unit tests on `core.js` | The check, CI |
+| **Parsers of untrusted input** | Any input, however hostile, is parsed or refused: never a crash, never let through | property tests: made-up inputs from a printed seed | The check, CI |
 | **Output safety** | `esc`, `safeUrl`, `jsonForHtml`, `cleanText`, `allowedFetch` | `tests/safety.test.mjs` | The check, CI |
 | **Built files** | The committed built page (and any generated copies) equal what the sources build | `node scripts/build.mjs --check` | The check, CI. On `main` the bot rebuilds if stale |
 | **Engineering** | File and migration names, no console in shipped code, the same config keys in every environment, the debt register's owners and dates, the first page's size budget | the stack adapter's engineering guard | The check, CI |
+| **Code scan** | Text run as code, commands through a shell, weak secrets, certificates not checked, queries built from text, data placed in a page as HTML; a file it can't read fails | `guard:static-analysis`, from `optIns.staticAnalysis` | CI only |
 | **Supply chain** | The committed SBOM is what the repository gives; every CI step pinned | the stack adapter's SBOM guard, the workflow guard | The check, CI |
 | **Security baseline** | Function grants, allowlists, per-caller limits, no `x-forwarded-for`, no secrets | `tests/baseline.test.mjs` | The check, CI |
 | **Workflows** | Read-only by default, SHA pins, no PR secrets, `deployment: false`, runners and timeouts, Check never skipped for a draft, Release guards | `tests/workflows.test.mjs` | The check, CI |
@@ -23,7 +25,7 @@
 | **Deployed site works** | This exact commit is served, its pages, data, 404, a real flow | `scripts/smoke.mjs` (browser automation) | Staging at Release, production on every push to `production` |
 | **Live site up** | Each address answers with the real page (not an error or an Access page), the data parses, the DB `health()` | `scripts/health.mjs` | Hourly (Health workflow), and by hand after any live change |
 | **Visual** | Computed styles identical at 1440, 1024 and 390px in light and dark (for a style-only change) | a browser automation script | Before a style refactor merges |
-| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | review, until the architecture ADR names an import-boundary test or linter; then that guard | The check, CI |
+| **Layers** (projects with layers) | No import crosses a boundary the architecture ADR draws (for example, only one folder may import a vendor SDK) | `guard:layers`, from `optIns.layers`, reading the parts declared in `config/architecture.json`; review until then | The check, CI |
 | **Stated figures** (projects that state numbers) | Each figure quoted in a doc reproduces from the saved results; every number in force is in the register with its evidence | a quoted-figures script and a register test (`process/evidence-and-claims.md`) | The check, CI |
 | **Test datasets** | Every file matches its registered checksum before a test reads it | the project's dataset verifier (`runbooks/test-datasets.md`) | The first step of every test run |
 | **Outside systems** | What the tests replace with stand-ins (a model, the code host, a payment provider, a cloud account) works for real | a checklist per decision in `docs/adr/verify-by-hand.md`, run by the owner | After a decision's build merges (the **close-out** skill) |
@@ -31,13 +33,13 @@
 
 ## The check
 
-**The check** is one local command that runs every check, and CI runs exactly that command. It's the only contract the playbook places on a stack: keep it, and swap the tools underneath. Each stack adapter names its command and what it chains (for example lint, the layer guard, the tests, and a check that built files match their sources).
+**The check** is one local command that runs every check, and CI runs that same command. A check that needs the network or a tool of its own (a new package's age, the code scan) runs only in CI, before it, and the local check says the scan didn't run. The command is the only contract the playbook places on a stack: keep it, and swap the tools underneath. Each stack adapter names its command and what it chains (for example lint, the layer guard, the tests, and a check that built files match their sources).
 
 | Part | What it does | Rule |
 |---|---|---|
-| The one check | Runs every part below, in one command | CI runs this command and nothing different |
+| The one check | Runs every part below, in one command | CI runs this same command, after the guards and the steps that run only there |
 | Lint | Style and obvious faults | Only where the stack needs it |
-| Layer guard | No import crosses a boundary the architecture ADR draws | Only where that ADR names a test or linter; otherwise review |
+| `guard:layers` | Every code file is in one declared part, which imports and names only what it may, and the overview page names every part | It keeps honest code tidy; it isn't a security boundary |
 | Tests | Guard tests and behaviour tests | Each has a time limit (or each file does, where the runner limits files) and fails by name |
 | Dependencies | A committed lock file, or none | Every dependency is a decision (security baseline rule 28) |
 | Built files | The committed build equals what the sources build | A check mode of the build |
@@ -53,6 +55,8 @@ A check is only worth its result if the result is honest. These rules keep it th
 | **Three tiers.** While working, run the fast tier (the smoke tests, seconds) and the tests for what changed. Before every push, run the full check. CI runs the full check once per ready PR | A smoke marker or file; the check is the full tier |
 | **One command runs the checks exactly as CI does.** Same flags, same environment variables | The check: one command, the same locally and in CI |
 | **Write the test first and see it fail for the right reason.** A guard test is mutated once (below) | Part of the Definition of Done |
+| **A parser of untrusted input also gets property tests.** The test makes up inputs, hostile ones included, and claims what holds for all of them: it never crashes, and nothing forbidden gets through | A fixed number of cases, a time limit, and the seed printed on failure, so the same case runs again. No new dependency is needed: a small seeded generator does it |
+| **Test the tests of pure logic by hand.** Break the rule once and see the test fail (below). No project needs a mutation tool. One added later has a time limit and reports "did not run" when it runs out, never "passed" | The mutation recorded with the test |
 | **Confirm a red before you act on it**: run it three times. If it fails every time, it's not flaky | Never re-run CI to see if it goes away; read the log (`process/ci-standard.md`) |
 | **Quarantine a truly flaky test with an owner and an expiry** (default: at most 5 tests, 5 working days), then fix or delete it. A guard test is never quarantined | A dated quarantine list in the test config; `guard:quarantine` fails a sixth entry, an expired one or a guard test |
 | **A red `main` comes first.** One owner fixes it; other merges wait; only failures new to a PR are that PR's problem | The health of `main` is checked before any PR is marked ready |
@@ -60,7 +64,7 @@ A check is only worth its result if the result is honest. These rules keep it th
 | **A fake passes what the real thing fails.** Every safety control has at least one test through the real path, and stand-ins never stand in for proof of a control | The check by hand (the **close-out** skill) covers outside systems |
 | **Tests can't reach paid or live systems by accident.** A test that could start a paid service or write production is refused by the test setup, not by luck | A guard in the test helpers |
 | **Each test has a time limit and fails by name**, so one hang can't stall the suite. Where the test runner limits a whole file at a time, the file is named, and the tests before the hang still report | `guard:test-timeout`: the check runs every test, or every test file, under a time limit, and the limit can't be caught, ignored or set to zero (a project's own older check command warns until it adds one) |
-| **Pin the environment**: runner image, tool versions, actions by SHA, a committed lock file where there are dependencies | `workflows.test.mjs`; `.node-version` |
+| **Pin the environment**: runner image, tool versions, actions by SHA, a committed lock file where there are dependencies | `guard:workflows`: the workflows pin the runtime and the actions, and they are control files |
 | **Test on a clean machine.** CI starts from a fresh checkout; local state hides missing setup | The Check workflow |
 | **Measure the suite before speeding it up.** A few slow tests usually cost most of the time | A durations report; on a past project 3% of tests took 53% of the time |
 | **Look at the screen with real data** before calling UI work done | The owner's look at staging; the visual check above |

@@ -24,6 +24,7 @@
   ],
   "context": [
     "core/process/requirements-and-traceability.md",
+    "core/process/quality-attributes.md",
     "core/security/security-testing.md",
     "core/process/work-tracking.md",
     "project:docs/charter.md",
@@ -41,6 +42,7 @@
   ],
   "validation": [
     "every criterion is checkable and names its proof",
+    "each quality scenario has a trigger, a response and a number with a source",
     "each requirement passes the Definition of Ready or says what's missing",
     "each requirement says whether it fits one small pull request, and its first slice if not",
     "for an ADR, every numbered rule maps to acceptance criteria or a reason, counted against the Decision"

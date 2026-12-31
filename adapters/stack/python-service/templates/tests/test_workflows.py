@@ -1,11 +1,15 @@
 """Workflow guard (core/process/ci-standard.md): read-only by default, every action pinned to a commit SHA with its
 version, no pull_request_target, nothing that can push or holds a secret on a pull request, a timeout on every job,
 and Check never skipped for a draft and cancelling superseded runs."""
+import json
 import os
 import re
+import subprocess
+import tempfile
 import unittest
 
 from tests import playbook_config as C
+from tests import workflow_rules
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, ".github/workflows")
@@ -112,7 +116,7 @@ class Workflows(unittest.TestCase):
         if C.BOT_ACTOR:
             self.assertIn(C.BOT_ACTOR, y, "skip the bot's own pushes")
 
-    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files", "tests.test_dependencies", "tests.test_quarantine"]
+    MUST_RUN = ["tests.test_baseline", "tests.test_workflows", "tests.test_opt_in", "tests.test_control_files", "tests.test_agent_limits", "tests.test_platform_drift", "tests.test_dependencies", "tests.test_quarantine", "tests.test_static_analysis"]
 
     @staticmethod
     def missing_guard_runs(y, mods, command=r"^python3 -m unittest "):
@@ -124,7 +128,7 @@ class Workflows(unittest.TestCase):
             run = re.sub(r"\s*\n\s*", " ", m.group(1).strip()) if m else ""
             if not all(x in run.split() for x in mods):
                 continue
-            if not re.match(command, run) or re.search(r"\|\||;|&", run) or re.search(r"^\s*(?:- )?(if|continue-on-error):", re.sub(r"(?m)^\s*(?:- )?if:\s*" + re.escape(NOT_DRAFT) + r"\s*$", "", step), re.M):
+            if not re.match(command, run) or re.search(r"\|\||;|&", run) or re.search(r"^\s*(?:- )?(if|continue-on-error):", re.sub(r"(?m)^\s*(?:- )?if:\s*" + re.escape(NOT_DRAFT) + r"(?: && !cancelled\(\))?\s*$", "", step), re.M):
                 return ["the step must run the test command itself, unconditionally"]
             return []
         return list(mods)
@@ -141,6 +145,7 @@ class Workflows(unittest.TestCase):
 
         gated = f"      - name: x\n        if: {NOT_DRAFT}\n        run: python3 -m unittest tests.a tests.b\n"
         self.assertEqual(self.missing_guard_runs(job(gated), mods), [], "the draft step's own condition is allowed")
+        self.assertEqual(self.missing_guard_runs(job(gated.replace("'true'", "'true' && !cancelled()")), mods), [], "and so is running after a failed step")
         self.assertEqual(len(self.missing_guard_runs(job(gated.replace("'true'", "'true' && false")), mods)), 1)
 
     def test_the_draft_checker_catches_a_skipped_job_a_changed_first_step_and_an_ungated_step(self):
@@ -158,11 +163,59 @@ class Workflows(unittest.TestCase):
                     y("", first + "      - run: x\n"), on("github.event.pull_request.draft == false"), on(f"{NOT_DRAFT} || true"), on(f"{NOT_DRAFT} && a || b")):
             self.assertTrue(draft_problems(bad), bad)
 
+    @staticmethod
+    def docs_readers(root):
+        """The playbook's tests that read a page under docs/, themselves or through a script they use."""
+        def text(p):
+            p = os.path.join(root, p)
+            return open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
+
+        def reads(t):
+            return re.search(r"""["'(/]docs(?:/|["'],)""", t)
+        record = json.loads(text(".playbook.json") or "{}").get("files", {})
+        return [p[:-3].replace("/", ".") for p, f in record.items() if f.get("mode") == "sync" and re.match(r"tests/test_\w+\.py$", p)
+                and (reads(text(p)) or any(reads(text(s)) for s in re.findall(r"""["'/](scripts/[\w-]+\.py)""", text(p))))]
+
+    def missing_docs_runs(self, y, readers):
+        docs = next((s for s in re.split(r"\n(?= {6}- )", jobs(no_comments(y)).get("check", "")) if "scope.outputs.scope == 'docs'" in s), "")
+        ok = "python3 -m unittest " in docs and "||" not in docs and "continue-on-error" not in docs
+        named = (docs.split() if ok else []) + self.MUST_RUN
+        return [p for p in readers if p not in named]
+
+    @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
+    def test_guard_workflows_a_docs_only_change_runs_every_guard_that_reads_the_docs(self):
+        # A docs-only change skips the project's check (ADR-0004 rule 1).
+        def ci(step):
+            return f"on: push\njobs:\n  check:\n    steps:\n      - if: steps.scope.outputs.scope == 'docs'\n        run: {step}\n"
+        self.assertEqual(self.missing_docs_runs(ci("python3 -m unittest tests.test_a"), ["tests.test_a", "tests.test_opt_in"]), [])
+        for bad in ("python3 -m unittest tests.test_b", "echo tests.test_a", "python3 -m unittest tests.test_a || true"):
+            self.assertEqual(self.missing_docs_runs(ci(bad), ["tests.test_a"]), ["tests.test_a"], bad)
+        readers = self.docs_readers(ROOT)
+        p = os.path.join(ROOT, ".playbook.json")
+        record = json.load(open(p)).get("files", {}) if os.path.exists(p) else {}
+        for m in ("docs", "layers", "openapi", "risk_register", "tech_stack"):
+            # A project may have had a test of its own under one of these names: then it isn't the playbook's.
+            if (record.get(f"tests/test_{m}.py") or {}).get("mode") == "sync":
+                self.assertIn(f"tests.test_{m}", readers)
+        self.assertEqual(self.missing_docs_runs(open(os.path.join(D, "ci.yml")).read(), readers), [], "name each of these in ci.yml's docs-only step")
+        with tempfile.TemporaryDirectory() as d:   # what the scope script answers for one changed file
+            def git(*a):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], cwd=d, check=True, capture_output=True)
+            git("init", "-q")
+            git("commit", "-q", "--allow-empty", "-m", "base")
+            for path, scope in (("docs/api/openapi.json", "docs"), ("docs/architecture/overview.md", "docs"), ("docs/architecture/tech-stack.md", "docs"), ("config/architecture.json", "full")):
+                os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+                open(os.path.join(d, path), "w").write("x")
+                git("add", "-A")
+                git("commit", "-q", "-m", path)
+                got = subprocess.run(["bash", os.path.join(ROOT, "scripts/check-scope.sh"), "HEAD^1", "HEAD"], cwd=d, capture_output=True, text=True).stdout.strip()
+                self.assertEqual(got, scope, path)
+
     @unittest.skipUnless("ci.yml" in FILES, "no ci.yml")
     def test_guard_workflows_the_required_job_runs_the_guards_no_check_script_can_drop(self):
         y = open(os.path.join(D, "ci.yml")).read()
         self.assertEqual(self.missing_guard_runs(y, self.MUST_RUN), [], "run each of these by name in one unconditional step of the check job (the playbook's ci.yml does)")
-        self.assertEqual(self.missing_guard_runs(y, ["scripts/dependencies.py", "--age"], r"^python3 scripts/dependencies\.py --age$"), [], "guard:dependency-age runs as its own unconditional step of the required check job")
+        self.assertEqual(self.missing_guard_runs(y, ["scripts/dependencies.py", "--age"], r"^python3 (?:-IB )?scripts/dependencies\.py --age$"), [], "guard:dependency-age runs as its own unconditional step of the required check job")
         self.assertRegex(jobs(no_comments(y)).get("check", ""), r"PLAYBOOK_BASE:\s*\$\{\{\s*github\.event_name == 'pull_request' && 'HEAD\^1' \|\| '' \}\}", "the check job gives the opt-in ratchet the pull request's base")
 
     NPM_FETCH = frozenset("install i in ins inst insta instal isnt isntall add update up upgrade exec x rebuild rb it install-test cit clean-install-test install-ci-test".split())
@@ -278,3 +331,29 @@ class Workflows(unittest.TestCase):
 
     def test_the_job_reader_finds_jobs(self):
         self.assertEqual(sorted(jobs("on: push\njobs:\n  a:\n    runs-on: x\n  b:\n    runs-on: y\n")), ["a", "b"])
+
+    # Workflows are harder to turn against the project (ADR-0002 rule 9; tests/workflow_rules.py): a warning until
+    # optIns.workflowHardening is on, then a failure.
+    def test_guard_workflows_the_hardening_rules_catch_what_they_should(self):
+        with open(os.path.join(ROOT, "tests/workflow-cases.json"), encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for c in cases:
+            with self.subTest(c["name"]):
+                found = workflow_rules.problems("x.yml", "\n".join(c["workflow"]), c.get("idTokenJobs", []))
+                self.assertEqual(len(found), len(c["problems"]), found)
+                for want, got in zip(c["problems"], found):
+                    self.assertIn(want, got)
+
+    def test_guard_workflows_no_workflow_can_be_turned_against_the_project(self):
+        path, found = os.path.join(ROOT, ".playbook.json"), []
+        record = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                record = json.load(f)
+        for name in FILES:
+            with open(os.path.join(D, name), encoding="utf-8", newline="") as f:
+                found += workflow_rules.problems(name, f.read(), getattr(C, "ID_TOKEN_JOBS", []))
+        if (record.get("optIns") or {}).get("workflowHardening") is True and found:
+            self.fail("\n".join(found))
+        for p in found:
+            print(f"guard:workflows (warning, a failure once optIns.workflowHardening is on): {p}")

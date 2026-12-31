@@ -39,7 +39,7 @@ done
 echo "✓ skills"
 
 # 3. Links resolve in every Markdown file outside the templates; backticked paths exist (core/ paths inside core,
-#    core/ and adapters/ paths in the skills); each stack adapter's files.json lists exactly the templates that exist.
+#    core/ and adapters/ paths in the skills); each stack and AI adapter's files.json lists exactly the templates that exist (validate.py too).
 python3 - <<'PY2'
 import re, os, glob, json, sys
 bad = []
@@ -60,14 +60,9 @@ for f in glob.glob('skills/*/SKILL.md') + glob.glob('adapters/**/*.md', recursiv
         if '<' in p: continue
         roots = ['', os.path.dirname(f)] + (['/'.join(f.split('/')[:3]), '/'.join(f.split('/')[:3]) + '/templates'] if f.startswith('adapters/') else []) + glob.glob('adapters/stack/*') + glob.glob('adapters/stack/*/templates') + ['adapters/common', 'adapters/common/templates']
         if not any(os.path.exists(os.path.join(r, p.rstrip('/'))) for r in roots): bad.append(f'{f}: path {p}')
-for a in glob.glob('adapters/stack/*/'):
-    fj = json.load(open(os.path.join(a, 'files.json')))['files']
-    t = os.path.join(a, 'templates')
-    for e in fj:
-        if not os.path.exists(os.path.join(t, e['src'])): bad.append(f"{a}files.json: no template {e['src']}")
-        if e['mode'] not in ('sync', 'seed'): bad.append(f"{a}files.json: {e['src']} mode {e['mode']}")
-    tmpl = {os.path.relpath(p, t) for p in glob.glob(t + '/**/*', recursive=True) if os.path.isfile(p)}
-    for missing in sorted(tmpl - {e['src'] for e in fj}): bad.append(f'{a}files.json: template not listed: {missing}')
+sys.path.insert(0, 'scripts'); sys.dont_write_bytecode = True
+import guards
+bad += guards.template_problems()
 if bad: print('\n'.join(bad)); sys.exit(1)
 PY2
 echo "✓ guard:links links, paths, files.json"
@@ -81,10 +76,14 @@ echo "✓ guard:project-independent"
 
 # 5b. The guard checks themselves catch what they should (scripts/guards.py, used by validate.py).
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py 2>&1 | tail -1 | grep -q '^OK' || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_guards.py; exit 1; }
-for t in test_skill_register test_links; do
+for t in test_skill_register test_links test_own_workflows; do
   PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "scripts/$t.py" 2>&1 | tail -1 | grep '^OK' > /dev/null || { PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "scripts/$t.py"; exit 1; }
 done
-echo "✓ guard:guard-checks registries, the Enforced-by grammar, the skill register and the link checker catch their fixtures"
+echo "✓ guard:guard-checks registries, the Enforced-by grammar, the skill register, the link checker and the own-workflows checks catch their fixtures"
+
+# 5b'. This repository's own workflows meet the rules it gives projects (ADR-0002 rule 9; scripts/own_workflows.py).
+python3 scripts/own_workflows.py
+echo "✓ guard:own-workflows"
 
 # 5c. Wrong claims stay fixed (ADR-0001 rule 2, REQ-001's list W-1 to W-12): the old text of each fixed claim is absent,
 #     and no runbook or skill names a Release input the Release workflow doesn't have. Release A's later pull requests
@@ -107,8 +106,11 @@ absent("W-8", r"keeps a free database project from pausing", everything)
 absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)|LLM Applications 2025", everything)
 absent("W-12", r"string_agg\(proname \|\| md5\(prosrc\)|over public functions, which health|Add a schema-fingerprint migration", everything + glob.glob("adapters/stack/*/templates/scripts/release-check.mjs"))
 # W-13: installing needs no owner signing and no Python engine (ADR-0006, ADR-0007). Current guides don't describe them.
+#       The code scan's own --scan (ADR-0004 rule 9) isn't the old engine's.
 install_docs = ["README.md", "BOOTSTRAP.md", "AGENTS.md", "CONTRIBUTING.md", "terminal/README.md", "engine/README.md", "docs/how-it-works.md"]
-absent("W-13", r"--authorization|--supplier\b|--proof\b|--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
+absent("W-13", r"--authorization|--supplier\b|--proof\b|(?<!static-analysis\.mjs )(?<!static_analysis\.py )--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
+# W-15: the workflows pin the runtime; no stack ships a version file (ADR-0004 rule 12).
+absent("W-15", r"\.node-version|\.python-version", everything + glob.glob("adapters/stack/*/templates/docs/**/*.md", recursive=True))
 # W-14: the README's "In this repository" table names every top-level folder that holds the playbook.
 readme = open("README.md").read().split("## In this repository", 1)[1].split("\n## ", 1)[0]
 for folder in ["adapters", "core", "docs", "engine", "evals", "profiles", "schemas", "skills", "terminal", "workflows"]:
@@ -161,6 +163,11 @@ fi
 # 5e. The cloudflare-supabase schema fingerprint and ledger on a real Postgres (scripts/test-fingerprint-sql.sh). With no
 #     Postgres it says it did not run; Check makes it required when the database templates change.
 scripts/test-fingerprint-sql.sh
+# 5f. The code scan's rules on their samples and on hostile projects, with the real scanner (scripts/test_sast.py). It
+#     needs Python 3.12 and the package index, or says it did not run; on GitHub, Check's own job runs and requires it.
+if [ "${GITHUB_ACTIONS:-}" = true ]; then echo "- guard:sast-rules runs in Check's sast job"; else python3 scripts/test_sast.py; fi
+# 5g. The smoke test refuses a site without its security headers (scripts/test_smoke_headers.py).
+python3 scripts/test_smoke_headers.py
 git config --global init.defaultBranch main >/dev/null 2>&1 || true
 for A in adapters/stack/*/; do
   for P in lightweight standard advanced; do
@@ -169,7 +176,18 @@ for A in adapters/stack/*/; do
     grep -E "^# (pass|fail)|^Ran [0-9]+ tests|^OK$" "$T.log" | tr '\n' ' ' || true
     python3 scripts/validate.py --project "$T" > /dev/null || python3 scripts/validate.py --project "$T"
     (cd "$T" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" | tail -1)
+    grep -q '@me' "$T/SECURITY.md" && ! grep -q '{{' "$T/SECURITY.md" || { echo "SECURITY.md isn't filled in ($(basename "$A"), $P)"; exit 1; }
     echo "✓ guard:scaffold ($(basename "$A"), $P)"
+    # As after the last setup step: the shipped settings file and the comparison's step pass with the guard on.
+    [ "$P" = standard ] || continue
+    (cd "$T" && python3 - <<'PY'
+import datetime, json
+for f, change in (("config/platform.json", lambda d: [b.update(date=datetime.date.today().isoformat()) for b in d["byHand"]]), (".playbook.json", lambda d: d["optIns"].update(platformDrift=True))):
+    d = json.load(open(f)); change(d); json.dump(d, open(f, "w"), indent=2)
+PY
+    if [ -f tests/platform-drift.test.mjs ]; then node --test tests/platform-drift.test.mjs; else python3 -B -m unittest tests.test_platform_drift; fi) > "$T.log" 2>&1 || { tail -40 "$T.log"; exit 1; }
+    ! grep -qE "^# skipped [1-9]|skipped=" "$T.log" || { echo "guard:platform-drift skipped with its key on"; exit 1; }
+    echo "✓ guard:platform-drift on, with the shipped file ($(basename "$A"))"
   done
   # Onboarding: --adopt brings in a repository the playbook didn't make, without overwriting its files.
   F="$(mktemp -d)/existing"; mkdir -p "$F/src"; echo "# Existing" > "$F/README.md"; echo "print('hi')" > "$F/src/main.py"
@@ -179,6 +197,11 @@ for A in adapters/stack/*/; do
   (cd "$F" && node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; r=json.load(sys.stdin)['rows']; bad=[x['dest'] for x in r if x['status'] in ('upgrade','new','conflict','merges cleanly','missing')]; sys.exit(f'adopted repo has pending playbook files: {bad}' if bad else 0)")
   echo "✓ adopt ($(basename "$A")): $(head -1 "$F.log" | sed 's/.*: //')"
 done
+
+# 6b. The AI adapters' files (ADR-0002 rules 2 and 3): every adapter scaffolds, also from the packaged skill; a second --apply
+#     changes nothing; a project's own config is kept; a file that can't be written is named.
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_agent_config.py
+echo "✓ guard:scaffold guard:upgrade (AI adapters' files)"
 
 # 7. An upgrade needs only the hand steps it names (ADR-0001 rule 3, REQ-001 AC-5): for each stack, a project scaffolded from the last
 #    release tag, with an upgrade fixture (an exception, an open High, a sync workflow the project edited, older
@@ -202,7 +225,7 @@ for A in adapters/stack/*/; do
   (
     set -euo pipefail
     cd "$U"
-    python3 - <<'FIX'
+    python3 - "$ROOT/adapters/common/templates/tests/workflow-cases.json" <<'FIX'
 import json, os
 r = json.load(open(".playbook.json"))
 r.pop("optIns", None)   # a project upgraded over the years, which never opted in to anything
@@ -215,6 +238,41 @@ open(".github/workflows/ci.yml", "a").write("# A project's own note at the end o
 if os.path.isdir("db/migrations"):
     open("db/migrations/002_drop_old_column.sql", "w").write("alter table if exists public.settings drop column if exists old_note;\n")
     open("db/migrations/003_lock_new_table.sql", "w").write("create table if not exists public.notes (id bigint primary key);\nalter table public.notes enable row level security;\n")
+# Things a project may already have under a name or a word this playbook now uses: a layer test and a decision's status.
+open("docs/adr/0099-old-choice.md", "w").write("# ADR-0099: An old choice\n\n**Status:** Deprecated by ADR-0001 (2025-01-01)\n**Review by:** Q3\n")
+open("docs/README.md", "a").write("\n- [An old choice](adr/0099-old-choice.md)\n")
+if os.path.isfile("package.json"): open("tests/layers.test.mjs", "w").write('import test from "node:test";\ntest("own layer test", () => {});\n')
+else: open("tests/test_layers.py", "w").write("import unittest\n\n\nclass Own(unittest.TestCase):\n    def test_own(self):\n        pass\n")
+# A workflow of the project's own with its runtime's version written in it: a release never makes it change one (ADR-0004 rule 1).
+open(".github/workflows/own-report.yml", "w").write(f"""name: Own report
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@{'1' * 40} # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@{'2' * 40} # v6
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.txt
+""")
+open("docs/architecture/ci-cd.md", "a").write("\nThe project's own: `own-report.yml`.\n")
+# Every bad example of the workflow hardening rules (ADR-0002 rule 9; REQ-007 AC-22) as a workflow of the project's
+# own, but for the few an older rule fails with no opt-in.
+import sys; cases_file = sys.argv[1]
+cases = [c for c in json.load(open(cases_file))["cases"] if c["problems"] and "olderRule" not in c]
+want = {}
+for n, c in enumerate(cases):
+    f = f"own-{n:03}.yml"
+    open(f".github/workflows/{f}", "w", encoding="utf-8", newline="").write("\n".join(c["workflow"]))
+    want[f] = c["problems"]
+json.dump(want, open("../hard.json", "w"))
+open("docs/architecture/ci-cd.md", "a").write("\nFixture workflows: " + ", ".join(f"`{f}`" for f in want) + "\n")
 FIX
     git add -A
     git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgrade fixture"
@@ -228,29 +286,100 @@ FIX
     if check ../unset.log; then echo "guard:upgrade: a project with an opt-in not set passed" >> ../unset.log; cat ../unset.log > ../check.log; exit 1; fi
     python3 - "$ROOT/$A/adapter.json" ../unset.log <<'UNSET'
 import datetime, json, re, sys
-want = json.load(open(sys.argv[1]))["optIns"]; log = open(sys.argv[2]).read(); p = ".playbook.json"; r = json.load(open(p))
+# A key a minor release added isn't required yet: its guard only warns, and the check doesn't ask for it.
+import glob
+required = re.findall(r'"(\w+)"', re.search(r"REQUIRED = \[(.*?)\]", open(glob.glob("scripts/playbook[-_]guards.*")[0]).read(), re.S).group(1))
+want = [k for k in json.load(open(sys.argv[1]))["optIns"] if k in required]; log = open(sys.argv[2]).read(); p = ".playbook.json"; r = json.load(open(p))
 unset = [k for k in want if k not in r.get("optIns", {})]
-named = set(re.findall(r"optIns\.(\w+) isn't set, and every guard is on", log))
+named = set(re.findall(r"optIns\.(\w+) isn't set, and every project sets it", log))
 if named != set(unset): sys.exit(f"the check named {sorted(named)}, not {sorted(unset)}")
 failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
 if not failed or failed.group(1) != "1": sys.exit("something besides guard:opt-in failed after the upgrade")
+warned = [l for l in log.split("\n") if "guard:workflows (warning" in l]
+missed = [(f, w) for f, ws in json.load(open("../hard.json")).items() for w in ws if not any(f + ":" in l and w in l for l in warned)]
+if missed: sys.exit(f"no warning before workflowHardening is set: {missed}")
 json.dump(r, open("../record.json", "w"), indent=2)
 until = (datetime.date.today() + datetime.timedelta(days=80)).isoformat()
-r["exceptions"] += [{"id": f"EX-{n + 50}", "rule": f"optIns.{k}", "owner": "me", "reason": "not set up yet", "expires": until} for n, k in enumerate(unset)]
+r["exceptions"] += [{"id": f"EX-{n + 50}", "rule": f"optIns.{k}", "owner": "me", "reason": "not set up yet", "expires": until} for n, k in enumerate(unset) if k != "controlFiles"]
+# Many projects have controlFiles on already: a control file that came with a guard still off only warns (ADR-0004 rule 1).
+r["optIns"] = {"controlFiles": True}
 json.dump(r, open(p, "w"), indent=2)
 UNSET
     check ../excused.log || { cat ../excused.log > ../check.log; exit 1; }
     cp ../record.json .playbook.json
     [ -f docs/api/openapi.json ] || node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --seed docs/api/openapi.json > /dev/null
+    # The hand steps of the keys that arrive off (the changelog's "After upgrading"; ADR-0004). Until here the project's
+    # CODEOWNERS is the released one, so the checks above prove an upgrade needs no edit to it.
+    git diff --quiet HEAD -- .github/CODEOWNERS
+    rm -f docs/architecture/tech-stack.md tests/layers.test.mjs tests/test_layers.py   # the project's own layer test gives way to the playbook's
+    node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../drift-again.log 2>&1
+    for f in config/architecture.json docs/architecture/tech-stack.md; do node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --seed "$f" > /dev/null; done
+    python3 - <<'STEPS'
+import glob, json, re
+names = [l["name"] for l in json.load(open("config/architecture.json"))["layers"]]
+open("docs/architecture/overview.md", "a").write("\n## Parts\n\n" + ", ".join(names) + ".\n")
+guard = open(glob.glob("scripts/playbook[-_]guards.*")[0]).read()
+paths = re.findall(r'"([^"]+)": "\w+"', re.search(r"CONTROL_FILE_KEYS = \{(.*?)\}", guard, re.S).group(1))
+open(".github/CODEOWNERS", "a").write("".join(f"/{p} @me\n" for p in paths))
+STEPS
+    # contractExamples: the project writes its examples. This fixture never changed the page, so it takes the new template's.
+    if grep -q '"contractExamples"' "$ROOT/$A/adapter.json"; then rm docs/api/openapi.json; node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --seed docs/api/openapi.json > /dev/null; fi
     python3 - "$ROOT/$A/adapter.json" <<'SET'
 import json, sys
 want = json.load(open(sys.argv[1]))["optIns"]; p = ".playbook.json"; r = json.load(open(p)); o = r.setdefault("optIns", {})
 for k, v in want.items(): o.setdefault(k, 4 if k == "migrationGuardsFrom" else v)
+o["prRecord"] = True   # a project's own choice, off in a new scaffold (ADR-0002 rule 5)
 json.dump(r, open(p, "w"), indent=2)
 SET
+    # The AI tool's config waits for agentLimits (ADR-0002 rule 3; REQ-007 AC-13), and the review record for prRecord (rule 5;
+    # REQ-008 AC-1): neither the released drift script nor
+    # the new one brought them without the key; the new script with the key brings all of it.
+    waiting_files() { ls -d .claude/settings.json .codex tests/agent-limits .github/workflows/pr-record.yml scripts/pr-record.mjs config/pr-record.json tests/*pr[-_]record* 2>/dev/null || true; }
+    cp .playbook.json ../with-keys.json; cp ../record.json .playbook.json
+    limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > /dev/null
+    [ -z "$(waiting_files)" ] || { echo "guard:upgrade: files arrived before their opt-in: $(waiting_files)" > ../check.log; exit 1; }
+    cp ../with-keys.json .playbook.json
+    limits_script="$(ls scripts/agent[-_]limits.*)"
+    for f in /.claude/ /.codex/ /.mcp.json /AGENTS.md "/$limits_script"; do echo "$f @me" >> .github/CODEOWNERS; done
+    limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../limits.log 2>&1
+    [ -f .claude/settings.json ] && [ -f tests/agent-limits/claude-settings.json ] && [ -f .github/workflows/pr-record.yml ] && [ -f scripts/pr-record.mjs ] && [ -f config/pr-record.json ] || { cp ../limits.log ../check.log; exit 1; }
+    printf '\nThe review record: `pr-record.yml`.\n' >> docs/architecture/ci-cd.md   # prRecord's step, or guard:docs fails
+    # With workflowHardening set, the same cases fail, and nothing else does; without those workflows the check passes.
+    if check ../hard.log; then echo "guard:upgrade: workflows that could be turned against the project passed" >> ../hard.log; cat ../hard.log > ../check.log; exit 1; fi
+    python3 - ../hard.log <<'HARD'
+import json, re, sys
+log = open(sys.argv[1]).read().replace("\\'", "'").replace('\\"', '"')
+lines = log.split("\n")
+missed = [(f, w) for f, ws in json.load(open("../hard.json")).items() for w in ws if not any(f + ":" in l and w in l for l in lines)]
+failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
+if missed or not failed or failed.group(1) != "1": sys.exit(f"with workflowHardening set: not failed {missed}; failures: {failed and failed.group(1)}")
+HARD
+    rm .github/workflows/own-[0-9]*.yml
+    sed -i.bak '/^Fixture workflows:/d' docs/architecture/ci-cd.md && rm docs/architecture/ci-cd.md.bak
+    if [ -f scripts/sbom.mjs ]; then node scripts/sbom.mjs > /dev/null; else python3 scripts/sbom.py > /dev/null; fi   # it lists the workflows' actions
     check ../check.log
     node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --json | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(f'still pending after --apply: {d[\"pending\"]}' if d['pending'] else 0)"
     grep -q "A project's own note" .github/workflows/ci.yml
+    # Rolling back one project's upgrade, as core/process/playbook-versions.md says: revert it, keep the keys the older
+    # version knows, and excuse the rest. The older version's own check then passes, against the upgraded base.
+    git add -A
+    git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgraded, every key set"
+    git show HEAD:.playbook.json > ../upgraded.json
+    git -c user.name=t -c user.email=t@example.invalid revert --no-commit HEAD
+    [ -z "$(waiting_files)" ] || { echo "guard:upgrade: files that came with a key outlived the rollback: $(waiting_files)" > ../check.log; exit 1; }
+    python3 - <<'BACK'
+import datetime, glob, json, re
+known = re.findall(r'(\w+)"?:', re.search(r"OPT_INS = \{(.*?)\}", open(glob.glob("scripts/playbook[-_]guards.*")[0]).read(), re.S).group(1))
+was = json.load(open("../upgraded.json"))["optIns"]; r = json.load(open(".playbook.json"))
+r["optIns"] = {k: v for k, v in was.items() if k in known}
+until = (datetime.date.today() + datetime.timedelta(days=80)).isoformat()
+r["exceptions"] += [{"id": f"EX-{n + 70}", "rule": f"optIns.{k}", "owner": "me", "reason": "rolled back", "expires": until} for n, k in enumerate(k for k in was if k not in known)]
+json.dump(r, open(".playbook.json", "w"), indent=2)
+BACK
+    if [ -f scripts/sbom.mjs ]; then node scripts/sbom.mjs > /dev/null; else python3 scripts/sbom.py > /dev/null; fi
+    git add -A
+    git -c user.name=t -c user.email=t@example.invalid commit -qm "Rolled back"
+    PLAYBOOK_BASE="HEAD^1" check ../back.log || { cat ../back.log > ../check.log; echo "guard:upgrade: rolled back to the released version, its own check failed" >> ../check.log; exit 1; }
   ); rc=$?; set -e
   [ $rc = 0 ] || { tail -30 "$TMP/$S/check.log" 2>/dev/null || true; echo "guard:upgrade ($S): the upgraded project failed (see above)"; exit 1; }
   # The negative case: an edit on the very line this version changes must be left pending, not passed over.

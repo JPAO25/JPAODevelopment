@@ -120,6 +120,30 @@
     },
     "guard:openapi": {
       "file": "tests/test_openapi.py"
+    },
+    "guard:agent-limits": {
+      "file": "tests/test_agent_limits.py"
+    },
+    "guard:layers": {
+      "file": "tests/test_layers.py"
+    },
+    "guard:contract-examples": {
+      "file": "tests/test_contract_examples.py"
+    },
+    "guard:static-analysis": {
+      "file": "tests/test_static_analysis.py"
+    },
+    "guard:measures": {
+      "none": "no release record"
+    },
+    "guard:platform-drift": {
+      "file": "tests/test_platform_drift.py"
+    },
+    "guard:tech-stack": {
+      "file": "tests/test_tech_stack.py"
+    },
+    "guard:pr-record": {
+      "file": "tests/pr-record.test.mjs"
     }
   },
   "controlFiles": [
@@ -137,11 +161,44 @@
     "scripts/risk_gate.py",
     "scripts/risk-template-rows.json",
     "scripts/dependencies.py",
-    "scripts/run_tests.py"
+    "scripts/run_tests.py",
+    ".claude/",
+    ".codex/",
+    ".mcp.json",
+    "AGENTS.md",
+    "scripts/agent_limits.py",
+    "config/architecture.json",
+    "scripts/layers.py",
+    "scripts/review_dates.py",
+    "scripts/contract_examples.py",
+    "scripts/static_analysis.py",
+    "tools/sast/",
+    "config/platform.json",
+    "scripts/platform_drift.py",
+    "docs/flags.md",
+    "config/pr-record.json",
+    "scripts/pr-record.mjs"
   ],
   "optIns": {
     "controlFiles": true,
     "dependencyGuard": true,
-    "openApi": true
+    "openApi": true,
+    "workflowHardening": true,
+    "layers": true,
+    "techStack": true,
+    "contractExamples": true,
+    "staticAnalysis": true,
+    "agentLimits": true,
+    "flags": true
+  },
+  "agentLimits": {
+    "deployCommands": [
+      "git tag",
+      "gh release create"
+    ],
+    "checkHosts": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
   }
 }

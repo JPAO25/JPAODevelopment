@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { CONTROL_FILES, covers, summary, uncovered } from "../scripts/playbook-guards.mjs";
+import { CONTROL_FILES, CONTROL_FILE_KEYS, covers, splitUncovered, summary, uncovered } from "../scripts/playbook-guards.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -40,6 +40,17 @@ test("the CODEOWNERS reader reads patterns, comments and the last matching line 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test("a control file that came with a newer guard only warns until that guard's key is set", () => {
+  assert.equal(CONTROL_FILE_KEYS["config/architecture.json"], "layers");
+  assert.equal(CONTROL_FILE_KEYS["scripts/layers.mjs"], "layers");
+  assert.equal(CONTROL_FILE_KEYS["scripts/review-dates.mjs"], "techStack");
+  for (const [path, key] of Object.entries(CONTROL_FILE_KEYS)) {
+    assert.ok(CONTROL_FILES.includes(path), `${path} is a control file`);
+    assert.deepEqual(splitUncovered([path, "tests/"], {}), { fails: ["tests/"], waits: [path] }, "off: it warns");
+    if (key) assert.deepEqual(splitUncovered([path], { [key]: true }), { fails: [path], waits: [] }, `${key} on: it fails`);
+  }
+});
+
 test("the change summary names a control file moved away, and opt-ins that changed", () => {
   const dir = mkdtempSync(join(tmpdir(), "summary-"));
   const git = (...a) => execFileSync("git", a, { cwd: dir, encoding: "utf8" });
@@ -61,10 +72,12 @@ test("the change summary names a control file moved away, and opt-ins that chang
 test("guard:control-files: every control file is owned by the owner in CODEOWNERS", () => {
   const P = join(ROOT, ".playbook.json");
   const record = existsSync(P) ? JSON.parse(readFileSync(P, "utf8")) : {};
-  const missing = uncovered(ROOT, CONTROL_FILES, record.values?.OWNER || null);
+  const missing = uncovered(ROOT, CONTROL_FILES, record.values?.OWNER || null, Object.keys(CONTROL_FILE_KEYS).filter((f) => record.optIns?.[CONTROL_FILE_KEYS[f]] === true));
   if (record.optIns?.controlFiles !== true) {
     if (missing.length) console.log(`guard:control-files (warning, until optIns.controlFiles is true): CODEOWNERS doesn't give the owner its own line for ${missing.join(", ")}`);
     return;
   }
-  assert.deepEqual(missing, [], "give each its own line in .github/CODEOWNERS naming the owner, after any broader line (the last matching line wins)");
+  const { fails, waits } = splitUncovered(missing, record.optIns);
+  if (waits.length) console.log(`guard:control-files (warning, until its guard's key is set): give the owner its own line in CODEOWNERS for ${waits.join(", ")}`);
+  assert.deepEqual(fails, [], "give each its own line in .github/CODEOWNERS naming the owner, after any broader line (the last matching line wins)");
 });

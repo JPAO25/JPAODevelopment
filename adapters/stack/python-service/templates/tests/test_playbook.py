@@ -4,10 +4,13 @@ import datetime
 import json
 import os
 import re
+import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, ".playbook.json")
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from review_dates import adr_reviews, read_adrs, review_date  # noqa: E402
 
 
 def exception_problems(items, today=None):
@@ -80,6 +83,30 @@ class Dated(unittest.TestCase):
         if os.path.exists(P):
             for w in exception_warnings(json.load(open(P)).get("exceptions")):
                 print(f"- guard:dated warning: {w}")
+
+    def test_guard_dated_a_decisions_review_date_warns_and_never_fails_once_it_can_be_read(self):
+        """A passed date is listed in the status report (ADR-0004 rule 4). One that can't be read fails."""
+        def adr(status, by, when="**Revisit when:** x\n"):
+            return adr_reviews([("docs/adr/0002-x.md", f"# ADR-0002: x\n\n**Status:** {status}\n{when}" + ("" if by is None else f"**Review by:** {by}\n"))], "2027-01-10")
+        self.assertEqual(adr("Accepted (2027-01-01)", "2027-06-01"), ([], []))
+        for d in ("2027-01-09", "2020-01-01", "2027-01-10", "2027-01-24"):
+            problems, warnings = adr("Implemented (merged 2027-01-01)", d)
+            self.assertEqual((problems, len(warnings)), ([], 1), d)
+            self.assertIn("0002-x.md", warnings[0])
+        self.assertEqual(adr("Accepted", "2027-01-25")[1], [])
+        for d in ("", " ", "2027-02-30", "2027-1-1", "next year", "none", "none:", "none: {{why it never needs one}}", "2027-06-011", "YYYY-MM-DD"):
+            self.assertEqual(len(adr("Accepted", d)[0]), 1, d)
+        self.assertEqual(review_date("none: a public standard", "2027-01-10"), (None, None))
+        self.assertEqual(review_date("2027-06-01 (after the season)", "2027-01-10"), (None, None))
+        for s in ("Proposed", "Rejected (2027-01-01: too costly)", "Superseded by ADR-0003"):
+            self.assertEqual(adr(s, "2020-01-01"), ([], []), f"{s} isn't in force")
+        self.assertEqual(len(adr("Deprecated (built 2026-01-01)", "2020-01-01")[1]), 1, "a deprecated one still is")
+        self.assertEqual(adr("Accepted", None), ([], []), "one from before the template had the line")
+        self.assertEqual([len(x) for x in adr("Accepted", "Q3", "")], [0, 1], "a date line of the project's own, from before the template had one, only warns")
+        problems, warnings = adr_reviews(read_adrs(ROOT))
+        for w in warnings:
+            print(f"- guard:dated warning: {w}")
+        self.assertEqual(problems, [])
 
 
 class Checker(unittest.TestCase):

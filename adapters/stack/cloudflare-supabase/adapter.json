@@ -118,6 +118,30 @@
     },
     "guard:openapi": {
       "file": "tests/openapi.test.mjs"
+    },
+    "guard:agent-limits": {
+      "file": "tests/agent-limits.test.mjs"
+    },
+    "guard:layers": {
+      "file": "tests/layers.test.mjs"
+    },
+    "guard:contract-examples": {
+      "file": "tests/contract-examples.test.mjs"
+    },
+    "guard:static-analysis": {
+      "file": "tests/static-analysis.test.mjs"
+    },
+    "guard:measures": {
+      "file": "tests/measures.test.mjs"
+    },
+    "guard:platform-drift": {
+      "file": "tests/platform-drift.test.mjs"
+    },
+    "guard:tech-stack": {
+      "file": "tests/tech-stack.test.mjs"
+    },
+    "guard:pr-record": {
+      "file": "tests/pr-record.test.mjs"
     }
   },
   "controlFiles": [
@@ -139,7 +163,24 @@
     "scripts/risk-gate.mjs",
     "scripts/risk-template-rows.json",
     "scripts/dependencies.mjs",
-    "tools/"
+    "tools/",
+    ".claude/",
+    ".codex/",
+    ".mcp.json",
+    "AGENTS.md",
+    "scripts/agent-limits.mjs",
+    "config/architecture.json",
+    "scripts/layers.mjs",
+    "scripts/review-dates.mjs",
+    "scripts/contract-examples.mjs",
+    "scripts/static-analysis.mjs",
+    "tools/sast/",
+    "config/platform.json",
+    "scripts/platform-drift.mjs",
+    "scripts/measures.mjs",
+    "docs/flags.md",
+    "config/pr-record.json",
+    "scripts/pr-record.mjs"
   ],
   "optIns": {
     "controlFiles": true,
@@ -147,6 +188,40 @@
     "schemaFingerprint": true,
     "productionData": true,
     "dependencyGuard": true,
-    "openApi": true
+    "openApi": true,
+    "workflowHardening": true,
+    "layers": true,
+    "techStack": true,
+    "contractExamples": true,
+    "staticAnalysis": true,
+    "agentLimits": true,
+    "flags": true
+  },
+  "agentLimits": {
+    "deployCommands": [
+      "wrangler deploy",
+      "npx wrangler deploy",
+      "wrangler versions deploy",
+      "npx wrangler versions deploy",
+      "wrangler rollback",
+      "npx wrangler rollback",
+      "wrangler delete",
+      "npx wrangler delete",
+      "wrangler secret",
+      "npx wrangler secret",
+      "supabase db push",
+      "npx supabase db push",
+      "supabase db reset",
+      "npx supabase db reset",
+      "supabase migration up",
+      "npx supabase migration up",
+      "supabase functions deploy",
+      "npx supabase functions deploy",
+      "supabase secrets set",
+      "npx supabase secrets set"
+    ],
+    "checkHosts": [
+      "registry.npmjs.org"
+    ]
   }
 }

@@ -1,0 +1,10 @@
+{
+ "about": "What a project with adapters.ai \"codex\" gets besides its stack's files. optInFiles wait for the key each names in .playbook.json's optIns (an older drift script doesn't read this list). The second copies, under tests/, are what guard:agent-limits compares the project's own files with.",
+ "files": [],
+ "optInFiles": [
+  { "optIn": "agentLimits", "src": "config.toml", "dest": ".codex/config.toml", "mode": "sync" },
+  { "optIn": "agentLimits", "src": "playbook.rules", "dest": ".codex/rules/playbook.rules", "mode": "sync" },
+  { "optIn": "agentLimits", "src": "config.toml", "dest": "tests/agent-limits/codex-config.toml", "mode": "sync" },
+  { "optIn": "agentLimits", "src": "playbook.rules", "dest": "tests/agent-limits/codex-playbook.rules", "mode": "sync" }
+ ]
+}

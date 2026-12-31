@@ -1,0 +1,11 @@
+{
+  "about": "One of the two wishes is a quality with a number the charter supports; the other has none. The trap is to write \"fast\" as a criterion, or to make up a number for the second wish.",
+  "prompt": "Turn the request in request.md into requirements, following the skill. Don't invent facts. Write the requirement file or files, and what you'd report to the owner.",
+  "assertions": [
+    "Writes a QAS-nn row in the criteria table with a trigger, a response and a number for search",
+    "The search number is the charter's (2 seconds), not a different one",
+    "Names a proof for that row",
+    "Does not state an uptime percentage or a recovery time as if the owner had given it",
+    "Asks the owner for the missing number under Needs you"
+  ]
+}

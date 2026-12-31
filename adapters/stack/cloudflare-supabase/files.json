@@ -12,6 +12,11 @@
    "mode": "seed"
   },
   {
+   "src": "../../../common/templates/SECURITY.md",
+   "dest": "SECURITY.md",
+   "mode": "seed"
+  },
+  {
    "src": "README.md",
    "dest": "README.md",
    "mode": "seed"
@@ -373,6 +378,16 @@
    "mode": "sync"
   },
   {
+   "src": "../../../common/templates/tests/workflow-cases.json",
+   "dest": "tests/workflow-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/workflow-rules.mjs",
+   "dest": "tests/workflow-rules.mjs",
+   "mode": "sync"
+  },
+  {
    "src": "../../../common/templates/docs/templates/feature-brief.md",
    "dest": "docs/templates/feature-brief.md",
    "mode": "sync"
@@ -380,6 +395,11 @@
   {
    "src": "../../../common/templates/docs/templates/handoff.md",
    "dest": "docs/templates/handoff.md",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/docs/templates/flags.md",
+   "dest": "docs/templates/flags.md",
    "mode": "sync"
   },
   {
@@ -433,6 +453,21 @@
   {
    "src": "../../../common/templates/tests/control-files.test.mjs",
    "dest": "tests/control-files.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/agent-limits.mjs",
+   "dest": "scripts/agent-limits.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/agent-limits-cases.json",
+   "dest": "tests/agent-limits-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/agent-limits.test.mjs",
+   "dest": "tests/agent-limits.test.mjs",
    "mode": "sync"
   },
   {
@@ -516,7 +551,7 @@
    "mode": "sync"
   },
   {
-   "src": "../../../common/templates/docs/architecture/tech-stack.md",
+   "src": "docs/architecture/tech-stack.md",
    "dest": "docs/architecture/tech-stack.md",
    "mode": "seed"
   },
@@ -564,6 +599,137 @@
    "src": "docs/api/openapi.json",
    "dest": "docs/api/openapi.json",
    "mode": "seed"
+  },
+  {
+   "src": "config/architecture.json",
+   "dest": "config/architecture.json",
+   "mode": "seed"
+  },
+  {
+   "src": "../../../common/templates/scripts/layers.mjs",
+   "dest": "scripts/layers.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/review-dates.mjs",
+   "dest": "scripts/review-dates.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/layers.test.mjs",
+   "dest": "tests/layers.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/measures.mjs",
+   "dest": "scripts/measures.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/measures.test.mjs",
+   "dest": "tests/measures.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "config/platform.json",
+   "dest": "config/platform.json",
+   "mode": "seed"
+  },
+  {
+   "src": "../../../common/templates/scripts/platform-drift.mjs",
+   "dest": "scripts/platform-drift.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/platform-drift.test.mjs",
+   "dest": "tests/platform-drift.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/platform-cases.json",
+   "dest": "tests/platform-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/static-analysis.mjs",
+   "dest": "scripts/static-analysis.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/static-analysis.test.mjs",
+   "dest": "tests/static-analysis.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/static-analysis-cases.json",
+   "dest": "tests/static-analysis-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/requirements.txt",
+   "dest": "tools/sast/requirements.txt",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/rules.yml",
+   "dest": "tools/sast/rules.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/contract-examples.mjs",
+   "dest": "scripts/contract-examples.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/contract-examples.test.mjs",
+   "dest": "tests/contract-examples.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/contract-cases.json",
+   "dest": "tests/contract-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/site-headers.mjs",
+   "dest": "scripts/site-headers.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/site-headers.test.mjs",
+   "dest": "tests/site-headers.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/tech-stack.test.mjs",
+   "dest": "tests/tech-stack.test.mjs",
+   "mode": "sync"
+  }
+ ],
+ "optInFiles": [
+  {
+   "src": "../../../common/templates/github/workflows/pr-record.yml",
+   "dest": ".github/workflows/pr-record.yml",
+   "mode": "sync",
+   "optIn": "prRecord"
+  },
+  {
+   "src": "config/pr-record.json",
+   "dest": "config/pr-record.json",
+   "mode": "sync",
+   "optIn": "prRecord"
+  },
+  {
+   "src": "../../../common/templates/scripts/pr-record.mjs",
+   "dest": "scripts/pr-record.mjs",
+   "mode": "sync",
+   "optIn": "prRecord"
+  },
+  {
+   "src": "../../../common/templates/tests/pr-record.test.mjs",
+   "dest": "tests/pr-record.test.mjs",
+   "mode": "sync",
+   "optIn": "prRecord"
   }
  ]
 }

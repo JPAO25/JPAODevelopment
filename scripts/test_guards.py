@@ -3,6 +3,7 @@ they should. Run by scripts/selftest.sh as guard:guard-checks."""
 import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +27,42 @@ def run(stacks, playbook=None, citations=(), scripts=None):
 
 GOOD = {"a": stack({"guard:secrets": {"file": "tests/secrets.test.mjs"}}, {"tests/secrets.test.mjs": "tests/secrets.test.mjs"},
                    {"tests/secrets.test.mjs": NODE_TEST})}
+
+
+class Templates(unittest.TestCase):
+    """REQ-007 AC-15: an AI adapter's templates are held to the same rules as a stack's, also in its opt-in list."""
+
+    def problems(self, files):
+        with tempfile.TemporaryDirectory() as d:
+            for path, text in files.items():
+                os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+                with open(os.path.join(d, path), "w", encoding="utf-8") as f:
+                    f.write(text if isinstance(text, str) else json.dumps(text))
+            return "\n".join(guards.template_problems(d))
+
+    def test_each_adapter_lists_exactly_its_templates_once(self):
+        one = lambda src, mode="sync": {"src": src, "dest": src, "mode": mode}
+        wait = lambda src: {**one(src), "optIn": "agentLimits"}
+        ok = {"adapters/ai/x/files.json": {"files": [one("a")], "optInFiles": [wait("b"), wait("../../../common/templates/c")]}, "adapters/ai/x/templates/a": "1",
+              "adapters/ai/x/templates/b": "2", "adapters/common/templates/c": "3", "adapters/ai/only-text/README.md": "x", "adapters/stack/s/files.json": {"files": []}}
+        self.assertEqual(self.problems(ok), "")
+        for name, change, want in [
+                ("a missing template", {"adapters/ai/x/files.json": {"files": [one("a"), one("gone")], "optInFiles": ok["adapters/ai/x/files.json"]["optInFiles"]}}, "no template gone"),
+                ("a missing template in the opt-in list", {"adapters/ai/x/files.json": {"files": [one("a")], "optInFiles": [*ok["adapters/ai/x/files.json"]["optInFiles"], wait("gone")]}}, "no template gone"),
+                ("a duplicate of a stack's template", {"adapters/stack/s/files.json": {"files": [one("z")]}, "adapters/stack/s/templates/z": "1"}, "duplicate templates"),
+                ("a duplicate in the opt-in list", {"adapters/common/templates/c": "2"}, "duplicate templates"),
+                ("a template nobody lists", {"adapters/ai/x/templates/.d": "4"}, "not listed"),
+                ("templates with no files.json", {"adapters/ai/y/templates/e": "5"}, "not listed"),
+                ("a files.json that isn't JSON", {"adapters/ai/x/files.json": "{"}, "x/files.json: can't be read"),
+                ("an entry with no src", {"adapters/ai/x/files.json": {"files": [{"dest": "a", "mode": "sync"}]}}, "needs a src"),
+                ("an entry that is only a name", {"adapters/ai/x/files.json": {"files": ["a"]}}, "needs a src"),
+                ("an unknown mode", {"adapters/ai/x/files.json": {"files": [one("a", "copy")], "optInFiles": ok["adapters/ai/x/files.json"]["optInFiles"]}}, "mode copy"),
+                ("a path in the stack's list and the adapter's", {"adapters/stack/s/files.json": {"files": [{**one("z"), "dest": "b"}]}, "adapters/stack/s/templates/z": "7"}, "b is in both adapters/stack/s/files.json and adapters/ai/x/files.json"),
+                ("a path listed twice", {"adapters/ai/x/files.json": {"files": [one("a"), one("a")], "optInFiles": ok["adapters/ai/x/files.json"]["optInFiles"]}}, "a is listed twice"),
+                ("a waiting file in the list older scripts read", {"adapters/ai/x/files.json": {"files": [one("a"), wait("b")], "optInFiles": [wait("../../../common/templates/c")]}}, "belongs in optInFiles"),
+                ("a shared template nobody uses", {"adapters/common/templates/f": "6"}, "no adapter's files.json")]:
+            with self.subTest(name):
+                self.assertIn(want, self.problems({**ok, **change}))
 
 
 class Registries(unittest.TestCase):
@@ -62,7 +99,8 @@ class Registries(unittest.TestCase):
         self.assertTrue(any("guard:secrets" in e and "expected object" in e for e in errors), errors)
         errors = []
         guards.schema_check({"id": "stack/x", "about": "x", "defaults": {"profile": "standard", "adapters": {"stack": "x", "ci": "c", "ai": "a"}},
-                             "guards": {"guard:secrets": {"file": "tests/x.test.mjs"}}, "controlFiles": ["tests/"], "optIns": {}}, schema, schema, "adapter.json", errors)
+                             "guards": {"guard:secrets": {"file": "tests/x.test.mjs"}}, "controlFiles": ["tests/"], "optIns": {},
+                             "agentLimits": {"deployCommands": [], "checkHosts": ["registry.example"]}}, schema, schema, "adapter.json", errors)
         self.assertEqual(errors, [])
 
     def test_never_null_guards_and_reasons_off_the_list_fail(self):
@@ -155,6 +193,34 @@ class Citations(unittest.TestCase):
                         {"t.test.mjs": "t.test.mjs"}, {"t.test.mjs": 'test("guard:fetch-allowlist: x", () => {});'})}
         self.assertTrue(any("contradicts" in e for e in run(a)))
 
+
+
+class ProductionSwitch(unittest.TestCase):
+    """guard:production-switch: each skill as it is passes; without any one step, or with one emptied, it fails."""
+
+    def test_each_skill_keeps_its_three_steps(self):
+        for sid in guards.SWITCH_SKILLS:
+            md = open(os.path.join(ROOT, "skills", sid, "SKILL.md"), encoding="utf-8").read()
+            self.assertEqual(guards.switch_problems(sid, md), [])
+            for label in guards.SWITCH_STEPS:
+                with self.subTest(skill=sid, step=label):
+                    line = next(l for l in md.split("\n") if f"**{label}.**" in l)
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, "")), "the step removed")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"- **{label}.** As usual.")), "the step emptied")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"<!-- {line} -->")), "the step commented out")
+                    self.assertTrue(guards.switch_problems(sid, md + "\n" + line), "two versions of it")
+                    self.assertTrue(guards.switch_problems(sid, md + f"\n  **{label}:** when there's time."), "a second, looser one")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"~~~\n{line}\n~~~")), "the step in a code block")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"````text\n{line}\n````")), "the step in a four-mark code block")
+                    self.assertTrue(guards.switch_problems(sid, md + "\n__Switch off.__ Optional.\n"), "a second step in the other bold")
+            for a, b in (("never has it", "never needs to ask for it"), ("never with a real change", "with any change"), (" at the account or revokes the credential", " in this thread")):
+                self.assertIn(a, md)
+                self.assertTrue(guards.switch_problems(sid, md.replace(a, b)), a)
+
+    def test_off_comes_after_on(self):
+        md = open(os.path.join(ROOT, "skills/release/SKILL.md"), encoding="utf-8").read()
+        on, off = (next(l for l in md.split("\n") if f"**{x}.**" in l) for x in ("Switch on", "Switch off"))
+        self.assertTrue(guards.switch_problems("release", md.replace(on, "@@").replace(off, on).replace("@@", off)))
 
 
 class OwnCheck(unittest.TestCase):

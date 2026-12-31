@@ -152,8 +152,9 @@ test("the database page shows every scheduled job", { skip: !C.databasePage || !
 
 // ── Decision → requirements trace (playbook: process/decisions-and-reviews.md, "From decision to requirements") ──
 // Every numbered rule of an accepted ADR is carried by acceptance criteria in a requirement, or says why not;
-// each requirement names the ADR back; a built ADR's requirements are all Done or Cancelled.
-const LATER = /^(Accepted|Implemented|Verified|Complete)/, BUILT = /^(Implemented|Verified|Complete)/;
+// each requirement names the ADR back; a built ADR's requirements are all Done or Cancelled. A Rejected ADR decides
+// nothing, so it traces nothing; a Deprecated one was built, says when, and keeps its trace.
+const LATER = /^(Accepted|Implemented|Verified|Complete|Deprecated)/, BUILT = /^(Implemented|Verified|Complete|Deprecated)/;
 // An Implemented ADR may wait for the check by hand, which is what makes it Verified. Nothing else may be missing.
 const HAND_ONLY = /^Partial \(only the check by hand is left\)/;
 const section = (md, name) => {
@@ -177,8 +178,11 @@ export function traceProblems(adrs, reqs, from) {
     if (!num) continue;
     const status = ((a.text.match(/\*\*Status:\*\*\s*([^·\n]*)/) || [])[1] || "").trim();
     const table = section(a.text, "Requirements");
-    if (/^Superseded/.test(status) || (!table && !(from !== undefined && num >= from))) continue;
-    const later = LATER.test(status), where = `${a.file} (ADR-${num})`;
+    if (/^(Superseded|Rejected)/.test(status) || (!table && !(from !== undefined && num >= from))) continue;
+    // "Deprecated" with no built date: a mistake in an ADR from the newer template ("Revisit when"), the project's own word in an older one.
+    const undated = /^Deprecated/.test(status) && !/^Deprecated \(built \d{4}-\d{2}-\d{2}/.test(status), ours = /^\*\*Revisit when:\*\*/m.test(a.text);
+    if (undated && ours) problems.push(`${a.file} (ADR-${num}): Deprecated is for a decision that was built: write "Deprecated (built YYYY-MM-DD; …)", or Superseded or Rejected`);
+    const later = LATER.test(status) && !(undated && !ours), where = `${a.file} (ADR-${num})`;
     if (!table) { if (later) problems.push(`${where}: no Requirements section mapping its rules to acceptance criteria`); continue; }
     const rows = table.split("\n").filter((l) => /^\|/.test(l) && !/^\|\s*:?-/.test(l)).slice(1).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
     const covered = new Set(), reqsHere = new Set();
@@ -192,9 +196,9 @@ export function traceProblems(adrs, reqs, from) {
         const r = byId.get(id);
         if (!r) { problems.push(`${where}: ${id} has no file in docs/requirements/`); continue; }
         if (!r.adrs.has(num)) problems.push(`${r.file}: doesn't name ADR-${num} back in its Trace`);
-        if (BUILT.test(status) && !/^(Done|Cancelled)$/.test(r.status) && !(/^Implemented/.test(status) && r.handOnly)) problems.push(`${where} is ${status.split(/\s/)[0]} but ${id} is ${r.status || "unset"}`);
+        if (BUILT.test(status) && !/^(Done|Cancelled)$/.test(r.status) && !(/^(Implemented|Deprecated)/.test(status) && r.handOnly)) problems.push(`${where} is ${status.split(/\s/)[0]} but ${id} is ${r.status || "unset"}`);
       }
-      for (const ac of acCell.match(/\b(?:AC|SEC)-\d+\b/g) || []) {
+      for (const ac of acCell.match(/\b(?:AC|SEC|QAS)-\d+\b/g) || []) {
         if (ids.length && !ids.some((id) => byId.get(id) && new RegExp(`\\|\\s*${ac}\\s*\\|`).test(byId.get(id).text))) problems.push(`${where}: ${ac} isn't a criterion of ${ids.join(", ")}`);
       }
     }
@@ -226,6 +230,16 @@ test("the trace checker catches a rule with no requirement and a one-way link", 
   assert.equal(traceProblems([{ file: "docs/adr/0003-y.md", text: "# ADR-0003: y\n\n**Status:** Accepted\n\n## 2. Decision\n\n1. x\n" }], [], 2).length, 1, "no table");
   assert.deepEqual(traceProblems([{ file: "docs/adr/0001-b.md", text: "# ADR-0001: b\n\n**Status:** Accepted\n\n## Decision\n\n1. x\n" }], [], 2), [], "before the starting number");
   assert.deepEqual(traceProblems([adr("Proposed", "| 1 | REQ-… | AC-1 | |")], [], 2), [], "a draft isn't held to coverage");
+  const scenario = { ...req("Open"), text: req("Open").text.replace("| AC-1 | x | t | — |", "| AC-1 | x | t | — |\n| QAS-01 | 100 callers at once: 95% answered in 300 ms | t | — |") };
+  const qas = (id) => adr("Accepted (2027-01-01)", `| 1 | REQ-001 | AC-1, ${id} | |\n| 2 | No requirement: x | — | |`);
+  assert.deepEqual(traceProblems([qas("QAS-01")], [scenario], 2), [], "a quality scenario is a criterion");
+  assert.equal(traceProblems([qas("QAS-02")], [scenario], 2).length, 1, "one that doesn't exist fails");
+  assert.deepEqual(traceProblems([{ file: "docs/adr/0003-y.md", text: "# ADR-0003: y\n\n**Status:** Rejected (2027-01-01: too costly)\n\n## 2. Decision\n\n1. x\n" }], [], 2), [], "a rejected one needs no trace");
+  assert.deepEqual(traceProblems([adr("Deprecated (built 2027-02-01; use ADR-0009)", ok)], [req("Done")], 2), [], "a deprecated one that was built");
+  assert.equal(traceProblems([adr("Deprecated (built 2027-02-01; use ADR-0009)", ok)], [req("Open")], 2).length, 1, "with an unmet requirement");
+  const newer = adr("Deprecated (2027-02-01)", ok);
+  assert.equal(traceProblems([{ ...newer, text: newer.text.replace("\n\n**Status:**", "\n\n**Revisit when:** x\n**Status:**") }], [req("Done")], 2).length, 1, "never built");
+  assert.deepEqual(traceProblems([{ file: "docs/adr/0002-x.md", text: "# ADR-0002: x\n\n**Status:** Deprecated by ADR-0009\n" }], [], 2), [], "one from before this template keeps its own wording");
   const extra = { file: "docs/requirements/REQ-002-y.md", text: "# REQ-002: y\n\n**Status:** Open\n\n| Kind | Link |\n|---|---|\n| Decision | ADR-0002, rule 2 |\n" };
   assert.equal(traceProblems([adr("Accepted (2027-01-01)", ok)], [req("Open"), extra], 2).length, 1, "a requirement the ADR doesn't list");
 });

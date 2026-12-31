@@ -5,7 +5,7 @@ Merged PRs go to **staging**. They reach visitors only when the owner presses **
 ## Release (the owner)
 
 1. **Check staging**: open `staging.<domain>` (behind Access) and look at what changed.
-2. **Database and function changes first:** tell the agent "I'm releasing". It replies with the migrations and functions production still needs. Say yes to that list and switch production access on; it applies only those ([applying a migration](migrations.md)). Switch access off after step 5, or as soon as the release is put off. Release refuses while the two databases differ, and lists what differs.
+2. **Database and function changes first:** tell the agent "I'm releasing". It replies with the migrations and functions production still needs. Say yes to that list and switch production access on; it applies only those ([applying a migration](migrations.md)). Switch access off after step 5, or as soon as the release is put off, and have that checked and recorded. Release refuses while the two databases differ, and lists what differs.
 3. **Actions → Release → Run workflow:** branch `main`, confirm `release`, commit empty (the newest commit on `main`), bump **patch**, **minor** or **major** (the Unreleased lines in `CHANGELOG.md` show what's going out).
 4. **The run:**
    - `pick`: the guards (owner, `main`, the word typed), the commit, an earlier staging smoke pass, and `main`'s risk register (no open Critical or High);
@@ -39,7 +39,7 @@ Only the owner can run it. It refuses anyone else, any branch but `main`, and a 
 | "production is behind" (the ledger) | Once the owner says yes to it, apply the migration it names to production, then release again |
 | A dated check is past due (a restore drill, say) | Do it and record it, then release again. A rollback to a commit released before only warns |
 | Staging is "still serving" another build | Look at the staging deploy in the hosting dashboard; when it has finished, release again |
-| Tagging failed after the push | Production is out. Tag it before anything else is released. If the tag ruleset lets only the bot, the owner adds themselves to its bypass list, tags, and removes themselves: `git tag -a vX.Y.Z origin/production -m "…"`, push it, and create the Release page from the changelog |
+| Tagging failed after the push | Production is out. Tag the Release's own merge commit, not a data push that came after it, before anything else is released. If the tag ruleset lets only the bot, the owner adds themselves to its bypass list, tags, and removes themselves: `git tag -a vX.Y.Z "$(git log -1 --merges --first-parent --format=%H origin/production)" -m "…"`, push it, and create the Release page from the changelog |
 | The production smoke test failed | Look at the live site first. Roll back if visitors are affected |
 
 ## One-time setup (summary; the project playbook's staging runbook has the detail)

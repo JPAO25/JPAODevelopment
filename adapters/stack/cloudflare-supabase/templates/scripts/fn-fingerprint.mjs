@@ -43,6 +43,7 @@ export function fingerprints(names, dir = DIR) {
     let from = null, body = null;
     for (const f of files) { const b = bodyOf(readFileSync(join(dir, f), "utf8"), name); if (b != null) { from = f; body = b; } }
     return body == null ? { name, from: null, md5: null, len: 0 }
+      // nosemgrep: js-weak-hash -- it must equal the database's own md5(prosrc); nothing trusts it as a signature
       : { name, from, md5: createHash("md5").update(body).digest("hex"), len: body.length };
   });
 }

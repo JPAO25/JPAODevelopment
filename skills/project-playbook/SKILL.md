@@ -61,14 +61,19 @@ The thirteen principles, each with what enforces it, are in `core/principles.md`
 | Loading only what a task needs | `core/process/context-loading.md` |
 | A lesson worth keeping, in this project or for every project | `core/process/continuous-improvement.md` |
 | A charter, a requirement, acceptance criteria, an escalation, the RAID log | `core/process/requirements-and-traceability.md` |
+| Which quality wins a conflict; a scenario with a number | `core/process/quality-attributes.md` |
 | Errors, retries, alerts, logs, health checks, severity levels | `core/process/fail-loud-and-observability.md` |
 | Task size, parallel work, WIP, metrics, cost budgets, lessons | `core/process/scaling-and-measurement.md` |
 | A team of AI agents: roles, handoffs, context and cost | `core/process/agent-teams.md` |
 | Writing a migration (applying one: **apply-migration**) | `core/security/security-baseline.md` (rules 1–7) |
 | Styles, a new page or component | `core/design/design-system-standard.md`, `core/design/ux-and-accessibility.md` |
 | Writing code: modules, names, an API, logs, configuration | `core/engineering/` (`coding-and-naming.md`, `api-design.md`, `logging.md`, `configuration.md`) |
+| A feature that calls an AI model | `core/engineering/ai-features.md` |
+| A release toggle | `core/engineering/configuration.md` (rule 8) |
 | A shortcut taken, or a speed budget | `core/engineering/technical-debt.md`, `core/engineering/performance.md` |
 | A dependency, the SBOM, a vulnerability | `core/security/supply-chain.md` |
+| An event, or a webhook sent or received | `core/engineering/events-and-webhooks.md` |
+| A customer or auditor asks how the work maps to the SSDF | `core/security/ssdf-map.md` |
 | Security acceptance criteria; which security tests run when | `core/security/security-testing.md` |
 | A CI workflow | `core/process/ci-standard.md`, `core/security/security-baseline.md` (rules 13–16), then the CI adapter |
 | The changelog line, which bump | `core/process/sop-versioning-and-changelog.md` |

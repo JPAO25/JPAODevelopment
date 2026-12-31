@@ -1,6 +1,6 @@
 # ADR-0002: Agents are limited by what they can reach, then by config, and review effort follows risk
 
-**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 3 rounds. Not built yet
+**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 3 rounds. All ten rules built (see the [delivery record](delivery-record.md)); not yet checked by hand ([checklist F](verify-by-hand.md#f-adr-0002-agent-limits))
 **Date:** 2026-12-30
 **Deciders:** the owner. Written with Claude.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md) (rules 3, 11, 12, 14 and 15), [ADR-0006](0006-rust-engine.md), [ADR-0007](0007-owner-onboarding.md), [ADR-0008](0008-governed-skills.md)
@@ -154,12 +154,12 @@ Each step is its own pull request. Step 1 waits for nothing; the others follow t
 | Step | What | Exit condition |
 |---|---|---|
 | 1 | Done: the stack's Release checks who re-ran it, in both jobs that check the owner (#70). The changelog tells the owner to delete earlier Release runs after upgrading (this ADR's pull request) | The template's test fails without either check |
-| 2 | Rule 9 and fixed templates; the self-test covers `adapters/ai/`; Check and Release get job limits their runners honour | `guard:own-workflows` fails on each bad fixture and passes here |
-| 3 | Rule 10 | The self-test fails on each weakened command or job |
-| 4 | Rule 1's skill steps. The go-ahead standard, the Claude README and `new-project.md` say a read-only production connection may stay on (D5). D4's setup steps, the status report's expiry line and its `guard:dated` case | `guard:production-switch` and `guard:dated` pass |
-| 5 | Rules 2 and 3 | Every AI adapter scaffolds; `guard:upgrade` passes, also for a project with its own agent config |
-| 6 | Rule 5, its opt-in step and the status report's lines | Each fixture gets the right line and none fails the job. Fixtures and scaffolds pass; no record workflow arrives before the key |
-| 7 | Rules 4, 6, 7 and 8 | Their criteria pass |
+| 2 | Built (see the [delivery record](delivery-record.md)): rule 9 and fixed templates; the self-test covers `adapters/ai/`; Check and Release get job limits their runners honour | `guard:own-workflows` fails on each bad fixture and passes here |
+| 3 | Built: rule 10 | The self-test fails on each weakened command or job |
+| 4 | Built: rule 1's skill steps. The go-ahead standard, the Claude README and `new-project.md` say a read-only production connection may stay on (D5). D4's setup steps, the status report's expiry line and its `guard:dated` case | `guard:production-switch` and `guard:dated` pass |
+| 5 | Built: rules 2 and 3 | Every AI adapter scaffolds; `guard:upgrade` passes, also for a project with its own agent config |
+| 6 | Built: rule 5, its opt-in step and the status report's lines | Each fixture gets the right line and none fails the job. Fixtures and scaffolds pass; no record workflow arrives before the key |
+| 7 | Built: rules 4, 6, 7 and 8 | Their criteria pass |
 | By hand (owner) | The checks below | Their checklist in [verify-by-hand.md](verify-by-hand.md) passes, after ADR-0001's checklist A |
 
 On each surface the owner uses:
@@ -219,6 +219,8 @@ The owner accepted this ADR on 2026-12-30. D1, D3 and D4 (2) went as recommended
 
 | Date | Change | Carried out in |
 |---|---|---|
+| 2026-12-30 | Rule 1's check after switching off also covers a thread opened before the switch-on, as §10 already says | Step 4 |
+| 2026-12-30 | D4's `guard:dated` case follows ADR-0001 rule 12 for every accepted risk: past its date it fails in Health and at Release, not only as a warning | Step 4 |
 
 ## 16. Implementation notes
 

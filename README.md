@@ -53,7 +53,7 @@ flowchart LR
 |---|---|
 | **Protect a project I already have** | `jpao init` as above, then [the bootstrap guide](BOOTSTRAP.md) for GitHub protections and release checks |
 | **Start a brand-new app the right way** | Ask your agent to *"start a new project called Acme at acme.app"* with the [skills](#the-skills) installed, or run a stack's scaffold yourself ([below](#start-a-new-app-from-a-stack)) |
-| **Use it with Claude** | Download the `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add them in Claude's skills settings |
+| **Use it with Claude** | Download the `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest), [check them](BOOTSTRAP.md#check-a-skill-file-before-you-add-it) and add them in Claude's skills settings |
 | **Use it with Codex or another agent** | Point the agent at [`adapters/ai/generic/README.md`](adapters/ai/generic/README.md). It reads `AGENTS.md` and loads only what each task needs |
 | **Understand the whole system** | [How it works](docs/how-it-works.md): setup, what to say for each kind of work, and how to make the playbook your own |
 | **Make it mine** | Fork it. Every rule lives in plain Markdown in [`core/`](core/), and [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how changes are checked |

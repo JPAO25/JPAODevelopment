@@ -120,6 +120,30 @@
     },
     "guard:openapi": {
       "file": "tests/openapi.test.mjs"
+    },
+    "guard:agent-limits": {
+      "file": "tests/agent-limits.test.mjs"
+    },
+    "guard:layers": {
+      "file": "tests/layers.test.mjs"
+    },
+    "guard:contract-examples": {
+      "none": "no public endpoint"
+    },
+    "guard:static-analysis": {
+      "file": "tests/static-analysis.test.mjs"
+    },
+    "guard:measures": {
+      "none": "no release record"
+    },
+    "guard:platform-drift": {
+      "file": "tests/platform-drift.test.mjs"
+    },
+    "guard:tech-stack": {
+      "file": "tests/tech-stack.test.mjs"
+    },
+    "guard:pr-record": {
+      "file": "tests/pr-record.test.mjs"
     }
   },
   "controlFiles": [
@@ -137,11 +161,41 @@
     "config/sources.json",
     "scripts/risk-gate.mjs",
     "scripts/risk-template-rows.json",
-    "scripts/dependencies.mjs"
+    "scripts/dependencies.mjs",
+    ".claude/",
+    ".codex/",
+    ".mcp.json",
+    "AGENTS.md",
+    "scripts/agent-limits.mjs",
+    "config/architecture.json",
+    "scripts/layers.mjs",
+    "scripts/review-dates.mjs",
+    "scripts/static-analysis.mjs",
+    "tools/sast/",
+    "config/platform.json",
+    "scripts/platform-drift.mjs",
+    "docs/flags.md",
+    "config/pr-record.json",
+    "scripts/pr-record.mjs"
   ],
   "optIns": {
     "controlFiles": true,
     "dependencyGuard": true,
-    "openApi": true
+    "openApi": true,
+    "workflowHardening": true,
+    "layers": true,
+    "techStack": true,
+    "staticAnalysis": true,
+    "agentLimits": true,
+    "flags": true
+  },
+  "agentLimits": {
+    "deployCommands": [
+      "git tag",
+      "gh release create"
+    ],
+    "checkHosts": [
+      "registry.npmjs.org"
+    ]
   }
 }

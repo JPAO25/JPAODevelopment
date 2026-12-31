@@ -1,12 +1,12 @@
 # ADR-0004: Make the architecture checkable, compare platform settings with what's declared, and compute the measures
 
-**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 2 rounds; not built yet
+**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 2 rounds. All three parts built in #79, #81 and #85 (see the [delivery record](delivery-record.md)); not yet checked by hand ([checklist G](verify-by-hand.md#g-adr-0004-platform-settings-on-the-real-code-host))
 **Date:** 2026-12-30
 **Deciders:** the owner. Written with Claude.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md), rules 1, 3, 11, 12, 14 and 15, and its 2026-12-30 amendment (the architecture reviewer ships early)
 **Amends:** ADR-0001 (dated row in its §15): rule 3 (a new scaffold leaves `platformDrift` off until its setup is done); rule 13 (rolling back also takes out the new keys, §6); and rule 12 (D5: review dates of ADRs and technologies only warn)
 **Serves:** the Definition of Success (`docs/definition-of-success.md`), items 1, 6 and 9; REQ-004, REQ-009, REQ-010 and REQ-011
-**Amended by:** (none yet; dated rows in §15)
+**Amended by:** one dated row in §15 (2026-12-30: it ships in v4.0.0)
 **Tracked in:** the pull request that adds this file
 
 ## 1. Context
@@ -321,8 +321,41 @@ All five accepted as recommended on 2026-12-30.
 
 | Date | Change | Carried out in |
 |---|---|---|
-| | | |
+| 2026-12-30 | **All three parts ship in v4.0.0, and building starts now.** The owner, in the project chat: "build in all the open items for v4.0". This replaces the wait in §10 (building starts once PR 70 is released) and phase 4 (a playbook release of its own). What a project meets doesn't change: the five keys arrive off in v4.0.0, and the next major release requires them (rule 1) | §10; REQ-009 to REQ-011, "Release" |
+| 2026-12-31 | **The code scan runs before the direct guards, not after them** (rule 9). The code review showed that those guards load settings files the project owns, which could rewrite the scan's rules. Only the package age check comes before the scan, and it installs nothing if that fails. The reason for the order is unchanged: none of the project's code runs first | `ci.yml` on each stack; `guard:static-analysis` |
+| 2026-12-31 | **The platform comparison runs right after the code scan and before the direct guards** (rule 11; REQ-011 AC-3 said after them). It holds the job's token, and the guards load settings files the project owns. It still runs before the project's own check, and stops nothing when it fails | `ci.yml` on each stack; `guard:workflows` |
 
 ## 16. Implementation notes
 
-None yet.
+### 2026-12-30: part 1, rules 1 to 6 (#79)
+
+- **Two of the five keys exist so far**, `layers` and `techStack`. The rest come with their guards.
+- **The new wording for Deprecated and for review dates** is asked only of ADRs that have the template's "Revisit when" line. An older ADR keeps its own words, so an upgrade can't fail on them.
+- **A file left out of the layers can't be imported by one.** A built file git ignores can be, if a layer's paths hold it.
+- **Known limits:** `guard:layers` doesn't read scripts inside HTML or component files, or follow a file started as a worker. It counts a layer as named wherever its name appears in the overview's text.
+- **Code review:** [two reviewers, 28 findings, all fixed](../research/2026-12-30-adr-0004-part-1-review.md). Two later checks re-read the fixes and found four more gaps, fixed before merging.
+
+### 2026-12-31: part 2, rules 7 to 10 (#81)
+
+- **The analyzer is Semgrep, pinned**, with 19 rules of the playbook's own and 67 locked packages. The owner approved the supplier for this use only ([assessment](../research/2026-12-30-semgrep-supplier-assessment.md)).
+- **A file with an ending the analyzer doesn't know** (`.mts`, `.cts`, `.pyw`, or none) is scanned as a copy with the usual ending, and reported under its own name.
+- **A suppression belongs to its code.** When the line under it changes, the summary shows it again as new.
+- **Patterns in an interface document** are held to what JavaScript and Python read alike, so one document means the same on every stack.
+- **Accepted risk:** seven published advisories in packages the scanner needs, none of which can turn a finding into a pass (R-03 in each new project's risk register).
+- **Known limits:** SQL and scripts inside HTML aren't scanned. The rules find risky patterns on a line, not a value's path through the program.
+- **Code review:** [the report](../research/2026-12-31-adr-0004-part-2-review.md).
+
+### 2026-12-31: part 3, rules 11 to 14 (#85)
+
+- **The comparison looks only at what the file declares.** A ruleset, or a rule, that nobody declared warns. "main" and "the default branch" count as the same.
+- **On a plan with no rulesets** it fails until `.playbook.json` has a live exception for `platform.rulesets` whose reason names a risk that's in the register. Then it says "Not available", never "match".
+- **On the owner's own machine it shows the detail,** and it works before the key is set, so the setup can be checked first.
+- **`byHand` entries name a role from a fixed list** (owner, maintainer, security reviewer), so a person's name can't get in.
+- **The measures script is run by hand or by an agent;** no workflow runs it, so no workflow token is needed. It refuses to answer from a clone that's shallow, has no tags, or is behind the remote.
+- **Lead time counts commits that aren't merges,** by the date they were committed. After a squash merge that's the merge.
+- **The check's duration** is the median of the 50 newest finished runs at most, and counts a full run that failed. Drafts and docs-only runs are passed over, among the newest 200.
+- **A push by the data gate isn't a release.** An incident after one belongs to the release that was live. When an incident's release can't be told, no share is given.
+- **The comparison needs a clean job around it,** like the scan: only set-up steps before it, and no shell or variable for the whole job. The code scan's key needn't be on.
+- **In a public repository,** only what the host answered is held back. An overdue `byHand` date and a mistake in the file are shown, because the file is public. A second, different weakness adds no comment there: the text is the same.
+- **Known limits:** the comparison can't see who may bypass a ruleset, and a setting the file doesn't declare isn't compared. Two measures stand in for DORA's: recovery time counts every labelled incident, not only failed releases, and rework counts any release shipped during one. The rework rate misses a fix shipped after its incident was closed. A rollback in the host's dashboard isn't seen.
+- **Code and skill review:** [the report](../research/2026-12-31-adr-0004-part-3-review.md).
