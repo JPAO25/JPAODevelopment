@@ -17,12 +17,15 @@
     ]
   },
   "prerequisites": [
-    "read access to the tracker, the repository and CI results"
+    "read access to the tracker, the repository and CI results",
+    "read access to the playbook's releases and their dates, or the report says they weren't read"
   ],
   "context": [
     "core/communication.md",
     "core/process/work-tracking.md",
-    "core/process/scaling-and-measurement.md"
+    "core/process/scaling-and-measurement.md",
+    "project:.playbook.json",
+    "project:config/platform.json"
   ],
   "procedure": "SKILL.md",
   "outputs": [

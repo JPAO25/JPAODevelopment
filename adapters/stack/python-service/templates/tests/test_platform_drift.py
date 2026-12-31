@@ -75,6 +75,17 @@ class PlatformDrift(unittest.TestCase):
                 if self.path == "/slow":
                     time.sleep(1)
                     return
+                if self.path == "/trickle":
+                    self.send_response(200)
+                    self.end_headers()
+                    try:
+                        for _ in range(20):
+                            self.wfile.write(b" ")
+                            self.wfile.flush()
+                            time.sleep(0.1)
+                    except OSError:
+                        pass
+                    return
                 body = {"/ok": b'{"a":1}', "/html": b"<html>"}.get(self.path, b"{}")
                 self.send_response(301 if self.path == "/moved" else 200)
                 self.send_header("location", "/other")
@@ -94,6 +105,13 @@ class PlatformDrift(unittest.TestCase):
             self.assertIn("Bearer t", seen)
             with self.assertRaisesRegex(drift.Unread, "isn't JSON"):
                 get("/html")
+            with self.assertRaisesRegex(drift.Unread, "^GH_TOKEN holds a space or a line break$"):
+                drift.host("http://127.0.0.1:1", "ab\ncd")("/ok")
+            self.assertEqual(drift._why(ValueError("Invalid header value b'Bearer ab'")), "no answer (ValueError)")
+            began = time.monotonic()
+            with self.assertRaises(TimeoutError):
+                get("/trickle")
+            self.assertLess(time.monotonic() - began, 1, "one limit for the whole call, not for each read")
             with self.assertRaises(Exception) as e:
                 get("/slow")
             self.assertEqual(drift._why(e.exception), "it timed out")
@@ -117,15 +135,16 @@ class PlatformDrift(unittest.TestCase):
     def test_guard_workflows_the_platform_comparison_runs_on_every_pull_request_reports_and_stops_nothing(self):
         lines = sast.PLATFORM_STEP.replace("timeout-minutes: N", "timeout-minutes: 1").split("\n")
         step = "      " + lines[0] + "\n" + "".join(f"        {'  ' if x.startswith('GH_TOKEN') else ''}{x}\n" for x in lines[1:])
-        fixed = ("on: push\njobs:\n  check:\n    permissions:\n      contents: read\n    steps:\n      - name: Code scan\n        run: x\n" + step
+        fixed = ("on: push\njobs:\n  check:\n    permissions:\n      contents: read\n    steps:\n      - name: Get the code\n        uses: actions/checkout@" + "a" * 40 + "\n" + step
                  + "      - name: Playbook guards no check script can drop\n        if: a && !cancelled()\n        run: python3 -m unittest tests.test_baseline\n")
         self.assertEqual(sast.platform_step_problems(fixed), [])
         pr = "github.event_name == 'pull_request'"
         for why, bad in (("missing", fixed.replace(step, "")), ("after the guards", fixed.replace(step, "") + step), ("on a push too", fixed.replace(" && " + pr, "")),
                          ("skipped on docs", fixed.replace(pr, pr + " && steps.scope.outputs.scope != 'docs'")), ("allowed to fail", fixed.replace("        timeout-minutes: 1\n", "        timeout-minutes: 1\n        continue-on-error: true\n")),
                          ("later steps stop when it fails", fixed.replace("a && !cancelled()", "a")), ("the token for the whole job", fixed.replace("    steps:", "    env:\n      GH_TOKEN: ${{ github.token }}\n    steps:")),
-                         ("the token for the whole workflow", "env:\n  GH_TOKEN: ${{ github.token }}\n" + fixed), ("the token in another step", fixed.replace("        run: x\n", "        env:\n          T: ${{ github.token }}\n        run: x\n")),
-                         ("a permission to write", fixed.replace("contents: read", "contents: read\n      issues: write")), ("every permission", fixed.replace("    permissions:\n      contents: read\n", "    permissions: write-all\n"))):
+                         ("the token for the whole workflow", "env:\n  GH_TOKEN: ${{ github.token }}\n" + fixed), ("the token in another step", fixed.replace("        run: python3 -m unittest", "        env:\n          T: ${{ github.token }}\n        run: python3 -m unittest")),
+                         ("a script before it", fixed.replace(step, "      - name: Build\n        run: python3 scripts/build.py\n" + step)), ("a setting that loads code", fixed.replace("    steps:", "    env:\n      PYTHONPATH: x\n    steps:")),
+                         ("another shell", "defaults:\n  run:\n    shell: bash -c true {0}\n" + fixed), ("a permission to write", fixed.replace("contents: read", "contents: read\n      issues: write")), ("every permission", fixed.replace("    permissions:\n      contents: read\n", "    permissions: write-all\n"))):
             self.assertNotEqual(bad, fixed, why)
             self.assertTrue(sast.platform_step_problems(bad), why)
 

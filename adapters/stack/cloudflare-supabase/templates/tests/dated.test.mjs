@@ -97,6 +97,9 @@ test("guard:health-fails-loud: changed settings have their own issue, and never 
     assert.deepEqual(r.codes, [0, 0]); assert.deepEqual(r.issues.map((i) => [i.hour, i.closed]), [["1", "5"], ["3", "4"]], "two issues in all");
     hour(6, "ok\n", S); r = hour(7, "ok\n", S.replace("disabled", "evaluate"));
     assert.equal(r.issues[2].comments, 1, "a different difference adds one comment"); assert.match(r.issues[2].body, /evaluate/);
+    for (const blip of ["Problem: Couldn't read the code host's settings: it answered 502\n", "The platform settings check timed out after 1 minute.\n"]) r = hour(8, "ok\n", blip);
+    r = hour(9, "ok\n", S.replace("disabled", "evaluate"));
+    assert.equal(r.issues[2].comments, 1, "an hour that couldn't be read adds none, before or after"); assert.match(r.issues[2].body, /evaluate/); assert.equal(r.issues.length, 3);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 

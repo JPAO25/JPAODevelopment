@@ -45,11 +45,11 @@ export const CONTROL_FILES = [
   "scripts/ops-check.mjs", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json", "scripts/dependencies.mjs",
   "tools/",
   ".claude/", ".codex/", ".mcp.json", "AGENTS.md", "scripts/agent-limits.mjs",
-  "config/architecture.json", "scripts/layers.mjs", "scripts/review-dates.mjs", "scripts/contract-examples.mjs", "scripts/static-analysis.mjs", "tools/sast/", "config/platform.json", "scripts/platform-drift.mjs",
+  "config/architecture.json", "scripts/layers.mjs", "scripts/review-dates.mjs", "scripts/contract-examples.mjs", "scripts/static-analysis.mjs", "tools/sast/", "config/platform.json", "scripts/platform-drift.mjs", "scripts/measures.mjs",
 ];
 // Files a project may have had to list by hand: a missing code-owners line only warns until their guard's key is set
 // (null: until the next major release).
-export const CONTROL_FILE_KEYS = { "config/architecture.json": "layers", "scripts/layers.mjs": "layers", "scripts/review-dates.mjs": "techStack", "scripts/contract-examples.mjs": "contractExamples", "scripts/static-analysis.mjs": "staticAnalysis", "tools/sast/": "staticAnalysis", "config/platform.json": "platformDrift", "scripts/platform-drift.mjs": "platformDrift", ...Object.fromEntries(AGENT_CONTROL_FILES.map((f) => [f, "agentLimits"])) };
+export const CONTROL_FILE_KEYS = { "config/architecture.json": "layers", "scripts/layers.mjs": "layers", "scripts/review-dates.mjs": "techStack", "scripts/contract-examples.mjs": "contractExamples", "scripts/static-analysis.mjs": "staticAnalysis", "tools/sast/": "staticAnalysis", "config/platform.json": "platformDrift", "scripts/platform-drift.mjs": "platformDrift", "scripts/measures.mjs": null, ...Object.fromEntries(AGENT_CONTROL_FILES.map((f) => [f, "agentLimits"])) };
 // An exception that lowers an opt-in lasts at most this long.
 export const OPT_IN_EXCEPTION_DAYS = 90;
 

@@ -1,5 +1,5 @@
 {
-  "about": "The code host's rules for this repository, as they should be (scripts/platform-drift.py, optIns.platformDrift). rulesets: compared on each pull request. byHand: what a read-only token can't see. Check each at least every 92 days, and write the day it was right. No values, people or costs in this file.",
+  "about": "The code host's rules for this repository, as they should be (scripts/platform_drift.py, optIns.platformDrift). rulesets: compared on each pull request. byHand: what a read-only token can't see. Check each at least every 92 days, and write the day it was right. No values, people or costs in this file.",
   "rulesets": [
     {
       "name": "Protect main",

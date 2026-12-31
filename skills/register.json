@@ -165,11 +165,10 @@
       "why": "The owner decides from it, so it has to come from evidence rather than memory",
       "measure": "Statements in a report that turned out wrong, and decisions it surfaced that got made",
       "verdict": "improve",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-production-switch-review.md",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-adr-0004-part-3-review.md",
       "nextReview": "2027-12-28",
-      "wordingOnly": "Joins two reviewed changes: ADR-0002's production access lines and ADR-0004's Review by dates, each unchanged",
-      "fingerprint": "2c830a05adced351"
+      "fingerprint": "78ce3aa6772574ca"
     },
     {
       "id": "tech-debt-review",

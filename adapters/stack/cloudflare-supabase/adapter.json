@@ -173,7 +173,8 @@
     "scripts/static-analysis.mjs",
     "tools/sast/",
     "config/platform.json",
-    "scripts/platform-drift.mjs"
+    "scripts/platform-drift.mjs",
+    "scripts/measures.mjs"
   ],
   "optIns": {
     "controlFiles": true,

@@ -153,6 +153,10 @@ def _setup(s):
     return sum(l.startswith("uses: ") for l in _keys(s)) == 1 and any(all(p.fullmatch(l) for l in _keys(s)) for p in (CHECKOUT, SETUP))
 
 
+def _pinned(s):
+    return re.sub(r"(?m)^(uses: actions/[\w-]+)@[0-9a-f]{40}$", r"\1@SHA", s)
+
+
 def _run(s):
     """The one command of a step that holds nothing but its name, conditions, limit and that command; else None."""
     runs = [l for l in _keys(s) if l.startswith("run: ")]
@@ -162,6 +166,30 @@ def _run(s):
 def _direct(s):
     m = re.fullmatch(r"run: python3 -m unittest (.+)", _run(s) or "")
     return m is not None and set(m.group(1).split()) <= DIRECT
+
+
+def _reach_problems(yaml, lines, job):
+    """What reaches every step of the check job from outside it: the scan's, and the one that holds a token."""
+    out = []
+    # Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
+    # So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
+    if re.search(r"[^\S\t\n ]|[\x00-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060\ufeff]", yaml.replace("\r\n", "\n")):
+        out.append("ci.yml holds a character that isn't plain text or a plain space, which could hide a command")
+    for where, found, ok in (("top level", [l for l in lines if re.match(r"\S", l)], r"""(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)"""),
+                             ("check job", [l[4:] for l in job if re.match(r" {4}\S", l)], r"(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)")):
+        out += [f'take "{l[:60]}" out of ci.yml\'s {where}: it could change what the scan\'s and the platform comparison\'s steps run. Set it on the step that needs it' for l in found if not re.fullmatch(ok, l)]
+    for l in job[job.index("    env:") + 1:] if "    env:" in job else []:
+        if re.match(r" {0,4}\S", l):
+            break
+        if l != f"      {BASE}":
+            out.append(f'take "{l.strip()[:60]}" out of the check job\'s env: it reaches the scan and the platform comparison. Set it on the step that needs it')
+    services = next((i for i, l in enumerate(job) if l.startswith("    services:")), None)
+    for i, l in enumerate(job[services:] if services is not None else []):
+        if i and re.match(r" {0,4}\S", l):
+            break
+        if re.search(r"volumes|options|\\", l) or ("${{" in l and not re.match(r" {10}\w+: ", l)):
+            out.append(f'take "{l.strip()[:60]}" out of the check job\'s services: a service that reaches the runner\'s files could change what is scanned or compared')
+    return out
 
 
 def order_problems(yaml):
@@ -177,24 +205,7 @@ def order_problems(yaml):
         job.append(l)
     if "    steps:" not in job:
         return ["ci.yml has no job named check with steps"]
-    # Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
-    # So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
-    if re.search(r"[^\S\t\n ]|[\x00-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060\ufeff]", yaml.replace("\r\n", "\n")):
-        out.append("ci.yml holds a character that isn't plain text or a plain space, which could hide a command")
-    for where, found, ok in (("top level", [l for l in lines if re.match(r"\S", l)], r"""(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)"""),
-                             ("check job", [l[4:] for l in job if re.match(r" {4}\S", l)], r"(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)")):
-        out += [f'take "{l[:60]}" out of ci.yml\'s {where}: it could change what the scan\'s steps run. Set it on the step that needs it' for l in found if not re.fullmatch(ok, l)]
-    for l in job[job.index("    env:") + 1:] if "    env:" in job else []:
-        if re.match(r" {0,4}\S", l):
-            break
-        if l != f"      {BASE}":
-            out.append(f'take "{l.strip()[:60]}" out of the check job\'s env: it reaches the scan. Set it on the step that needs it')
-    services = next((i for i, l in enumerate(job) if l.startswith("    services:")), None)
-    for i, l in enumerate(job[services:] if services is not None else []):
-        if i and re.match(r" {0,4}\S", l):
-            break
-        if re.search(r"volumes|options|\\", l) or ("${{" in l and not re.match(r" {10}\w+: ", l)):
-            out.append(f'take "{l.strip()[:60]}" out of the check job\'s services: a service that reaches the runner\'s files could change what is scanned')
+    out += _reach_problems(yaml, lines, job)
     steps = []
     for l in job[job.index("    steps:") + 1:]:
         if re.match(r" {0,4}\S", l):
@@ -206,7 +217,7 @@ def order_problems(yaml):
         if steps:
             steps[-1].append(l.strip())
     raw = ["\n".join(s) for s in steps]
-    same = [re.sub(r"(?m)^(uses: actions/[\w-]+)@[0-9a-f]{40}$", r"\1@SHA", re.sub(r"(?m)^timeout-minutes: \d+$", "timeout-minutes: N", s)) for s in raw]
+    same = [_pinned(re.sub(r"(?m)^timeout-minutes: \d+$", "timeout-minutes: N", s)) for s in raw]
     first = same.index(SCAN_STEPS[0]) if SCAN_STEPS[0] in same else -1
     if first < 0 or same[first:first + 3] != SCAN_STEPS:
         return [*out, "the check job's three code scan steps must be there, in a row, exactly as in the playbook's ci.yml"]
@@ -259,8 +270,11 @@ def platform_step_problems(yaml):
     if PLATFORM_STEP not in same:
         return ["the check job's platform settings step must be there, exactly as in the playbook's ci.yml"]
     i, out, token = same.index(PLATFORM_STEP), [], r"(?i)\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))"
-    if any(re.search(r"(?m)^(?:- )?run: .*(?:\btests[/.]|\bcheck\b|scripts/check\.sh)", s) for s in same[:i]):
-        out.append("the platform settings step runs before the guards and the project's own check: they load the project's code")
+    out += _reach_problems(yaml, lines, job)
+    # Before it, only the steps the scan allows before itself, and the scan: no code or setting of the project's.
+    for n, s in enumerate("\n".join(x) for x in steps[:i]):
+        if not (n == 0 and "id: draft" in s.split("\n")) and s != SCOPE_STEP and not _setup(s) and _run(s) != AGE and _pinned(same[n]) not in SCAN_STEPS:
+            out.append(f"move this step after the platform settings step, which holds a token: {s.split(chr(10))[0]}")
     out += [f'add "&& !cancelled()" to this step\'s condition, so that changed settings don\'t stop it: {s.split(chr(10))[0]}' for s in same[i + 1:] if not re.search(r"(?m)^(?:- )?if: .*!cancelled\(\)", s)]
     if any(re.search(token, l) for l in top + job[:at]):
         out.append("no token for the whole workflow or check job: only the step that needs it gets one")

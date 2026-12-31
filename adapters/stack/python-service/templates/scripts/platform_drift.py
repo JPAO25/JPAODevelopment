@@ -10,11 +10,13 @@ By hand, give it a token that can read the repository: GH_TOKEN=$(gh auth token)
 that the settings differ: the log is public, and the detail would tell everyone what's unprotected.
 """
 import datetime
+import errno
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -98,7 +100,7 @@ def by_hand_items(file, today):
             continue
         what, d = f'the check by hand of "{str(b.get("setting"))[:120]}"', b.get("date")
         if d is None:
-            out.append({"what": what, "bad": "has no date: check the setting, then write the day it was right"})
+            out.append({"what": what, "bad": "has no date: check the setting, then write the day it was right. If your repository or plan doesn't have that setting, remove the entry"})
         elif not _is_date(d):
             out.append({"what": what, "bad": f"has a date that isn't one ({_show(d)[:20]})"})
         elif d > today:
@@ -177,7 +179,9 @@ def _why(e):
     reason = getattr(e, "reason", e)
     if isinstance(reason, TimeoutError) or re.search(r"timed out|timeout", str(reason), re.I):
         return "it timed out"
-    return f"no answer ({str(reason)[:80]})"
+    # Never the library's own words: they may quote the header it refused, and the token with it.
+    code = errno.errorcode.get(getattr(reason, "errno", None) or 0, "") or str(reason)
+    return f"no answer ({code if re.fullmatch(r'[A-Z][A-Z0-9_]{2,40}', code) else type(reason).__name__})"
 
 
 def _bypass(live):
@@ -199,6 +203,8 @@ def run(file, record, get, repo, today, register="", ci=True, wait=2):
         if not isinstance(about, dict) or not isinstance(about.get("private"), bool) or not isinstance(about.get("default_branch"), str):
             raise Unread("its answer about the repository isn't complete")
         is_open, rulesets, page = not about["private"], [], 1
+        if about["default_branch"] != "main":
+            found.append(f"The default branch is {about['default_branch']}, not main: a ruleset for \"the default branch\" no longer protects main")
         while True:
             if page > MAX_PAGES:
                 raise Unread(f"it lists more than {MAX_PAGES} pages of rulesets")
@@ -231,10 +237,12 @@ def run(file, record, get, repo, today, register="", ci=True, wait=2):
         notes += [f"a ruleset nobody declared: {r.get('name')}" for r in rulesets if r.get("name") not in declared]
     except NoPlan:
         # Free private repositories have none. That's a risk the owner accepts for a while, never a match.
-        x = next((v for v in record.get("exceptions") or [] if isinstance(v, dict) and v.get("rule") == NO_RULESETS and isinstance(v.get("expires"), str) and v["expires"] >= today), {})
-        risk = re.search(r"\bR-[0-9]+\b", str(x.get("reason") or ""))
-        if risk and re.search(rf"(?m)^\|\s*{risk.group()}\s*\|", register):
-            return 0, [f"Not available: this repository's plan has no rulesets (exception {x.get('id')}, {risk.group()}, until {x['expires']}). Nothing was compared."]
+        listed = record.get("exceptions")
+        for x in listed if isinstance(listed, list) else []:
+            if isinstance(x, dict) and x.get("rule") == NO_RULESETS and isinstance(x.get("expires"), str) and x["expires"] >= today:
+                risk = next((r for r in re.findall(r"\bR-[0-9]+\b", str(x.get("reason") or "")) if re.search(rf"(?m)^\|\s*{r}\s*\|", register)), None)
+                if risk:
+                    return 0, [f"Not available: this repository's plan has no rulesets (exception {x.get('id')}, {risk}, until {x['expires']}). Nothing was compared."]
         return 1, [f'Problem: Not available: this repository\'s plan has no rulesets, so nothing protects main. Upgrade the plan, or record a risk in {REGISTER} and an exception in .playbook.json with the rule "{NO_RULESETS}", an expiry, and the risk\'s ID in its reason']
     except Exception as e:   # the program's own or the network's: its words hold no setting
         return 1, [f"Problem: Couldn't read the code host's settings: {_why(e)}. Nothing was compared, so this isn't a match. Run it again; if it lasts, check the token and the host's status page."]
@@ -255,9 +263,29 @@ def host(base, token, seconds=CALL_S, limit=ALL_S):
     opener, until = urllib.request.build_opener(_Stay), time.monotonic() + limit
 
     def get(path):
+        if re.search(r"\s", token or ""):
+            raise Unread("GH_TOKEN holds a space or a line break")
         left = min(seconds, until - time.monotonic())
         if left <= 0:
             raise TimeoutError("timed out")
+        got = {}
+
+        def work():
+            try:
+                got["ok"] = call(path, left)
+            except Exception as e:   # raised again in the caller's thread
+                got["error"] = e
+        # The library's own limit is for each read, so a slow trickle could outlast it. This one is for the whole call.
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+        t.join(left)
+        if "error" in got:
+            raise got["error"]
+        if "ok" not in got:
+            raise TimeoutError("timed out")
+        return got["ok"]
+
+    def call(path, left):
         head = {"accept": "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "playbook-platform-drift", **({"authorization": f"Bearer {token}"} if token else {})}
         try:
             with opener.open(urllib.request.Request(base + path, headers=head), timeout=left) as r:

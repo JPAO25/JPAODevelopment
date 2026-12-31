@@ -13,6 +13,7 @@
   - `Rework rate: couldn't read (the code host answered 403)`
   - `Recovery time: couldn't read (the code host answered 403)`
   - `Full check's duration: 4 minutes (median of 18 full runs)`
-- Merged since 2027-07-02: PR 88 "Saved searches" (REQ-020). Release v2.3.0 on 2027-07-06, live; its smoke test passed.
-- Open issues and pull requests: none. The check on `main` passed on 2027-07-08.
+- Merged since 2027-07-02: PR 88 "Saved searches" (REQ-020). Release v2.3.0 on 2027-05-28, live; its smoke test passed.
+- Open pull requests: none. Open issues: 91 "Acme platform settings need a look", label `platform-settings`, opened by Health on 2027-06-02: "the check by hand of "Who and what can write: people, deploy keys and apps" is due since 2027-06-01".
+- The check on `main` passed on 2027-07-08, and printed the same line about that setting as a warning.
 - Risk register: no open findings.

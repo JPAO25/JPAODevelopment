@@ -60,7 +60,7 @@ export function fileProblems(text, today = new Date().toISOString().slice(0, 10)
 export function byHandItems(file, today) {
   return (Array.isArray(file?.byHand) ? file.byHand : []).filter(plain).map((b) => {
     const what = `the check by hand of "${String(b.setting).slice(0, 120)}"`;
-    if (b.date === null || b.date === undefined) return { what, bad: "has no date: check the setting, then write the day it was right", blocks: true };
+    if (b.date === null || b.date === undefined) return { what, bad: "has no date: check the setting, then write the day it was right. If your repository or plan doesn't have that setting, remove the entry", blocks: true };
     if (!isDate(b.date)) return { what, bad: `has a date that isn't one (${JSON.stringify(b.date).slice(0, 20)})`, blocks: true };
     if (b.date > today) return { what, bad: `has a date in the future (${b.date})`, blocks: true };
     return { what: `${what} is due`, due: addDays(b.date, BY_HAND_DAYS), blocks: true };
@@ -92,7 +92,13 @@ export function compare(want, live, defaultBranch) {
   ].map((l) => `${want.name}: ${l}`);
 }
 
-class Unread extends Error {}
+export class Unread extends Error {}
+// Why a call failed, in words that can't hold the token: a network library may quote the header it refused.
+export function reason(e) {
+  if (/timeout|timed out|abort/i.test(`${e?.name} ${e?.message}`)) return "it timed out";
+  const code = String(e?.cause?.code ?? e?.code ?? e?.message);
+  return `no answer (${/^[A-Z][A-Z0-9_]{2,40}$/.test(code) ? code : e?.name ?? "error"})`;
+}
 class NoPlan extends Error {}
 
 // Reads and compares. get(path) returns { status, body } or throws. Returns { code, lines }: lines are what may be shown.
@@ -119,6 +125,7 @@ export async function run({ file, record, register = "", get, repo, today, ci = 
     const about = await ask(`/repos/${repo}`);
     if (!plain(about) || typeof about.private !== "boolean" || typeof about.default_branch !== "string") throw new Unread("its answer about the repository isn't complete");
     open = !about.private;
+    if (about.default_branch !== "main") found.push(`The default branch is ${about.default_branch}, not main: a ruleset for "the default branch" no longer protects main`);
     const list = [];
     for (let page = 1; ; page++) {
       if (page > MAX_PAGES) throw new Unread(`it lists more than ${MAX_PAGES} pages of rulesets`);
@@ -148,14 +155,13 @@ export async function run({ file, record, register = "", get, repo, today, ci = 
   } catch (e) {
     if (e instanceof NoPlan) {
       // Free private repositories have none. That's a risk the owner accepts for a while, never a match.
-      const x = (record?.exceptions ?? []).find((v) => v?.rule === NO_RULESETS && typeof v.expires === "string" && v.expires >= today);
-      const risk = /\bR-\d+\b/.exec(x?.reason ?? "")?.[0], row = risk && new RegExp(`^\\|\\s*${risk}\\s*\\|`, "m").test(register);
-      if (!row) found.push(`Not available: this repository's plan has no rulesets, so nothing protects main. Upgrade the plan, or record a risk in ${REGISTER} and an exception in .playbook.json with the rule "${NO_RULESETS}", an expiry, and the risk's ID in its reason`);
-      else return done(0, [`Not available: this repository's plan has no rulesets (exception ${x.id}, ${risk}, until ${x.expires}). Nothing was compared.`]);
-      return done(1, found.map((l) => `Problem: ${l}`));
+      const named = (v) => (String(v.reason ?? "").match(/\bR-\d+\b/g) ?? []).find((id) => new RegExp(`^\\|\\s*${id}\\s*\\|`, "m").test(register));
+      const x = (Array.isArray(record?.exceptions) ? record.exceptions : []).find((v) => v?.rule === NO_RULESETS && typeof v.expires === "string" && v.expires >= today && named(v));
+      if (!x) return done(1, [`Problem: Not available: this repository's plan has no rulesets, so nothing protects main. Upgrade the plan, or record a risk in ${REGISTER} and an exception in .playbook.json with the rule "${NO_RULESETS}", an expiry, and the risk's ID in its reason`]);
+      return done(0, [`Not available: this repository's plan has no rulesets (exception ${x.id}, ${named(x)}, until ${x.expires}). Nothing was compared.`]);
     }
     // Any other failure is the program's own or the network's. Its words hold no setting.
-    const why = e instanceof Unread ? e.message : /timeout|timed out|abort/i.test(`${e?.name} ${e?.message}`) ? "it timed out" : `no answer (${String(e?.cause?.code ?? e?.message).slice(0, 80)})`;
+    const why = e instanceof Unread ? e.message : reason(e);
     return done(1, [`Problem: Couldn't read the code host's settings: ${why}. Nothing was compared, so this isn't a match. Run it again; if it lasts, check the token and the host's status page.`]);
   }
   const short = ci && open;
@@ -172,6 +178,7 @@ export async function run({ file, record, register = "", get, repo, today, ci = 
 // The host's API, with this job's token. Redirects aren't followed: the token goes to one host only.
 export function host({ base, token, until = Date.now() + ALL_MS, ms = CALL_MS }) {
   return async (path) => {
+    if (/\s/.test(token ?? "")) throw new Unread("GH_TOKEN holds a space or a line break");
     const left = Math.min(ms, until - Date.now());
     if (left <= 0) throw new Error("timed out");
     const r = await fetch(base + path, { redirect: "manual", signal: AbortSignal.timeout(left), headers: { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "playbook-platform-drift", ...(token ? { authorization: `Bearer ${token}` } : {}) } });

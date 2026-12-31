@@ -54,7 +54,7 @@ The scan (`node scripts/static-analysis.mjs --scan`) runs only in Check: it inst
 
 ## When the platform settings step fails
 
-It compares the code host's rulesets with `config/platform.json`, on pull requests only, once `optIns.platformDrift` is on. In a public repository it says only that they differ. The owner sees the detail with `GH_TOKEN=$(gh auth token) node scripts/platform-drift.mjs --compare`.
+It compares the code host's rulesets with `config/platform.json`, on pull requests only, once `optIns.platformDrift` is on. In a public repository it says only that they differ, and the hourly issue stays the same when a second setting changes. The owner sees the detail with `GH_TOKEN=$(gh auth token) node scripts/platform-drift.mjs --compare`.
 
 | It says | Do |
 |---|---|
@@ -65,4 +65,4 @@ It compares the code host's rulesets with `config/platform.json`, on pull reques
 
 ## The delivery measures
 
-`git fetch origin --tags && GH_TOKEN=$(gh auth token) node scripts/measures.mjs` prints lead time, deployment frequency, change failure rate, recovery time and rework rate for the last 90 days, and how long the full check takes. It only reads, no workflow runs it, and no figure is a target. A release counts when its tag is on `production`; an incident counts when the owner labelled its issue `incident`.
+`git fetch origin --tags && GH_TOKEN=$(gh auth token) node scripts/measures.mjs` prints lead time, deployment frequency, change failure rate, recovery time and rework rate for the last 90 days, and how long the full check takes. It only reads, no workflow runs it, and no figure is a target. A release counts when its tag is on `production`; the data gate's own pushes don't. An incident counts when the owner labelled its issue `incident`. Make the label once: `gh label create incident`. A rollback in the host's dashboard leaves no record, so it isn't counted.

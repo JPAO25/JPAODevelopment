@@ -116,6 +116,8 @@ jobs:
             exit 0
           fi
           if [ -z "$n" ]; then gh issue create --title "{{PROJECT}} platform settings need a look" --label platform-settings --body-file "$RUNNER_TEMP/settings.txt"; exit 1; fi
+          # An hour that couldn't be read isn't news while the issue is open: it keeps the last difference that was read.
+          if grep -qE "Couldn't read|timed out after" "$RUNNER_TEMP/settings.txt"; then exit 1; fi
           # The issue's text is what was wrong last time. Say something only when that changed.
           if [ "$(gh issue view "$n" --json body --jq .body | tr -d '\r')" != "$(cat "$RUNNER_TEMP/settings.txt")" ]; then
             gh issue edit "$n" --body-file "$RUNNER_TEMP/settings.txt"

@@ -308,6 +308,25 @@
    ]
   },
   {
+   "why": "the default branch is no longer main",
+   "answers": {
+    "/repos/o/r": {
+     "status": 200,
+     "body": {
+      "private": true,
+      "default_branch": "develop"
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "The default branch is develop, not main"
+   ],
+   "never": [
+    "match config"
+   ]
+  },
+  {
    "why": "a ruleset is missing",
    "answers": {
     "/repos/o/r/rulesets?per_page=100&page=1": {
@@ -1239,6 +1258,69 @@
       "expires": "2027-02-01"
      }
     ]
+   },
+   "register": "| R-07 | No rulesets | High | Open |\n"
+  },
+  {
+   "why": "the same, behind another exception that names no risk",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 0,
+   "says": [
+    "Not available",
+    "exception EX-9, R-07, until 2027-02-01",
+    "Nothing was compared"
+   ],
+   "never": [
+    "match config"
+   ],
+   "record": {
+    "exceptions": [
+     {
+      "id": "EX-1",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan",
+      "expires": "2027-02-01"
+     },
+     {
+      "id": "EX-9",
+      "rule": "platform.rulesets",
+      "owner": "me",
+      "reason": "Free plan, risk R-07",
+      "expires": "2027-02-01"
+     }
+    ]
+   },
+   "register": "| R-07 | No rulesets | High | Open |\n"
+  },
+  {
+   "why": "the same, with exceptions that aren't a list",
+   "answers": {
+    "/repos/o/r/rulesets?per_page=100&page=1": {
+     "status": 403,
+     "body": {
+      "message": "Upgrade to GitHub Pro or make this repository public to enable this feature."
+     }
+    }
+   },
+   "code": 1,
+   "says": [
+    "Not available"
+   ],
+   "never": [
+    "match config"
+   ],
+   "record": {
+    "exceptions": {
+     "id": "EX-9"
+    }
    },
    "register": "| R-07 | No rulesets | High | Open |\n"
   },

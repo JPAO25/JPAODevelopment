@@ -112,7 +112,23 @@ const setup = (s) => (s.match(/^(?:- )?uses: /gm) ?? []).length === 1 && (all(s,
   || all(s, new RegExp(`^(?:(?:${KEYS}|(?:node|python)-version(?:-file)?|cache-dependency-path|package-manager-cache|check-latest|architecture|update-environment): .*|cache: ["']?(?:npm|pip)["']?|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{40})$`)));
 const plain = (s, run) => all(s, new RegExp(`^(?:(?:${KEYS}|run): .*)$`)) && (s.match(/^(?:- )?run: /gm) ?? []).length === 1 && s.replace(/^- /, "").split("\n").some(run);
 const direct = (s) => plain(s, (l) => { const m = /^run: node --test (.+)$/.exec(l); return m !== null && m[1].split(/\s+/).every((f) => DIRECT.includes(f)); });
+const pinned = (s) => s.replace(/^(uses: actions\/[\w-]+)@[0-9a-f]{40}$/m, "$1@SHA");
 const isAge = (s) => plain(s, (l) => l === AGE);
+
+// What reaches every step of the check job from outside it: the scan's, and the one that holds a token.
+function reachProblems(yaml, lines, job) {
+  const out = [];
+  // Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
+  // So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
+  if (/[^\S\t\n ]|[\0-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text or a plain space, which could hide a command");
+  for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)$/]])
+    for (const l of list) { const m = re.exec(l); if (m && !ok.test(m[1])) out.push(`take "${m[1].slice(0, 60)}" out of ci.yml's ${list === job ? "check job" : "top level"}: it could change what the scan's and the platform comparison's steps run. Set it on the step that needs it`); }
+  const env = job.indexOf("    env:");
+  if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (l !== `      ${BASE}`) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan and the platform comparison. Set it on the step that needs it`); }
+  const services = job.findIndex((l) => l.startsWith("    services:"));
+  if (services >= 0) for (const [i, l] of job.slice(services).entries()) { if (i && /^ {0,4}\S/.test(l)) break; if (/volumes|options|\\/.test(l) || (l.includes("${{") && !/^ {10}\w+: /.test(l))) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's services: a service that reaches the runner's files could change what is scanned or compared`); }
+  return out;
+}
 
 export function orderProblems(yaml) {
   const lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
@@ -120,20 +136,12 @@ export function orderProblems(yaml) {
   const jobs = lines.indexOf("jobs:"), from = jobs < 0 ? -1 : lines.indexOf("  check:", jobs), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
   const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:");
   if (at < 0) return ["ci.yml has no job named check with steps"];
-  // Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
-  // So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
-  if (/[^\S\t\n ]|[\0-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text or a plain space, which could hide a command");
-  for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)$/]])
-    for (const l of list) { const m = re.exec(l); if (m && !ok.test(m[1])) out.push(`take "${m[1].slice(0, 60)}" out of ci.yml's ${list === job ? "check job" : "top level"}: it could change what the scan's steps run. Set it on the step that needs it`); }
-  const env = job.indexOf("    env:");
-  if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (l !== `      ${BASE}`) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan. Set it on the step that needs it`); }
-  const services = job.findIndex((l) => l.startsWith("    services:"));
-  if (services >= 0) for (const [i, l] of job.slice(services).entries()) { if (i && /^ {0,4}\S/.test(l)) break; if (/volumes|options|\\/.test(l) || (l.includes("${{") && !/^ {10}\w+: /.test(l))) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's services: a service that reaches the runner's files could change what is scanned`); }
+  out.push(...reachProblems(yaml, lines, job));
   const minutes = (s) => Number(/^timeout-minutes: (\d+)$/m.exec(s)?.[1] ?? NaN);
   const steps = [];
   for (const l of job.slice(at + 1)) { if (/^ {0,4}\S/.test(l)) break; if (/^ {6}- /.test(l)) steps.push([]); if (!steps.length || /^\s*-$/.test(l)) out.push(`write each step of the check job as "- name: …", six spaces in: ${l.trim().slice(0, 60)}`); steps.at(-1)?.push(l.trim()); }
   const raw = steps.map((s) => s.join("\n"));
-  const same = raw.map((s) => s.replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N").replace(/^(uses: actions\/[\w-]+)@[0-9a-f]{40}$/m, "$1@SHA"));
+  const same = raw.map((s) => pinned(s.replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N")));
   const first = same.indexOf(SCAN_STEPS[0]);
   if (first < 0 || !SCAN_STEPS.every((s, i) => same[first + i] === s)) return [...out, "the check job's three code scan steps must be there, in a row, exactly as in the playbook's ci.yml"];
   // The first step is the draft one; draftProblems compares it line for line.
@@ -157,8 +165,9 @@ export function platformStepProblems(yaml) {
   for (const l of job.slice(at + 1)) { if (/^ {6}- /.test(l)) steps.push([]); steps.at(-1)?.push(l.trim()); }
   const same = steps.map((s) => s.join("\n").replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N")), i = same.indexOf(PLATFORM_STEP), TOKEN = /\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))/i;
   if (i < 0) return ["the check job's platform settings step must be there, exactly as in the playbook's ci.yml"];
-  const guards = same.findIndex((s) => /^(?:- )?run: .*\btests[/.]/m.test(s) || /^(?:- )?run: .*\bcheck\b/m.test(s));
-  if (guards >= 0 && guards < i) out.push("the platform settings step runs before the guards and the project's own check: they load the project's code");
+  out.push(...reachProblems(yaml, lines, job));
+  // Before it, only the steps the scan allows before itself, and the scan: no code or setting of the project's.
+  for (const [n, s] of steps.slice(0, i).map((x) => x.join("\n")).entries()) if (!(n === 0 && /^id: draft$/m.test(s)) && s !== SCOPE_STEP && !setup(s) && !isAge(s) && !SCAN_STEPS.includes(pinned(same[n]))) out.push(`move this step after the platform settings step, which holds a token: ${s.split("\n")[0]}`);
   for (const s of same.slice(i + 1)) if (!/^(?:- )?if: .*!cancelled\(\)/m.test(s)) out.push(`add "&& !cancelled()" to this step's condition, so that changed settings don't stop it: ${s.split("\n")[0]}`);
   if ([...lines.slice(0, Math.max(jobs, 0)), ...job.slice(0, at)].some((l) => TOKEN.test(l))) out.push("no token for the whole workflow or check job: only the step that needs it gets one");
   if (same.some((s, n) => n !== i && !/^id: draft$/m.test(s) && TOKEN.test(s))) out.push("only the draft step and the platform settings step of the check job may have a token");
