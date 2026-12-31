@@ -29,12 +29,12 @@ const SIZE = 400;
 // "x/" is a folder, and also a link of that name.
 const inList = (list, f) => list.some((p) => (p.endsWith("/") ? f.startsWith(p) || f === p.slice(0, -1) : f === p));
 // What an agent reads as instructions is no ordinary document, wherever it sits; nor is a page's script or its built file.
-const PROMPT = /(?:^|\/)(?:claude|gemini|agents?|codex|skill|copilot-instructions)(?:\.\w+)?\.md$|(?:^|\/)\.(?:cursor|windsurf|clinerules|github\/(?:instructions|prompts))|(?:^|\/)prompts?(?:\/|\.\w+$)/i;
+const PROMPT = /(?:^|\/)(?:CLAUDE|GEMINI|AGENTS|SKILL|CONVENTIONS|copilot-instructions)(?:\.\w+)?\.md$|(?:^|\/)\.(?:cursor|windsurf|clinerules|github\/(?:instructions|prompts))|(?:^|\/)[Pp]rompts?\/|(?:^|[\/_-])prompts?\.(?:md|txt|ya?ml|json)$/;
 const DOCS = /^[^/]+\.md$|(?:^|\/)(?:README|CHANGELOG)\.md$|^docs\/.*\.(?:md|txt|png|jpe?g|gif|webp|svg|pdf|mmd)$|^LICENSE$|^\.github\/ISSUE_TEMPLATE\/|^\.github\/pull_request_template\.md$/;
 // High in any project, whatever its own lists say: packages at any depth, and what else decides what CI runs.
 const LOCK = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|uv\.lock|poetry\.lock|Pipfile\.lock|Cargo\.lock|go\.sum)$/;
-const PACKAGES = /(?:^|\/)(?:package\.json|\.npmrc|\.yarnrc\.yml|pyproject\.toml|requirements[\w.-]*\.(?:txt|in)|Pipfile|Cargo\.toml|go\.mod|\.gitmodules|(?:Docker|Container)file[\w.-]*)$/;
-const RUNS = /^\.github\/(?:workflows|actions)(?:\/|$)|(?:^|\/)action\.ya?ml$|^\.github\/dependabot\.ya?ml$|(?:^|\/)\.gitattributes$/;
+const PACKAGES = /(?:^|\/)(?:package\.json|\.npmrc|\.yarnrc\.yml|pyproject\.toml|requirements[\w.-]*\.(?:txt|in)|Pipfile|Cargo\.toml|go\.mod|setup\.(?:py|cfg)|uv\.toml|\.pnpmfile\.cjs|pnpm-workspace\.yaml|bunfig\.toml|\.gitmodules|(?:Docker|Container)file[\w.-]*)$/;
+const RUNS = /^\.github\/(?:workflows|actions)(?:\/|$)|(?:^|\/)action\.ya?ml$|^\.github\/dependabot\.ya?ml$|(?:^|\/)\.gitattributes$|^scripts\/sbom\.\w+$/;
 // A name from the repository, shown as data.
 const code = (s) => { const t = [...s.replace(/[`\p{C}\u2028\u2029]/gu, "?")]; return `\`${t.slice(0, 120).join("")}${t.length > 120 ? "…" : ""}\``; };
 const some = (list) => list.slice(0, 10).map(code).join(", ") + (list.length > 10 ? ` and ${list.length - 10} more` : "");
@@ -42,31 +42,34 @@ const some = (list) => list.slice(0, 10).map(code).join(", ") + (list.length > 1
 // ── The pull request's text ─────────────────────────────────────────────────────────────────────────────
 // Its lines, without comments and code blocks: what a reader of the page takes as said. A table row reads as "label: value".
 export function said(body) {
-  let fence = "";
-  return String(body ?? "").replace(/`[^`\n]*`/g, (c) => c.replace(/<!--|-->/g, "")).replace(/<!--[\s\S]*?(?:-->|$)/g, "").split(/\r?\n/).map((l) => l.slice(0, 2000)).filter((l) => {
-    const f = /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1];
-    if (fence) { if (f && f[0] === fence[0] && f.length >= fence.length) fence = ""; return false; }
-    if (f) { fence = f; return false; }
-    return true;
-  }).map((l) => (/^\s*\|.*\|\s*$/.test(l) ? l.trim().slice(1, -1).trim().replace(/\s*\|\s*/, ": ") : l));
-}
-// What follows "<label>:", bold or not, in a list or not, one entry for each such line. With nothing after it, the lines
-// below it count, up to an empty line, a heading or the next label; in a list, only the ones set further in.
-const MARKS = "[\\s>*_+-]*(?:\\d+[.)]\\s+)?[*_`]*", LABEL = new RegExp(`^${MARKS}(?:depth|findings?|verdict|size|urgent|risk|review\\w*|commits?|testing)\\b[^:]{0,30}:`, "i");
-const indent = (l) => /^\s*/.exec(l)[0].length, item = (l) => /^\s*(?:[-*+]|\d+[.)])\s/.test(l);
-function fields(lines, label) {
-  const want = new RegExp(`^${MARKS}(?:${label})[*_\`]*\\s*:[*_\\s]*(.*)$`, "i"), out = [];
-  lines.forEach((l, i) => {
-    const v = want.exec(l)?.[1].trim();
-    if (v === undefined) return;
-    if (v) { out.push(v); return; }
-    let j = i + 1;
-    while (j < lines.length && !lines[j].trim() && !item(l)) j++;
-    for (; j < lines.length && lines[j].trim() && !/^ {0,3}#/.test(lines[j]) && !LABEL.test(lines[j]) && (!item(l) || indent(lines[j]) > indent(l)); j++) out.push(lines[j].replace(new RegExp(`^${MARKS}`), "").trim());
-  });
+  let fence = "", hidden = false;
+  const out = [];
+  for (const raw of String(body ?? "").replace(/`[^`\n]+`/g, (c) => c.replace(/<!--|-->/g, "")).split(/\r?\n/)) {
+    let l = raw.slice(0, 2000);
+    const f = hidden ? null : /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1];
+    if (fence) { if (f && f[0] === fence[0] && f.length >= fence.length) fence = ""; continue; }
+    if (f) { fence = f; continue; }
+    let shown = "";
+    while (l) {
+      const at = l.indexOf(hidden ? "-->" : "<!--");
+      if (!hidden) shown += at < 0 ? l : l.slice(0, at);
+      if (at < 0) break;
+      l = l.slice(at + (hidden ? 3 : 4)); hidden = !hidden;
+    }
+    out.push(/^\s*\|.*\|\s*$/.test(shown) ? shown.trim().slice(1, -1).trim().replace(/\s*\|\s*/, ": ") : shown);
+  }
   return out;
 }
-const field = (lines, label) => fields(lines, label).join(" ");
+// What follows "<label>:", bold or not, in a list or not: one entry for each such line, { at: its line, v }.
+const MARKS = "[\\s>*_+-]*(?:\\d+[.)]\\s+)?[*_`]*";
+const entries = (lines, label) => {
+  const want = new RegExp(`^${MARKS}(?:${label})[*_\`]*\\s*:[*_\\s]*(.*)$`, "i");
+  return lines.flatMap((l, at) => { const m = want.exec(l); return m ? [{ at, v: m.at(-1).trim() }] : []; });
+};
+const field = (lines, label) => entries(lines, label).map((e) => e.v).filter(Boolean).join(" ");
+// The first line with words after line "at", past empty ones: where a value goes when nothing follows its label.
+const below = (lines, at) => { for (let i = at + 1; i < lines.length; i++) if (lines[i].trim()) return /^ {0,3}#/.test(lines[i]) ? -1 : i; return -1; };
+const indent = (l) => /^\s*/.exec(l)[0].length, item = (l) => /^\s*(?:[-*+]|\d+[.)])\s/.test(l);
 // The lines under the "Code review" heading, up to the next heading of its level or above.
 function reviewSection(lines) {
   const at = lines.findIndex((l) => /^ {0,3}#{1,6}[ \t]+[^\p{L}]{0,10}code review\b/iu.test(l));
@@ -75,22 +78,39 @@ function reviewSection(lines) {
   const end = rest.findIndex((l) => { const h = /^ {0,3}(#{1,6})[ \t]/.exec(l); return h && h[1].length <= level; });
   return end < 0 ? rest : rest.slice(0, end);
 }
-// How many reviewers one entry names: a number, or names. A name starts with a capital or an @; what follows in brackets, or in
-// small letters, says what they looked for. "Not yet" and the like name nobody.
-const NUMBERS = { one: 1, two: 2, three: 3, four: 4 };
-const NOBODY = /^\W*(?:$|(?:no|none|nobody|not|n\/?a|tbd|tba|todo|pending|waiting|awaiting|to|still|later|soon|ask(?:ed|ing)?|will|needs?|same as|me|myself|self|author|the author)\b)/i;
-const LOOKED_FOR = /^(?:correctness|security|performance|accessibility|tests?|design|architecture|docs?|code|access|data|quality|independent|separate|fresh|both|session|round|also|then|the|he|she|they|it)\b/i;
+// Reviewers are counted by their lines: "Reviewer 1: …" is one person at most, whatever it goes on to say. Only a line that
+// starts "Reviewers:" can name more, and only as plain names, or each with a bracket. In doubt it's one: a record that looks
+// short is asked for again, one that looks complete is not.
+const END = "(?![\\p{L}\\p{N}])";
+const NOBODY = new RegExp(`^[^\\p{L}\\p{N}@]*(?:$|(?:no|none|nobody|not|n/?a|tbd|tba|todo|to|still|later|soon|asked|asking|needs?|same as|me|myself|self|the author|author|looked for|what|role|focus|verdict|name)${END})`, "iu");
+const NOT_DONE = new RegExp(`(?:^|[(,;:.–—]\\s*|\\s-\\s+)(?:not (?:yet|reviewed|needed|required|done|started|available|assigned)|pending|skipped|in progress|unavailable|unassigned|waiting|awaiting|tbd|tba|todo|to come|only for|only if)${END}|(?:hasn|haven|didn|won|isn|can)['’]?t${END}|not yet|is enough|never ran|will (?:be|do|review|look|follow|read)${END}| to (?:assign|pick|confirm|follow|be named)${END}|<[^>]*>|\\{\\{`, "iu");
+const nobody = (t) => NOBODY.test(t) || NOT_DONE.test(t);
+const NUMBERS = { two: 2, three: 3, four: 4 }, ROLE = /^(?:correctness|security|performance|accessibility|tests?|design|architecture|docs?|code|access|data|quality|independent|separate|fresh|session|round|also|then|the|found|all)$/i;
 export function reviewers(text) {
-  const t = text.replace(/\([^()]*\)|\[([^\]]*)\]\([^()]*\)/g, (_, link) => link ?? " ").replace(/(?:^|\s)\d+[.)]\s+/g, " ").replace(/[*_`]/g, "").trim();
-  if (NOBODY.test(t)) return 0;
-  const n = /^(\d{1,2}|one|two|three|four)\b/i.exec(t)?.[1].toLowerCase();
-  if (n !== undefined) return NUMBERS[n] ?? Number(n);
-  const at = new Set(t.toLowerCase().match(/(?<![\w.])@[\w-]+/g)).size;
-  const names = t.split(/[,;&+/]|\band\b/i).map((x) => x.trim()).filter((x) => /^[\p{Lu}\p{Lo}]/u.test(x) && !LOOKED_FOR.test(x));
-  return Math.max(at, new Set(names.map((x) => x.toLowerCase())).size, 1);
+  const t = text.replace(/\[([^\]]*)\]\([^()]*\)/g, "$1").replace(/(^|[\s,;])\d+[.)]\s+/g, "$1").replace(/[*_`]/g, "").replace(/^both\s+/i, "").trim();
+  if (nobody(t)) return 0;
+  const n = /^([1-9]|two|three|four)\s*(?:$|[(,:]|(?:independent\s+|separate\s+)*reviewers?\b)/i.exec(t)?.[1].toLowerCase();
+  if (n) return NUMBERS[n] ?? Number(n);
+  const at = t.split(/[\s,;&+/]+|\band\b/).filter(Boolean);
+  if (at.length > 1 && at.every((x) => /^@[\w-]+$/.test(x))) return new Set(at.map((x) => x.toLowerCase())).size;
+  const parts = t.split(/(?:[,;&+/]|\band\b)(?![^()]*\))/i).map((x) => x.trim()).filter(Boolean);
+  const names = parts.every((x) => /^[^()]+\([^()]+\)$/.test(x)) || parts.map((x) => x.replace(/\([^()]*\)/g, "").trim()).every((x) => /^[@\p{L}]/u.test(x) && x.split(/\s+/).length <= 3 && x.split(/\s+/).every((w) => /^@?[\p{Lu}\p{Lo}]|^\d[\d.]*$/u.test(w) && !(w.length > 1 && /^\p{Lu}+$/u.test(w)) && !ROLE.test(w)));
+  return names ? new Set(parts.map((x) => x.toLowerCase())).size : 1;
 }
-// Two lines for the same agent are two reviews; the same line twice is one.
-const reviewersIn = (section) => [...new Set(fields(section, "reviewers?(?:\\s*\\d+)?|reviewed by"))].reduce((n, t) => n + reviewers(t), 0);
+function reviewersIn(section) {
+  const one = new Set(), WHO = "(?:\\s*\\([^)]*\\))?";
+  let more = 0;
+  for (const { v } of entries(section, `reviewer(?:\\s*#?\\d+)?${WHO}|reviewers\\s*#?\\d+${WHO}`)) if (!nobody(v)) one.add(v.toLowerCase());
+  for (const { at, v } of entries(section, `reviewers${WHO}|reviewed by`)) {
+    if (v) { more += reviewers(v); continue; }
+    const first = below(section, at);
+    if (first < 0 || (item(section[at]) && !(item(section[first]) && indent(section[first]) > indent(section[at])))) continue;
+    if (!item(section[first])) { more += reviewers(section[first]); continue; }
+    // One person for each item of the list, not for what's set further in.
+    for (let i = first; i < section.length && (item(section[i]) || indent(section[i]) > indent(section[first])); i++) if (item(section[i]) && indent(section[i]) === indent(section[first])) { const t = section[i].replace(new RegExp(`^${MARKS}`), "").trim(); if (!nobody(t)) one.add(t.toLowerCase()); }
+  }
+  return one.size + more;
+}
 
 // ── What changed ────────────────────────────────────────────────────────────────────────────────────────
 // Git in the checkout, with no shell. The pull request's own text never reaches an argument.
@@ -127,14 +147,14 @@ function removedTests(git, base, head, changed) {
   }
   return [...new Set(out)];
 }
-// Does a line give a reason for this name? It holds the whole name and one more word. A name that is one plain word has to be
+// Does a line give a reason for this name? It holds the whole name and one more word. A name in plain words has to be
 // quoted, or be what the line starts with, before a colon or a dash.
 function explained(lines, name) {
-  const plain = /^[\p{L}\p{N}]+$/u.test(name);
+  const plain = !/[_/]/.test(name);
   return lines.some((l) => {
     for (let i = l.indexOf(name); i >= 0; i = l.indexOf(name, i + 1)) {
       const before = l.slice(0, i), after = l.slice(i + name.length);
-      if (/[\p{L}\p{N}]$/u.test(before) || /^[\p{L}\p{N}]/u.test(after) || !/[\p{L}\p{N}]{2,}/u.test(before + after)) continue;
+      if (/[\p{L}\p{N}_]$/u.test(before) || /^[\p{L}\p{N}_]/u.test(after) || !/[\p{L}\p{N}]{2,}/u.test(before + after)) continue;
       if (!plain || (/["'`*]$/.test(before) && /^["'`*]/.test(after)) || (/^[\s>*+-]*$/.test(before) && /^\s*[:–—-]/.test(after))) return true;
     }
     return false;
@@ -153,7 +173,8 @@ function cleanMerge(git, m, base) {
 function newer(git, reviewed, head, base, ordinary) {
   const range = [head, `^${reviewed}`, `^${base}`];
   for (const l of git.list(git.run("rev-list", "--parents", "--merges", ...range))) if (!cleanMerge(git, l.split(" ")[0], base)) return l.split(" ")[0];
-  for (const part of git.run("log", "--no-merges", "--no-renames", "--name-only", "-z", "--format=%x01%H", ...range).split("\x01").slice(1)) {
+  // Two NULs start a commit: no file's name can hold one.
+  for (const part of git.run("log", "--no-merges", "--no-renames", "--name-only", "-z", "--format=%x00%x00%H", ...range).split(/\0\0+(?=[0-9a-f]{40,64}(?:\0|$))/).slice(1)) {
     const [c, ...names] = part.split("\0");
     if (!names.map((f) => f.replace(/^\n/, "")).filter(Boolean).every(ordinary)) return c;
   }
@@ -172,7 +193,7 @@ function undoes(git, n, base, result) {
 // ── The dependency bot's own update ─────────────────────────────────────────────────────────────────────
 const PIN = /^(\s*(?:- )?uses:\s*["']?[\w./-]+@)[0-9a-f]{40}["']?\s+#.*$/;
 // A line of a dependency file with its versions masked: a number right after a comparison, an "@", or the start of a value.
-const masked = (l) => l.replace(/((?:==|~=|>=|<=|!=|[<>^~=@])\s*v?|:\s*"[\^~<>=\s]*v?)\d[\w.+*!-]*/g, "$1#");
+const masked = (l) => l.replace(/((?:==|~=|>=|<=|!=|[<>^~=@])\s*["']?v?|:\s*"[\^~<>=\s]*v?)\d[\w.+*!-]*/g, "$1#");
 const hosts = (text) => new Set(text.match(/\b[a-z][a-z\d+.-]*:\/\/[^\s/"'?#]+/gi) ?? []);
 // Why this file's change is more than versions, or null.
 function moreThanVersions(git, base, result, f, rules) {
@@ -181,15 +202,18 @@ function moreThanVersions(git, base, result, f, rules) {
   const lines = diff.slice(diff.findIndex((l) => l.startsWith("@@"))).filter((l) => /^[+-]/.test(l)), of = (sign) => lines.filter((l) => l[0] === sign).map((l) => l.slice(1));
   if (!lines.length || diff.some((l) => /^(?:old|new) mode /.test(l))) return "its lines can't be compared";
   if (LOCK.test(f) || inList(rules.locks, f)) {
-    const known = hosts(git.show(base, f) ?? "");
-    return [...hosts(of("+").join("\n"))].every((h) => known.has(h)) ? null : "it takes a package from a new address";
+    // npm names each package's address in "resolved"; the other addresses in its file are only links. The rest name it anywhere.
+    const known = hosts((git.show(base, f) ?? "").replaceAll("\\/", "/")), json = f.endsWith(".json");
+    const from = of("+").map((l) => l.replaceAll("\\/", "/")).flatMap((l) => (json ? [...l.matchAll(/"resolved"\s*:\s*"([^"]*)"/g)].map((m) => m[1]) : [l]));
+    if (json && from.some((a) => !a.startsWith("https://"))) return "it takes a package from an address that isn't https";
+    return [...hosts(from.join("\n"))].every((h) => known.has(h)) ? null : "it takes a package from a new address";
   }
   // In a requirements file, comments and hashes follow from the versions.
   const plain = (l) => /\.(?:txt|in)$/.test(f) && /^\s*(?:#.*|--hash=sha256:[0-9a-f]{64}\s*\\?)?$/.test(l), tail = (l) => l.replace(/\s*\\$/, "");
   const out = of("-").filter((l) => !plain(l)).map(tail), into = of("+").filter((l) => !plain(l)).map(tail);
   if (out.length !== into.length) return "it adds or removes a line, such as a package";
-  const same = f.startsWith(".github/workflows/") ? (a, b) => PIN.test(a) && PIN.test(b) && PIN.exec(a)[1] === PIN.exec(b)[1] : (a, b) => masked(a) === masked(b);
-  if (!f.startsWith(".github/workflows/") && !PACKAGES.test(f) && !inList(rules.dependencies, f)) return "it isn't a dependency file";
+  const steps = f.startsWith(".github/workflows/") || /(?:^|\/)action\.ya?ml$/.test(f), same = steps ? (a, b) => PIN.test(a) && PIN.test(b) && PIN.exec(a)[1] === PIN.exec(b)[1] : (a, b) => masked(a) === masked(b);
+  if (!steps && !PACKAGES.test(f) && !inList(rules.dependencies, f)) return "it isn't a dependency file";
   return out.every((l, i) => same(l, into[i])) ? null : "it changes more than versions";
 }
 // Why this isn't an update the bot made by itself, or null when it is.
@@ -202,7 +226,7 @@ function notTheBots({ git, root, base, head, result, changed, rules, commits, bi
   if (commits.length >= 100) return "it has too many commits to check";
   for (const sha of mine) {
     const c = told.get(sha);
-    if (c?.author?.id === BOT && c.committer?.id === SITE && c.commit?.verification?.verified === true && !/^co-authored-by:(?!.*dependabot\[bot\])/im.test(c.commit.message ?? "")) continue;
+    if (c?.author?.id === BOT && c.committer?.id === SITE && c.commit?.verification?.verified === true && !/^co-authored-by:(?!.*<49699333\+dependabot\[bot\]@users\.noreply\.github\.com>)/im.test(c.commit.message ?? "")) continue;
     const merge = git.run("rev-list", "--parents", "-n", "1", sha).trim().split(" ").length > 2;
     if (merge ? cleanMerge(git, sha, base) : git.changes(`${sha}^`, sha).every((x) => x.file === BILL)) continue;
     return `commit ${code(sha.slice(0, 12))} isn't the bot's own signed commit, a clean merge from main, or only the regenerated bill of materials`;
@@ -265,7 +289,8 @@ export function assess({ root, git = repository(root), base, head, result, pr, c
   if (!/\b(?:REQ-\d{3,}|ADR-\d{3,}|R-\d+)\b/.test(`${pr.title ?? ""}\n${text}`)) add.push("Name what it serves: a requirement (REQ-…), a decision (ADR-…) or a risk (R-…).");
   if (!section) add.push('Add a "Code review" section, with the lines "Reviewed commit:" and "Reviewer 1:".');
   else {
-    const named = [...new Set(field(section, "reviewed commits?|commits? reviewed").toLowerCase().match(/\b[0-9a-f]{7,64}\b/g))].slice(0, 20);
+    const at = entries(section, "reviewed commits?|commits? reviewed"), where = at.map(({ at: n, v }) => v || section[below(section, n)] || "").join(" ");
+    const named = [...new Set(where.toLowerCase().match(/\b[0-9a-f]{7,64}\b/g))].slice(0, 20);
     const mine = git.list(git.run("rev-list", head, `^${base}`)), found = named.flatMap((n) => { const hit = mine.filter((c) => c.startsWith(n)); return hit.length === 1 ? hit : []; });
     const later = [...new Set(found)].map((c) => newer(git, c, head, base, ordinary));
     if (!named.length) add.push('In "Code review", add a line "Reviewed commit:" with the commit the reviewer read.');
@@ -281,7 +306,8 @@ export function assess({ root, git = repository(root), base, head, result, pr, c
   // Urgent: only when the record isn't complete.
   const back = [pr.title ?? "", ...lines].map((l) => /^[\s>*_+-]*(?:this\s+)?reverts?\s+(?:pull request\s+)?(?:[\w.-]+\/[\w.-]+)?#(\d{1,9})\b/i.exec(l)?.[1]).filter(Boolean);
   const tried = [...new Set(back)].slice(0, 5).map((n) => [n, undoes(git, n, base, result)]), undone = tried.find(([, r]) => r)?.[0];
-  const urgent = fields(lines, "urgent").filter((u) => !/^\W*(?:no|not|none|n\/?a)\b/i.test(u)).join(" "), incident = /^\W*(?:an? |the )?incident\b[^\p{L}\p{N}#]*((?:[A-Z][A-Z0-9]{1,9}-|#)?\d{1,9})\b/iu.exec(urgent)?.[1];
+  const urgent = entries(lines, "urgent").map((e) => e.v).filter((u) => u && !/^\W*(?:no|not|none|n\/?a)\b/i.test(u)).join(" ");
+  const incident = /\b(?:no|not an?|without an?)\s+(?:\w+\s+)?incident/i.test(urgent) ? undefined : /\bincident\b(?:[^\n]{0,60}?((?:[A-Z][A-Z0-9]{1,9}-|#)\d{1,9})|\W*(?:number|no\.?)?\s*(\d{1,9}))\b/i.exec(urgent)?.slice(1).find(Boolean);
   const owed = "Its review is owed within five working days of the merge, and only a review of the merged commit, recorded here, closes it. Open a tracker item for it.";
   if (undone) return done("Review owed", [`It undoes pull request #${undone}, and matches it exactly.`, owed]);
   if (incident) return done("Review owed", [`The author claims it's an urgent fix for incident ${code(incident)}. Nothing here checks that.`, owed]);

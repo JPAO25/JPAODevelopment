@@ -57,9 +57,10 @@
 - [ ] Built files rebuilt   - [ ] Diagrams   - [ ] Design system   - [ ] Visitor-facing privacy text approved   - [ ] Live site checked after any live change
 
 ## Code review
-Reviewed commit: <sha>
-Reviewer 1: <name, and what they looked for>
-Reviewer 2: <for a high-risk change>
+- Reviewed commit: <sha>
+- Reviewer 1: <name, and what they looked for>
+- Reviewer 2: <for a high-risk change>
+
 Depth and why. N findings (blocking / should fix / minor), each fixed with a test; left as they are, with why; each criterion's verdict. Or: not needed (docs only).
 
 ## Testing

@@ -33,6 +33,7 @@ With `prRecord` on, `.github/workflows/pr-record.yml` shows how each pull reques
 | The owner's approval is the review | Dependabot's own update, and nothing else |
 | Not checked | It couldn't read what it needs. That isn't a pass: run it again, or look yourself |
 
+- **One line, one reviewer.** `Reviewer 1:` counts as one person, whatever it says after the name. A line that says the review isn't done yet counts as nobody. The words it knows for that aren't complete, so read the line.
 - **It shows a claim, not proof.** The pull request's text is the author's. It says so when the author's account is the owner's.
 - **Which paths need two reviewers** is in `config/pr-record.json`, plus the control files, package files, what CI runs and agents' instructions. A test of the project's own isn't one of them. The rules and the script come from `main`. The workflow file is the pull request's own copy, as with any workflow, so the summary says when it changes: read that change yourself.
 - **With a merge conflict there's no run**, because GitHub starts none until it's resolved.

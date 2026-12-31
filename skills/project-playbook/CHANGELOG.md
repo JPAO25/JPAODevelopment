@@ -10,7 +10,7 @@ One section per playbook version. Each says what changed and what a project must
   - **After upgrading** with `playbook-drift.mjs --apply`, nothing is required, and only the new lines in the pull request template change. To turn it on, now or later in v4.x:
     1. Give `/config/pr-record.json` and `/scripts/pr-record.mjs` a line with your login in `.github/CODEOWNERS`.
     2. Set `"prRecord": true` in `.playbook.json`'s `optIns`, and run `--apply` again. The workflow, its script and its settings arrive now.
-    3. Add a row for `pr-record.yml` to `docs/architecture/ci-cd.md`, and run the check.
+    3. Add a row for `pr-record.yml` to `docs/architecture/ci-cd.md`, and run the check. The record's tests need Git 2.41 or later on your computer.
     4. In `config/pr-record.json`, list the paths of yours that decide who may do what, and any prompt outside a `prompts/` folder (`access`), and your public interfaces.
     5. Don't make "Pull request record" a required check: it only reports.
 - **The documented contract is true, and the code is scanned (ADR-0004 rules 7 to 10).** Two more guards, both off in an upgraded project until it sets their keys. New scaffolds start with them on.
