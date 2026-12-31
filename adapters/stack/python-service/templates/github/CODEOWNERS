@@ -35,3 +35,5 @@
 /config/platform.json            @{{OWNER}}
 /scripts/platform_drift.py       @{{OWNER}}
 /docs/flags.md                   @{{OWNER}}
+/config/pr-record.json           @{{OWNER}}
+/scripts/pr-record.mjs           @{{OWNER}}

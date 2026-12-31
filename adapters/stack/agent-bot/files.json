@@ -517,5 +517,31 @@
    "dest": "tests/tech-stack.test.mjs",
    "mode": "sync"
   }
+ ],
+ "optInFiles": [
+  {
+   "src": "../../../common/templates/github/workflows/pr-record.yml",
+   "dest": ".github/workflows/pr-record.yml",
+   "mode": "sync",
+   "optIn": "prRecord"
+  },
+  {
+   "src": "config/pr-record.json",
+   "dest": "config/pr-record.json",
+   "mode": "sync",
+   "optIn": "prRecord"
+  },
+  {
+   "src": "../../../common/templates/scripts/pr-record.mjs",
+   "dest": "scripts/pr-record.mjs",
+   "mode": "sync",
+   "optIn": "prRecord"
+  },
+  {
+   "src": "../../../common/templates/tests/pr-record.test.mjs",
+   "dest": "tests/pr-record.test.mjs",
+   "mode": "sync",
+   "optIn": "prRecord"
+  }
  ]
 }

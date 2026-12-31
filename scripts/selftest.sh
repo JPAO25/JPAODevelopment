@@ -321,19 +321,22 @@ STEPS
 import json, sys
 want = json.load(open(sys.argv[1]))["optIns"]; p = ".playbook.json"; r = json.load(open(p)); o = r.setdefault("optIns", {})
 for k, v in want.items(): o.setdefault(k, 4 if k == "migrationGuardsFrom" else v)
+o["prRecord"] = True   # a project's own choice, off in a new scaffold (ADR-0002 rule 5)
 json.dump(r, open(p, "w"), indent=2)
 SET
-    # The AI tool's config waits for agentLimits (ADR-0002 rule 3; REQ-007 AC-13): neither the released drift script nor
-    # the new one brought it without the key; the new script with the key brings all of it.
-    agent_files() { ls -d .claude/settings.json .codex tests/agent-limits 2>/dev/null || true; }
+    # The AI tool's config waits for agentLimits (ADR-0002 rule 3; REQ-007 AC-13), and the review record for prRecord (rule 5;
+    # REQ-008 AC-1): neither the released drift script nor
+    # the new one brought them without the key; the new script with the key brings all of it.
+    waiting_files() { ls -d .claude/settings.json .codex tests/agent-limits .github/workflows/pr-record.yml scripts/pr-record.mjs config/pr-record.json tests/*pr[-_]record* 2>/dev/null || true; }
     cp .playbook.json ../with-keys.json; cp ../record.json .playbook.json
     limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > /dev/null
-    [ -z "$(agent_files)" ] || { echo "guard:upgrade: agent config arrived before its opt-in: $(agent_files)" > ../check.log; exit 1; }
+    [ -z "$(waiting_files)" ] || { echo "guard:upgrade: files arrived before their opt-in: $(waiting_files)" > ../check.log; exit 1; }
     cp ../with-keys.json .playbook.json
     limits_script="$(ls scripts/agent[-_]limits.*)"
     for f in /.claude/ /.codex/ /.mcp.json /AGENTS.md "/$limits_script"; do echo "$f @me" >> .github/CODEOWNERS; done
     limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../limits.log 2>&1
-    [ -f .claude/settings.json ] && [ -f tests/agent-limits/claude-settings.json ] || { cp ../limits.log ../check.log; exit 1; }
+    [ -f .claude/settings.json ] && [ -f tests/agent-limits/claude-settings.json ] && [ -f .github/workflows/pr-record.yml ] && [ -f scripts/pr-record.mjs ] && [ -f config/pr-record.json ] || { cp ../limits.log ../check.log; exit 1; }
+    printf '\nThe review record: `pr-record.yml`.\n' >> docs/architecture/ci-cd.md   # prRecord's step, or guard:docs fails
     # With workflowHardening set, the same cases fail, and nothing else does; without those workflows the check passes.
     if check ../hard.log; then echo "guard:upgrade: workflows that could be turned against the project passed" >> ../hard.log; cat ../hard.log > ../check.log; exit 1; fi
     python3 - ../hard.log <<'HARD'
@@ -356,6 +359,7 @@ HARD
     git -c user.name=t -c user.email=t@example.invalid commit -qm "Upgraded, every key set"
     git show HEAD:.playbook.json > ../upgraded.json
     git -c user.name=t -c user.email=t@example.invalid revert --no-commit HEAD
+    [ -z "$(waiting_files)" ] || { echo "guard:upgrade: files that came with a key outlived the rollback: $(waiting_files)" > ../check.log; exit 1; }
     python3 - <<'BACK'
 import datetime, glob, json, re
 known = re.findall(r'(\w+)"?:', re.search(r"OPT_INS = \{(.*?)\}", open(glob.glob("scripts/playbook[-_]guards.*")[0]).read(), re.S).group(1))

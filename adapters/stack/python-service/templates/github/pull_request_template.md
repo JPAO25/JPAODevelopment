@@ -20,6 +20,11 @@
 
 <!-- Needed before marking ready when this changes behaviour, security, data or a workflow (the code-review skill). Say "not needed: docs only" otherwise. -->
 
+- Reviewed commit:
+- Reviewer 1:
+- Reviewer 2:
+<!-- Name each and what they looked for. Two for control files, workflows, migrations, dependencies, access, interfaces and an agent's instructions; one for the rest. Add when they apply: "Size: why it can't be smaller" (over 400 lines), a line with the reason for each removed or renamed test, its name in quotes, "Urgent: incident #12" for a fix that can't wait for its review. -->
+
 ## Testing
 
 <!-- What you ran: scripts/check.sh, and anything checked by hand. Say where each check ran (this session, CI, staging, the owner's machine). -->

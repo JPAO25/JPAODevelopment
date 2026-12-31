@@ -139,6 +139,9 @@
     },
     "guard:tech-stack": {
       "file": "tests/tech-stack.test.mjs"
+    },
+    "guard:pr-record": {
+      "file": "tests/pr-record.test.mjs"
     }
   },
   "controlFiles": [
@@ -175,7 +178,9 @@
     "config/platform.json",
     "scripts/platform-drift.mjs",
     "scripts/measures.mjs",
-    "docs/flags.md"
+    "docs/flags.md",
+    "config/pr-record.json",
+    "scripts/pr-record.mjs"
   ],
   "optIns": {
     "controlFiles": true,

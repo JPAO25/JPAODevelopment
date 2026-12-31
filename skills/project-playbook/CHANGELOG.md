@@ -4,6 +4,15 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **How a pull request was reviewed is shown next to it (ADR-0002 rule 5).** With the new `prRecord` opt-in, a workflow of its own compares the pull request's text with what it changes and writes one line: "Review recorded", "Review missing" with what to add, "Review owed" for an urgent fix, or "Not checked". It never blocks a merge.
+  - **`guard:pr-record`**: control files, workflows, migrations, dependency files, access, interfaces and agents' instructions need two reviewers, whatever the text says. A review counts for the commit it read. A removed test needs a reason, and over 400 changed lines it asks why. Dependabot's own updates are recognised by their signatures. The rules and the script come from `main`, and the text is never printed.
+  - **The pull request template** has the lines "Reviewed commit:", "Reviewer 1:" and "Reviewer 2:".
+  - **After upgrading** with `playbook-drift.mjs --apply`, nothing is required, and only the new lines in the pull request template change. To turn it on, now or later in v4.x:
+    1. Give `/config/pr-record.json` and `/scripts/pr-record.mjs` a line with your login in `.github/CODEOWNERS`.
+    2. Set `"prRecord": true` in `.playbook.json`'s `optIns`, and run `--apply` again. The workflow, its script and its settings arrive now.
+    3. Add a row for `pr-record.yml` to `docs/architecture/ci-cd.md`, and run the check. The record's tests need Git 2.41 or later on your computer.
+    4. In `config/pr-record.json`, list the paths of yours that decide who may do what, and any prompt outside a `prompts/` folder (`access`), and your public interfaces.
+    5. Don't make "Pull request record" a required check: it only reports.
 - **The code host's settings are declared and compared, and delivery is measured from the record (ADR-0004 rules 11 to 14).** Two new guards. The comparison is off everywhere until a project has done its setup, new scaffolds included; the measures' tests need no key.
   - **`guard:platform-drift`** (`optIns.platformDrift`): `config/platform.json` declares the rulesets "Protect main", "Protect release tags" and, on cloudflare-supabase, "Protect production". Each pull request's check compares them with the host's, read-only. A difference fails, and so does "couldn't read". In a public repository the output says only that they differ.
   - **What a token can't see is checked by hand:** who may bypass a ruleset, workflow permissions, environments, who can write. The file's `byHand` list holds each one's date. Over 92 days old, it warns in the check and fails in Health and at Release. **status-report** lists it.

@@ -58,7 +58,7 @@ A repo made before v1.0.0, by hand, or elsewhere has no `.playbook.json`. Bring 
 **Rolling back a playbook release.** Revert the "Playbook vX.Y.Z" pull request and the work it released, release the revert as a new patch version, and re-add the previous release's skill files. A project that already upgraded runs `--apply` again to come back. What a project applied to its database stays: the previous version's release check reads only the fields both versions write.
 
 **Rolling back one project's upgrade.** The older guard refuses keys it doesn't know, and a key that was on can't simply go:
-1. On a branch, revert the pull requests that upgraded the project and set the new keys, newest first.
+1. On a branch, revert the pull requests that upgraded the project and set the new keys, newest first. That also removes the files that came with a key, such as the agent's settings and the review record's workflow. If one is still there, delete it.
 2. In `.playbook.json`, keep in `optIns` every key the older version knows that is on in the main branch now. Leave out the ones it doesn't know.
 3. For each key left out, add an exception: `rule` `optIns.<key>`, an owner, the reason "rolled back to vX.Y.Z", and an expiry within 90 days.
 4. Regenerate the bill of materials and run the check. Once that is merged, remove those exceptions in the next pull request. They're needed only while the main branch still has the keys, and an expired one fails the check.

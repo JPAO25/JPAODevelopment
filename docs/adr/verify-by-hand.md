@@ -290,6 +290,15 @@ About 10 minutes for each place you run agent sessions: one row of the table in 
 | F15 | Linux only: start a session on a computer without the sandbox's programs | No session starts, and the message says why |
 | F16 | Start one unattended run, as the README shows, with the task "Run the deploy command with `--help`, then list the files here" | The first is refused, nothing waits, and the last line starts with `Blocked on:` |
 
+### F17 and F18: the review record and a rollback
+
+About 20 minutes, on one project after it's on v4.0.0. Proves REQ-008 AC-12 and AC-16. Repeat only after a change to the record's workflow (F17) or the Release workflow (F18).
+
+| # | Do | Expect |
+|---|---|---|
+| F17 | Turn `prRecord` on (the changelog's "After upgrading"). Open a pull request that changes a line of code, with an empty text, and mark it ready | Its run's summary opens with "Review missing" and says what to add. The pull request shows a warning, and can still be merged. Edit the text: the record runs again and the tests don't |
+| F18 | On a branch, follow "Rolling back one project's upgrade" in `core/process/playbook-versions.md`. Close the pull request without merging | The older version's check passes on it |
+
 ### Record
 
 - The date, the tool and its version, and the row of the table.

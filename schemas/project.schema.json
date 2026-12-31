@@ -171,6 +171,9 @@
         "flags": {
           "type": "boolean"
         },
+        "prRecord": {
+          "type": "boolean"
+        },
         "layers": {
           "type": "boolean"
         },

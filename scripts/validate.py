@@ -126,7 +126,7 @@ for a in sorted(glob.glob("adapters/stack/*/")):
     s = os.path.basename(a.rstrip("/"))
     aj = validate(os.path.join(a, "adapter.json"), "adapter") if os.path.exists(os.path.join(a, "adapter.json")) else None
     fj = load(os.path.join(a, "files.json")) if os.path.exists(os.path.join(a, "files.json")) else None
-    stacks[s] = {"guards": (aj or {}).get("guards") or {}, "sync": {e["dest"]: e["src"] for e in (fj or {}).get("files", []) if e.get("mode") == "sync"}}
+    stacks[s] = {"guards": (aj or {}).get("guards") or {}, "sync": {e["dest"]: e["src"] for e in [*(fj or {}).get("files", []), *(fj or {}).get("optInFiles", [])] if e.get("mode") == "sync"}}
 def _read(stack, path):
     f = f"adapters/stack/{stack}/templates/{path}" if stack else path
     return open(f).read() if os.path.isfile(f) else None
