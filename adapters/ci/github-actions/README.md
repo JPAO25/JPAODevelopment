@@ -19,3 +19,20 @@ The workflow files themselves ship with the stack adapter's templates (`template
 | The dependency bot | Dependabot (`.github/dependabot.yml`): version updates for pinned actions and packages weekly, packages after a 14-day `cooldown` (supply-chain rule 9) |
 | The clocked vulnerability scan | Dependabot alerts and security updates, turned on in Settings → Code security; GitHub secret scanning with push protection |
 | The SBOM | `sbom.cdx.json` in the repository, checked by `tests/sbom.test.mjs`; GitHub's Insights → Dependency graph → Export SBOM gives a second view to compare |
+
+## The review record
+
+With `prRecord` on, `.github/workflows/pr-record.yml` shows how each pull request was reviewed, against what it changes. It needs no secret and never blocks a merge. It isn't in the project until the key is set.
+
+| The summary's first line | Means |
+|---|---|
+| No review needed | Only ordinary docs changed |
+| Review recorded | The text names a requirement, decision or risk, the reviewed commit and enough reviewers, and a reason for each removed test |
+| Review missing | Something of that isn't there; the summary says what to add. It also shows as a warning on the pull request |
+| Review owed | An urgent fix: an exact revert, or one that names its incident. The review is due within five working days of the merge |
+| The owner's approval is the review | Dependabot's own update, and nothing else |
+| Not checked | It couldn't read what it needs. That isn't a pass: run it again, or look yourself |
+
+- **It shows a claim, not proof.** The pull request's text is the author's. It says so when the author's account is the owner's.
+- **Which paths need two reviewers** is in `config/pr-record.json`, plus the control files. The rules come from `main`, so a pull request can't loosen its own.
+- **Don't add "Pull request record" to the required checks.** A broken run would then hold up an urgent fix.

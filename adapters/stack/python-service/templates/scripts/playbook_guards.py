@@ -19,7 +19,7 @@ import agent_limits  # noqa: E402
 
 # .playbook.json's top-level keys, and the opt-ins with their types.
 TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"]
-OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean", "layers": "boolean", "techStack": "boolean", "contractExamples": "boolean", "staticAnalysis": "boolean", "agentLimits": "boolean", "flags": "boolean"}
+OPT_INS = {"controlFiles": "boolean", "migrationGuardsFrom": "integer", "schemaFingerprint": "boolean", "productionData": "boolean", "dependencyGuard": "boolean", "openApi": "boolean", "workflowHardening": "boolean", "layers": "boolean", "techStack": "boolean", "contractExamples": "boolean", "staticAnalysis": "boolean", "agentLimits": "boolean", "flags": "boolean", "prRecord": "boolean"}
 # The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
 REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"]
 # Keys the playbook has retired: still accepted, doing nothing, until the next major release drops them.
@@ -41,6 +41,7 @@ HOW = {
     "contractExamples": "true, once every request body and response in docs/api/openapi.json has an example that fits its schema (the check names each one missing or wrong), and .github/CODEOWNERS gives the owner a line for its script. It needs openApi",
     "staticAnalysis": "true, once the code scan's own check passes: .github/workflows/ci.yml has its three steps (upgrade the file if yours is older), .github/CODEOWNERS gives the owner a line for tools/sast/ and its script, and the first scan's findings are fixed or suppressed with a reason. It needs dependencyGuard",
     "flags": "true, once .github/CODEOWNERS gives the owner a line for /docs/flags.md, whether or not the file exists yet. If you use release toggles, start it from docs/templates/flags.md",
+    "prRecord": "true, once .github/CODEOWNERS gives the owner a line for /config/pr-record.json and /scripts/pr-record.mjs. Then run node scripts/playbook-drift.mjs --playbook <dir> --apply, which adds .github/workflows/pr-record.yml, and add a row for it to docs/architecture/ci-cd.md. It only reports: don't make it a required check",
 }
 # What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 CONTROL_FILES = [
@@ -50,11 +51,11 @@ CONTROL_FILES = [
     "scripts/dependencies.py", "scripts/run_tests.py",
     ".claude/", ".codex/", ".mcp.json", "AGENTS.md", "scripts/agent_limits.py",
     "config/architecture.json", "scripts/layers.py", "scripts/review_dates.py", "scripts/contract_examples.py", "scripts/static_analysis.py", "tools/sast/",
-    "docs/flags.md",
+    "docs/flags.md", "config/pr-record.json", "scripts/pr-record.mjs",
 ]
 # Files a project may have had to list by hand: a missing code-owners line only warns until their guard's key is set
 # (None: until the next major release).
-CONTROL_FILE_KEYS = {"config/architecture.json": "layers", "scripts/layers.py": "layers", "scripts/review_dates.py": "techStack", "scripts/contract_examples.py": "contractExamples", "scripts/static_analysis.py": "staticAnalysis", "tools/sast/": "staticAnalysis", "docs/flags.md": "flags", **{f: "agentLimits" for f in agent_limits.AGENT_CONTROL_FILES}}
+CONTROL_FILE_KEYS = {"config/architecture.json": "layers", "scripts/layers.py": "layers", "scripts/review_dates.py": "techStack", "scripts/contract_examples.py": "contractExamples", "scripts/static_analysis.py": "staticAnalysis", "tools/sast/": "staticAnalysis", "docs/flags.md": "flags", "config/pr-record.json": "prRecord", "scripts/pr-record.mjs": "prRecord", **{f: "agentLimits" for f in agent_limits.AGENT_CONTROL_FILES}}
 # An exception that lowers an opt-in lasts at most this long.
 OPT_IN_EXCEPTION_DAYS = 90
 

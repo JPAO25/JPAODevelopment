@@ -20,6 +20,10 @@
 
 <!-- Needed before marking ready when this changes behaviour, security, data or a workflow (the code-review skill). Say "not needed: docs only" otherwise. -->
 
+- Reviewed commit:
+- Reviewers:
+<!-- One reviewer, or two for control files, workflows, migrations, dependencies, access and interfaces: name each and what they looked for. Add when they apply: "Size: why it can't be smaller" (over 400 lines), a line with the reason for each removed test, "Urgent: incident #12" for a fix that can't wait for its review. -->
+
 ## Testing
 
 <!-- What you ran: npm run check, and anything checked by hand. Say where each check ran (this session, CI, staging, the owner's machine). -->

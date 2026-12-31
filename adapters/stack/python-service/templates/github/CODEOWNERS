@@ -33,3 +33,5 @@
 /tools/sast/                     @{{OWNER}}
 /scripts/contract_examples.py    @{{OWNER}}
 /docs/flags.md                   @{{OWNER}}
+/config/pr-record.json           @{{OWNER}}
+/scripts/pr-record.mjs           @{{OWNER}}

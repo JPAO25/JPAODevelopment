@@ -57,7 +57,9 @@
 - [ ] Built files rebuilt   - [ ] Diagrams   - [ ] Design system   - [ ] Visitor-facing privacy text approved   - [ ] Live site checked after any live change
 
 ## Code review
-Commit reviewed, depth and why, by whom. N findings (blocking / should fix / minor), each fixed with a test; left as they are, with why; each criterion's verdict. Or: not needed (docs only).
+Reviewed commit: <sha>
+Reviewers: <each, and what they looked for>
+Depth and why. N findings (blocking / should fix / minor), each fixed with a test; left as they are, with why; each criterion's verdict. Or: not needed (docs only).
 
 ## Testing
 The check: N tests, 0 failures. <anything checked by hand>

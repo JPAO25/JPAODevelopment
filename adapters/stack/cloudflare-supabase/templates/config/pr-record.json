@@ -1,0 +1,28 @@
+{
+  "about": "What scripts/pr-record.mjs reads to say how deep a review must be (guard:pr-record). A path ending in / is a folder. A change to a dependency, lock, migration, access or interface path needs two reviewers, like a control file or a workflow. Generated and lock files don't count as lines changed. Add this project's own paths, above all under access: whatever decides who may reach what.",
+  "dependencies": [
+    "package.json",
+    ".npmrc",
+    "tools/"
+  ],
+  "locks": [
+    "package-lock.json",
+    "tools/api-docs/package-lock.json",
+    "tools/browser/package-lock.json"
+  ],
+  "migrations": [
+    "db/migrations/"
+  ],
+  "access": [
+    "wrangler.jsonc",
+    "supabase/functions/",
+    "scripts/build.mjs"
+  ],
+  "interfaces": [
+    "docs/api/openapi.json"
+  ],
+  "generated": [
+    "index.html",
+    "docs/api/index.html"
+  ]
+}

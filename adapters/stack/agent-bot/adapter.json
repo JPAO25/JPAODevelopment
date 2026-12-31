@@ -135,6 +135,9 @@
     },
     "guard:tech-stack": {
       "file": "tests/tech-stack.test.mjs"
+    },
+    "guard:pr-record": {
+      "file": "tests/pr-record.test.mjs"
     }
   },
   "controlFiles": [
@@ -163,7 +166,9 @@
     "scripts/review-dates.mjs",
     "scripts/static-analysis.mjs",
     "tools/sast/",
-    "docs/flags.md"
+    "docs/flags.md",
+    "config/pr-record.json",
+    "scripts/pr-record.mjs"
   ],
   "optIns": {
     "controlFiles": true,

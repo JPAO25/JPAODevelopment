@@ -135,6 +135,9 @@
     },
     "guard:tech-stack": {
       "file": "tests/test_tech_stack.py"
+    },
+    "guard:pr-record": {
+      "file": "tests/pr-record.test.mjs"
     }
   },
   "controlFiles": [
@@ -164,7 +167,9 @@
     "scripts/contract_examples.py",
     "scripts/static_analysis.py",
     "tools/sast/",
-    "docs/flags.md"
+    "docs/flags.md",
+    "config/pr-record.json",
+    "scripts/pr-record.mjs"
   ],
   "optIns": {
     "controlFiles": true,

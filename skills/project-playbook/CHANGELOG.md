@@ -4,6 +4,15 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **How a pull request was reviewed is shown next to it (ADR-0002 rule 5).** With the new `prRecord` opt-in, a workflow of its own compares the pull request's text with what it changes and writes one line: "Review recorded", "Review missing" with what to add, "Review owed" for an urgent fix, or "Not checked". It never blocks a merge.
+  - **`guard:pr-record`**: control files, workflows, migrations, dependency files, access and interfaces need two reviewers, whatever the text says. A review counts for the commit it read. A removed test needs a reason, and over 400 changed lines it asks why. Dependabot's own updates are recognised by their signatures. The rules come from `main`, and the text is never printed.
+  - **The pull request template** has the lines "Reviewed commit:" and "Reviewers:".
+  - **After upgrading** with `playbook-drift.mjs --apply`, nothing is required and nothing about your pull requests changes. To turn it on, now or later in v4.x:
+    1. Give `/config/pr-record.json` and `/scripts/pr-record.mjs` a line with your login in `.github/CODEOWNERS`.
+    2. Set `"prRecord": true` in `.playbook.json`'s `optIns`, and run `--apply` again. The workflow, its script and its settings arrive now.
+    3. Add a row for `pr-record.yml` to `docs/architecture/ci-cd.md`, and run the check.
+    4. In `config/pr-record.json`, list the paths of yours that decide who may do what (`access`), and your public interfaces.
+    5. Don't make "Pull request record" a required check: it only reports.
 - **The documented contract is true, and the code is scanned (ADR-0004 rules 7 to 10).** Two more guards, both off in an upgraded project until it sets their keys. New scaffolds start with them on.
   - **`guard:contract-examples`** (`optIns.contractExamples`; cloudflare-supabase and python-service): every documented request body, success and error in `docs/api/openapi.json` has an example, and every example fits its own schema. agent-bot serves no public endpoint, so it has no such guard.
   - **`guard:static-analysis`** (`optIns.staticAnalysis`): Check runs a pinned analyzer, Semgrep, with 19 rules of the playbook's own. A finding fails. So does a file it couldn't read, or a suppression with no reason; the pull request's summary names every new suppression. It runs in CI before anything that loads the project's own code, the playbook's direct guards included: Check's order changed for that. It installs only exact, hashed, prebuilt packages at least 14 days old, and the scan itself contacts nobody. It adds about a minute to a run. The owner approved the supplier for this use only: `docs/research/2026-12-30-semgrep-supplier-assessment.md` in the playbook's repository.

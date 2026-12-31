@@ -1,0 +1,44 @@
+name: Pull request record
+
+# Shows how a pull request was reviewed, against what it changes (guard:pr-record; the playbook's ADR-0002 rule 5). It arrives with
+# optIns.prRecord, and only ever reports: it ends well, also when it breaks, and holds no secret and no write access.
+# Don't make it a required check. It runs on every push, on every edit of the text, and when a draft is marked ready; a
+# newer run cancels the older one. It's a workflow of its own so an edited text never cancels or skips the tests.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-record-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: Pull request record
+    permissions:
+      contents: read
+      pull-requests: read   # the pull request's text as it is now, and the dependency bot's commits
+    runs-on: ubuntu-slim   # it comes with git and Node, so nothing is installed here
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          fetch-depth: 0   # the whole history: which commit was reviewed, and what came after it
+          persist-credentials: false
+      - name: How this change was reviewed
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The base's copy decides, so a pull request can't loosen what it's checked by. Without one, its own is used, and says so.
+          s="$RUNNER_TEMP/pr-record.mjs"
+          git show HEAD^1:scripts/pr-record.mjs > "$s" 2>/dev/null || cp scripts/pr-record.mjs "$s" 2>/dev/null || true
+          timeout 45 node "$s" || {
+            printf '## Not checked\n\nThis check broke or ran out of time. Look at the review yourself.\n' >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Not checked::The review record could not be read. This never blocks a merge."
+          }

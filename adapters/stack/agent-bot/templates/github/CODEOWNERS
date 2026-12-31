@@ -31,3 +31,5 @@
 /scripts/static-analysis.mjs     @{{OWNER}}
 /tools/sast/                     @{{OWNER}}
 /docs/flags.md                   @{{OWNER}}
+/config/pr-record.json           @{{OWNER}}
+/scripts/pr-record.mjs           @{{OWNER}}
