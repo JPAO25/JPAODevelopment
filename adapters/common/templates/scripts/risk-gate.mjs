@@ -86,6 +86,29 @@ export function assess(text, today) {
   return { blocking, unreadable };
 }
 
+// Accepted risks as dated items (guard:dated; ADR-0001 rule 12): { what, due } or { what, bad } for one that can't be
+// read. scripts/ops-check.mjs fails Health and Release after the date, for a Medium or Low too; the gate above stops a
+// Release for a High whatever the commit.
+export function acceptances(text) {
+  const r = readRegister(text);
+  if (r.error) return [{ what: "the risk register", bad: r.error }];
+  return r.rows.filter((row) => !TEMPLATE_ROWS.has(row.line.replace(/\s+$/, "")) && (row.bad || row.status === "Accepted" || !STATUSES.includes(row.status))).map((row) => {
+    if (row.bad) return { what: `risk register row ${row.id}`, bad: row.bad };
+    if (row.status !== "Accepted") return { what: `risk register row ${row.id}`, bad: `status "${row.status}" isn't one of ${STATUSES.join(", ")}` };
+    const what = `accepted risk ${row.id} (${row.sev}; ${row.sev === "Critical" ? "fix it: a Critical is never accepted" : "fix it, or the owner accepts it again with a fresh reason"}) expires`;
+    return isDate(row.expires) ? { what, due: row.expires } : { what, bad: `"${row.expires}" isn't a date` };
+  });
+}
+
+// The same, as the check's warnings: from 14 days before the date, and after it.
+export function acceptanceWarnings(text, today, days = 14) {
+  return acceptances(text).flatMap((it) => {
+    if (it.bad) return [`${it.what}: ${it.bad}`];
+    const left = Math.round((day(it.due) - day(today)) / 86400000);
+    return left > days ? [] : [`${it.what} on ${it.due} (${left < 0 ? `${-left} days ago` : `in ${left} days`})`];
+  });
+}
+
 // The gate's verdict. rollback: D8 (a), already checked to be the owner's run of a commit released before.
 export function gate(text, today, { rollback = false } = {}) {
   const { blocking, unreadable } = assess(text, today);

@@ -14,7 +14,7 @@ Two kinds change what comes first, at any severity. **Silent** (events dropped, 
 
 ## 2. Stop the harm, by the smallest undo
 
-**Each of these changes production, so the owner approves it first.** An agent asks for one action on one target, with who is affected and what it costs visitors, and never acts alone.
+**Each of these changes production, so the owner approves it first.** An agent asks for one action on one target, with who is affected and what it costs visitors, and never acts alone. If the agent carries it out, you stop other agent threads first, switch production access on for that one session, and disconnect it at the account afterwards ([production access](migrations.md)). Write both times in the postmortem.
 
 In order of preference:
 1. **Undo the last live change** (delete the misapplied setting, flip a kill switch).

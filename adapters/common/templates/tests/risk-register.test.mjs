@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assess, gate, TEMPLATE_ROWS } from "../scripts/risk-gate.mjs";
+import { acceptanceWarnings, assess, gate, TEMPLATE_ROWS } from "../scripts/risk-gate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REG = join(ROOT, "docs/security/risk-register.md");
@@ -20,6 +20,21 @@ test("guard:risk-register: this project's register, as warnings", () => {
   if (!existsSync(REG)) { console.log("- guard:risk-register warning: docs/security/risk-register.md is missing, so Release would fail"); return; }
   const { blocking, unreadable } = assess(readFileSync(REG, "utf8"), new Date().toISOString().slice(0, 10));
   for (const b of [...unreadable, ...blocking]) console.log(`- guard:risk-register warning (Release would stop): ${b.id} (${b.sev}): ${b.why}`);
+});
+
+test("guard:dated: an accepted risk warns from 14 days before its date, and after it", () => {
+  const w = (...rows) => acceptanceWarnings(reg(...rows), TODAY);
+  assert.deepEqual(w(row("R-1", "High", "Accepted", "2027-01-01", "2027-01-31")), [], "inside its date, more than 14 days left");
+  assert.match(w(row("R-1", "High", "Accepted", "2027-01-01", "2027-01-24"))[0], /R-1 \(High; .* expires on 2027-01-24 \(in 14 days\)/);
+  assert.match(w(row("R-1", "High", "Accepted", "2026-12-10", "2027-01-09"))[0], /expires on 2027-01-09 \(1 days ago\)/);
+  assert.match(w(row("R-1", "Medium", "Accepted", "2026-10-01", "2026-12-30"))[0], /R-1 \(Medium; /, "a Medium too, which the gate lets through");
+  assert.match(w(row("R-1", "Low", "Accepted", "2026-10-01", "soon"))[0], /"soon" isn't a date/);
+  assert.deepEqual(w(row("R-1", "High", "Fixed", "2026-01-01", "2026-01-31"), ...TEMPLATE_ROWS), [], "a fixed row and the example rows");
+  assert.match(w(row("R-1", "Critical", "Accepted", "2027-01-01", "2027-01-09"))[0], /a Critical is never accepted/);
+  assert.match(w("| R-1 | a | b | High | **Accepted** |")[0], /row R-1: it has 5 cells/, "a row it can't read");
+  assert.match(w(row("R-1", "Medium", "Accepted (owner)", "2026-10-01", "2026-12-30"))[0], /status "Accepted \(owner\)" isn't one of/);
+  assert.match(acceptanceWarnings("# none", TODAY)[0], /the risk register: no "## Register" section/);
+  if (existsSync(REG)) for (const x of acceptanceWarnings(readFileSync(REG, "utf8"), new Date().toISOString().slice(0, 10))) console.log(`- guard:dated warning: ${x}`);
 });
 
 test("guard:risk-register: what passes", () => {

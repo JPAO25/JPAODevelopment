@@ -69,11 +69,11 @@ Amber steps are yours, purple steps are Claude's, and teal steps are automatic. 
 | **Supabase** account | Postgres database, edge functions, Vault for secrets. One project for production, one for staging | Free plan |
 | **Node 20+**, **git**, **Python 3** | The build, tests and scripts. No npm dependencies to install | Free |
 
-Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude lets it read your live setup and apply migrations through the connector. The workflow still works without them, but you'll do more by hand.
+Connecting the **GitHub**, **Supabase** and **Cloudflare** connectors in Claude lets it read your live setup and apply migrations through the connector. The workflow still works without them, but you'll do more by hand. Connect staging only. What can change production stays disconnected until you approve a job ([how](../adapters/stack/cloudflare-supabase/skills/apply-migration.md#production-access-the-owner-alone-approves-it)).
 
 ## One-time setup
 
-1. **Add the skills to Claude** (with another agent, see `adapters/ai/generic/README.md`). Download the twenty-one `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
+1. **Add the skills to Claude** (with another agent, see `adapters/ai/generic/README.md`). Download the twenty-one `.skill` files from the [latest release](https://github.com/JPAO25/JPAODevelopment/releases/latest), [check them](../BOOTSTRAP.md#check-a-skill-file-before-you-add-it) and add each one in Claude's skills settings. Each is a zip holding the skill and its license.
 2. **Keep a checkout of this repo**, or of your fork (see [Make it yours](#make-it-yours)). The scaffold and the drift check run from its stack adapter folder, `adapters/stack/cloudflare-supabase`.
 3. **Create a Claude Project** for each product you build, and attach its repo. Claude reads and writes its status notes there (`claude/<topic>-status.md`).
 4. **Decide your defaults** once: your GitHub owner name, your bot's name (`<project>-bot`), your time zone. The scaffold asks for them.

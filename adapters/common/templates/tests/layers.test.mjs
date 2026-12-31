@@ -51,6 +51,10 @@ test("the name reader finds a forbidden name, whatever is around it", () => {
   for (const s of ["document.title", "x = `a ${document.title}`", "s = 'open\ndocument.title", "[...document.querySelectorAll('a')]", "[... document.all]", "x\n// */ document.title", "`\n// ${document.title}\n`",
     "a = b /document/ c", 'const s = "document"', "fetch(url)", "fetch(f(url)).then(x => { })", "new Function('x')", "// note\rdocument.title", "x = globalThis", "n = 1; // Counts the rows.\ndocument.title = n", "b = `\n// Built by hand`; document.title = b", "fetch(url)\n{ }", "\\u0064ocument.title", "\\u{64}ocument.title"]) assert.ok(used(s).length, `found: ${s}`);
   for (const s of ["row.document", "row?.document", "row\n  .document", "// document", "  /* the window */", "const o = { fetch() { return 1; }, async fetch(a, b) { } }", "documents", "$document", "refetch()", "/[\\u0000-\\u001f]/"]) assert.deepEqual(used(s), [], `not a use: ${s}`);
+  // Between tags, // is text and {…} is code.
+  for (const s of ["<p>\n// {document.title}\n</p>", "<p>\n/* {document.title} */\n</p>", "<p>\n// <document.body />\n</p>"]) assert.ok(used(s).length, `found: ${s}`);
+  assert.deepEqual(targets("<p>\n// {import('x')}\n</p>"), ["x"]);
+  for (const s of ["// the document\n<p></p>", "// {document}"]) assert.deepEqual(used(s), [], `a comment: ${s}`);
   assert.deepEqual(jsNames("a\n\n// x\nb = document", PAGE), [{ name: "document", line: 4 }], "with its line");
   assert.deepEqual(jsNames("document", []), []);
 });
@@ -94,6 +98,10 @@ test("a layer imports only what its row allows", () => {
 test("the overview names every layer, outside its diagrams", () => {
   one(project({}, {}, "The Core and the Pages.\n\n```mermaid\nflowchart LR\n a[Page]\n```\n"), /doesn't name the layer "Page"/, "named only in a diagram");
   one(project({}, {}, "The Core. <!-- <!-- a --> <!-- the Page"), /doesn't name the layer "Page"/, "named only in a comment");
+  one(project({}, {}, "The Core.\n\n```mermaid\nflowchart LR\n a[Page]\n"), /doesn't name the layer "Page"/, "a diagram that never closes");
+  one(project({}, {}, "The Core.\n\n> ```mermaid\n> flowchart LR\n> a[Page]\n> ```\n"), /doesn't name the layer "Page"/, "a diagram in a quote");
+  one(project({}, {}, "The Core.\n\n- ```mermaid\n  flowchart LR\n  a[Page]\n  ```\n"), /doesn't name the layer "Page"/, "a diagram in a list");
+  assert.deepEqual(project({}, {}, "1. ```sh\n   run\n   ```\n\nThe Core and the Page.").problems, [], "text after a list's code block");
   one(project({ "docs/architecture/overview.md": null }), /overview\.md is missing/, "no overview");
 });
 

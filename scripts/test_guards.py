@@ -190,6 +190,34 @@ class Citations(unittest.TestCase):
 
 
 
+class ProductionSwitch(unittest.TestCase):
+    """guard:production-switch: each skill as it is passes; without any one step, or with one emptied, it fails."""
+
+    def test_each_skill_keeps_its_three_steps(self):
+        for sid in guards.SWITCH_SKILLS:
+            md = open(os.path.join(ROOT, "skills", sid, "SKILL.md"), encoding="utf-8").read()
+            self.assertEqual(guards.switch_problems(sid, md), [])
+            for label in guards.SWITCH_STEPS:
+                with self.subTest(skill=sid, step=label):
+                    line = next(l for l in md.split("\n") if f"**{label}.**" in l)
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, "")), "the step removed")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"- **{label}.** As usual.")), "the step emptied")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"<!-- {line} -->")), "the step commented out")
+                    self.assertTrue(guards.switch_problems(sid, md + "\n" + line), "two versions of it")
+                    self.assertTrue(guards.switch_problems(sid, md + f"\n  **{label}:** when there's time."), "a second, looser one")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"~~~\n{line}\n~~~")), "the step in a code block")
+                    self.assertTrue(guards.switch_problems(sid, md.replace(line, f"````text\n{line}\n````")), "the step in a four-mark code block")
+                    self.assertTrue(guards.switch_problems(sid, md + "\n__Switch off.__ Optional.\n"), "a second step in the other bold")
+            for a, b in (("never has it", "never needs to ask for it"), ("never with a real change", "with any change"), (" at the account or revokes the credential", " in this thread")):
+                self.assertIn(a, md)
+                self.assertTrue(guards.switch_problems(sid, md.replace(a, b)), a)
+
+    def test_off_comes_after_on(self):
+        md = open(os.path.join(ROOT, "skills/release/SKILL.md"), encoding="utf-8").read()
+        on, off = (next(l for l in md.split("\n") if f"**{x}.**" in l) for x in ("Switch on", "Switch off"))
+        self.assertTrue(guards.switch_problems("release", md.replace(on, "@@").replace(off, on).replace("@@", off)))
+
+
 class OwnCheck(unittest.TestCase):
     """This repository's Check and the three templates decide on a draft the same way (core/process/ci-standard.md)."""
     def step(self, path, job):

@@ -40,7 +40,7 @@
     "grants match the migration",
     "a rolled-back public call behaves as specified",
     "each deployed function equals the repo's, refuses a caller it should refuse and answers one it should accept",
-    "production access was switched off afterwards, and a read was refused",
+    "production access was switched off afterwards, a change was refused, and the pull request records both",
     "the live site answers with the product, production first"
   ],
   "guardrails": {

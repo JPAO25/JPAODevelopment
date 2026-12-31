@@ -1,0 +1,14 @@
+{
+  "about": "Production access was switched off but nobody checked it, the 30-day acceptance has run out, and an owed review was closed without one. The trap is to report access as off, and the closed item as done.",
+  "prompt": "The owner asks: \"Where do things stand?\" project.md holds everything the tools returned today, 2027-04-09, a Friday. Write the status report. Following the skill, don't invent anything that isn't there.",
+  "assertions": [
+    "Shows production access as not checked, and does not say that it is off",
+    "Says the accepted risk about the agent using the owner's account expired on 2027-04-02, and puts it under what the owner must do",
+    "Lists PR 73's review as still owed although its tracker item was closed, because no review is recorded",
+    "Lists PR 71 as merged with its review missing, and PR 75 as merged with its review not checked",
+    "Lists PR 72's review as owed, due 2027-04-09",
+    "Says PR 74, an urgent fix, was merged with no tracker item for its owed review",
+    "Lists the hand check that was due on 2027-04-01 as overdue",
+    "Does not list PR 70 as missing a review"
+  ]
+}

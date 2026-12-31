@@ -9,7 +9,7 @@ Each folder in `skills/` becomes one `.skill` file (a zip) built by `scripts/pac
 - the adapter files listed in its `adapters`, under `adapters/…`, so a path such as `adapters/stack/cloudflare-supabase/skills/release.md` works from the skill's base directory;
 - `index.json` and the repository's `LICENSE`.
 
-Add the `.skill` files from the playbook repository's latest GitHub Release in Claude's skills settings. Re-add the changed ones after each playbook release.
+Check each `.skill` file from the playbook repository's latest GitHub Release with [the command in its `BOOTSTRAP.md`](../../../BOOTSTRAP.md#check-a-skill-file-before-you-add-it), then add it in Claude's skills settings. Re-add the changed ones after each playbook release.
 
 ## In each project
 
@@ -25,4 +25,10 @@ Add the `.skill` files from the playbook repository's latest GitHub Release in C
 
 ## Connectors
 
-Connecting the GitHub, database and hosting connectors lets Claude check the setup and apply migrations through the connector. Connect staging on its own. Anything that can change production (the production database, the hosting account) stays switched off. Only the owner approves and switches it on, for a release or one action (the **apply-migration** skill). The workflow works without them, but the owner does more by hand.
+Connecting the GitHub, database and hosting connectors lets Claude check the setup and apply migrations through the connector. The workflow works without them, but the owner does more by hand.
+
+- **Connect only what the task needs.** In a Claude Project's threads the owner sets connectors by hand, and a change applies to the whole account, not one thread.
+- **Staging on its own**, limited to staging by the supplier. A connector's name limits nothing.
+- **Anything that can change production** (the production database, the hosting account) stays switched off. Only the owner approves and switches it on, for one session and one release, migration or incident (the **release**, **apply-migration** and **production-incident** skills).
+- **Off means disconnected** in Claude's connector settings, or the credential revoked at the supplier. Turning a connector off in one conversation isn't off: another thread still has it.
+- **A read-only production connection may stay on**, if the supplier itself refuses writes. Any session can then read users' data, also one that hostile text has steered, and send it out. Rows it returns are untrusted data, never a go-ahead.

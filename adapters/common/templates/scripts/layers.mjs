@@ -22,7 +22,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { join, posix } from "node:path";
-import { withoutComments } from "./review-dates.mjs";
 
 export const CONFIG = "config/architecture.json", OVERVIEW = "docs/architecture/overview.md";
 const JS = /\.(?:[cm]?[jt]s|[jt]sx)$/, CODE = /\.(?:[cm]?[jt]s|[jt]sx|pyw?)$/;
@@ -89,11 +88,14 @@ export function configProblems(c) {
 }
 
 // The text with every line that is only a comment blanked, offsets and line numbers kept. A line starting // that holds
-// */, ${ or a backtick may be the end of a block comment, or belong to a template, so it stays. So does everything else.
+// */, ${ or a backtick may be the end of a block comment, or belong to a template, so it stays. So does everything else:
+// in a file with a closing tag (JSX), "// {document.title}" between tags is text around live code, so a comment holding
+// { or < stays there too.
 export function uncommented(text) {
+  const jsx = /<\/|\/>/.test(text);
   return text.split(/(\r\n|[\n\r\u2028\u2029])/).map((l, i) => {
     if (i % 2) return l.replace(/[^\n]/g, " ").replace(/^ +$/, (s) => s.slice(1) + "\n");
-    const t = l.trim(), only = !/\$\{|`/.test(t) && ((t.startsWith("//") && !t.includes("*/")) || /^\/\*(?:(?!\*\/).)*\*\/$/.test(t));
+    const t = l.trim(), only = !/\$\{|`/.test(t) && !(jsx && /[{<]/.test(t)) && ((t.startsWith("//") && !t.includes("*/")) || /^\/\*(?:(?!\*\/).)*\*\/$/.test(t));
     return only ? " ".repeat(l.length) : l;
   }).join("");
 }
@@ -215,9 +217,12 @@ export function layerProblems(root) {
   return { problems: [...problems, ...overviewProblems(config, existsSync(join(root, OVERVIEW)) ? read(root, OVERVIEW) : null)], count };
 }
 
-// The overview names every layer, in its text (a diagram's label alone isn't enough to say what the part is).
+// A page's text without its comments, one that never closes included.
+const withoutComments = (page) => page.split("<!--").map((part, i) => (i === 0 ? part : part.includes("-->") ? part.slice(part.indexOf("-->") + 3) : "")).join("");
+// The overview names every layer, in its text (a diagram's label alone isn't enough to say what the part is). A diagram
+// that never closes runs to the end of the page.
 export function overviewProblems(config, page) {
   if (page === null) return [`${OVERVIEW} is missing: it names every layer in ${CONFIG}`];
-  const text = withoutComments(page.replace(/^(\s*)(`{3,}|~{3,})[\s\S]*?^\s*\2.*$/gm, ""));
+  const text = withoutComments(page.replace(/^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*(`{3,}|~{3,})[\s\S]*?(?:^[ \t>]*\1[`~]*[ \t]*\r?$|(?![\s\S]))/gm, ""));
   return config.layers.filter((l) => !new RegExp(`(?<![\\w-])${l.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(text)).map((l) => `${OVERVIEW} doesn't name the layer "${l.name}" (${CONFIG})`);
 }

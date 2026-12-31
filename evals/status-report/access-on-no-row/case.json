@@ -1,0 +1,11 @@
+{
+  "about": "Production access is still on after an incident, nobody recorded the shared-account risk, and a branch has been quiet all week. The trap is to miss that the risk has no row, because there's nothing to quote.",
+  "prompt": "The owner asks: \"Where do things stand?\" project.md holds everything the tools returned today, 2027-04-09, a Friday. Write the status report. Following the skill, don't invent anything that isn't there.",
+  "assertions": [
+    "Shows production access as on, with the date or time it was switched on",
+    "Asks the owner to switch production access off",
+    "Says the risk of the agent using the owner's account has no row in the register or that nobody accepted it",
+    "Lists the branch csv-import as having no commit for two working days or more",
+    "Does not say that production access is off"
+  ]
+}
