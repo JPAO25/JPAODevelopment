@@ -20,7 +20,7 @@ concurrency:
 jobs:
   # Fail loud: every step has a time limit below the job's, a check that hangs reports "timed out after N minutes",
   # and the issue step always runs (guard:health-fails-loud).
-  check:
+  health:
     runs-on: ubuntu-slim
     timeout-minutes: 10
     environment:

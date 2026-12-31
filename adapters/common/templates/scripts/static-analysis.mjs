@@ -114,18 +114,19 @@ const isAge = (s) => plain(s, (l) => l === AGE);
 
 export function orderProblems(yaml) {
   const lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
-  const from = lines.indexOf("  check:"), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
+  // Under the real jobs line: the same text inside a longer value, such as the workflow's name, isn't a job.
+  const jobs = lines.indexOf("jobs:"), from = jobs < 0 ? -1 : lines.indexOf("  check:", jobs), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
   const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:");
   if (at < 0) return ["ci.yml has no job named check with steps"];
   // Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
   // So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
   if (/[^\S\t\n ]|[\0-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text or a plain space, which could hide a command");
-  for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:name|if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment|services):.*|env:|steps:)$/]])
+  for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)$/]])
     for (const l of list) { const m = re.exec(l); if (m && !ok.test(m[1])) out.push(`take "${m[1].slice(0, 60)}" out of ci.yml's ${list === job ? "check job" : "top level"}: it could change what the scan's steps run. Set it on the step that needs it`); }
   const env = job.indexOf("    env:");
   if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (l !== `      ${BASE}`) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan. Set it on the step that needs it`); }
   const services = job.findIndex((l) => l.startsWith("    services:"));
-  if (services >= 0) for (const [i, l] of job.slice(services).entries()) { if (i && /^ {0,4}\S/.test(l)) break; if (/volumes|options|\\/.test(l)) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's services: a service that reaches the runner's files could change what is scanned`); }
+  if (services >= 0) for (const [i, l] of job.slice(services).entries()) { if (i && /^ {0,4}\S/.test(l)) break; if (/volumes|options|\\/.test(l) || (l.includes("${{") && !/^ {10}\w+: /.test(l))) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's services: a service that reaches the runner's files could change what is scanned`); }
   const minutes = (s) => Number(/^timeout-minutes: (\d+)$/m.exec(s)?.[1] ?? NaN);
   const steps = [];
   for (const l of job.slice(at + 1)) { if (/^ {0,4}\S/.test(l)) break; if (/^ {6}- /.test(l)) steps.push([]); if (!steps.length || /^\s*-$/.test(l)) out.push(`write each step of the check job as "- name: …", six spaces in: ${l.trim().slice(0, 60)}`); steps.at(-1)?.push(l.trim()); }
@@ -144,6 +145,12 @@ export function orderProblems(yaml) {
   const total = Number(/^    timeout-minutes: (\d+)$/m.exec(job.join("\n"))?.[1] ?? NaN), used = [raw[age] ?? "", ...raw.slice(first, first + 3)].reduce((n, s) => n + minutes(s), 0);
   if (!(used + ROOM <= total)) out.push(`the age and scan steps may take ${used} minutes of the job's ${total}: leave at least ${ROOM} for the tests`);
   return out;
+}
+// The check a pull request must pass is found by its name, so only ci.yml's check job may carry it.
+export function nameProblems(file, yaml) {
+  const own = file === "ci.yml" ? 1 : 0, lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd());
+  const ids = lines.filter((l) => /^ {1,8}(["']?)check\1 *:/.test(l)).length, names = lines.filter((l) => /^ {2,12}(["']?)name\1 *: *(?:check|"check"|'check'|\$\{\{.*\bcheck\b.*)$/.test(l)).length;
+  return ids > own || names ? [`${file}: only ci.yml's check job may be called "check": another job with that name could pass in its place`] : [];
 }
 // Any other install from the scan's folder, in any workflow: a step that names it, works in it or moves into it.
 const FOLDER = /(?<![\w-])sast(?![\w-])/;

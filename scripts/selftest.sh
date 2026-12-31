@@ -99,8 +99,9 @@ absent("W-8", r"keeps a free database project from pausing", everything)
 absent("W-9", r"Top 10 \(2021\)|ASVS (?!5\.0)|LLM Applications 2025", everything)
 absent("W-12", r"string_agg\(proname \|\| md5\(prosrc\)|over public functions, which health|Add a schema-fingerprint migration", everything + glob.glob("adapters/stack/*/templates/scripts/release-check.mjs"))
 # W-13: installing needs no owner signing and no Python engine (ADR-0006, ADR-0007). Current guides don't describe them.
+#       The code scan's own --scan (ADR-0004 rule 9) isn't the old engine's.
 install_docs = ["README.md", "BOOTSTRAP.md", "AGENTS.md", "CONTRIBUTING.md", "terminal/README.md", "engine/README.md", "docs/how-it-works.md"]
-absent("W-13", r"--authorization|--supplier\b|--proof\b|--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
+absent("W-13", r"--authorization|--supplier\b|--proof\b|(?<!static-analysis\.mjs )(?<!static_analysis\.py )--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
 # W-14: the README's "In this repository" table names every top-level folder that holds the playbook.
 readme = open("README.md").read().split("## In this repository", 1)[1].split("\n## ", 1)[0]
 for folder in ["adapters", "core", "docs", "engine", "evals", "profiles", "schemas", "skills", "terminal", "workflows"]:

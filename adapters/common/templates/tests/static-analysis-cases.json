@@ -1101,6 +1101,30 @@
     "      - name: Which checks",
     "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n        with:\n          cache: yarn\n      - name: Which checks",
     "move this step after the code scan"
+   ],
+   [
+    "the real job after a copy inside the workflow's name",
+    "name: Check\non: push\njobs:\n  check:\n",
+    "name: |\n  jobs:\n  check:\n    steps:\non: push\njobs:\n  real:\n",
+    "no job named check"
+   ],
+   [
+    "another name for the check job",
+    "    timeout-minutes: 15\n",
+    "    name: unused\n    timeout-minutes: 15\n",
+    "out of ci.yml's check job"
+   ],
+   [
+    "services from a setting",
+    "    timeout-minutes: 15\n",
+    "    services: ${{ fromJSON(vars.S) }}\n    timeout-minutes: 15\n",
+    "out of ci.yml's check job"
+   ],
+   [
+    "one service from a setting",
+    "    timeout-minutes: 15\n",
+    "    services:\n      db: ${{ fromJSON(vars.S) }}\n    timeout-minutes: 15\n",
+    "out of the check job's services"
    ]
   ],
   "installs": {
@@ -1139,6 +1163,48 @@
     "a set-up step's own cache",
     "      - name: Which checks",
     "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n        with:\n          cache: npm\n          package-manager-cache: false\n      - name: Which checks"
+   ],
+   [
+    "a database's password",
+    "    timeout-minutes: 15\n",
+    "    timeout-minutes: 15\n    services:\n      db:\n        image: postgres:16\n        env:\n          POSTGRES_PASSWORD: ${{ secrets.TEST_DB }}\n"
+   ]
+  ],
+  "names": [
+   [
+    "ci.yml",
+    "jobs:\n  check:\n    steps:\n      - name: check the links\n",
+    false
+   ],
+   [
+    "release.yml",
+    "jobs:\n  release:\n    name: Release\n",
+    false
+   ],
+   [
+    "ci.yml",
+    "jobs:\n  check:\n    steps: []\n  other:\n    name: check\n",
+    true
+   ],
+   [
+    "ci.yml",
+    "jobs:\n  check:\n    steps: []\n  other:\n    name: \"check\" # x\n",
+    true
+   ],
+   [
+    "other.yml",
+    "jobs:\n  check:\n    steps: []\n",
+    true
+   ],
+   [
+    "other.yml",
+    "jobs:\n  \"check\":\n    steps: []\n",
+    true
+   ],
+   [
+    "other.yml",
+    "jobs:\n  x:\n    name: ${{ 'check' }}\n",
+    true
    ]
   ]
  },

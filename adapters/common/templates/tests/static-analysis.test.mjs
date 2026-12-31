@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { newPins, pinAgeProblems, scanLockProblems } from "../scripts/dependencies.mjs";
-import { install, installProblems, judge, LOCK, marks, newOnes, NOT_HERE, optIn, orderProblems, RULES, scan, summary } from "../scripts/static-analysis.mjs";
+import { install, installProblems, judge, LOCK, marks, nameProblems, newOnes, NOT_HERE, optIn, orderProblems, RULES, scan, summary } from "../scripts/static-analysis.mjs";
 import { scanPackages } from "../scripts/sbom.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..");
@@ -69,11 +69,12 @@ test("guard:workflows: the code scan runs in the check job, before the project's
     const got = orderProblems(put(yaml.replace(from, () => to)));
     assert.ok(got.some((p) => p.includes(problem)), `${why}: ${JSON.stringify(got)}`);
   }
+  for (const [file, text, bad] of CASES.order.names) assert.equal(nameProblems(file, text).length, bad ? 1 : 0, text);
   for (const l of installs.good) assert.deepEqual(installProblems(l), [], l);
   for (const l of installs.bad) assert.equal(installProblems(l).length, 1, l);
   const dir = join(ROOT, ".github/workflows"), here = (f) => readFileSync(join(dir, f), "utf8");
   if (!optIn()) return;
-  assert.deepEqual(readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).flatMap((f) => installProblems(here(f)).map((p) => `${f}: ${p}`)), []);
+  assert.deepEqual(readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).flatMap((f) => [...installProblems(here(f)).map((p) => `${f}: ${p}`), ...nameProblems(f, here(f))]), []);
   assert.deepEqual(orderProblems(here("ci.yml")), []);
 });
 

@@ -164,10 +164,12 @@ def _direct(s):
 
 def order_problems(yaml):
     lines = [l for l in (re.sub(r"(^|\s)#.*$", "", x).rstrip() for x in yaml.split("\n")) if l]
-    if "  check:" not in lines:
+    # Under the real jobs line: the same text inside a longer value, such as the workflow's name, isn't a job.
+    under = lines[lines.index("jobs:"):] if "jobs:" in lines else []
+    if "  check:" not in under:
         return ["ci.yml has no job named check with steps"]
     job, out = [], []
-    for l in lines[lines.index("  check:") + 1:]:
+    for l in under[under.index("  check:") + 1:]:
         if re.match(r" {0,2}\S", l):
             break
         job.append(l)
@@ -178,7 +180,7 @@ def order_problems(yaml):
     if re.search(r"[^\S\t\n ]|[\x00-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060\ufeff]", yaml.replace("\r\n", "\n")):
         out.append("ci.yml holds a character that isn't plain text or a plain space, which could hide a command")
     for where, found, ok in (("top level", [l for l in lines if re.match(r"\S", l)], r"""(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)"""),
-                             ("check job", [l[4:] for l in job if re.match(r" {4}\S", l)], r"(?:(?:name|if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment|services):.*|env:|steps:)")):
+                             ("check job", [l[4:] for l in job if re.match(r" {4}\S", l)], r"(?:(?:if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment):.*|services:|env:|steps:)")):
         out += [f'take "{l[:60]}" out of ci.yml\'s {where}: it could change what the scan\'s steps run. Set it on the step that needs it' for l in found if not re.fullmatch(ok, l)]
     for l in job[job.index("    env:") + 1:] if "    env:" in job else []:
         if re.match(r" {0,4}\S", l):
@@ -189,7 +191,7 @@ def order_problems(yaml):
     for i, l in enumerate(job[services:] if services is not None else []):
         if i and re.match(r" {0,4}\S", l):
             break
-        if re.search(r"volumes|options|\\", l):
+        if re.search(r"volumes|options|\\", l) or ("${{" in l and not re.match(r" {10}\w+: ", l)):
             out.append(f'take "{l.strip()[:60]}" out of the check job\'s services: a service that reaches the runner\'s files could change what is scanned')
     steps = []
     for l in job[job.index("    steps:") + 1:]:
@@ -232,6 +234,14 @@ def order_problems(yaml):
     if not used + ROOM <= total or total >= 10 ** 6:
         out.append(f"the age and scan steps may take {used} minutes of the job's {total}: leave at least {ROOM} for the tests")
     return out
+
+
+def name_problems(file, yaml):
+    """The check a pull request must pass is found by its name, so only ci.yml's check job may carry it."""
+    lines = [re.sub(r"(^|\s)#.*$", "", l).rstrip() for l in yaml.replace("\r\n", "\n").split("\n")]
+    ids = sum(bool(re.match(r" {1,8}([\"']?)check\1 *:", l)) for l in lines)
+    names = any(re.fullmatch(r""" {2,12}(["']?)name\1 *: *(?:check|"check"|'check'|\$\{\{.*\bcheck\b.*)""", l) for l in lines)
+    return [f'{file}: only ci.yml\'s check job may be called "check": another job with that name could pass in its place'] if ids > (file == "ci.yml") or names else []
 
 
 FOLDER = r"(?<![\w-])sast(?![\w-])"

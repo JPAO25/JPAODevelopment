@@ -122,6 +122,8 @@ class StaticAnalysis(unittest.TestCase):
             self.assertIn(old, o["yaml"], why)
             got = sast.order_problems(put(o["yaml"].replace(old, new, 1)))
             self.assertTrue(any(problem in p for p in got), (why, got))
+        for file, text, bad in o["names"]:
+            self.assertEqual(len(sast.name_problems(file, text)), 1 if bad else 0, text)
         for line in o["installs"]["good"]:
             self.assertEqual(sast.install_problems(line), [], line)
         for line in o["installs"]["bad"]:
@@ -129,7 +131,7 @@ class StaticAnalysis(unittest.TestCase):
         if sast.opt_in():
             d = ".github/workflows"
             files = [f for f in os.listdir(os.path.join(ROOT, d)) if f.endswith((".yml", ".yaml"))]
-            self.assertEqual([f"{f}: {p}" for f in files for p in sast.install_problems(here(f"{d}/{f}"))], [])
+            self.assertEqual([f"{f}: {p}" for f in files for p in sast.install_problems(here(f"{d}/{f}"))] + [p for f in files for p in sast.name_problems(f, here(f"{d}/{f}"))], [])
             self.assertEqual(sast.order_problems(here(f"{d}/ci.yml")), [])
 
     def test_guard_static_analysis_the_install_checks_every_hash_uses_one_index_and_tries_it_twice(self):
