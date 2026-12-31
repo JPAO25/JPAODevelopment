@@ -323,6 +323,7 @@ All five accepted as recommended on 2026-12-30.
 |---|---|---|
 | 2026-12-30 | **All three parts ship in v4.0.0, and building starts now.** The owner, in the project chat: "build in all the open items for v4.0". This replaces the wait in §10 (building starts once PR 70 is released) and phase 4 (a playbook release of its own). What a project meets doesn't change: the five keys arrive off in v4.0.0, and the next major release requires them (rule 1) | §10; REQ-009 to REQ-011, "Release" |
 | 2026-12-31 | **The code scan runs before the direct guards, not after them** (rule 9). The code review showed that those guards load settings files the project owns, which could rewrite the scan's rules. Only the package age check comes before the scan, and it installs nothing if that fails. The reason for the order is unchanged: none of the project's code runs first | `ci.yml` on each stack; `guard:static-analysis` |
+| 2026-12-31 | **The platform comparison runs right after the code scan and before the direct guards** (rule 11; REQ-011 AC-3 said after them). It holds the job's token, and the guards load settings files the project owns. It still runs before the project's own check, and stops nothing when it fails | `ci.yml` on each stack; `guard:workflows` |
 
 ## 16. Implementation notes
 
@@ -343,3 +344,15 @@ All five accepted as recommended on 2026-12-30.
 - **Accepted risk:** seven published advisories in packages the scanner needs, none of which can turn a finding into a pass (R-03 in each new project's risk register).
 - **Known limits:** SQL and scripts inside HTML aren't scanned. The rules find risky patterns on a line, not a value's path through the program.
 - **Code review:** [the report](../research/2026-12-31-adr-0004-part-2-review.md).
+
+### 2026-12-31: part 3, rules 11 to 14 (#PRNUM)
+
+- **The comparison looks only at what the file declares.** A ruleset, or a rule, that nobody declared warns. "main" and "the default branch" count as the same.
+- **On a plan with no rulesets** it fails until `.playbook.json` has a live exception for `platform.rulesets` whose reason names a risk that's in the register. Then it says "Not available", never "match".
+- **On the owner's own machine it shows the detail,** and it works before the key is set, so the setup can be checked first.
+- **`byHand` entries name a role from a fixed list** (owner, maintainer, security reviewer), so a person's name can't get in.
+- **The measures script is run by hand or by an agent;** no workflow runs it, so no workflow token is needed. It refuses to answer from a clone that's shallow, has no tags, or is behind the remote.
+- **Lead time counts commits that aren't merges,** by the date they were committed. After a squash merge that's the merge.
+- **The check's duration** is the median of the 50 newest finished runs at most, and counts a full run that failed.
+- **Known limits:** the comparison can't see who may bypass a ruleset, and a setting the file doesn't declare isn't compared. The rework rate misses a fix shipped after its incident was closed.
+- **Code and skill review:** [the report](../research/2026-12-31-adr-0004-part-3-review.md).

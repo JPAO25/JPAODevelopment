@@ -131,6 +131,9 @@
     "guard:static-analysis": {
       "file": "tests/static-analysis.test.mjs"
     },
+    "guard:measures": {
+      "file": "tests/measures.test.mjs"
+    },
     "guard:platform-drift": {
       "file": "tests/platform-drift.test.mjs"
     },

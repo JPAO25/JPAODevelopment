@@ -133,6 +133,9 @@
     "guard:static-analysis": {
       "file": "tests/static-analysis.test.mjs"
     },
+    "guard:measures": {
+      "none": "no release record"
+    },
     "guard:platform-drift": {
       "file": "tests/platform-drift.test.mjs"
     },

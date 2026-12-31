@@ -22,7 +22,7 @@ Then:
 ## Day 1: GitHub (owner)
 
 1. Create the repository and push `main`.
-2. The "Protect main" ruleset: require a pull request and the `check` status, and block force pushes.
+2. The "Protect main" ruleset: require a pull request and the `check` status, and block force pushes and deletions.
 3. **Agents can't approve their own gates** (the playbook's playbook-versions standard, "Opt-ins and control files"):
    - the agent works as its own GitHub account or App, with write access but not admin, and no bypass on any ruleset;
    - "Protect main" also requires review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
@@ -37,3 +37,9 @@ Then:
 6. **An environment `production`, made before the first production run** (a run that names a missing environment creates it with no protection): you as required reviewer, "Allow administrators to bypass" off, and `main` as its only branch. Every production run then waits for you to approve it. Leave "Prevent self-review" off, or you couldn't approve the runs you start. Approve or cancel a waiting run before starting another: a third one replaces the second. **Put every production secret in this environment, never at repository level:** a branch can carry its own `run.yml` without the owner check, and this environment, open only to `main`, is what keeps the secrets from it. A private repository on the Free plan has no environments at all: make it public or upgrade before giving the bot a production secret. Required reviewers need a public repository or an Enterprise plan ([GitHub's page](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)); without them, `main`'s workflow still refuses a run you didn't start, or that someone else re-ran. In an organization's repository, put your own login in that step's `OWNER`. That check knows only the account, so an agent that works under yours isn't stopped by it.
 7. A dependable clock that starts the Run workflow through the API, or start it by hand until there is one. For production it uses your own credential, kept in the clock and nowhere an agent can read. **With the required reviewer on, clocked production runs wait for you too.** Letting them run unattended is your decision: take the reviewer off, and record it in `docs/decisions.md`.
 8. If the project publishes data: a data gate in a protected `publish` environment that only `main` may use (the playbook's untrusted-data-pipeline runbook).
+9. **Turn on the comparison of these settings,** as the last step, once every ruleset exists:
+   - compare `config/platform.json` with what you set. It ships with the values above; if yours differ on purpose, such as no required approval because the agent works under your account, change the file;
+   - run `GH_TOKEN=$(gh auth token) node scripts/platform-drift.mjs --compare`. It names each difference;
+   - check each setting in the file's `byHand` list yourself, and write today's date on it once it's right. A read-only token can't see these. Check them again at least every 92 days;
+   - set `"platformDrift": true` in `.playbook.json`'s `optIns`. From then on each pull request compares the settings. To change one on purpose: change it, merge the matching file, then update the other open branches;
+   - **a private repository on the Free plan has no rulesets**, so nothing protects `main`. Upgrade, or add a risk to `docs/security/risk-register.md` and an exception for `platform.rulesets` whose reason names that risk.

@@ -51,7 +51,7 @@ What it creates:
 
 1. **Create the repo** (private if needed) and push `main`.
 2. **The bot:** create a GitHub App `<project>-bot` with Contents: read and write, installed on this repo only. Add variable `BOT_APP_ID` and secret `BOT_PRIVATE_KEY` to an **environment `publish`** with deployment branches set to `main` only.
-3. **The ruleset "Protect main":** require a PR and the status `check`, block force pushes, and let the bot bypass.
+3. **The ruleset "Protect main":** require a PR and the status `check`, block force pushes, restrict deletions, and let the bot bypass.
 4. **Agents can't approve their own gates** (the playbook's playbook-versions standard, "Opt-ins and control files"):
    - the agent works as its own GitHub account or App, with write access but not admin, and no bypass on any ruleset;
    - "Protect main" also requires review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
@@ -85,3 +85,9 @@ What it creates:
 3. Check that `health()` answers the schema fingerprint on both databases with their tokens (`node scripts/release-check.mjs` from `main` compares them, as Release will).
 4. Fill in `ENVS` and `NAME` in `scripts/smoke.mjs` (the scaffold already pinned Playwright in the workflows).
 5. **(owner) The first Release:** follow the **release** skill. Bump `patch` → `v1.0.0`, then check the live site.
+6. **Turn on the comparison of these settings,** as the last step, once "Protect production" and every ruleset exists:
+   - compare `config/platform.json` with what you set. It ships with the values above; if yours differ on purpose, such as no required approval because the agent works under your account, change the file;
+   - run `GH_TOKEN=$(gh auth token) node scripts/platform-drift.mjs --compare`. It names each difference;
+   - check each setting in the file's `byHand` list yourself, and write today's date on it once it's right. A read-only token can't see these. Check them again at least every 92 days;
+   - set `"platformDrift": true` in `.playbook.json`'s `optIns`. From then on each pull request compares the settings. To change one on purpose: change it, merge the matching file, then update the other open branches. Health compares them every hour too, and keeps what differs in an issue of its own, `platform-settings`;
+   - **a private repository on the Free plan has no rulesets**, so nothing protects `main`. Upgrade, or add a risk to `docs/security/risk-register.md` and an exception for `platform.rulesets` whose reason names that risk.

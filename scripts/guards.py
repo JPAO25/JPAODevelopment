@@ -62,7 +62,7 @@ START = re.compile(r"^(?:review\b|`" + GUARD_PATTERN + r"`)")
 # Guards no stack may opt out of (ADR-0001 rule 1). Only those already registered are checked.
 NEVER_NULL = {"guard:secrets", "guard:workflows", "guard:opt-in", "guard:control-files", "guard:risk-register", "guard:dependencies"}
 # The only reasons a stack may give for having nothing to guard.
-NULL_REASONS = {"no database", "no site", "no public endpoint", "no outbound fetch", "no fetch pipeline", "nothing autonomous", "no health workflow"}
+NULL_REASONS = {"no database", "no site", "no public endpoint", "no outbound fetch", "no fetch pipeline", "nothing autonomous", "no health workflow", "no release record"}
 # The only reason a shipped guard may only warn: a stack with neither Health nor Release (ADR-0001 rules 9 and 12).
 WARN_ONLY_REASONS = {"no Health or Release"}
 WARN_ONLY_GUARDS = {"guard:dated", "guard:risk-register"}

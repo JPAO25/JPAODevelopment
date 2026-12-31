@@ -17,7 +17,7 @@ Then write the first endpoint's contract in `docs/architecture/overview.md`, the
 
 ## Day 1: GitHub and the host (owner)
 
-1. Create the repository and push `main`; the "Protect main" ruleset requires a pull request and the `check` status.
+1. Create the repository and push `main`; the "Protect main" ruleset requires a pull request and the `check` status, and blocks force pushes and deletions.
 2. **Agents can't approve their own gates** (the playbook's playbook-versions standard, "Opt-ins and control files"):
    - the agent works as its own GitHub account or App, with write access but not admin, and no bypass on any ruleset;
    - "Protect main" also requires review from code owners, dismisses stale approvals when new commits are pushed, and requires approval of the most recent push. `.github/CODEOWNERS` lists the control files, so the owner approves every change to a guard, a workflow or a record a gate reads, then merges;
@@ -30,3 +30,9 @@ Then write the first endpoint's contract in `docs/architecture/overview.md`, the
 3. Settings → Actions: workflow permissions read-only. In a public repository, also turn on private vulnerability reporting (Settings → Advanced Security), which `SECURITY.md` points to. A private one doesn\'t have it: there, the file asks people to contact the owner first.
 4. Choose the host by ADR (any WSGI host). Put `HASH_SALT` and any other secret in its secret store, and set production and staging addresses in `config/environments.json`.
 5. Check `/health` on staging, then production.
+6. **Turn on the comparison of these settings,** as the last step, once every ruleset exists:
+   - compare `config/platform.json` with what you set. It ships with the values above; if yours differ on purpose, such as no required approval because the agent works under your account, change the file;
+   - run `GH_TOKEN=$(gh auth token) python3 scripts/platform_drift.py --compare`. It names each difference;
+   - check each setting in the file's `byHand` list yourself, and write today's date on it once it's right. A read-only token can't see these. Check them again at least every 92 days;
+   - set `"platformDrift": true` in `.playbook.json`'s `optIns`. From then on each pull request compares the settings. To change one on purpose: change it, merge the matching file, then update the other open branches;
+   - **a private repository on the Free plan has no rulesets**, so nothing protects `main`. Upgrade, or add a risk to `docs/security/risk-register.md` and an exception for `platform.rulesets` whose reason names that risk.

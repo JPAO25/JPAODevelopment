@@ -102,6 +102,8 @@ absent("W-12", r"string_agg\(proname \|\| md5\(prosrc\)|over public functions, w
 #       The code scan's own --scan (ADR-0004 rule 9) isn't the old engine's.
 install_docs = ["README.md", "BOOTSTRAP.md", "AGENTS.md", "CONTRIBUTING.md", "terminal/README.md", "engine/README.md", "docs/how-it-works.md"]
 absent("W-13", r"--authorization|--supplier\b|--proof\b|(?<!static-analysis\.mjs )(?<!static_analysis\.py )--scan\b|--release-authorization|/etc/jpao|jpao owner|jpao\.pyz|scripts/portable|python3 -I \S*jpao", install_docs + everything)
+# W-15: the workflows pin the runtime; no stack ships a version file (ADR-0004 rule 12).
+absent("W-15", r"\.node-version|\.python-version", everything + glob.glob("adapters/stack/*/templates/docs/**/*.md", recursive=True))
 # W-14: the README's "In this repository" table names every top-level folder that holds the playbook.
 readme = open("README.md").read().split("## In this repository", 1)[1].split("\n## ", 1)[0]
 for folder in ["adapters", "core", "docs", "engine", "evals", "profiles", "schemas", "skills", "terminal", "workflows"]:

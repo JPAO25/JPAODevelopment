@@ -616,6 +616,16 @@
    "mode": "sync"
   },
   {
+   "src": "scripts/measures.mjs",
+   "dest": "scripts/measures.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/measures.test.mjs",
+   "dest": "tests/measures.test.mjs",
+   "mode": "sync"
+  },
+  {
    "src": "config/platform.json",
    "dest": "config/platform.json",
    "mode": "seed"

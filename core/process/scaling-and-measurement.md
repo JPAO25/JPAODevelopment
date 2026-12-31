@@ -33,15 +33,15 @@ A project scales when more contributors make it faster, not more tangled. That t
 
 ## Measure
 
-Pick a few numbers, record a dated baseline, and judge every process change against them, with quality guardrails that must not get worse. Close on the number even when it says no.
+Pick a few numbers, record a dated baseline, and judge every process change against them, with quality guardrails that must not get worse. Close on the number even when it says no. The first five are DORA's: compute them from the record (releases, their history, and the incidents the owner labelled), over 90 days. Each figure carries its count, or says "no data" or "couldn't read", and none is a target or a gate. *Enforced by* `guard:measures` where the stack records its releases; elsewhere `review`.
 
 | Number | What it shows |
 |---|---|
-| **Lead time** (first commit to production) | How fast work flows |
-| **Deployment frequency** (Releases per week) | How often value ships |
-| **Change failure rate** (Releases that needed a fix or rollback) | How safe the path is |
-| **Time to restore** (incident start to recovery) | How well you respond |
-| **Rework** (PRs or tasks sent back, per ten) | How clear the work was |
+| **Lead time** (median, from a commit to the first release that has it, the bot's own commits left out) | How fast work flows |
+| **Deployment frequency** (releases per week that ship a new commit) | How often value ships |
+| **Change failure rate** (share of releases that were live when an incident was opened, each counted once) | How safe the path is |
+| **Recovery time** (median, from an incident's opening to its final close; one still open is "unresolved"), and **rework rate** (share of releases that were rollbacks, or shipped while an incident was open) | How well you respond, and how much of the shipping is repair |
+| **Work sent back** (pull requests or tasks, per ten) | How clear the work was |
 | **Cost per accepted change** (agent teams: model spend per merged, accepted task, rework included) | What each result really costs |
 
 Write the snapshot in the status note when it's due. On a past project, measuring cost per accepted task and fixing what it showed took it from $13.14 to $2.75 in four days, while first-pass acceptance rose from 3 of 6 to 29 of 29.

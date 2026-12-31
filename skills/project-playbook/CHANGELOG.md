@@ -4,6 +4,18 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+- **The code host's settings are declared and compared, and delivery is measured from the record (ADR-0004 rules 11 to 14).** One new guard, off everywhere until a project has done its setup, new scaffolds included.
+  - **`guard:platform-drift`** (`optIns.platformDrift`): `config/platform.json` declares the rulesets "Protect main", "Protect release tags" and, on cloudflare-supabase, "Protect production". Each pull request's check compares them with the host's, read-only. A difference fails, and so does "couldn't read". In a public repository the output says only that they differ.
+  - **What a token can't see is checked by hand:** who may bypass a ruleset, workflow permissions, environments, who can write. The file's `byHand` list holds each one's date. Over 92 days old, it warns in the check and fails in Health and at Release. **status-report** lists it.
+  - **Health keeps settings in an issue of their own** (cloudflare-supabase), labelled `platform-settings`, so they never hide an outage.
+  - **`scripts/measures.mjs`** (cloudflare-supabase) works out DORA's five delivery measures and the full check's median duration, over 90 days, from tags, history and the issues the owner labelled `incident`. Each figure has its count, or "no data", or "couldn't read". The standard's definitions changed to match; its "Rework" is now "Work sent back".
+  - **Only the newest playbook release is supported.** **status-report** says when a project has been behind for more than 90 days.
+  - **A wrong claim is gone:** the workflows pin the runtime. No stack ever shipped a `.node-version` file.
+  - **After upgrading** with `playbook-drift.mjs --apply`:
+    1. Nothing in this item is required now. The next major release requires `platformDrift`.
+    2. **To turn it on,** follow the last setup step in the stack's `skills/new-project.md`, "Turn on the comparison of these settings". Start the file with `node scripts/playbook-drift.mjs --playbook <dir> --seed config/platform.json`. Older setup steps didn't restrict deleting `main`: add that to "Protect main". Give `.github/CODEOWNERS` a line for `config/platform.json` and for the new script.
+    3. On cloudflare-supabase, put the label `incident` on each past incident's issue if you want the last 90 days measured.
+
 - **The documented contract is true, and the code is scanned (ADR-0004 rules 7 to 10).** Two more guards, both off in an upgraded project until it sets their keys. New scaffolds start with them on.
   - **`guard:contract-examples`** (`optIns.contractExamples`; cloudflare-supabase and python-service): every documented request body, success and error in `docs/api/openapi.json` has an example, and every example fits its own schema. agent-bot serves no public endpoint, so it has no such guard.
   - **`guard:static-analysis`** (`optIns.staticAnalysis`): Check runs a pinned analyzer, Semgrep, with 19 rules of the playbook's own. A finding fails. So does a file it couldn't read, or a suppression with no reason; the pull request's summary names every new suppression. It runs in CI before anything that loads the project's own code, the playbook's direct guards included: Check's order changed for that. It installs only exact, hashed, prebuilt packages at least 14 days old, and the scan itself contacts nobody. It adds about a minute to a run. The owner approved the supplier for this use only: `docs/research/2026-12-30-semgrep-supplier-assessment.md` in the playbook's repository.

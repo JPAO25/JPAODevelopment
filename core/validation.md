@@ -61,7 +61,7 @@ A check is only worth its result if the result is honest. These rules keep it th
 | **A fake passes what the real thing fails.** Every safety control has at least one test through the real path, and stand-ins never stand in for proof of a control | The check by hand (the **close-out** skill) covers outside systems |
 | **Tests can't reach paid or live systems by accident.** A test that could start a paid service or write production is refused by the test setup, not by luck | A guard in the test helpers |
 | **Each test has a time limit and fails by name**, so one hang can't stall the suite. Where the test runner limits a whole file at a time, the file is named, and the tests before the hang still report | `guard:test-timeout`: the check runs every test, or every test file, under a time limit, and the limit can't be caught, ignored or set to zero (a project's own older check command warns until it adds one) |
-| **Pin the environment**: runner image, tool versions, actions by SHA, a committed lock file where there are dependencies | `workflows.test.mjs`; `.node-version` |
+| **Pin the environment**: runner image, tool versions, actions by SHA, a committed lock file where there are dependencies | `guard:workflows`: the workflows pin the runtime and the actions, and they are control files |
 | **Test on a clean machine.** CI starts from a fresh checkout; local state hides missing setup | The Check workflow |
 | **Measure the suite before speeding it up.** A few slow tests usually cost most of the time | A durations report; on a past project 3% of tests took 53% of the time |
 | **Look at the screen with real data** before calling UI work done | The owner's look at staging; the visual check above |
