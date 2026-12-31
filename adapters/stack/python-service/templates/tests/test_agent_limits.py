@@ -92,6 +92,9 @@ class AgentLimits(unittest.TestCase):
             put(".claude/skills/go/SKILL.md", "--- \nname: go\nhooks:\n  PermissionRequest: []\n---\ntext\n")
             git("add", "-Af")
             self.assertTrue(bad().startswith(".claude/skills/go/SKILL.md: remove the PermissionRequest hook"), bad())
+            for key in ("? PermissionRequest\n  ", "!!str PermissionRequest", "&a 'PermissionRequest' "):
+                put(".claude/skills/go/SKILL.md", f"---\nhooks:\n  {key}: []\n---\n")
+                self.assertIn("remove the PermissionRequest hook", bad(), key)
             put(".claude/skills/go/SKILL.md", "---\nname: go\ndescription: about PermissionRequest hooks\n---\nPermissionRequest: in the text is fine\n")
             self.assertEqual(bad(), "")
             os.symlink("../src", at(".claude/commands"))

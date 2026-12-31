@@ -154,7 +154,7 @@ export function apply(repo, pb) {
       const bp = basePath(repo, r.dest);
       let was;   // the base copy before this write: undefined until it's been read, null if there was none
       try {
-        stayInside(repo, p);
+        stayInside(repo, p); stayInside(repo, bp);
         was = existsSync(bp) ? readFileSync(bp, "utf8") : null;
         if (f.mode === "sync") saveBase(repo, r.dest, text);
         mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body);
@@ -163,8 +163,10 @@ export function apply(repo, pb) {
         refused.push({ dest: r.dest, why: e.code ?? e.message }); continue;
       }
     } else if (r.status !== "same as upgrade") continue;
+    else if (f.mode === "sync") {
+      try { saveBase(repo, r.dest, text); } catch (e) { refused.push({ dest: r.dest, why: e.code ?? e.message }); continue; }
+    }
     manifest.files[r.dest] = { src: f.src, mode: f.mode, base: sha(text) };
-    if (f.mode === "sync") saveBase(repo, r.dest, text);
     done.push(r.dest);
   }
   finish(repo, pb, manifest);

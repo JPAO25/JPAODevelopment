@@ -131,6 +131,10 @@ def claude_problems(path, text, shipped_text):
     return problems
 
 
+_KEY = r"""(?:[^ \t"'\[\],=.#]+|"(?:[^"\\]|\\.)*"|'[^']*')"""
+_HEADING = re.compile(rf"\[\[?[ \t]*{_KEY}(?:[ \t]*\.[ \t]*{_KEY})*[ \t]*\]\]?[ \t]*(?:#.*)?$")
+
+
 def _lines(text, path):
     """Codex's formats aren't parsed: each shipped line must still be there as a line of its own and, in a .toml file,
     under the same [table] heading: the same line under another heading sets something else."""
@@ -139,7 +143,7 @@ def _lines(text, path):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        if path.endswith(".toml") and re.match(r"""\[\[?[\w."' -]+\]\]?\s*(#.*)?$""", line):
+        if path.endswith(".toml") and _HEADING.match(line):
             table = line
         out.append(f"{line} (under {table})" if table and table != line else line)
     return out
@@ -175,7 +179,7 @@ def other_files(root, compared=()):
 
 def _answers(text):
     m = re.match(r"\ufeff?---[ \t]*\r?\n(.*?)\r?\n---", text, re.S)
-    return bool(m) and bool(re.search(r"""(^|[\n{,])\s*["']?PermissionRequest["']?\s*:""", m.group(1)))
+    return bool(m) and bool(re.search(r"""(^|[\n{,])\s*(?:\?\s+)?(?:[!&]\S*\s+)*["']?PermissionRequest["']?\s*:""", m.group(1)))
 
 
 def _matches(text, base):
@@ -266,7 +270,7 @@ def servers(text):
         if runs:
             how.append(_code(runs))
         if isinstance(s.get("url"), str):
-            how.append(_code(re.sub(r"(?s)[?#].*$", "", re.sub(r"^([\w+.-]+://)[^/]*@", r"\1", s["url"]))))
+            how.append(_code(re.sub(r"^([\w+.-]+://)[^/\\]*@", r"\1", re.sub(r"(?s)[?#].*$", "", s["url"]))))
         if "headersHelper" in s:
             how.append(f"runs {_code(_show(s['headersHelper']))} for its headers")
         if _dict(s.get("env")):

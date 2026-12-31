@@ -196,6 +196,8 @@ class AgentConfig(unittest.TestCase):
         self.scaffold(stack, "--adopt")
         self.record(lambda r: r["optIns"].update(controlFiles=True, agentLimits=True))
         outside = os.path.join(self.tmp, "outside")
+        with open(os.path.join(self.p, "AGENTS.md")) as f:
+            agents = f.read()
         for target in (outside, os.path.join(self.tmp, "nowhere")):
             with self.subTest(target):
                 os.makedirs(outside, exist_ok=True)
@@ -205,6 +207,25 @@ class AgentConfig(unittest.TestCase):
                 self.assertEqual((os.listdir(outside), os.path.exists(os.path.join(self.tmp, "nowhere"))), ([], False))
                 self.assertFalse(os.path.exists(os.path.join(self.p, ".playbook/base/.claude/settings.json")))
                 os.remove(os.path.join(self.p, ".claude"))
+        # The same for a base copy that is a link, whether the file itself changes or is already the new one.
+        base, kept = os.path.join(self.p, ".playbook/base/AGENTS.md"), os.path.join(outside, "kept.md")
+        for text in ("old\n", None):
+            with self.subTest(text):
+                with open(kept, "w") as f:
+                    f.write("theirs\n")
+                os.utime(kept, (1, 1))
+                if os.path.lexists(base):
+                    os.remove(base)
+                os.symlink(kept, base)
+                if text:
+                    os.remove(os.path.join(self.p, "AGENTS.md"))
+                else:
+                    self.record(lambda r: r["files"]["AGENTS.md"].update(base="0" * 64))
+                    with open(os.path.join(self.p, "AGENTS.md"), "w") as f:
+                        f.write(agents)
+                r = self.drift(stack, "--apply")
+                self.assertIn("Couldn't write AGENTS.md (a link leaves the repository", r.stderr)
+                self.assertEqual(os.stat(kept).st_mtime, 1)
 
     def test_a_file_that_cant_be_written_is_named_and_the_rest_arrives(self):
         stack = "agent-bot"

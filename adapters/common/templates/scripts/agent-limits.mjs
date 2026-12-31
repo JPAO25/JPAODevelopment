@@ -77,10 +77,11 @@ export function claudeProblems(path, text, shippedText) {
 
 // Codex's formats aren't parsed: each shipped line must still be there as a line of its own and, in a .toml file, under
 // the same [table] heading: the same line under another heading sets something else.
+const HEADING = /^\[\[?[ \t]*KEY(?:[ \t]*\.[ \t]*KEY)*[ \t]*\]\]?[ \t]*(?:#.*)?$/.source.replaceAll("KEY", /(?:[^ \t"'[\],=.#]+|"(?:[^"\\]|\\.)*"|'[^']*')/.source);
 const lines = (text, path) => {
   let table = "";
   return text.replace(/^\ufeff/, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => {
-    if (path.endsWith(".toml") && /^\[\[?[\w."' -]+\]\]?\s*(#.*)?$/.test(l)) table = l;
+    if (path.endsWith(".toml") && new RegExp(HEADING).test(l)) table = l;
     return table && table !== l ? `${l} (under ${table})` : l;
   });
 };
@@ -97,7 +98,7 @@ export function otherFiles(root, compared = []) {
   try { all = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 }).split("\0"); } catch { return []; }   // not a repository yet
   return all.filter((f) => (/(^|\/)\.(claude|codex)(\/|$)/i.test(f) || /\/\.mcp\.json$/i.test(f)) && !f.startsWith(".playbook/") && !compared.includes(f)).sort();
 }
-const answers = (text) => /(^|[\n{,])\s*["']?PermissionRequest["']?\s*:/.test(/^\ufeff?---[ \t]*\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "");
+const answers = (text) => /(^|[\n{,])\s*(?:\?\s+)?(?:[!&]\S*\s+)*["']?PermissionRequest["']?\s*:/.test(/^\ufeff?---[ \t]*\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "");
 // Is text what base (a sha256 in the project's record) was taken from? Either kind of line ending will do.
 const matches = (text, base) => { const lf = text.replaceAll("\r\n", "\n"); return [lf, lf.replaceAll("\n", "\r\n")].some((t) => createHash("sha256").update(t).digest("hex") === base); };
 
@@ -155,7 +156,7 @@ export function servers(text) {
   return Object.keys(all).sort().map((k) => {
     const s = isObject(all[k]) ? all[k] : {};
     const runs = [s.command, ...(Array.isArray(s.args) ? s.args : [])].filter((x) => typeof x === "string").join(" ");
-    const how = [runs && code(runs), typeof s.url === "string" && code(s.url.replace(/^([\w+.-]+:\/\/)[^/]*@/, "$1").replace(/[?#].*$/s, "")), s.headersHelper !== undefined && `runs ${code(show(s.headersHelper))} for its headers`, isObject(s.env) && Object.keys(s.env).length && `sets ${code(Object.keys(s.env).sort().join(", "))}`].filter(Boolean);
+    const how = [runs && code(runs), typeof s.url === "string" && code(s.url.replace(/[?#].*$/s, "").replace(/^([\w+.-]+:\/\/)[^/\\]*@/, "$1")), s.headersHelper !== undefined && `runs ${code(show(s.headersHelper))} for its headers`, isObject(s.env) && Object.keys(s.env).length && `sets ${code(Object.keys(s.env).sort().join(", "))}`].filter(Boolean);
     return `server ${code(k)}: ${how.join(", ") || "nothing it runs is named"}`;
   });
 }
