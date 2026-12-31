@@ -119,6 +119,9 @@
     "guard:openapi": {
       "file": "tests/openapi.test.mjs"
     },
+    "guard:agent-limits": {
+      "file": "tests/agent-limits.test.mjs"
+    },
     "guard:layers": {
       "file": "tests/layers.test.mjs"
     },
@@ -146,6 +149,11 @@
     "scripts/risk-template-rows.json",
     "scripts/dependencies.mjs",
     "tools/",
+    ".claude/",
+    ".codex/",
+    ".mcp.json",
+    "AGENTS.md",
+    "scripts/agent-limits.mjs",
     "config/architecture.json",
     "scripts/layers.mjs",
     "scripts/review-dates.mjs"
@@ -159,6 +167,34 @@
     "openApi": true,
     "workflowHardening": true,
     "layers": true,
-    "techStack": true
+    "techStack": true,
+    "agentLimits": true
+  },
+  "agentLimits": {
+    "deployCommands": [
+      "wrangler deploy",
+      "npx wrangler deploy",
+      "wrangler versions deploy",
+      "npx wrangler versions deploy",
+      "wrangler rollback",
+      "npx wrangler rollback",
+      "wrangler delete",
+      "npx wrangler delete",
+      "wrangler secret",
+      "npx wrangler secret",
+      "supabase db push",
+      "npx supabase db push",
+      "supabase db reset",
+      "npx supabase db reset",
+      "supabase migration up",
+      "npx supabase migration up",
+      "supabase functions deploy",
+      "npx supabase functions deploy",
+      "supabase secrets set",
+      "npx supabase secrets set"
+    ],
+    "checkHosts": [
+      "registry.npmjs.org"
+    ]
   }
 }

@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { AGENT_CONTROL_FILES } from "../scripts/agent-limits.mjs";
 import { CONTROL_FILES, CONTROL_FILE_KEYS, covers, splitUncovered, summary, uncovered } from "../scripts/playbook-guards.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -72,7 +73,7 @@ test("the change summary names a control file moved away, and opt-ins that chang
 test("guard:control-files: every control file is owned by the owner in CODEOWNERS", () => {
   const P = join(ROOT, ".playbook.json");
   const record = existsSync(P) ? JSON.parse(readFileSync(P, "utf8")) : {};
-  const missing = uncovered(ROOT, CONTROL_FILES, record.values?.OWNER || null);
+  const missing = uncovered(ROOT, CONTROL_FILES, record.values?.OWNER || null, record.optIns?.agentLimits === true ? AGENT_CONTROL_FILES : []);
   if (record.optIns?.controlFiles !== true) {
     if (missing.length) console.log(`guard:control-files (warning, until optIns.controlFiles is true): CODEOWNERS doesn't give the owner its own line for ${missing.join(", ")}`);
     return;

@@ -343,6 +343,21 @@
    "mode": "sync"
   },
   {
+   "src": "../../../common/templates/scripts/agent-limits.mjs",
+   "dest": "scripts/agent-limits.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/agent-limits-cases.json",
+   "dest": "tests/agent-limits-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/agent-limits.test.mjs",
+   "dest": "tests/agent-limits.test.mjs",
+   "mode": "sync"
+  },
+  {
    "src": "docs/adr/0001-bot-safety-baseline.md",
    "dest": "docs/adr/0001-bot-safety-baseline.md",
    "mode": "seed"

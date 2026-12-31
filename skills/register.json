@@ -86,9 +86,9 @@
       "measure": "Projects whose own checks pass on the first run, and the time to a first Release",
       "verdict": "improve",
       "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "report": "docs/research/2026-12-30-new-project-review.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "813bbea534fca50a"
+      "fingerprint": "362ab6fe402d77b6"
     },
     {
       "id": "performance-review",

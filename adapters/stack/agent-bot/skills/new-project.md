@@ -6,8 +6,10 @@ How the **new-project** skill is carried out for a scheduled bot. The skill's `S
 
 ```sh
 ./new-project.sh <target-dir> "<Project Name>" <domain> <github-owner> <bot-login> \
-  [--profile lightweight|standard|advanced] [--description "One line."]
+  [--profile lightweight|standard|advanced] [--ai claude|codex|generic] [--description "One line."]
 ```
+
+`--ai` is the platform whose agents work in the repository (default `claude`). It brings that platform's settings, which limit what an agent runs and reads: `adapters/ai/<platform>/README.md` in the playbook says where they apply and what to set up on each computer. With `--adopt`, the settings arrive only once `agentLimits` is set and the upgrade has run.
 
 It scaffolds, writes the SBOM, runs `npm run check` (every check passes on a fresh scaffold), and lists the placeholders left to fill. An existing repository is brought in with `node scaffold.mjs <repo> --adopt …`, as on the other stacks.
 
@@ -15,7 +17,7 @@ Then:
 1. Replace the example source in `config/sources.json` with the real ones, each after a supplier assessment and the owner's approval (security baseline rule 34).
 2. Extend `cleanItem` in `src/guard.mjs` to the fields the sources really have, with a hostile-input test for each.
 3. Set the budgets in `config/environments.json` from one measured staging run, with headroom.
-4. Run `node src/bot.mjs --env staging --dry-run`, read its output, then commit.
+4. Have the owner add each approved source's host to the agent's allowed hosts (the AI adapter's `README.md`), or run the next step outside an agent session. Run `node src/bot.mjs --env staging --dry-run`, read its output, then commit.
 
 ## Day 1: GitHub (owner)
 

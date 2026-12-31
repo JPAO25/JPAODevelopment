@@ -67,7 +67,7 @@ jobs:
           echo "scope=$s" >> "$GITHUB_OUTPUT"
       - name: Playbook guards no check script can drop
         if: steps.draft.outputs.draft != 'true'
-        run: python3 -m unittest tests.test_baseline tests.test_workflows tests.test_opt_in tests.test_control_files tests.test_dependencies tests.test_quarantine
+        run: python3 -m unittest tests.test_baseline tests.test_workflows tests.test_opt_in tests.test_control_files tests.test_agent_limits tests.test_dependencies tests.test_quarantine
       - name: Dependency age (guard:dependency-age; waits for optIns.dependencyGuard)
         if: steps.draft.outputs.draft != 'true'
         timeout-minutes: 5

@@ -121,6 +121,9 @@
     "guard:openapi": {
       "file": "tests/openapi.test.mjs"
     },
+    "guard:agent-limits": {
+      "file": "tests/agent-limits.test.mjs"
+    },
     "guard:layers": {
       "file": "tests/layers.test.mjs"
     },
@@ -144,6 +147,11 @@
     "scripts/risk-gate.mjs",
     "scripts/risk-template-rows.json",
     "scripts/dependencies.mjs",
+    ".claude/",
+    ".codex/",
+    ".mcp.json",
+    "AGENTS.md",
+    "scripts/agent-limits.mjs",
     "config/architecture.json",
     "scripts/layers.mjs",
     "scripts/review-dates.mjs"
@@ -154,6 +162,16 @@
     "openApi": true,
     "workflowHardening": true,
     "layers": true,
-    "techStack": true
+    "techStack": true,
+    "agentLimits": true
+  },
+  "agentLimits": {
+    "deployCommands": [
+      "git tag",
+      "gh release create"
+    ],
+    "checkHosts": [
+      "registry.npmjs.org"
+    ]
   }
 }

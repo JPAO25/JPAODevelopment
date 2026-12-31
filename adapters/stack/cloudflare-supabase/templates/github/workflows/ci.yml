@@ -78,7 +78,7 @@ jobs:
           echo "Checks: $s"
       - name: Playbook guards no check script can drop
         if: steps.draft.outputs.draft != 'true'
-        run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs tests/dependencies.test.mjs tests/quarantine.test.mjs
+        run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs tests/agent-limits.test.mjs tests/dependencies.test.mjs tests/quarantine.test.mjs
       - name: Dependency age (guard:dependency-age; waits for optIns.dependencyGuard)
         if: steps.draft.outputs.draft != 'true'
         timeout-minutes: 5

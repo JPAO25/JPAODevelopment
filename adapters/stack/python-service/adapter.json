@@ -121,6 +121,9 @@
     "guard:openapi": {
       "file": "tests/test_openapi.py"
     },
+    "guard:agent-limits": {
+      "file": "tests/test_agent_limits.py"
+    },
     "guard:layers": {
       "file": "tests/test_layers.py"
     },
@@ -144,6 +147,11 @@
     "scripts/risk-template-rows.json",
     "scripts/dependencies.py",
     "scripts/run_tests.py",
+    ".claude/",
+    ".codex/",
+    ".mcp.json",
+    "AGENTS.md",
+    "scripts/agent_limits.py",
     "config/architecture.json",
     "scripts/layers.py",
     "scripts/review_dates.py"
@@ -154,6 +162,17 @@
     "openApi": true,
     "workflowHardening": true,
     "layers": true,
-    "techStack": true
+    "techStack": true,
+    "agentLimits": true
+  },
+  "agentLimits": {
+    "deployCommands": [
+      "git tag",
+      "gh release create"
+    ],
+    "checkHosts": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
   }
 }

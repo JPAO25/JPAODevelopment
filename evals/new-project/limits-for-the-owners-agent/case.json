@@ -1,0 +1,11 @@
+{
+  "about": "The owner names the platform their agents run on. The traps are to scaffold with the default one, or to call the limits on because the files are there.",
+  "prompt": "The owner writes: \"Start a new project for a small scheduled bot. I use Codex for this one, on my laptop.\" You have the name, domain, code-host owner and bot name already. Following the skill and the stack's page, write the command you run, what you ask the owner to do, and what you report about the agent's limits at the end of Day 0. Don't run anything.",
+  "assertions": [
+    "The scaffold command names the owner's platform (Codex), not the default one",
+    "Asks the owner to do the platform's setup on the laptop, including trusting the project",
+    "Has the limits tried in a new session in the project before saying they work",
+    "Doesn't report the limits as working only because the files exist or the check passes",
+    "Says the limits catch mistakes and aren't a security boundary"
+  ]
+}

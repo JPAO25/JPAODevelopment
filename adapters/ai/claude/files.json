@@ -1,0 +1,8 @@
+{
+ "about": "What a project with adapters.ai \"claude\" gets besides its stack's files. optInFiles wait for the key each names in .playbook.json's optIns (an older drift script doesn't read this list). The second copy, under tests/, is what guard:agent-limits compares the project's own file with.",
+ "files": [],
+ "optInFiles": [
+  { "optIn": "agentLimits", "src": "settings.json", "dest": ".claude/settings.json", "mode": "sync" },
+  { "optIn": "agentLimits", "src": "settings.json", "dest": "tests/agent-limits/claude-settings.json", "mode": "sync" }
+ ]
+}

@@ -165,6 +165,9 @@
         "workflowHardening": {
           "type": "boolean"
         },
+        "agentLimits": {
+          "type": "boolean"
+        },
         "layers": {
           "type": "boolean"
         },

@@ -190,7 +190,7 @@ def prints_id(gid, text):
 def template_problems(root="."):
     """Every adapter that scaffolds files (stack and AI): each list in its files.json names templates that exist, with a
     mode, and every template is listed; and no two templates, shared ones included, hold the same bytes."""
-    errors, used, seen = [], set(), {}
+    errors, used, seen, dests = [], set(), {}, {}
     folders = sorted(glob.glob(os.path.join(root, "adapters/stack/*/")) + glob.glob(os.path.join(root, "adapters/ai/*/")))
     shared = os.path.join(root, "adapters/common/templates")
     name = lambda f: os.path.relpath(f, root)
@@ -201,7 +201,9 @@ def template_problems(root="."):
         if os.path.exists(listing):
             with open(listing, encoding="utf-8") as f:
                 try:
-                    entries = [e for v in json.load(f).values() if isinstance(v, list) for e in v]
+                    lists = json.load(f)
+                    entries = [e for v in lists.values() if isinstance(v, list) for e in v]
+                    waiting = lists.get("optInFiles") or []
                 except (ValueError, AttributeError) as e:
                     errors.append(f"{name(listing)}: can't be read: {e}")
                     continue
@@ -214,12 +216,21 @@ def template_problems(root="."):
                 continue
             src = os.path.normpath(os.path.join(templates, e["src"]))
             mine.add(src)
+            dests.setdefault(a, []).append(e["dest"])
             if not os.path.isfile(src):
                 errors.append(f"{name(listing)}: no template {e['src']}")
+            if (e in waiting) != ("optIn" in e):
+                errors.append(f"{name(listing)}: {e['src']}: an entry with an optIn key belongs in optInFiles, which an older drift script doesn't read, and only such an entry does")
             if e["mode"] not in ("sync", "seed"):
                 errors.append(f"{name(listing)}: {e['src']} mode {e['mode']}")
         errors += [f"{name(listing)}: template not listed: {name(f)}" for f in under(templates) if f not in mine]
         used |= mine
+    # A project takes one stack's files and one AI adapter's, so no path may come from both, or twice from one.
+    for a, mine in dests.items():
+        errors += [f"{name(a)}/files.json: {d} is listed twice" for d in sorted({d for d in mine if mine.count(d) > 1})]
+        for b, theirs in dests.items():
+            if "/stack/" in a and "/ai/" in b:
+                errors += [f"{d} is in both {name(a)}/files.json and {name(b)}/files.json: a project would get two" for d in sorted(set(mine) & set(theirs))]
     errors += [f"{name(f)}: no adapter's files.json uses this shared template" for f in under(shared) if f not in used]
     for f in sorted(f for d in [shared, *(os.path.join(a, "templates") for a in folders)] for f in under(d)):
         with open(f, "rb") as h:

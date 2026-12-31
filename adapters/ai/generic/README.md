@@ -20,4 +20,16 @@ How an agent on any platform uses the playbook without a skills system: it reads
 | Status notes | `docs/status/<topic>.md` on a branch the owner merges, or wherever `AGENTS.md` says |
 | Rules file | `AGENTS.md` only; no pointer file needed |
 
+## The agent's limits
+
+This adapter ships no settings file, because it doesn't know the platform. With `agentLimits` on, `guard:agent-limits` says there's nothing to check. That is a gap, not a pass:
+
+| Where the agent runs | Rules apply? | Sandbox applies? | What holds if not |
+|---|---|---|---|
+| Any platform without its own adapter | **No:** only the text in `AGENTS.md` | Only what you set up on that platform | Production switched off at the supplier, and the required check and the owner's review on the code host |
+
+**This isn't a security boundary.** If the platform has settings for it, set the same limits by hand: ask before a deploy, a database push or starting a release; no reading of `.env` files or private keys; no network beyond the hosts the check needs; no editing of its own settings.
+
+**Unattended runs:** choose the platform's setting that refuses whatever would ask. If it has none, give the run no tool that needs a go-ahead. Put this in its prompt: "If a step is refused, don't look for another way. Finish what doesn't need it, and end with a line that starts `Blocked on:` and names the step and who can do it."
+
 A second platform would prove this adapter; it hasn't been run yet: it must complete the feature workflow from `AGENTS.md` and `index.json` alone.

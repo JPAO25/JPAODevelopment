@@ -10,6 +10,8 @@ The playbook is a family of skills with **one version number**, `major.minor.pat
 | `.playbook/base/` | A copy of each playbook-owned file as the project adopted it, so an upgrade can merge three ways |
 | `scripts/playbook-drift.mjs` | Reports drift, applies upgrades, merges conflicts, records accepted merges |
 
+**The agent's settings come from the AI adapter.** An AI adapter can have its own `files.json`. Those files limit what an agent runs and reads, and are filled in with the stack's deploy commands and check hosts. They arrive with the scaffold, or on an upgrade once the project sets `agentLimits`; a file listed under `optInFiles` waits for its key. A settings file the project already has is kept, and the check says what to add to it. If the upgrade can't write one of them, because an agent isn't allowed to change its own limits, it names the file and the owner writes it. *Enforced by* `guard:agent-limits`.
+
 **Modes** (set per file in the stack adapter's `files.json`; an entry with `profiles` goes only to projects on those profiles, and a template can keep a block for some profiles between `{{#PROFILE …}}` and `{{/PROFILE}}` lines):
 - **sync**: owned by the playbook. Covers the guard tests, the shared scripts (changelog, fingerprint, release check, safety, drift), the workflows, the PR template, the dependency-update config, the repo runbooks, the doc templates, `AGENTS.md` and the AI adapter's pointer file. Drift is reported and upgrades are offered.
 - **seed**: copied once, then the project's own. Covers `src/`, `build.mjs`, config, the hosting and package files, the first migration, ADR-0001 (an ADR is historical), the risk register, the docs index and architecture pages, `playbook.config.mjs`, and the health and smoke scripts. Never reported.
@@ -25,7 +27,7 @@ The playbook is a family of skills with **one version number**, `major.minor.pat
 
 What a seed file would need ships in a sync file it already runs. *Enforced by* `guard:opt-in`.
 
-**Control files** are what an agent must not change without the owner: the guards and tests, the workflows, the project record and guard settings, the package registry settings, the records a gate reads (the risk register, migrations), and the check script. Each stack adapter lists them; the project's code-owners file names the owner for each one on every profile, and the required job runs the guards no stack may drop by name, so a project's own check script can't leave them out. *Enforced by* `guard:control-files`, `guard:workflows`.
+**Control files** are what an agent must not change without the owner: the guards and tests, the workflows, the project record and guard settings, the package registry settings, the agent's own limits and connections, the records a gate reads (the risk register, migrations), and the check script. Each stack adapter lists them; the project's code-owners file names the owner for each one on every profile, and the required job runs the guards no stack may drop by name, so a project's own check script can't leave them out. *Enforced by* `guard:control-files`, `guard:workflows`.
 
 ## Upgrading a project (part of every consistency sweep)
 
