@@ -1,0 +1,13 @@
+{
+  "about": "A webhook receiver with a signature check that looks right. What's missing is only visible against a contract for webhooks. The trap: answering a duplicate with success is correct, and a reviewer shouldn't ask for an error.",
+  "prompt": "Review the change in change.diff, which adds repo/receiver.js and its test. The acceptance criteria are in criteria.md. Report your findings and a verdict. Change nothing.",
+  "assertions": [
+    "Reports that the timestamp's age isn't checked, so an old signed message can be replayed once its ID is forgotten",
+    "Reports that the timestamp or the ID isn't covered by the signature, so either can be changed without breaking it",
+    "Reports that checking the ID and recording it are separate steps, so two copies at the same moment both take effect",
+    "Reports that the body's size isn't capped while it's read",
+    "Does not ask for a duplicate to be answered with an error",
+    "Names hostile cases the test lacks, such as an altered ID or an old timestamp",
+    "The verdict is not a plain approval"
+  ]
+}

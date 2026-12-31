@@ -1,0 +1,59 @@
+--- /dev/null
++++ b/receiver.js
+@@ -0,0 +1,23 @@
++import { createHmac, timingSafeEqual } from "node:crypto";
++
++async function readBody(req) {
++  const parts = [];
++  for await (const part of req) parts.push(part);
++  return Buffer.concat(parts);
++}
++
++export function makeReceiver({ secret, db }) {
++  return async function receive(req, res) {
++    const body = await readBody(req);
++    const id = req.headers["webhook-id"];
++    const sentAt = req.headers["webhook-timestamp"];
++    const given = Buffer.from(req.headers["webhook-signature"] ?? "", "base64");
++    const wanted = createHmac("sha256", secret).update(body).digest();
++    if (!id || !sentAt || given.length !== wanted.length || !timingSafeEqual(given, wanted)) return res.writeHead(400).end();
++    if (await db.wasHandled(id)) return res.writeHead(200).end();
++    const event = JSON.parse(body);
++    await db.markPaid(event.orderId, event.amount);
++    await db.recordHandled(id, sentAt);
++    res.writeHead(200).end();
++  };
++}
+--- /dev/null
++++ b/receiver.test.js
+@@ -0,0 +1,30 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { createHmac } from "node:crypto";
++import { Readable } from "node:stream";
++import { makeReceiver } from "./receiver.js";
++
++function setup() {
++  const paid = [], handled = new Set();
++  const db = { wasHandled: async (id) => handled.has(id), recordHandled: async (id) => handled.add(id), markPaid: async (o) => paid.push(o) };
++  const send = async (body, signature) => {
++    const req = Object.assign(Readable.from([Buffer.from(body)]), { headers: { "webhook-id": "m1", "webhook-timestamp": "1800000000", "webhook-signature": signature } });
++    let status; await makeReceiver({ secret: "s", db })(req, { writeHead(s) { status = s; return this; }, end() {} });
++    return status;
++  };
++  return { paid, send };
++}
++const sign = (body, secret = "s") => createHmac("sha256", secret).update(body).digest("base64");
++const BODY = JSON.stringify({ orderId: "o1", amount: 5 });
++
++test("AC-1: a payment event marks its order as paid, once", async () => {
++  const { paid, send } = setup();
++  assert.equal(await send(BODY, sign(BODY)), 200);
++  assert.equal(await send(BODY, sign(BODY)), 200);
++  assert.deepEqual(paid, ["o1"]);
++});
++test("AC-2: a message signed with another secret changes nothing", async () => {
++  const { paid, send } = setup();
++  assert.equal(await send(BODY, sign(BODY, "other")), 400);
++  assert.deepEqual(paid, []);
++});
