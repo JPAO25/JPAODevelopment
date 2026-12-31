@@ -120,7 +120,7 @@ SCAN_STEPS = ["\n".join(s) for s in (
     ["- name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)", SCAN_IF, "timeout-minutes: N", "env:", "SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}", "run: python3 -IB scripts/static_analysis.py --scan"],
 )]
 SELF, AGE, ROOM = "tests.test_static_analysis", "run: python3 -IB scripts/dependencies.py --age", 5
-DIRECT = {f"tests.test_{n}" for n in ("baseline", "secrets", "workflows", "opt_in", "control_files", "agent_limits", "dependencies", "quarantine", "static_analysis")}
+DIRECT = {f"tests.test_{n}" for n in ("baseline", "secrets", "workflows", "opt_in", "control_files", "agent_limits", "platform_drift", "dependencies", "quarantine", "static_analysis")}
 
 
 # The scope step, line for line: a version that always answers "docs" would skip the scan.
@@ -137,6 +137,8 @@ SCOPE_STEP = "\n".join((
     '[ "$s" = docs ] || s=full',
     'echo "scope=$s" >> "$GITHUB_OUTPUT"',))
 BASE = "PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}"
+# The platform comparison (rule 11): after the scan, before anything that loads the project's code, with the job's own token.
+PLATFORM_STEP = "\n".join(("- name: Platform settings (guard:platform-drift; waits for optIns.platformDrift)", f"if: {ANYWAY} && github.event_name == 'pull_request'", "timeout-minutes: N", "env:", "GH_TOKEN: ${{ github.token }}", "run: python3 -IB scripts/platform_drift.py --compare"))
 KEYS = "name|id|if|timeout-minutes"
 CHECKOUT = re.compile(rf"(?:(?:{KEYS}|fetch-depth|persist-credentials): .*|with:|uses: actions/checkout@[0-9a-f]{{40}})")
 SETUP = re.compile(rf"(?:(?:{KEYS}|(?:node|python)-version(?:-file)?|cache-dependency-path|package-manager-cache|check-latest|architecture|update-environment): .*|cache: [\"']?(?:npm|pip)[\"']?|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{{40}})")
@@ -220,9 +222,11 @@ def order_problems(yaml):
     age = next((i for i, s in enumerate(raw) if _run(s) == AGE), -1)
     if age < 0 or age > first or not {"id: age", f"if: {ANYWAY}"} <= set(raw[age].split("\n")):
         out.append(f'the dependency age step comes before the scan, with "id: age" and "if: {ANYWAY}"')
-    after = raw[first + 3] if len(raw) > first + 3 else ""
+    after = raw[first + 3:]
+    after = (after[1:] if same[first + 3:first + 4] == [PLATFORM_STEP] else after)[:1]
+    after = after[0] if after else ""
     if not _direct(after) or SELF not in after.split():
-        out.append(f"the step right after the scan runs the playbook's direct guards and nothing else, {SELF} among them")
+        out.append(f"the step right after the scan and the platform comparison runs the playbook's direct guards and nothing else, {SELF} among them")
     if any("continue-on-error" in s for s in raw):
         out.append("no step of the check job may continue on error")
 
@@ -230,9 +234,42 @@ def order_problems(yaml):
         m = re.search(r"^timeout-minutes: (\d+)$", s, re.M)
         return int(m.group(1)) if m else 10 ** 6
     total = minutes("\n".join(l.strip() for l in job if re.match(r" {4}\S", l)))
-    used = sum(minutes(s) for s in [raw[age] if age >= 0 else "", *raw[first:first + 3]])
+    used = sum(minutes(s) for s in [raw[age] if age >= 0 else "", *raw[first:first + 3], *(s for s, n in zip(raw, same) if n == PLATFORM_STEP)])
     if not used + ROOM <= total or total >= 10 ** 6:
-        out.append(f"the age and scan steps may take {used} minutes of the job's {total}: leave at least {ROOM} for the tests")
+        out.append(f"the age, scan and platform steps may take {used} minutes of the job's {total}: leave at least {ROOM} for the tests")
+    return out
+
+
+def platform_step_problems(yaml):
+    """The comparison's own place and token, whether or not the code scan is on."""
+    lines = [l for l in (re.sub(r"(^|\s)#.*$", "", x).rstrip() for x in yaml.replace("\r\n", "\n").split("\n")) if l]
+    top, under = (lines[:lines.index("jobs:")], lines[lines.index("jobs:"):]) if "jobs:" in lines else ([], [])
+    job = []
+    for l in under[under.index("  check:") + 1:] if "  check:" in under else []:
+        if re.match(r" {0,2}\S", l):
+            break
+        job.append(l)
+    at, steps = job.index("    steps:") if "    steps:" in job else len(job), []
+    for l in job[at + 1:]:
+        if re.match(r" {6}- ", l):
+            steps.append([])
+        if steps:
+            steps[-1].append(l.strip())
+    same = [re.sub(r"(?m)^timeout-minutes: \d+$", "timeout-minutes: N", "\n".join(s)) for s in steps]
+    if PLATFORM_STEP not in same:
+        return ["the check job's platform settings step must be there, exactly as in the playbook's ci.yml"]
+    i, out, token = same.index(PLATFORM_STEP), [], r"(?i)\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))"
+    if any(re.search(r"(?m)^(?:- )?run: .*(?:\btests[/.]|\bcheck\b|scripts/check\.sh)", s) for s in same[:i]):
+        out.append("the platform settings step runs before the guards and the project's own check: they load the project's code")
+    out += [f'add "&& !cancelled()" to this step\'s condition, so that changed settings don\'t stop it: {s.split(chr(10))[0]}' for s in same[i + 1:] if not re.search(r"(?m)^(?:- )?if: .*!cancelled\(\)", s)]
+    if any(re.search(token, l) for l in top + job[:at]):
+        out.append("no token for the whole workflow or check job: only the step that needs it gets one")
+    if any(re.search(token, s) for n, s in enumerate(same) if n != i and "id: draft" not in s.split("\n")):
+        out.append("only the draft step and the platform settings step of the check job may have a token")
+    own = "\n".join(job[:at])
+    given = own if re.search(r"(?m)^    permissions:", own) else "\n".join(top)
+    if re.search(r"(?m): *[\"']?(?:write|write-all)[\"']?\s*$", re.sub(r"[{},]", "\n", given)) or not re.search(r"(?m)^ *permissions:", given):
+        out.append("the check job's permissions are read-only")
     return out
 
 

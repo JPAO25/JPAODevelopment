@@ -37,3 +37,5 @@
 /scripts/review-dates.mjs        @{{OWNER}}
 /scripts/static-analysis.mjs     @{{OWNER}}
 /scripts/contract-examples.mjs   @{{OWNER}}
+/config/platform.json            @{{OWNER}}
+/scripts/platform-drift.mjs      @{{OWNER}}

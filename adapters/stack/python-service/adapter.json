@@ -133,6 +133,9 @@
     "guard:static-analysis": {
       "file": "tests/test_static_analysis.py"
     },
+    "guard:platform-drift": {
+      "file": "tests/test_platform_drift.py"
+    },
     "guard:tech-stack": {
       "file": "tests/test_tech_stack.py"
     }
@@ -163,7 +166,9 @@
     "scripts/review_dates.py",
     "scripts/contract_examples.py",
     "scripts/static_analysis.py",
-    "tools/sast/"
+    "tools/sast/",
+    "config/platform.json",
+    "scripts/platform_drift.py"
   ],
   "optIns": {
     "controlFiles": true,

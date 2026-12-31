@@ -32,3 +32,5 @@
 /scripts/static_analysis.py      @{{OWNER}}
 /tools/sast/                     @{{OWNER}}
 /scripts/contract_examples.py    @{{OWNER}}
+/config/platform.json            @{{OWNER}}
+/scripts/platform_drift.py       @{{OWNER}}

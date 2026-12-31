@@ -89,7 +89,7 @@ export const SCAN_STEPS = [
 ].map((s) => s.join("\n"));
 const BASE = "PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}";
 const SELF = "tests/static-analysis.test.mjs", AGE = "run: node scripts/dependencies.mjs --age", ROOM = 5;
-const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "agent-limits", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
+const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "agent-limits", "platform-drift", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
 // The scope step, line for line: a version that always answers "docs" would skip the scan.
 export const SCOPE_STEP = [
   "- name: Which checks this change needs",
@@ -104,6 +104,8 @@ export const SCOPE_STEP = [
   "[ \"$s\" = docs ] || s=full",
   "echo \"scope=$s\" >> \"$GITHUB_OUTPUT\"",
 ].join("\n");
+// The platform comparison (rule 11): after the scan, before anything that loads the project's code, with the job's own token.
+export const PLATFORM_STEP = ["- name: Platform settings (guard:platform-drift; waits for optIns.platformDrift)", `if: ${ANYWAY} && github.event_name == 'pull_request'`, "timeout-minutes: N", "env:", "GH_TOKEN: ${{ github.token }}", "run: node scripts/platform-drift.mjs --compare"].join("\n");
 const KEYS = "name|id|if|timeout-minutes", all = (s, re) => s.replace(/^- /, "").split("\n").every((l) => re.test(l));
 // A step that sets up and nothing else, with no setting that could change what the later steps run.
 const setup = (s) => (s.match(/^(?:- )?uses: /gm) ?? []).length === 1 && (all(s, new RegExp(`^(?:(?:${KEYS}|fetch-depth|persist-credentials): .*|with:|uses: actions/checkout@[0-9a-f]{40})$`))
@@ -140,10 +142,28 @@ export function orderProblems(yaml) {
   for (const s of raw.slice(first + 3)) if (!new RegExp(`^(?:- )?if: .*!cancelled\\(\\)`, "m").test(s)) out.push(`add "&& !cancelled()" to this step's condition, so that a failed guard or scan doesn't stop it: ${s.split("\n")[0]}`);
   const age = raw.findIndex(isAge);
   if (age < 0 || age > first || !raw[age].split("\n").includes("id: age") || !raw[age].split("\n").includes(`if: ${ANYWAY}`)) out.push(`the dependency age step comes before the scan, with "id: age" and "if: ${ANYWAY}"`);
-  if (!direct(raw[first + 3] ?? "") || !raw[first + 3].split(/\s+/).includes(SELF)) out.push(`the step right after the scan runs the playbook's direct guards and nothing else, ${SELF} among them`);
+  const next = raw[first + 3 + (same[first + 3] === PLATFORM_STEP ? 1 : 0)] ?? "";
+  if (!direct(next) || !next.split(/\s+/).includes(SELF)) out.push(`the step right after the scan and the platform comparison runs the playbook's direct guards and nothing else, ${SELF} among them`);
   if (raw.some((s) => /continue-on-error/.test(s))) out.push("no step of the check job may continue on error");
-  const total = Number(/^    timeout-minutes: (\d+)$/m.exec(job.join("\n"))?.[1] ?? NaN), used = [raw[age] ?? "", ...raw.slice(first, first + 3)].reduce((n, s) => n + minutes(s), 0);
-  if (!(used + ROOM <= total)) out.push(`the age and scan steps may take ${used} minutes of the job's ${total}: leave at least ${ROOM} for the tests`);
+  const total = Number(/^    timeout-minutes: (\d+)$/m.exec(job.join("\n"))?.[1] ?? NaN), used = [raw[age] ?? "", ...raw.slice(first, first + 3), ...raw.filter((s, i) => same[i] === PLATFORM_STEP)].reduce((n, s) => n + minutes(s), 0);
+  if (!(used + ROOM <= total)) out.push(`the age, scan and platform steps may take ${used} minutes of the job's ${total}: leave at least ${ROOM} for the tests`);
+  return out;
+}
+// The comparison's own place and token, whether or not the code scan is on.
+export function platformStepProblems(yaml) {
+  const lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
+  const jobs = lines.indexOf("jobs:"), from = jobs < 0 ? -1 : lines.indexOf("  check:", jobs), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
+  const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:"), steps = [];
+  for (const l of job.slice(at + 1)) { if (/^ {6}- /.test(l)) steps.push([]); steps.at(-1)?.push(l.trim()); }
+  const same = steps.map((s) => s.join("\n").replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N")), i = same.indexOf(PLATFORM_STEP), TOKEN = /\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))/i;
+  if (i < 0) return ["the check job's platform settings step must be there, exactly as in the playbook's ci.yml"];
+  const guards = same.findIndex((s) => /^(?:- )?run: .*\btests[/.]/m.test(s) || /^(?:- )?run: .*\bcheck\b/m.test(s));
+  if (guards >= 0 && guards < i) out.push("the platform settings step runs before the guards and the project's own check: they load the project's code");
+  for (const s of same.slice(i + 1)) if (!/^(?:- )?if: .*!cancelled\(\)/m.test(s)) out.push(`add "&& !cancelled()" to this step's condition, so that changed settings don't stop it: ${s.split("\n")[0]}`);
+  if ([...lines.slice(0, Math.max(jobs, 0)), ...job.slice(0, at)].some((l) => TOKEN.test(l))) out.push("no token for the whole workflow or check job: only the step that needs it gets one");
+  if (same.some((s, n) => n !== i && !/^id: draft$/m.test(s) && TOKEN.test(s))) out.push("only the draft step and the platform settings step of the check job may have a token");
+  const own = job.slice(0, at).join("\n"), top = lines.slice(0, Math.max(jobs, 0)).join("\n"), given = /^    permissions:/m.test(own) ? own : top;
+  if (/: *(?:["']?write["']?|["']?write-all["']?)\s*$/m.test(given.replace(/[{},]/g, "\n")) || !/^ *permissions:/m.test(given)) out.push("the check job's permissions are read-only");
   return out;
 }
 // The check a pull request must pass is found by its name, so only ci.yml's check job may carry it.

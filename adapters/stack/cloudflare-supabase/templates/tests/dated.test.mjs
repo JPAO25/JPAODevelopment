@@ -3,12 +3,13 @@
 // check, a dated item only warns: a dated guard never blocks staging.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { byHandItems } from "../scripts/platform-drift.mjs";
 import { datedItems, evaluate, dumpProblems, releasedBeforeSha, DRILL_FILE, DUMP_SETTING, REGISTER_FILE } from "../scripts/ops-check.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,6 +48,58 @@ test("guard:dated: a date coming up warns; past due fails in Health and at Relea
   assert.deepEqual(evaluate(datedItems({ exceptions: [ex("2027-01-09")] }, "", TODAY), TODAY, "health").problems, [], "an expired exception is guard:exceptions' failure, not this one's");
 });
 
+test("guard:dated: a setting checked by hand warns in the check, and fails in Health and at Release", () => {
+  const items = (date) => datedItems({ optIns: { platformDrift: true } }, "", TODAY, undefined, JSON.stringify({ byHand: [{ setting: "Who can write", role: "owner", date }] }));
+  assert.deepEqual(datedItems({}, "", TODAY, undefined, "{"), [], "without platformDrift it skips");
+  assert.deepEqual(evaluate(items("2026-12-01"), TODAY, "release"), { problems: [], warnings: [] }, "fresh");
+  assert.equal(evaluate(items("2026-10-20"), TODAY, "release").warnings.length, 1, "due within 14 days warns");
+  assert.deepEqual(evaluate(items("2026-10-01"), TODAY, "check").problems, [], "over 92 days only warns in the check");
+  assert.equal(evaluate(items("2026-10-01"), TODAY, "check").warnings.length, 1);
+  assert.equal(evaluate(items("2026-10-01"), TODAY, "release").problems.length, 1, "and fails at Release");
+  assert.deepEqual(evaluate(items("2026-10-01"), TODAY, "release", true).problems, [], "but not for a commit released before");
+  for (const bad of [null, "2026-02-30", "2099-01-01", 20260101]) assert.equal(evaluate(items(bad), TODAY, "release").problems.length, 1, `${bad} fails`);
+  assert.equal(evaluate(datedItems({ optIns: { platformDrift: true } }, "", TODAY, undefined, ""), TODAY, "release").problems.length, 1, "a missing file fails");
+  assert.equal(byHandItems({ byHand: [{ setting: "x", date: "2026-10-01" }] }, TODAY)[0].due, "2027-01-01");
+});
+
+// Five hours of Health, with a stand-in for the host's program that keeps its issues in a file.
+const GH = `#!/usr/bin/env node
+const fs = require("node:fs"), f = process.env.ISSUES, a = process.argv.slice(2), arg = (k) => a[a.indexOf(k) + 1];
+const all = JSON.parse(fs.readFileSync(f, "utf8")), body = () => fs.readFileSync(arg("--body-file"), "utf8"), i = all.find((x) => String(x.number) === a[2]);
+if (a[0] === "label") process.exit(1);
+if (a[1] === "list") { const n = all.find((x) => x.open && x.label === arg("--label")); if (n) console.log(n.number); process.exit(0); }
+if (a[1] === "view") { console.log(i.body.replace(/\\n/g, "\\r\\n")); process.exit(0); }
+if (a[1] === "create") all.push({ number: all.length + 1, label: arg("--label"), open: true, hour: process.env.HOUR, body: body(), comments: 0 });
+else if (a[1] === "close") { i.open = false; i.closed = process.env.HOUR; } else if (a[1] === "comment") i.comments++; else if (a[1] === "edit") i.body = body(); else process.exit(9);
+fs.writeFileSync(f, JSON.stringify(all));
+`;
+test("guard:health-fails-loud: changed settings have their own issue, and never hide an outage", { skip: !read(".github/workflows/health.yml") }, () => {
+  const d = mkdtempSync(join(tmpdir(), "issues-")), yaml = read(".github/workflows/health.yml");
+  const script = (name) => { const m = new RegExp(`      - name: ${name}[\\s\\S]*?        run: \\|\\n((?:          .*\\n?|\\n)+)`).exec(yaml); assert.ok(m, name); return m[1].replace(/^ {10}/gm, ""); };
+  try {
+    writeFileSync(join(d, "gh"), GH, { mode: 0o755 }); writeFileSync(join(d, "issues.json"), "[]");
+    const hour = (n, site, settings) => {
+      writeFileSync(join(d, "site.txt"), site); writeFileSync(join(d, "ops.txt"), "fine\n"); writeFileSync(join(d, "settings.txt"), settings || "match\n");
+      const go = (name, env) => { const r = spawnSync("bash", ["-e", "-c", script(name)], { encoding: "utf8", env: { PATH: `${d}:${dirname(process.execPath)}:${process.env.PATH}`, ISSUES: join(d, "issues.json"), HOUR: String(n), RUNNER_TEMP: d, ...env } }); assert.equal(r.stderr, "", r.stderr); return r.status; };
+      const codes = [go("Open, update or close the health issue", { CHECK: site === "ok\n" ? "success" : "failure", OPS: "success" }), go("Open, update or close the settings issue", { SETTINGS: settings ? "failure" : "success" })];
+      return { codes, issues: JSON.parse(readFileSync(join(d, "issues.json"), "utf8")) };
+    };
+    const S = "Problem: Protect main: its enforcement is disabled\nand more\n";
+    let r = hour(1, "ok\n", S);
+    assert.deepEqual(r.codes, [0, 1]); assert.deepEqual(r.issues.map((i) => [i.label, i.open]), [["platform-settings", true]]);
+    r = hour(2, "ok\n", S);
+    assert.deepEqual(r.issues.map((i) => i.comments), [0], "the same difference adds no comment");
+    r = hour(3, "down\n", S);
+    assert.deepEqual(r.codes, [1, 1]); assert.deepEqual(r.issues.map((i) => [i.label, i.open, i.comments]), [["platform-settings", true, 0], ["health", true, 0]], "the outage opens its own issue");
+    r = hour(4, "ok\n", S);
+    assert.deepEqual(r.issues.map((i) => i.open), [true, false], "and closes it while the settings still differ"); assert.equal(r.issues[1].closed, "4");
+    r = hour(5, "ok\n", "");
+    assert.deepEqual(r.codes, [0, 0]); assert.deepEqual(r.issues.map((i) => [i.hour, i.closed]), [["1", "5"], ["3", "4"]], "two issues in all");
+    hour(6, "ok\n", S); r = hour(7, "ok\n", S.replace("disabled", "evaluate"));
+    assert.equal(r.issues[2].comments, 1, "a different difference adds one comment"); assert.match(r.issues[2].body, /evaluate/);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
 test("guard:drill-date: absent, fresh, nearly due and stale", () => {
   const on = (scaffolded = "2026-01-01") => ({ optIns: { productionData: true }, scaffolded });
   assert.deepEqual(datedItems({ optIns: {} }, "Last restore drill: 2020-01-01", TODAY), [], "without productionData it skips");
@@ -81,7 +134,7 @@ test("guard:dump-freshness: stale, fresh, missing under the exception, and unrea
 const register = (expires) => `## Register\n\n| ID | Sev. | Status | Date | Expires |\n|---|---|---|---|---|\n| R-9 | High | **Accepted** | 2020-01-01 | ${expires} |\n`;
 function scratch(record, riskRegister = register("2999-01-01")) {
   const d = mkdtempSync(join(tmpdir(), "ops-"));
-  for (const f of ["scripts/ops-check.mjs", "scripts/release-check.mjs", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json", "scripts/health.mjs", "db/schema-fingerprint.sql"].filter((f) => existsSync(join(ROOT, f)))) { mkdirSync(dirname(join(d, f)), { recursive: true }); cpSync(join(ROOT, f), join(d, f)); }
+  for (const f of ["scripts/ops-check.mjs", "scripts/release-check.mjs", "scripts/platform-drift.mjs", "scripts/risk-gate.mjs", "scripts/risk-template-rows.json", "scripts/health.mjs", "db/schema-fingerprint.sql"].filter((f) => existsSync(join(ROOT, f)))) { mkdirSync(dirname(join(d, f)), { recursive: true }); cpSync(join(ROOT, f), join(d, f)); }
   writeFileSync(join(d, ".playbook.json"), JSON.stringify(record));
   mkdirSync(join(d, "docs/security"), { recursive: true });
   writeFileSync(join(d, REGISTER_FILE), riskRegister);

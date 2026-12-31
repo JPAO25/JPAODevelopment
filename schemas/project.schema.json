@@ -179,6 +179,9 @@
         },
         "staticAnalysis": {
           "type": "boolean"
+        },
+        "platformDrift": {
+          "type": "boolean"
         }
       }
     }

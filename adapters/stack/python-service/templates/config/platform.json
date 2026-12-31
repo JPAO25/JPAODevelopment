@@ -1,0 +1,84 @@
+{
+  "about": "The code host's rules for this repository, as they should be (scripts/platform-drift.py, optIns.platformDrift). rulesets: compared on each pull request. byHand: what a read-only token can't see. Check each at least every 92 days, and write the day it was right. No values, people or costs in this file.",
+  "rulesets": [
+    {
+      "name": "Protect main",
+      "target": "branch",
+      "enforcement": "active",
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
+      "exclude": [],
+      "bypass": "nobody",
+      "rules": {
+        "deletion": {},
+        "non_fast_forward": {},
+        "pull_request": {
+          "required_approving_review_count": 1,
+          "dismiss_stale_reviews_on_push": true,
+          "require_code_owner_review": true,
+          "require_last_push_approval": true
+        },
+        "required_status_checks": {
+          "required_status_checks": [
+            {
+              "context": "check"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Protect release tags",
+      "target": "tag",
+      "enforcement": "active",
+      "include": [
+        "refs/tags/v*"
+      ],
+      "exclude": [],
+      "bypass": "only the owner's admin role, because the owner tags each release",
+      "rules": {
+        "creation": {},
+        "update": {},
+        "deletion": {}
+      }
+    }
+  ],
+  "byHand": [
+    {
+      "setting": "Actions: the default workflow permissions are read-only",
+      "role": "owner",
+      "date": null
+    },
+    {
+      "setting": "Actions: workflows can't approve pull requests",
+      "role": "owner",
+      "date": null
+    },
+    {
+      "setting": "Who and what can write: people, deploy keys and apps",
+      "role": "owner",
+      "date": null
+    },
+    {
+      "setting": "Protect main: nobody may bypass it",
+      "role": "owner",
+      "date": null
+    },
+    {
+      "setting": "Protect release tags: only the owner's admin role may bypass it",
+      "role": "owner",
+      "date": null
+    },
+    {
+      "setting": "Environments: each one is limited to the branches that need it",
+      "role": "owner",
+      "date": null
+    },
+    {
+      "setting": "Private vulnerability reporting is on (a public repository)",
+      "role": "owner",
+      "date": null
+    }
+  ]
+}

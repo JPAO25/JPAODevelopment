@@ -133,6 +133,9 @@
     "guard:static-analysis": {
       "file": "tests/static-analysis.test.mjs"
     },
+    "guard:platform-drift": {
+      "file": "tests/platform-drift.test.mjs"
+    },
     "guard:tech-stack": {
       "file": "tests/tech-stack.test.mjs"
     }
@@ -162,7 +165,9 @@
     "scripts/layers.mjs",
     "scripts/review-dates.mjs",
     "scripts/static-analysis.mjs",
-    "tools/sast/"
+    "tools/sast/",
+    "config/platform.json",
+    "scripts/platform-drift.mjs"
   ],
   "optIns": {
     "controlFiles": true,
