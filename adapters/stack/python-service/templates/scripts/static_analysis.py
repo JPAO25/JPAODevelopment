@@ -120,7 +120,7 @@ SCAN_STEPS = ["\n".join(s) for s in (
     ["- name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)", SCAN_IF, "timeout-minutes: N", "env:", "SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}", "run: python3 -IB scripts/static_analysis.py --scan"],
 )]
 SELF, AGE, ROOM = "tests.test_static_analysis", "run: python3 -IB scripts/dependencies.py --age", 5
-DIRECT = {f"tests.test_{n}" for n in ("baseline", "secrets", "workflows", "opt_in", "control_files", "dependencies", "quarantine", "static_analysis")}
+DIRECT = {f"tests.test_{n}" for n in ("baseline", "secrets", "workflows", "opt_in", "control_files", "agent_limits", "dependencies", "quarantine", "static_analysis")}
 
 
 # The scope step, line for line: a version that always answers "docs" would skip the scan.

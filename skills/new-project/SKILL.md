@@ -29,12 +29,13 @@ The scaffold, its templates and the setup steps for each platform belong to a **
 
 ## Day 0: the repo
 
-1. **Choose the stack adapter and the profile** with the owner. Each adapter's `tech-stack.md` says what it builds and what it suits; the profiles (Lightweight, Standard, Advanced) are in `core/process/adoption-profiles.md`. Choose by the worst plausible failure, not by size; Standard is the default. Ask the owner for the values the adapter's scaffold needs (name, domain, code-host owner, bot name). Don't guess them.
-2. **Run the adapter's scaffold** with `--profile`, as its `skills/new-project.md` shows. It copies the templates, fills in the values, builds, and runs the check; every check passes on a fresh scaffold. It then lists the placeholders left to fill.
-3. **Fill in the placeholders** in the project's own files. Leave alone any it lists under `.playbook/`, `docs/templates/` or `tests/`: those are the playbook's, and editing the copies in `.playbook/` spoils later upgrades.
-4. **Set the palette**, if the stack has pages, where the adapter's page says.
-5. **Write the one-page charter with the owner:** copy `docs/templates/charter.md` to `docs/charter.md` and list it in `docs/README.md` (the docs guard requires it). The first requirement, `docs/requirements/REQ-001-<slug>.md` from `docs/templates/requirement.md`, is a tiny feature that goes all the way to the first Release, so the whole path is proved before real work starts.
-6. **Run the check, then commit.**
+1. **Choose the stack adapter, the profile and the AI adapter** with the owner. The AI adapter (`adapters/ai/<platform>/`) is the platform whose agents will work in the repository. It brings the settings that limit them; its `README.md` says where they hold and where they don't. Each stack adapter's `tech-stack.md` says what it builds and what it suits; the profiles (Lightweight, Standard, Advanced) are in `core/process/adoption-profiles.md`. Choose by the worst plausible failure, not by size; Standard is the default. Ask the owner for the values the adapter's scaffold needs (name, domain, code-host owner, bot name). Don't guess them.
+2. **Run the adapter's scaffold** with `--profile` and `--ai`, as its `skills/new-project.md` shows. It copies the templates, fills in the values, builds, and runs the check; every check passes on a fresh scaffold. It then lists the placeholders left to fill.
+3. **Turn the agent's limits on where agents will work.** The owner does each computer's and hosted environment's part, as the AI adapter's `README.md` shows. Then open a new session in the project, try the probe where that page has one, and carry on there. Where there's no probe, or nobody tried it, report the limits as untried. They catch mistakes; they aren't a security boundary.
+4. **Fill in the placeholders** in the project's own files. Leave alone any it lists under `.playbook/`, `docs/templates/` or `tests/`: those are the playbook's, and editing the copies in `.playbook/` spoils later upgrades.
+5. **Set the palette**, if the stack has pages, where the adapter's page says.
+6. **Write the one-page charter with the owner:** copy `docs/templates/charter.md` to `docs/charter.md` and list it in `docs/README.md` (the docs guard requires it). The first requirement, `docs/requirements/REQ-001-<slug>.md` from `docs/templates/requirement.md`, is a tiny feature that goes all the way to the first Release, so the whole path is proved before real work starts.
+7. **Run the check, then commit.**
 
 Edit **seed** files freely: they're the project's. Change **sync** files (guards, workflows, runbooks, `AGENTS.md`) only when the project truly differs. Put project-only rules in `AGENTS.md`'s `## This project` section, so upgrades merge cleanly.
 

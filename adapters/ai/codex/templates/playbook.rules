@@ -1,0 +1,5 @@
+# Commands Codex asks about before it runs them, from the playbook (guard:agent-limits checks that each line stays).
+# When several rules match, the strictest wins, so a rule added elsewhere can't loosen one of these.
+prefix_rule(pattern = [{{DEPLOY-WORDS}}], decision = "prompt", justification = "Deploying or releasing is the owner's decision")
+prefix_rule(pattern = ["gh", "run", "rerun"], decision = "prompt", justification = "Starting a release is the owner's decision")
+prefix_rule(pattern = ["gh", "workflow", "run"], decision = "prompt", justification = "Starting a release is the owner's decision")

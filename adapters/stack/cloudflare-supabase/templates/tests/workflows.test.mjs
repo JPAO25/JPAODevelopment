@@ -156,7 +156,7 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step
 // that runs the test command itself: no `if:` but the draft one, no `continue-on-error`, nothing after `||`. A project's own check
 // script can't leave them out, and the step can't be switched off.
-export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs", "tests/static-analysis.test.mjs"];
+export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/agent-limits.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs", "tests/static-analysis.test.mjs"];
 export function steps(jobBody) {
   // Only at the steps' own indentation: a "- " inside a `run: |` block isn't a step.
   const at = /^ *(?=- )/m.exec(jobBody.replace(/^[\s\S]*?^    steps:[ \t]*\n/m, ""))?.[0].length ?? 6;

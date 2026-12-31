@@ -179,6 +179,11 @@ for A in adapters/stack/*/; do
   echo "✓ adopt ($(basename "$A")): $(head -1 "$F.log" | sed 's/.*: //')"
 done
 
+# 6b. The AI adapters' files (ADR-0002 rules 2 and 3): every adapter scaffolds, also from the packaged skill; a second --apply
+#     changes nothing; a project's own config is kept; a file that can't be written is named.
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest scripts/test_agent_config.py
+echo "✓ guard:scaffold guard:upgrade (AI adapters' files)"
+
 # 7. An upgrade needs only the hand steps it names (ADR-0001 rule 3, REQ-001 AC-5): for each stack, a project scaffolded from the last
 #    release tag, with an upgrade fixture (an exception, an open High, a sync workflow the project edited, older
 #    migrations), upgrades with its own drift script; its check names each opt-in not set, and passes once each is set or excused, nothing left pending
@@ -306,6 +311,17 @@ want = json.load(open(sys.argv[1]))["optIns"]; p = ".playbook.json"; r = json.lo
 for k, v in want.items(): o.setdefault(k, 4 if k == "migrationGuardsFrom" else v)
 json.dump(r, open(p, "w"), indent=2)
 SET
+    # The AI tool's config waits for agentLimits (ADR-0002 rule 3; REQ-007 AC-13): neither the released drift script nor
+    # the new one brought it without the key; the new script with the key brings all of it.
+    agent_files() { ls -d .claude/settings.json .codex tests/agent-limits 2>/dev/null || true; }
+    cp .playbook.json ../with-keys.json; cp ../record.json .playbook.json
+    limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > /dev/null
+    [ -z "$(agent_files)" ] || { echo "guard:upgrade: agent config arrived before its opt-in: $(agent_files)" > ../check.log; exit 1; }
+    cp ../with-keys.json .playbook.json
+    limits_script="$(ls scripts/agent[-_]limits.*)"
+    for f in /.claude/ /.codex/ /.mcp.json /AGENTS.md "/$limits_script"; do echo "$f @me" >> .github/CODEOWNERS; done
+    limit node scripts/playbook-drift.mjs --playbook "$ROOT/$A" --apply > ../limits.log 2>&1
+    [ -f .claude/settings.json ] && [ -f tests/agent-limits/claude-settings.json ] || { cp ../limits.log ../check.log; exit 1; }
     # With workflowHardening set, the same cases fail, and nothing else does; without those workflows the check passes.
     if check ../hard.log; then echo "guard:upgrade: workflows that could be turned against the project passed" >> ../hard.log; cat ../hard.log > ../check.log; exit 1; fi
     python3 - ../hard.log <<'HARD'

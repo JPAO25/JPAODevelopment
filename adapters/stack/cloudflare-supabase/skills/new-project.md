@@ -10,16 +10,18 @@ Run from this adapter's folder (in a packaged skill: `adapters/stack/cloudflare-
 
 ```sh
 ./new-project.sh <target-dir> "<Project Name>" <domain> <github-owner> <bot-login> \
-  [--profile lightweight|standard|advanced] [--description "One line."] [--data-path /data/index.json] \
+  [--profile lightweight|standard|advanced] [--ai claude|codex|generic] [--description "One line."] [--data-path /data/index.json] \
   [--timezone America/Chicago]
 ```
+
+`--ai` is the platform whose agents work in the repository (default `claude`). It brings that platform's settings, which limit what an agent runs and reads: `adapters/ai/<platform>/README.md` in the playbook says where they apply and what to set up on each computer. With `--adopt`, the settings arrive only once `agentLimits` is set and the upgrade has run.
 
 It scaffolds, builds the page, writes the SBOM (`sbom.cdx.json`), runs `npm run check` (every check passes on a fresh scaffold), and lists the placeholders left to fill: database refs and publishable keys in `config/environments.json`, and the description if you didn't pass one. Ask the owner for the name, domain, GitHub owner and bot name before running it. Don't guess them.
 
 **An existing repository** (the existing-project-onboarding workflow) is brought in with `--adopt`, without building, initialising git or running the check, and without overwriting anything:
 
 ```sh
-node scaffold.mjs <existing-repo> --adopt --profile <profile> --name "<Project Name>" --domain <domain> --owner <github-owner> --bot <bot-login>
+node scaffold.mjs <existing-repo> --adopt --profile <profile> --ai <claude|codex|generic> --name "<Project Name>" --domain <domain> --owner <github-owner> --bot <bot-login>
 ```
 
 It writes the playbook's missing sync files and `tests/playbook.config.mjs`, records the files that already exist as the project's own, and lists the optional seed files that `playbook-drift.mjs --apply` will offer. Then run `node --test` and `node scripts/sbom.mjs`; each failure is the onboarding backlog.
@@ -27,7 +29,7 @@ It writes the playbook's missing sync files and `tests/playbook.config.mjs`, rec
 What each profile changes on this stack:
 - **Lightweight** leaves out the Health workflow and `scripts/health.mjs`, and the test-plan, test-report and model-register templates. It keeps staging, the smoke test and the owner-only Release, because the Release workflow depends on them.
 - **Standard** (the default) gets everything below.
-- **Advanced** adds `.github/CODEOWNERS` and `docs/team/raci.md` (listed in `docs/README.md`), and the playbook test then requires both.
+- **Advanced** adds `docs/team/raci.md` (listed in `docs/README.md`), and the playbook test then requires it. `.github/CODEOWNERS` is there on every profile.
 
 Every profile gets the feature-brief, handoff and RACI templates in `docs/templates/`, and an empty `exceptions` list in `.playbook.json`.
 

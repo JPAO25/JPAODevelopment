@@ -42,12 +42,13 @@ class Templates(unittest.TestCase):
 
     def test_each_adapter_lists_exactly_its_templates_once(self):
         one = lambda src, mode="sync": {"src": src, "dest": src, "mode": mode}
-        ok = {"adapters/ai/x/files.json": {"files": [one("a")], "optIn": [one("b"), one("../../../common/templates/c")]}, "adapters/ai/x/templates/a": "1",
+        wait = lambda src: {**one(src), "optIn": "agentLimits"}
+        ok = {"adapters/ai/x/files.json": {"files": [one("a")], "optInFiles": [wait("b"), wait("../../../common/templates/c")]}, "adapters/ai/x/templates/a": "1",
               "adapters/ai/x/templates/b": "2", "adapters/common/templates/c": "3", "adapters/ai/only-text/README.md": "x", "adapters/stack/s/files.json": {"files": []}}
         self.assertEqual(self.problems(ok), "")
         for name, change, want in [
-                ("a missing template", {"adapters/ai/x/files.json": {"files": [one("a"), one("gone")], "optIn": ok["adapters/ai/x/files.json"]["optIn"]}}, "no template gone"),
-                ("a missing template in the opt-in list", {"adapters/ai/x/files.json": {"files": [one("a")], "optIn": [*ok["adapters/ai/x/files.json"]["optIn"], one("gone")]}}, "no template gone"),
+                ("a missing template", {"adapters/ai/x/files.json": {"files": [one("a"), one("gone")], "optInFiles": ok["adapters/ai/x/files.json"]["optInFiles"]}}, "no template gone"),
+                ("a missing template in the opt-in list", {"adapters/ai/x/files.json": {"files": [one("a")], "optInFiles": [*ok["adapters/ai/x/files.json"]["optInFiles"], wait("gone")]}}, "no template gone"),
                 ("a duplicate of a stack's template", {"adapters/stack/s/files.json": {"files": [one("z")]}, "adapters/stack/s/templates/z": "1"}, "duplicate templates"),
                 ("a duplicate in the opt-in list", {"adapters/common/templates/c": "2"}, "duplicate templates"),
                 ("a template nobody lists", {"adapters/ai/x/templates/.d": "4"}, "not listed"),
@@ -55,7 +56,10 @@ class Templates(unittest.TestCase):
                 ("a files.json that isn't JSON", {"adapters/ai/x/files.json": "{"}, "x/files.json: can't be read"),
                 ("an entry with no src", {"adapters/ai/x/files.json": {"files": [{"dest": "a", "mode": "sync"}]}}, "needs a src"),
                 ("an entry that is only a name", {"adapters/ai/x/files.json": {"files": ["a"]}}, "needs a src"),
-                ("an unknown mode", {"adapters/ai/x/files.json": {"files": [one("a", "copy")], "optIn": ok["adapters/ai/x/files.json"]["optIn"]}}, "mode copy"),
+                ("an unknown mode", {"adapters/ai/x/files.json": {"files": [one("a", "copy")], "optInFiles": ok["adapters/ai/x/files.json"]["optInFiles"]}}, "mode copy"),
+                ("a path in the stack's list and the adapter's", {"adapters/stack/s/files.json": {"files": [{**one("z"), "dest": "b"}]}, "adapters/stack/s/templates/z": "7"}, "b is in both adapters/stack/s/files.json and adapters/ai/x/files.json"),
+                ("a path listed twice", {"adapters/ai/x/files.json": {"files": [one("a"), one("a")], "optInFiles": ok["adapters/ai/x/files.json"]["optInFiles"]}}, "a is listed twice"),
+                ("a waiting file in the list older scripts read", {"adapters/ai/x/files.json": {"files": [one("a"), wait("b")], "optInFiles": [wait("../../../common/templates/c")]}}, "belongs in optInFiles"),
                 ("a shared template nobody uses", {"adapters/common/templates/f": "6"}, "no adapter's files.json")]:
             with self.subTest(name):
                 self.assertIn(want, self.problems({**ok, **change}))
@@ -95,7 +99,8 @@ class Registries(unittest.TestCase):
         self.assertTrue(any("guard:secrets" in e and "expected object" in e for e in errors), errors)
         errors = []
         guards.schema_check({"id": "stack/x", "about": "x", "defaults": {"profile": "standard", "adapters": {"stack": "x", "ci": "c", "ai": "a"}},
-                             "guards": {"guard:secrets": {"file": "tests/x.test.mjs"}}, "controlFiles": ["tests/"], "optIns": {}}, schema, schema, "adapter.json", errors)
+                             "guards": {"guard:secrets": {"file": "tests/x.test.mjs"}}, "controlFiles": ["tests/"], "optIns": {},
+                             "agentLimits": {"deployCommands": [], "checkHosts": ["registry.example"]}}, schema, schema, "adapter.json", errors)
         self.assertEqual(errors, [])
 
     def test_never_null_guards_and_reasons_off_the_list_fail(self):

@@ -106,7 +106,7 @@ jobs:
         run: node scripts/static-analysis.mjs --scan
       - name: Playbook guards no check script can drop
         if: steps.draft.outputs.draft != 'true' && !cancelled()
-        run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs tests/dependencies.test.mjs tests/quarantine.test.mjs tests/static-analysis.test.mjs
+        run: node --test tests/secrets.test.mjs tests/workflows.test.mjs tests/opt-in.test.mjs tests/control-files.test.mjs tests/agent-limits.test.mjs tests/dependencies.test.mjs tests/quarantine.test.mjs tests/static-analysis.test.mjs
       - name: Control files and opt-ins in this change
         if: steps.draft.outputs.draft != 'true' && !cancelled() && github.event_name == 'pull_request'
         run: node scripts/playbook-guards.mjs summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"

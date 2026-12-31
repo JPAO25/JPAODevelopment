@@ -344,6 +344,21 @@
    "mode": "sync"
   },
   {
+   "src": "scripts/agent_limits.py",
+   "dest": "scripts/agent_limits.py",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/agent-limits-cases.json",
+   "dest": "tests/agent-limits-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/test_agent_limits.py",
+   "dest": "tests/test_agent_limits.py",
+   "mode": "sync"
+  },
+  {
    "src": "scripts/risk_gate.py",
    "dest": "scripts/risk_gate.py",
    "mode": "sync"

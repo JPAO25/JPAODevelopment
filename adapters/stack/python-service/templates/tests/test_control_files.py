@@ -63,7 +63,8 @@ class ControlFiles(unittest.TestCase):
     def test_guard_control_files_every_control_file_is_owned_by_the_owner(self):
         p = os.path.join(ROOT, ".playbook.json")
         record = json.load(open(p)) if os.path.exists(p) else {}
-        missing = G.uncovered(ROOT, None, (record.get("values") or {}).get("OWNER"))
+        missing = G.uncovered(ROOT, None, (record.get("values") or {}).get("OWNER"),
+                              G.agent_limits.AGENT_CONTROL_FILES if (record.get("optIns") or {}).get("agentLimits") is True else ())
         if (record.get("optIns") or {}).get("controlFiles") is not True:
             if missing:
                 print(f"guard:control-files (warning, until optIns.controlFiles is true): CODEOWNERS doesn't give the owner its own line for {', '.join(missing)}")

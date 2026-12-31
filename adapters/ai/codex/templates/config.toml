@@ -1,0 +1,7 @@
+# The agent's limits, from the playbook (guard:agent-limits checks that each line below stays). They catch mistakes and
+# ask the owner; they aren't a security boundary. Codex reads this file only once you trust the project.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false

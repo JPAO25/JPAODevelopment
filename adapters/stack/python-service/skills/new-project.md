@@ -6,8 +6,10 @@ How the **new-project** skill is carried out for a Python service. The skill's `
 
 ```sh
 ./new-project.sh <target-dir> "<Project Name>" <domain> <github-owner> <bot-login> \
-  [--profile lightweight|standard|advanced] [--description "One line."]
+  [--profile lightweight|standard|advanced] [--ai claude|codex|generic] [--description "One line."]
 ```
+
+`--ai` is the platform whose agents work in the repository (default `claude`). It brings that platform's settings, which limit what an agent runs and reads: `adapters/ai/<platform>/README.md` in the playbook says where they apply and what to set up on each computer. With `--adopt`, the settings arrive only once `agentLimits` is set and the upgrade has run.
 
 It scaffolds, writes the SBOM, runs `bash scripts/check.sh` (every check passes on a fresh scaffold), and lists the placeholders left to fill. An existing repository is brought in with `node scaffold.mjs <repo> --adopt …`.
 

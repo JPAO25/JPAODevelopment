@@ -89,7 +89,7 @@ export const SCAN_STEPS = [
 ].map((s) => s.join("\n"));
 const BASE = "PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}";
 const SELF = "tests/static-analysis.test.mjs", AGE = "run: node scripts/dependencies.mjs --age", ROOM = 5;
-const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
+const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "agent-limits", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
 // The scope step, line for line: a version that always answers "docs" would skip the scan.
 export const SCOPE_STEP = [
   "- name: Which checks this change needs",

@@ -157,7 +157,7 @@ Each step is its own pull request. Step 1 waits for nothing; the others follow t
 | 2 | Built (see the [delivery record](delivery-record.md)): rule 9 and fixed templates; the self-test covers `adapters/ai/`; Check and Release get job limits their runners honour | `guard:own-workflows` fails on each bad fixture and passes here |
 | 3 | Built: rule 10 | The self-test fails on each weakened command or job |
 | 4 | Built: rule 1's skill steps. The go-ahead standard, the Claude README and `new-project.md` say a read-only production connection may stay on (D5). D4's setup steps, the status report's expiry line and its `guard:dated` case | `guard:production-switch` and `guard:dated` pass |
-| 5 | Rules 2 and 3 | Every AI adapter scaffolds; `guard:upgrade` passes, also for a project with its own agent config |
+| 5 | Built: rules 2 and 3 | Every AI adapter scaffolds; `guard:upgrade` passes, also for a project with its own agent config |
 | 6 | Rule 5, its opt-in step and the status report's lines | Each fixture gets the right line and none fails the job. Fixtures and scaffolds pass; no record workflow arrives before the key |
 | 7 | Rules 4, 6, 7 and 8 | Their criteria pass |
 | By hand (owner) | The checks below | Their checklist in [verify-by-hand.md](verify-by-hand.md) passes, after ADR-0001's checklist A |
