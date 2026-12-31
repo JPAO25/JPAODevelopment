@@ -14,7 +14,7 @@ import { AGENT_CONTROL_FILES, limitsSummary, TURN_ON } from "./agent-limits.mjs"
 
 // .playbook.json's top-level keys, and the opt-ins with their types.
 export const TOP_LEVEL = ["$schema", "playbook", "scaffolded", "profile", "adapters", "values", "exceptions", "files", "pending", "optIns"];
-export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean", workflowHardening: "boolean", layers: "boolean", techStack: "boolean", agentLimits: "boolean" };
+export const OPT_INS = { controlFiles: "boolean", migrationGuardsFrom: "integer", schemaFingerprint: "boolean", productionData: "boolean", dependencyGuard: "boolean", openApi: "boolean", workflowHardening: "boolean", layers: "boolean", techStack: "boolean", agentLimits: "boolean", flags: "boolean" };
 // The ones every project on this stack must set, or excuse with a live exception (from v4.0.0 on).
 export const REQUIRED = ["controlFiles", "dependencyGuard", "openApi", "workflowHardening"];
 // Keys the playbook has retired: still accepted, doing nothing, until the next major release drops them.
@@ -33,6 +33,7 @@ export const HOW = {
   agentLimits: TURN_ON,
   layers: "true, once config/architecture.json lists every part of the code and docs/architecture/overview.md names each (start the file with node scripts/playbook-drift.mjs --playbook <dir> --seed config/architecture.json), and .github/CODEOWNERS gives the owner a line for it and for its script",
   techStack: "true, once every row of docs/architecture/tech-stack.md has a ring, a review date and an exit cost, platforms and runtimes included, and .github/CODEOWNERS gives the owner a line for the review-dates script",
+  flags: "true, once .github/CODEOWNERS gives the owner a line for /docs/flags.md, whether or not the file exists yet. If you use release toggles, start it from docs/templates/flags.md",
 };
 // What an agent must not change without the owner's review: guards, workflows, the records gates read, and settings.
 export const CONTROL_FILES = [
@@ -42,10 +43,11 @@ export const CONTROL_FILES = [
   "scripts/dependencies.mjs",
   ".claude/", ".codex/", ".mcp.json", "AGENTS.md", "scripts/agent-limits.mjs",
   "config/architecture.json", "scripts/layers.mjs", "scripts/review-dates.mjs",
+  "docs/flags.md",
 ];
 // Files a project may have had to list by hand: a missing code-owners line only warns until their guard's key is set
 // (null: until the next major release).
-export const CONTROL_FILE_KEYS = { "config/architecture.json": "layers", "scripts/layers.mjs": "layers", "scripts/review-dates.mjs": "techStack", ...Object.fromEntries(AGENT_CONTROL_FILES.map((f) => [f, "agentLimits"])) };
+export const CONTROL_FILE_KEYS = { "config/architecture.json": "layers", "scripts/layers.mjs": "layers", "scripts/review-dates.mjs": "techStack", "docs/flags.md": "flags", ...Object.fromEntries(AGENT_CONTROL_FILES.map((f) => [f, "agentLimits"])) };
 // An exception that lowers an opt-in lasts at most this long.
 export const OPT_IN_EXCEPTION_DAYS = 90;
 

@@ -81,6 +81,7 @@
     {"id": "data-evolution", "path": "core/engineering/data-evolution.md", "purpose": "Expand then contract, a migration ledger, whole-schema fingerprints, row-level security on every table, and trusted release tags"},
     {"id": "logging", "path": "core/engineering/logging.md", "purpose": "Structured logs with correlation IDs, levels, and no secrets or personal data"},
     {"id": "configuration", "path": "core/engineering/configuration.md", "purpose": "Public config per environment with the same keys, secrets in stores, safe defaults"},
+    {"id": "ai-features", "path": "core/engineering/ai-features.md", "purpose": "A feature that calls a model: versioned model and prompt, evaluations with hostile inputs, untrusted output, least access, caps and a kill switch"},
     {"id": "technical-debt", "path": "core/engineering/technical-debt.md", "purpose": "The debt register: recorded when taken on, owned, reviewed by a date"},
     {"id": "performance", "path": "core/engineering/performance.md", "purpose": "Budgets enforced by the check, measure before and after, no unbounded work"},
     {"id": "security-baseline", "path": "core/security/security-baseline.md", "purpose": "The security baseline rules and how each is enforced"},

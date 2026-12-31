@@ -2,7 +2,9 @@
 Release would stop on. The fixtures prove the reading fails closed, as the Node stacks' gate does."""
 import datetime
 import importlib.util
+import json
 import os
+import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -54,11 +56,38 @@ class RiskRegister(unittest.TestCase):
             for x in rg.acceptance_warnings(open(p, encoding="utf-8").read(), datetime.date.today().isoformat()):
                 print(f"- guard:dated warning: {x}")
 
+    def test_guard_dated_with_flags_on_a_release_toggle_warns_and_names_its_owner(self):
+        def w(*rows):
+            table = "\n".join("| " + " | ".join(r) + " |" for r in rows)
+            return rg.toggle_warnings(f"## Toggles\n\n| Toggle | What it holds back | Owner | Expires |\n|---|---|---|---|\n{table}\n", TODAY)
+        self.assertEqual([w(), w(("a", "x", "Ana", "2027-01-25"))], [[], []], "none, and 15 days before")
+        self.assertRegex(w(("a", "x", "Ana", "2027-01-24"))[0], r"the release toggle a \(owner: Ana; .* expires on 2027-01-24 \(in 14 days\)")
+        self.assertIn("(1 days ago)", w(("a", "x", "Ana", "2027-01-09"))[0])
+        self.assertIn("toggle a: it has no owner", w(("a", "x", "—", "2027-02-24"))[0])
+        self.assertIn("toggle a: its expiry \"\" isn't a date (owner: Ana)", w(("a", "x", "Ana", ""))[0])
+        self.assertIn("it has 2 cells", w(("a", "Ana"))[0])
+        self.assertIn('docs/flags.md: no "## Toggles" section', rg.toggle_warnings("# none", TODAY)[0])
+        p, f = os.path.join(ROOT, ".playbook.json"), os.path.join(ROOT, rg.FLAGS_FILE)
+        if os.path.exists(p) and os.path.exists(f):
+            with open(p, encoding="utf-8") as r, open(f, encoding="utf-8") as t:
+                if (json.load(r).get("optIns") or {}).get("flags") is True:
+                    for x in rg.toggle_warnings(t.read(), datetime.date.today().isoformat()):
+                        print(f"- guard:dated warning: {x}")
+
     def test_guard_risk_register_passes_fixed_accepted_within_30_days_and_examples(self):
         self.assertFalse(stops(reg(row("R-1", "High", "Fixed", "2027-01-01"))))
         self.assertFalse(stops(reg(row("R-1", "High", "Accepted", "2027-01-01", "2027-01-31"))))
         self.assertFalse(stops(reg(row("R-1", "Medium", "Open", "2027-01-01"))))
         self.assertFalse(stops(reg(*rg.TEMPLATE_ROWS)))
+
+    def test_guard_risk_register_a_row_or_table_with_no_leading_pipe_never_hides(self):
+        low, crit = reg(row("R-1", "Low", "Open", "2027-01-01")), row("R-9", "Critical", "Open", "2027-01-01")
+        bare = "\n".join(re.sub(r"^\|\s*", "", l) for l in (HEAD.replace("## Register\n\n", "") + crit).split("\n")) + "\n"
+        self.assertTrue(stops(reg(row("R-1", "Low", "Open", "2027-01-01"), crit[2:])), "a row")
+        self.assertTrue(stops(reg(row("R-1", "Low", "Open", "2027-01-01"), "more", crit[2:])), "and one after a row with no pipe at all")
+        self.assertTrue(stops(low + "\n" + bare), "a second table")
+        self.assertTrue(stops("## Register\n\n" + bare + "\n" + low.replace("## Register\n\n", "")), "and one before the register")
+        self.assertFalse(stops(low + "\nA note: `a|b` is fine after a blank line.\n\n---\n"))
 
     def test_guard_risk_register_blocks_and_fails_closed(self):
         for text in [

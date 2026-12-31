@@ -48,15 +48,15 @@ The owner merges on the strength of a review they didn't see. This shows whether
 
 | ID | Criterion | Proof | Evidence |
 |---|---|---|---|
-| AC-17 | A project building such a feature finds one standard, `core/engineering/ai-features.md`, with the eight points below. Its kill-switch line points to baseline rule 37. | Review against the eight points; `validate.py`: listed in `index.json`, and tool-free | — |
-| AC-18 | Each such feature is reviewed against that standard before it merges, and a model key in the repository fails the check. | Review: the pull request answers each point. `guard:secrets`: a planted model key fails | — |
+| AC-17 | A project building such a feature finds one standard, `core/engineering/ai-features.md`, with the eight points below. Its kill-switch line points to baseline rule 37. | Review against the eight points; `validate.py`: listed in `index.json`, and tool-free | `core/engineering/ai-features.md`; `validate.py` (listed, tool-free) |
+| AC-18 | Each such feature is reviewed against that standard before it merges, and a model key in the repository fails the check. | Review: the pull request answers each point. `guard:secrets`: a planted model key fails | `guard:secrets` finds a planted model key; the **code-review** skill asks for each point ([review](../research/2026-12-31-review-and-test-skills.md)). No project has such a feature yet |
 
 **The eight points for AC-17:**
 
 1. The model and prompt are versioned in the repository.
 2. An evaluation set with hostile inputs runs before either changes.
 3. Outside text and the model's output are untrusted.
-4. A prompt holds no secret and no other user's data.
+4. A prompt holds no secret and no other user's data: nothing the user who asks may not see.
 5. Tools get the least access.
 6. A person says yes before anything that can't be undone.
 7. Each call and each day has a cap.
@@ -66,17 +66,17 @@ The owner merges on the strength of a review they didn't see. This shows whether
 
 | ID | Criterion | Proof | Evidence |
 |---|---|---|---|
-| AC-19 | A refactor arrives in its own pull request, not mixed with a change in behaviour. | Review: the **code-review** skill's steps ask for it | — |
+| AC-19 | A refactor arrives in its own pull request, not mixed with a change in behaviour. | Review: the **code-review** skill's steps ask for it | The **code-review** skill's question "One thing" ([review](../research/2026-12-31-review-and-test-skills.md)), with a case in `evals/` |
 | AC-20 | The status report lists each branch with no commit for two working days. | **skill-review** of **status-report**, with cases: a branch quiet for two working days (listed); one quiet only over a weekend (not listed) | Built: **status-report** ([review](../research/2026-12-30-production-switch-review.md)), with a branch quiet for two working days and one quiet over a weekend |
-| AC-21 | With the `flags` key on, a release toggle in `docs/flags.md` warns from 14 days before its expiry. Once past it, Health and Release fail and name the toggle and its owner. A stack with neither only warns. | `guard:dated`: 15 days before (nothing); 14 days (a warning); past the date (a failure; a warning on a stack with neither); no key (nothing); no `docs/flags.md` (nothing); a toggle with no owner or no expiry (a failure that names it) | — |
-| AC-22 | An agent can't extend a toggle without the owner. For an urgent fix, the owner approves a new expiry and Release passes. A permanent kill switch needs no expiry. Where the agent uses the owner's account, only an instruction holds this. | `guard:control-files`: with the key on, a change to `docs/flags.md` is listed for the owner. `guard:dated`: past the date, then with a new one. Review: the guide says a kill switch isn't listed as a toggle | — |
+| AC-21 | With the `flags` key on, a release toggle in `docs/flags.md` warns from 14 days before its expiry. Once past it, Health and Release fail and name the toggle and its owner. A stack with neither only warns. | `guard:dated`: 15 days before (nothing); 14 days (a warning); past the date (a failure; a warning on a stack with neither); no key (nothing); no `docs/flags.md` (nothing); a toggle with no owner or no expiry (a failure that names it) | `guard:dated`: `tests/dated.test.mjs` (15 and 14 days, past the date, no key, no file, no owner, no date), `tests/risk-register.test.mjs` and `tests/test_risk_register.py` on the stacks that only warn |
+| AC-22 | An agent can't extend a toggle without the owner. For an urgent fix, the owner approves a new expiry and Release passes. A permanent kill switch needs no expiry. Where the agent uses the owner's account, only an instruction holds this. | `guard:control-files`: with the key on, a change to `docs/flags.md` is listed for the owner. `guard:dated`: past the date, then with a new one. Review: the guide says a kill switch isn't listed as a toggle | `guard:control-files` lists `docs/flags.md` once the key is on; `guard:dated` (a new date passes Release); the configuration standard, rule 8 |
 
 ### Tests that are themselves tested (rule 8)
 
 | ID | Criterion | Proof | Evidence |
 |---|---|---|---|
-| AC-23 | No project gets a mutation tool or a new dependency. The standard says tests of pure logic are checked by hand. It says any later tool has a time limit and reports "did not run", never "passed". | Review of the standard; `guard:scaffold`: no new dependency | — |
-| AC-24 | Hostile input never crashes a parser of untrusted input or gets through. A failure can be repeated from its printed seed. | Review: the standard asks for property tests with a fixed number of cases, a time limit and a printed seed. Each such parser's pull request has them | — |
+| AC-23 | No project gets a mutation tool or a new dependency. The standard says tests of pure logic are checked by hand. It says any later tool has a time limit and reports "did not run", never "passed". | Review of the standard; `guard:scaffold`: no new dependency | `core/validation.md`, "Tests that tell the truth"; `guard:scaffold`: no new dependency |
+| AC-24 | Hostile input never crashes a parser of untrusted input or gets through. A failure can be repeated from its printed seed. | Review: the standard asks for property tests with a fixed number of cases, a time limit and a printed seed. Each such parser's pull request has them | `core/validation.md` and the **test-generation** skill ask for them. The two parsers of untrusted input a new project starts with have one: `cleanItem` in the bot (`tests/guard.test.mjs`) and the fields of the service (`tests/test_service.py`) |
 
 ## When things go wrong
 
@@ -99,7 +99,7 @@ The owner merges on the strength of a review they didn't see. This shows whether
 |---|---|---|---|---|---|---|---|---|
 | SEC-1 | Anyone who can open a pull request can start the record job. It has no secret and no write access | The title and body are untrusted: read as data, never run, never printed. Fixture: a body with a script and a workflow command | Two minutes, one API call and one retry; a newer run cancels the older | Nothing beyond the job's log | Nothing beyond the code host | It says "Not checked", never "recorded" | `guard:pr-record`, `guard:workflows`; AC-1, AC-2, AC-7, AC-8 | — |
 | SEC-2 | The owner decides each merge, with the exception shown. Where the agent uses the owner's account, only an instruction holds this | A claim in the body is shown as a claim. The bot is known by verified signatures, not its name | One owed review per urgent fix, due in five working days | The owed review, in the tracker until it is closed | Nothing | It stays listed as owed | AC-9 to AC-13, AC-15 | — |
-| SEC-3 | A model feature's tools get the least access. A person approves what can't be undone | Outside text and the model's output are untrusted, with hostile inputs in the evaluation set | A cap per call and per day | No secret or other user's data in a prompt | The feature's ADR or pull request says what each request sends, and to whom | The kill switch stops it without a deploy | AC-17, AC-18 | — |
+| SEC-3 | A model feature's tools get the least access. A person approves what can't be undone | Outside text and the model's output are untrusted, with hostile inputs in the evaluation set | A cap per call and per day | No secret or other user's data in a prompt | The feature's ADR or pull request says what each request sends, and to whom | The kill switch stops it without a deploy | AC-17, AC-18 | See AC-17 and AC-18 |
 
 **Left over, and accepted by the owner (D2):** a pull request with no recorded review can still be merged. The record is the author's claim, not proof that a review happened.
 

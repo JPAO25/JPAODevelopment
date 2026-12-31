@@ -30,9 +30,10 @@ def page_size(raw, default=20):
     """A page size from the query, never more than MAX_PAGE (no unbounded responses)."""
     if raw in (None, ""):
         return default
-    if not str(raw).isdigit():
+    text = str(raw)
+    if not (text.isascii() and text.isdigit() and len(text) <= 9):  # isdigit() alone takes "²", which int() refuses
         raise ApiError(400, "bad_limit", "limit must be a whole number")
-    return max(1, min(int(raw), MAX_PAGE))
+    return max(1, min(int(text), MAX_PAGE))
 
 
 class Limiter:

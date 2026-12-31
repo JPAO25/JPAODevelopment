@@ -24,6 +24,9 @@ const PATTERNS = [
   [/\bAKIA[0-9A-Z]{16}\b/, "an AWS access key", "AK" + "IA" + "Z".repeat(16)],
   [/\bsk_live_[A-Za-z0-9]{20,}\b/, "a Stripe live key", "sk_" + "live_" + "s".repeat(20)],
   [/\bxox[baprs]-[A-Za-z0-9-]{20,}\b/, "a Slack token", "xo" + "xb-" + "1".repeat(20)],
+  [/\bsk-(ant|proj|svcacct|admin|or)-(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{20,}/, "an AI model supplier's key", "sk" + "-ant-1" + "m".repeat(24)],
+  [/\bsk-[A-Za-z0-9]{20}T3Blbk[A-Za-z0-9]{20,}\b/, "an AI model supplier's older key", "sk" + "-" + "m".repeat(20) + "T3Blbk" + "m".repeat(22)],
+  [/\bhf_[A-Za-z0-9]{30,}\b/, "a model hub token", "hf" + "_" + "m".repeat(34)],
 ];
 
 // Every problem in the tree under root: a .env file, or a file that looks like it holds a secret.

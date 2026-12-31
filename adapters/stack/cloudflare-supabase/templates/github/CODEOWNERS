@@ -35,3 +35,4 @@
 /config/architecture.json        @{{OWNER}}
 /scripts/layers.mjs              @{{OWNER}}
 /scripts/review-dates.mjs        @{{OWNER}}
+/docs/flags.md                   @{{OWNER}}

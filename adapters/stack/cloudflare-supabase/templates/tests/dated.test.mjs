@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { datedItems, evaluate, dumpProblems, releasedBeforeSha, DRILL_FILE, DUMP_SETTING, REGISTER_FILE } from "../scripts/ops-check.mjs";
+import { FLAGS_FILE } from "../scripts/risk-gate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => (existsSync(join(ROOT, f)) ? readFileSync(join(ROOT, f), "utf8") : "");
@@ -19,7 +20,7 @@ const ex = (expires) => ({ id: "EX-1", rule: "r", owner: "o", reason: "r", expir
 test("guard:dated: this project's dated items, as warnings", () => {
   const record = read(".playbook.json") ? JSON.parse(read(".playbook.json")) : {};
   const today = new Date().toISOString().slice(0, 10);
-  const r = evaluate(datedItems(record, read(DRILL_FILE), today, read(REGISTER_FILE)), today, "check");
+  const r = evaluate(datedItems(record, read(DRILL_FILE), today, read(REGISTER_FILE), read(FLAGS_FILE)), today, "check");
   assert.deepEqual(r.problems, [], "the check never fails on a date");
   for (const w of r.warnings) console.log(`- guard:dated warning: ${w}`);
 });
@@ -45,6 +46,23 @@ test("guard:dated: a date coming up warns; past due fails in Health and at Relea
   const exp = datedItems({ exceptions: [ex("2027-01-11")] }, "", TODAY);
   assert.equal(evaluate(exp, TODAY, "check").warnings.length, 1, "an exception expiring tomorrow warns");
   assert.deepEqual(evaluate(datedItems({ exceptions: [ex("2027-01-09")] }, "", TODAY), TODAY, "health").problems, [], "an expired exception is guard:exceptions' failure, not this one's");
+});
+
+test("guard:dated: a release toggle past its date fails Health and Release, and names its owner", () => {
+  const file = (expires, owner = "Ana") => `# Release toggles\n\n## Toggles\n\n| Toggle | Owner | Expires |\n|---|---|---|\n| new-search | ${owner} | ${expires} |\n`;
+  const at = (text, mode, before, on = true) => evaluate(datedItems({ optIns: { flags: on } }, "", TODAY, undefined, text), TODAY, mode, before);
+  const quiet = { problems: [], warnings: [] };
+  assert.deepEqual(at(file("2027-01-25"), "health"), quiet, "15 days before");
+  assert.match(at(file("2027-01-24"), "health").warnings[0], /new-search \(owner: Ana; .* expires on 2027-01-24 \(in 14 days\)/);
+  for (const mode of ["health", "release"]) assert.match(at(file("2027-01-09"), mode).problems[0], /new-search \(owner: Ana/);
+  assert.deepEqual(at(file("2027-01-09"), "check").problems, [], "the check only warns");
+  assert.deepEqual(at(file("2027-01-09"), "release", true).problems, [], "a commit released before");
+  assert.deepEqual(at(file("2027-03-01"), "release"), quiet, "with the owner's new date, Release passes");
+  assert.deepEqual(at(file("2027-01-09"), "health", false, null), quiet, "no key");
+  assert.deepEqual(at("", "health"), quiet, "no file");
+  assert.match(at(file("2027-03-01", "—"), "health").problems[0], /new-search: it has no owner/);
+  assert.match(at(file("later"), "health").problems[0], /new-search: its expiry "later" isn't a date \(owner: Ana\)/);
+  assert.match(at("# none", "health").problems[0], /docs\/flags\.md: no "## Toggles" section/);
 });
 
 test("guard:drill-date: absent, fresh, nearly due and stale", () => {
@@ -131,6 +149,14 @@ test("guard:health-fails-loud: a hanging server, a stale dump and a missing dump
       const late = await run(scratch(exceptionRecord, text), "scripts/ops-check.mjs", ["--health"], { HEALTH_URL: `http://127.0.0.1:${fresh.address().port}`, HEALTH_TOKEN: "t" });
       assert.equal(late.code, 1, late.out);
       assert.match(late.out, want);
+    }
+    // And a release toggle past its date, once the project sets optIns.flags.
+    for (const [flags, code] of [[true, 1], [undefined, 0]]) {
+      const dir = scratch({ ...exceptionRecord, optIns: { ...exceptionRecord.optIns, flags } });
+      writeFileSync(join(dir, FLAGS_FILE), "## Toggles\n\n| Toggle | Owner | Expires |\n|---|---|---|\n| new-search | Ana | 2020-01-31 |\n");
+      const late = await run(dir, "scripts/ops-check.mjs", ["--health"], { HEALTH_URL: `http://127.0.0.1:${fresh.address().port}`, HEALTH_TOKEN: "t" });
+      assert.equal(late.code, code, late.out);
+      if (flags) assert.match(late.out, /Problem: the release toggle new-search \(owner: Ana;/);
     }
   } finally { fresh.close(); }
 });

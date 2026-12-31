@@ -156,7 +156,8 @@
     "scripts/agent-limits.mjs",
     "config/architecture.json",
     "scripts/layers.mjs",
-    "scripts/review-dates.mjs"
+    "scripts/review-dates.mjs",
+    "docs/flags.md"
   ],
   "optIns": {
     "controlFiles": true,
@@ -168,7 +169,8 @@
     "workflowHardening": true,
     "layers": true,
     "techStack": true,
-    "agentLimits": true
+    "agentLimits": true,
+    "flags": true
   },
   "agentLimits": {
     "deployCommands": [

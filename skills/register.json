@@ -44,11 +44,11 @@
       "id": "code-review",
       "why": "Tests only prove what someone thought to test; a fresh reviewer finds the rest before it ships",
       "measure": "Defects reaching main that a reviewer could have seen, and the share of findings judged real",
-      "verdict": "new",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "verdict": "improve",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "f817de3567bb1d8b"
+      "fingerprint": "7549927cbe7dac9f"
     },
     {
       "id": "consistency-sweep",
@@ -125,10 +125,10 @@
       "why": "It's the entry point: which rules apply, who decides, and which skill does the rest",
       "measure": "Pull requests sent back for breaking a rule it states",
       "verdict": "keep",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "44b7a37390b15f4d"
+      "fingerprint": "a2461fc1f71179e8"
     },
     {
       "id": "release",
@@ -186,10 +186,10 @@
       "why": "A test that never failed proves nothing",
       "measure": "Generated tests that fail when the rule they name is broken on purpose",
       "verdict": "improve",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "7dcea2eb4d0478f5"
+      "fingerprint": "5610008efab06d13"
     },
     {
       "id": "ux-review",

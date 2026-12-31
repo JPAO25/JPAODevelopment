@@ -29,3 +29,4 @@
 /config/architecture.json        @{{OWNER}}
 /scripts/layers.py               @{{OWNER}}
 /scripts/review_dates.py         @{{OWNER}}
+/docs/flags.md                   @{{OWNER}}
