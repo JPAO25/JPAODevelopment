@@ -173,7 +173,8 @@ async function pypiMeta(name, version) {
   return r.json();
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--age")) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.slice(2).join(" ") !== "--age") { console.error("usage: node scripts/dependencies.mjs --age"); process.exit(2); }
   const { record, on, packages, scanLock } = project();
   if (!on) { console.log("- guard:dependency-age did not run: optIns.dependencyGuard isn't true"); process.exit(0); }
   // Tells the workflow whether to set the code scan up at all.

@@ -87,6 +87,7 @@ export const SCAN_STEPS = [
   ["- name: The code scan's packages, kept between runs", SCAN_IF, "timeout-minutes: N", "uses: actions/cache@SHA", "with:", "path: ${{ runner.temp }}/sast-wheels", "key: sast-${{ runner.os }}-${{ hashFiles('tools/sast/requirements.txt') }}"],
   ["- name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)", SCAN_IF, "timeout-minutes: N", "env:", "SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}", "run: node scripts/static-analysis.mjs --scan"],
 ].map((s) => s.join("\n"));
+const BASE = "PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}";
 const SELF = "tests/static-analysis.test.mjs", AGE = "run: node scripts/dependencies.mjs --age", ROOM = 5;
 const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
 // The scope step, line for line: a version that always answers "docs" would skip the scan.
@@ -106,25 +107,28 @@ export const SCOPE_STEP = [
 const KEYS = "name|id|if|timeout-minutes", all = (s, re) => s.replace(/^- /, "").split("\n").every((l) => re.test(l));
 // A step that sets up and nothing else, with no setting that could change what the later steps run.
 const setup = (s) => (s.match(/^(?:- )?uses: /gm) ?? []).length === 1 && (all(s, new RegExp(`^(?:(?:${KEYS}|fetch-depth|persist-credentials): .*|with:|uses: actions/checkout@[0-9a-f]{40})$`))
-  || all(s, new RegExp(`^(?:(?:${KEYS}|(?:node|python)-version(?:-file)?|cache|cache-dependency-path|check-latest|architecture|update-environment): .*|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{40})$`)));
+  || all(s, new RegExp(`^(?:(?:${KEYS}|(?:node|python)-version(?:-file)?|cache-dependency-path|package-manager-cache|check-latest|architecture|update-environment): .*|cache: ["']?(?:npm|pip)["']?|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{40})$`)));
 const plain = (s, run) => all(s, new RegExp(`^(?:(?:${KEYS}|run): .*)$`)) && (s.match(/^(?:- )?run: /gm) ?? []).length === 1 && s.replace(/^- /, "").split("\n").some(run);
 const direct = (s) => plain(s, (l) => { const m = /^run: node --test (.+)$/.exec(l); return m !== null && m[1].split(/\s+/).every((f) => DIRECT.includes(f)); });
 const isAge = (s) => plain(s, (l) => l === AGE);
 
 export function orderProblems(yaml) {
-  const lines = yaml.split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
+  const lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
   const from = lines.indexOf("  check:"), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
   const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:");
   if (at < 0) return ["ci.yml has no job named check with steps"];
   // Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
-  if (/[\0-\x08\x0b-\x1f\x7f\x85\u2028\u2029]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text, which could hide a line");
+  // So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
+  if (/[^\S\t\n ]|[\0-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text or a plain space, which could hide a command");
   for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:name|if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment|services):.*|env:|steps:)$/]])
     for (const l of list) { const m = re.exec(l); if (m && !ok.test(m[1])) out.push(`take "${m[1].slice(0, 60)}" out of ci.yml's ${list === job ? "check job" : "top level"}: it could change what the scan's steps run. Set it on the step that needs it`); }
   const env = job.indexOf("    env:");
-  if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (!/^ {6}PLAYBOOK_BASE: /.test(l)) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan. Set it on the step that needs it`); }
+  if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (l !== `      ${BASE}`) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan. Set it on the step that needs it`); }
+  const services = job.findIndex((l) => l.startsWith("    services:"));
+  if (services >= 0) for (const [i, l] of job.slice(services).entries()) { if (i && /^ {0,4}\S/.test(l)) break; if (/volumes|options|\\/.test(l)) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's services: a service that reaches the runner's files could change what is scanned`); }
   const minutes = (s) => Number(/^timeout-minutes: (\d+)$/m.exec(s)?.[1] ?? NaN);
   const steps = [];
-  for (const l of job.slice(at + 1)) { if (/^ {0,4}\S/.test(l)) break; if (/^ {6}- /.test(l)) steps.push([]); steps.at(-1)?.push(l.trim()); }
+  for (const l of job.slice(at + 1)) { if (/^ {0,4}\S/.test(l)) break; if (/^ {6}- /.test(l)) steps.push([]); if (!steps.length || /^\s*-$/.test(l)) out.push(`write each step of the check job as "- name: …", six spaces in: ${l.trim().slice(0, 60)}`); steps.at(-1)?.push(l.trim()); }
   const raw = steps.map((s) => s.join("\n"));
   const same = raw.map((s) => s.replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N").replace(/^(uses: actions\/[\w-]+)@[0-9a-f]{40}$/m, "$1@SHA"));
   const first = same.indexOf(SCAN_STEPS[0]);
@@ -142,11 +146,11 @@ export function orderProblems(yaml) {
   return out;
 }
 // Any other install from the scan's folder, in any workflow: a step that names it, works in it or moves into it.
-const FOLDER = /tools\/+(?:\.\/+)*sast\b/;
+const FOLDER = /(?<![\w-])sast(?![\w-])/;
 export function installProblems(yaml) {
-  const text = yaml.replace(/\\\r?\n\s*/g, " ").replace(/hashFiles\([^)]*\)/g, ""), every = /^ *defaults:(?:\s*\n(?: +.*\n)*? +| *\{.*)working-directory:.*tools\/+(?:\.\/+)*sast\b/m.test(text);
+  const text = yaml.replace(/\\\r?\n\s*/g, " ").replace(/hashFiles\([^)]*\)/g, ""), every = /^ *defaults:(?:\s*\n(?: +.*\n)*? +| *\{.*)working-directory:.*(?<![\w-])sast(?![\w-])/m.test(text);
   return text.split(/\n(?=\s*- )/).filter((s) => every || FOLDER.test(s)).flatMap((s) => s.split("\n"))
-    .filter((l) => /\bpip3?\b.*\b(install|download)\b/.test(l) && !(l.includes("--require-hashes") && /--only-binary[ =]:all:/.test(l)))
+    .filter((l) => /\bpip3?\b.*\b(install|download|wheel)\b/.test(l) && !(l.includes("--require-hashes") && /--only-binary[ =]:all:/.test(l)))
     .map((l) => `an install from tools/sast needs --require-hashes and --only-binary :all: ${l.trim()}`);
 }
 
@@ -220,4 +224,7 @@ function main() {
   console.log(`guard:static-analysis: ${Object.keys(files).length} files scanned, no finding, ${suppressed.length} suppressed`);
   return 0;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--scan")) process.exit(main());
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.slice(2).join(" ") !== "--scan") { console.error("usage: node scripts/static-analysis.mjs --scan"); process.exit(2); }
+  process.exit(main());
+}

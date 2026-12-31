@@ -283,5 +283,5 @@ def main():
     return 1 if problems else 0
 
 
-if __name__ == "__main__" and "--age" in sys.argv:
-    sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main() if sys.argv[1:] == ["--age"] else "usage: python3 scripts/dependencies.py --age")

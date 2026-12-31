@@ -136,9 +136,10 @@ SCOPE_STEP = "\n".join((
     "else s=full; fi",
     '[ "$s" = docs ] || s=full',
     'echo "scope=$s" >> "$GITHUB_OUTPUT"',))
+BASE = "PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}"
 KEYS = "name|id|if|timeout-minutes"
 CHECKOUT = re.compile(rf"(?:(?:{KEYS}|fetch-depth|persist-credentials): .*|with:|uses: actions/checkout@[0-9a-f]{{40}})")
-SETUP = re.compile(rf"(?:(?:{KEYS}|(?:node|python)-version(?:-file)?|cache|cache-dependency-path|check-latest|architecture|update-environment): .*|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{{40}})")
+SETUP = re.compile(rf"(?:(?:{KEYS}|(?:node|python)-version(?:-file)?|cache-dependency-path|package-manager-cache|check-latest|architecture|update-environment): .*|cache: [\"']?(?:npm|pip)[\"']?|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{{40}})")
 
 
 def _keys(s):
@@ -173,22 +174,31 @@ def order_problems(yaml):
     if "    steps:" not in job:
         return ["ci.yml has no job named check with steps"]
     # Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
-    if re.search("[\\0-\\x08\\x0b-\\x1f\\x7f\\x85\\u2028\\u2029]", yaml.replace("\r\n", "\n")):
-        out.append("ci.yml holds a character that isn't plain text, which could hide a line")
+    # So may only the characters every reader takes the same way: a no-break space looks like a space, and isn't one to a shell.
+    if re.search(r"[^\S\t\n ]|[\x00-\x08\x0e-\x1f\x7f\x85\u200b-\u200f\u2060\ufeff]", yaml.replace("\r\n", "\n")):
+        out.append("ci.yml holds a character that isn't plain text or a plain space, which could hide a command")
     for where, found, ok in (("top level", [l for l in lines if re.match(r"\S", l)], r"""(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)"""),
                              ("check job", [l[4:] for l in job if re.match(r" {4}\S", l)], r"(?:(?:name|if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment|services):.*|env:|steps:)")):
         out += [f'take "{l[:60]}" out of ci.yml\'s {where}: it could change what the scan\'s steps run. Set it on the step that needs it' for l in found if not re.fullmatch(ok, l)]
     for l in job[job.index("    env:") + 1:] if "    env:" in job else []:
         if re.match(r" {0,4}\S", l):
             break
-        if not re.match(r" {6}PLAYBOOK_BASE: ", l):
+        if l != f"      {BASE}":
             out.append(f'take "{l.strip()[:60]}" out of the check job\'s env: it reaches the scan. Set it on the step that needs it')
+    services = next((i for i, l in enumerate(job) if l.startswith("    services:")), None)
+    for i, l in enumerate(job[services:] if services is not None else []):
+        if i and re.match(r" {0,4}\S", l):
+            break
+        if re.search(r"volumes|options|\\", l):
+            out.append(f'take "{l.strip()[:60]}" out of the check job\'s services: a service that reaches the runner\'s files could change what is scanned')
     steps = []
     for l in job[job.index("    steps:") + 1:]:
         if re.match(r" {0,4}\S", l):
             break
         if re.match(r" {6}- ", l):
             steps.append([])
+        if not steps or l.strip() == "-":
+            out.append(f'write each step of the check job as "- name: …", six spaces in: {l.strip()[:60]}')
         if steps:
             steps[-1].append(l.strip())
     raw = ["\n".join(s) for s in steps]
@@ -224,7 +234,7 @@ def order_problems(yaml):
     return out
 
 
-FOLDER = r"tools/+(?:\./+)*sast\b"
+FOLDER = r"(?<![\w-])sast(?![\w-])"
 
 
 def install_problems(yaml):
@@ -232,7 +242,7 @@ def install_problems(yaml):
     text = re.sub(r"hashFiles\([^)]*\)", "", re.sub(r"\\\r?\n\s*", " ", yaml))
     every = re.search(r"(?m)^ *defaults:(?:\s*\n(?: +.*\n)*? +| *\{.*)working-directory:.*" + FOLDER, text)
     return [f"an install from tools/sast needs --require-hashes and --only-binary :all: {l.strip()}" for s in re.split(r"\n(?=\s*- )", text) if every or re.search(FOLDER, s) for l in s.split("\n")
-            if re.search(r"\bpip3?\b.*\b(install|download)\b", l) and not ("--require-hashes" in l and re.search(r"--only-binary[ =]:all:", l))]
+            if re.search(r"\bpip3?\b.*\b(install|download|wheel)\b", l) and not ("--require-hashes" in l and re.search(r"--only-binary[ =]:all:", l))]
 
 
 def install(python, folder, lock, wheels=None, wait=15):
@@ -369,5 +379,5 @@ def main():
     return 0
 
 
-if __name__ == "__main__" and "--scan" in sys.argv:
-    sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main() if sys.argv[1:] == ["--scan"] else "usage: python3 scripts/static_analysis.py --scan")

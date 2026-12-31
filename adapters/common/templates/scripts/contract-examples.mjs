@@ -10,7 +10,7 @@
 // made-up data: an example never holds a real person's.
 export const SPEC = "docs/api/openapi.json";
 // A body with a type like the first needs no example; one like the second always does; any other does once it has a schema.
-const FILE = /^(?:(?:image|audio|video|font)\/(?!.*[+]xml)|application\/(?:octet-stream|pdf|zip|gzip|wasm|x-(?:tar|gzip|7z-compressed|bzip2?)|vnd\.(?:ms-|openxmlformats-|oasis\.opendocument\.)[^+]*)\s*(?:;|$))/i;
+const FILE = /^(?:(?:image|audio|video|font)\/(?!.*[+]xml)|application\/(?:octet-stream|pdf|msword|zip|epub\+zip|gzip|wasm|x-(?:tar|gzip|zip-compressed|7z-compressed|bzip2?)|vnd\.(?:ms-|openxmlformats-|oasis\.opendocument\.)[^+]*)\s*(?:;|$))/i;
 const READABLE = /^text\/|[/*]\*|[/+.-](?:json5?|jsonl|xml|ya?ml|toml|csv|sql|graphql|javascript|ndjson|x-www-form-urlencoded|form-data)\b/i;
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 // Words that only describe. discriminator only helps a reader pick: oneOf or anyOf does the checking.
@@ -31,7 +31,7 @@ const same = (v) => Array.isArray(v) ? `[${v.map(same)}]` : isObject(v) ? `{${Ob
 const size = (v) => [...v].length, count = (n) => Number.isInteger(n) && n >= 0, number = (n) => typeof n === "number";
 const show = (v) => { const s = JSON.stringify(v); return s.length > 60 ? `${s.slice(0, 57)}…` : s; };
 // Patterns are held to what JavaScript and Python read alike, so a document means the same on every stack: no lookbehind,
-// back reference, named group, inline flag or \p{…}. Each character, class or group may be repeated once.
+// \B, back reference, named group, inline flag or \p{…}. Each character, class or group may be repeated once.
 export function portable(p) {
   const c = [...p], at = (i) => c.slice(i).join("");
   const escape = (i, inClass) => /^\\(?:[dDwWsSnrtfv]|x[0-9a-fA-F]{2}|u(?![dD][89a-fA-F])[0-9a-fA-F]{4}|[$^\\.*+?()[\]{}|/])/.exec(at(i).slice(0, 8))?.[0].length ?? (inClass && c[i + 1] === "-" ? 2 : 0);
@@ -39,7 +39,7 @@ export function portable(p) {
   let repeat = false;   // whether what came just before may be repeated
   for (let i = 0; i < c.length;) {
     const x = c[i];
-    if (x === "\\") { if (c[i + 1] === "b" || c[i + 1] === "B") { repeat = false; i += 2; continue; } const n = escape(i, false); if (!n) return false; i += n; repeat = true; }
+    if (x === "\\") { if (c[i + 1] === "b") { repeat = false; i += 2; continue; } const n = escape(i, false); if (!n) return false; i += n; repeat = true; }
     else if (x === "[") {
       i += c[i + 1] === "^" ? 2 : 1;
       if (c[i] === "]") return false;
@@ -58,7 +58,6 @@ const regex = (p) => { try { return typeof p === "string" && portable(p) ? new R
 // A number as it's written, so 0.3 is a multiple of 0.1 and 3000000001 isn't one of 2.
 const decimal = (n) => { const [, sign, whole, part = "", exp = "0"] = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(n)); return [BigInt(sign + whole + part), Number(exp) - part.length]; };
 function multiple(v, w) {
-  if (!Number.isFinite(v)) return false;
   const [a, x] = decimal(v), [b, y] = decimal(w), low = Math.min(x, y);
   return (a * 10n ** BigInt(x - low)) % (b * 10n ** BigInt(y - low)) === 0n;
 }
@@ -78,7 +77,7 @@ export const WORDS = {
   maximum: { ok: number, check: (v, w) => (number(v) && v > w ? `is over ${w}` : null) },
   exclusiveMinimum: { ok: number, check: (v, w) => (number(v) && v <= w ? `isn't over ${w}` : null) },
   exclusiveMaximum: { ok: number, check: (v, w) => (number(v) && v >= w ? `isn't under ${w}` : null) },
-  multipleOf: { ok: (w) => Number.isFinite(w) && w > 0, check: (v, w) => (number(v) && !multiple(v, w) ? `isn't a multiple of ${w}` : null) },
+  multipleOf: { ok: (w) => Number.isFinite(w) && w > 0, check: (v, w) => (!number(v) ? null : Math.abs(v) > Number.MAX_SAFE_INTEGER ? `is too large to check against multipleOf ${w}` : multiple(v, w) ? null : `isn't a multiple of ${w}`) },
   minItems: { ok: count, check: (v, w) => (Array.isArray(v) && v.length < w ? `has fewer than ${w} items` : null) },
   maxItems: { ok: count, check: (v, w) => (Array.isArray(v) && v.length > w ? `has more than ${w} items` : null) },
   uniqueItems: { ok: (w) => typeof w === "boolean", check: (v, w) => (w && Array.isArray(v) && new Set(v.map(same)).size < v.length ? "has the same item twice" : null) },

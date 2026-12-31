@@ -25,7 +25,7 @@ An event says that something happened. A webhook delivers one to an address outs
 
 ## Webhooks: sending
 
-9. **A customer's address is untrusted.** It can't be on baseline rule 9's list in advance, so this is that rule's one exception. It needs an ADR, and the checks here take the list's place. Check the network address actually connected to, not only the name, and on every attempt, because a name can point somewhere else a second later. Refuse internal, loopback, link-local and private addresses in every notation. Follow no redirect that hasn't passed the same check.
+9. **A customer's address is untrusted.** It can't be on baseline rule 9's list in advance, so this is that rule's one exception. It needs an ADR, and the checks here take the list's place. Check the network address actually connected to, not only the name, and on every attempt, because a name can point somewhere else a second later. Use https only. Refuse any address that isn't publicly routable (internal, loopback, link-local, private, shared or reserved), in every notation. Follow no redirect that hasn't passed the same check.
 10. **Retries are bounded**: growing gaps with some randomness, a stated last attempt, and a time limit on each. Each retry keeps its ID and is signed afresh with a new timestamp. After the last one, the event is kept where the owner can see it and send it again until a stated date, and an endpoint that keeps failing is switched off and its owner told.
 
 ## Secrets

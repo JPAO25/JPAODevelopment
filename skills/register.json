@@ -44,11 +44,11 @@
       "id": "code-review",
       "why": "Tests only prove what someone thought to test; a fresh reviewer finds the rest before it ships",
       "measure": "Defects reaching main that a reviewer could have seen, and the share of findings judged real",
-      "verdict": "new",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "verdict": "improve",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "f817de3567bb1d8b"
+      "fingerprint": "9d6d930db3a9e7f4"
     },
     {
       "id": "consistency-sweep",
@@ -74,11 +74,11 @@
       "id": "independent-review",
       "why": "Designs and stated numbers need a judge who didn't make them; its code half is now code-review",
       "measure": "Conditions that changed a design or a number, against conditions dropped as wrong",
-      "verdict": "improve",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
+      "verdict": "keep",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "d8462289c452991f"
+      "fingerprint": "ded98844d9795cc9"
     },
     {
       "id": "new-project",
@@ -125,10 +125,10 @@
       "why": "It's the entry point: which rules apply, who decides, and which skill does the rest",
       "measure": "Pull requests sent back for breaking a rule it states",
       "verdict": "keep",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "44b7a37390b15f4d"
+      "fingerprint": "39a8693945edeb86"
     },
     {
       "id": "release",
@@ -145,10 +145,10 @@
       "why": "A change-by-change review never looks at what's already exposed",
       "measure": "Findings closed by their deadline, and exposures found some other way",
       "verdict": "improve",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "8fa76ddaa4c25eef"
+      "fingerprint": "4439f72e35b7aec9"
     },
     {
       "id": "skill-review",

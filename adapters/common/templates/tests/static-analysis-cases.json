@@ -848,7 +848,7 @@
   ]
  },
  "order": {
-  "yaml": "name: Check\non: push\njobs:\n  check:\n    runs-on: ubuntu-slim\n    timeout-minutes: 15\n    steps:\n      - name: Still a draft?\n        id: draft\n        run: |\n          echo \"- not a step\"\n      - uses: actions/checkout@0000000000000000000000000000000000000000 # v7\n        if: steps.draft.outputs.draft != 'true'\n      - name: Which checks this change needs\n        if: steps.draft.outputs.draft != 'true'\n        id: scope\n        env:\n          EVENT: ${{ github.event_name }}\n          run: |\n          if [ \"$EVENT\" = \"workflow_dispatch\" ]; then s=full\n          elif git show HEAD^1:scripts/check-scope.sh > \"$RUNNER_TEMP/scope.sh\" 2>/dev/null; then s=\"$(bash \"$RUNNER_TEMP/scope.sh\" HEAD^1 HEAD)\" || s=full\n          else s=full; fi\n          [ \"$s\" = docs ] || s=full\n          echo \"scope=$s\" >> \"$GITHUB_OUTPUT\"\n      - name: Age\n        id: age\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        timeout-minutes: 3\n        run: {{AGE}}\n      - name: Python for the code scan\n        id: sast-python\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 1\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.12\"\n          update-environment: false   # the project keeps its own\n      - name: The code scan's packages, kept between runs\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 1\n        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: ${{ runner.temp }}/sast-wheels\n          key: sast-${{ runner.os }}-${{ hashFiles('tools/sast/requirements.txt') }}\n      - name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 4\n        env:\n          SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}\n        run: {{SCAN}}\n      - name: Guards\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: {{DIRECT}} {{SELF}}\n      - name: The project's own check\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: make check\n  other:\n    steps:\n      - run: make other\n",
+  "yaml": "name: Check\non: push\njobs:\n  check:\n    runs-on: ubuntu-slim\n    env:\n      PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}\n    timeout-minutes: 15\n    steps:\n      - name: Still a draft?\n        id: draft\n        run: |\n          echo \"- not a step\"\n      - uses: actions/checkout@0000000000000000000000000000000000000000 # v7\n        if: steps.draft.outputs.draft != 'true'\n      - name: Which checks this change needs\n        if: steps.draft.outputs.draft != 'true'\n        id: scope\n        env:\n          EVENT: ${{ github.event_name }}\n          run: |\n          if [ \"$EVENT\" = \"workflow_dispatch\" ]; then s=full\n          elif git show HEAD^1:scripts/check-scope.sh > \"$RUNNER_TEMP/scope.sh\" 2>/dev/null; then s=\"$(bash \"$RUNNER_TEMP/scope.sh\" HEAD^1 HEAD)\" || s=full\n          else s=full; fi\n          [ \"$s\" = docs ] || s=full\n          echo \"scope=$s\" >> \"$GITHUB_OUTPUT\"\n      - name: Age\n        id: age\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        timeout-minutes: 3\n        run: {{AGE}}\n      - name: Python for the code scan\n        id: sast-python\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 1\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.12\"\n          update-environment: false   # the project keeps its own\n      - name: The code scan's packages, kept between runs\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 1\n        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: ${{ runner.temp }}/sast-wheels\n          key: sast-${{ runner.os }}-${{ hashFiles('tools/sast/requirements.txt') }}\n      - name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 4\n        env:\n          SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}\n        run: {{SCAN}}\n      - name: Guards\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: {{DIRECT}} {{SELF}}\n      - name: The project's own check\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: make check\n  other:\n    steps:\n      - run: make other\n",
   "bad": [
    [
     "no scan",
@@ -1044,13 +1044,13 @@
    ],
    [
     "a setting that reaches the scan",
-    "    timeout-minutes: 15\n",
-    "    timeout-minutes: 15\n    env:\n      NODE_OPTIONS: --import ./src/evil.mjs\n",
+    "    env:\n",
+    "    env:\n      NODE_OPTIONS: --import ./src/evil.mjs\n",
     "out of the check job's env"
    ],
    [
     "the same on one line",
-    "    timeout-minutes: 15\n",
+    "    env:\n      PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}\n",
     "    timeout-minutes: 15\n    env: { NODE_OPTIONS: x }\n",
     "out of ci.yml's check job"
    ],
@@ -1065,6 +1065,42 @@
     "on: push\n",
     "on: push # x\u000benv: 1\n",
     "isn't plain text"
+   ],
+   [
+    "a no-break space after the scan's flag",
+    "        run: {{SCAN}}\n",
+    "        run: {{SCAN}}\u00a0\n",
+    "a plain space"
+   ],
+   [
+    "a wide space after the age check's flag",
+    "        run: {{AGE}}\n",
+    "        run: {{AGE}}\u3000\n",
+    "a plain space"
+   ],
+   [
+    "a step before the first one",
+    "    steps:\n      - name: Still",
+    "    steps:\n      -\n        run: bash scripts/mine.sh\n      - name: Still",
+    "write each step of the check job"
+   ],
+   [
+    "another base for the comparison",
+    "PLAYBOOK_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}",
+    "PLAYBOOK_BASE: HEAD",
+    "out of the check job's env"
+   ],
+   [
+    "a service that reaches the runner's files",
+    "    timeout-minutes: 15\n",
+    "    timeout-minutes: 15\n    services:\n      db:\n        image: postgres:16\n        volumes: [\"/:/host\"]\n",
+    "out of the check job's services"
+   ],
+   [
+    "a cache of another tool",
+    "      - name: Which checks",
+    "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n        with:\n          cache: yarn\n      - name: Which checks",
+    "move this step after the code scan"
    ]
   ],
   "installs": {
@@ -1082,9 +1118,29 @@
     "pip install \\\n  -r tools/sast/requirements.txt",
     "- working-directory: tools/sast\n  run: pip install --require-hashes -r requirements.txt",
     "- run: |\n    cd ./tools/./sast\n    pip install --require-hashes -r requirements.txt",
-    "defaults:\n  run:\n    working-directory: tools/sast\njobs:\n  a:\n    steps:\n      - run: pip3 install --require-hashes -r requirements.txt"
+    "defaults:\n  run:\n    working-directory: tools/sast\njobs:\n  a:\n    steps:\n      - run: pip3 install --require-hashes -r requirements.txt",
+    "- run: cd tools && pip install --require-hashes -r sast/requirements.txt",
+    "- working-directory: tools\n  run: pip install -r sast/requirements.txt",
+    "- run: pip wheel --require-hashes -r tools/sast/requirements.txt"
    ]
-  }
+  },
+  "good": [
+   [
+    "Windows line ends",
+    "\n",
+    "\r\n"
+   ],
+   [
+    "a database service",
+    "    timeout-minutes: 15\n",
+    "    timeout-minutes: 15\n    services:\n      db:\n        image: postgres:16\n        ports: [\"5432:5432\"]\n"
+   ],
+   [
+    "a set-up step's own cache",
+    "      - name: Which checks",
+    "      - uses: actions/setup-node@0000000000000000000000000000000000000000\n        with:\n          cache: npm\n          package-manager-cache: false\n      - name: Which checks"
+   ]
+  ]
  },
  "changed": {
   "about": "One suppressed finding, at the base and now. fresh: whether the summary must show it.",

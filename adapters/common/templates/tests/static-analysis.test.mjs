@@ -63,6 +63,7 @@ test("guard:workflows: the code scan runs in the check job, before the project's
   const put = (s) => s.replace("{{DIRECT}}", "node --test tests/secrets.test.mjs").replace("tests/mine", "tests/mine.test.mjs").replace("{{SELF}}", "tests/static-analysis.test.mjs").replace("{{AGE}}", "node scripts/dependencies.mjs --age").replace("{{SCAN}}", "node scripts/static-analysis.mjs --scan");
   const { yaml, bad, installs } = CASES.order;
   assert.deepEqual(orderProblems(put(yaml)), []);
+  for (const [why, from, to] of CASES.order.good) assert.deepEqual(orderProblems(put(yaml).replaceAll(from, () => to)), [], why);
   for (const [why, from, to, problem] of bad) {
     assert.ok(yaml.includes(from), why);
     const got = orderProblems(put(yaml.replace(from, () => to)));

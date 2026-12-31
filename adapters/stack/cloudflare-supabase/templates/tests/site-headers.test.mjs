@@ -36,8 +36,10 @@ test("a header that is there but weakened is named too", () => {
     ["strict-transport-security", "includeSubDomains"], ["strict-transport-security", "max-age=0; includeSubDomains, max-age=31536000; includeSubDomains"],
     ["content-security-policy", "frame-ancestors *"], ["content-security-policy", "frame-ancestors 'self' https://other.example"], ["content-security-policy", "frame-ancestors"],
     ["content-security-policy", "default-src 'self'"], ["permissions-policy", " "],
-    ["strict-transport-security", "max-age=1; includeSubDomains"], ["permissions-policy", "nonsense"], ["permissions-policy", "camera=*, microphone=*"], ["permissions-policy", "camera=(), microphone=*"], ["permissions-policy", "fullscreen=*"],
+    ["strict-transport-security", "max-age=1; includeSubDomains"], ["permissions-policy", "nonsense"], ["permissions-policy", "camera=*, microphone=*"], ["permissions-policy", "camera=(), microphone=*"], ["permissions-policy", "fullscreen=*"], ["permissions-policy", "camera=(), microphone 'none'"], ["permissions-policy", "camera=(), microphone=(self"],
+    ["permissions-policy", "camera=(), display-capture=*"], ["strict-transport-security", "max-age=31536000; max-age=0; includeSubDomains"],
   ]) assert.equal(missingHeaders({ ...PUBLIC, [name]: value }).length, 1, `${name}: ${value}`);
+  for (const value of ['camera=(), payment=(self "https://*.pay.example")', "camera=();report-to=x", 'geolocation=(self "https://maps.example.com")', "camera=( )", "camera=(), fullscreen=*"]) assert.deepEqual(missingHeaders({ ...PUBLIC, "permissions-policy": value }), [], value);
   assert.equal(missingHeaders({ ...ADMIN, "content-security-policy": "frame-ancestors 'self'" }, { admin: true }).length, 1);
   assert.equal(missingHeaders({ ...ADMIN, "referrer-policy": "no-referrer, unsafe-url" }, { admin: true }).length, 1);
   assert.deepEqual(missingHeaders({ ...PUBLIC, "content-security-policy": "default-src 'self', frame-ancestors 'none'" }), [], "two policies, both in force");

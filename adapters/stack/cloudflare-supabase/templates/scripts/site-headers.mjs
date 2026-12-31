@@ -6,7 +6,9 @@
 //
 // It returns one line per problem, [] when every header holds. Names are matched in lower case, as browsers give them.
 const MIN_AGE = 15552000;   // 180 days: a browser that comes back within them never asks over plain http
-const DEVICES = ["camera", "microphone", "geolocation", "payment", "usb"];
+const DEVICES = ["camera", "microphone", "geolocation", "payment", "usb", "display-capture", "bluetooth", "hid", "serial", "midi"];
+// feature=(who may use it), or * for every site, or self; then any parameters. A browser drops the whole header over one it can't read.
+const FEATURE = /^([a-z][a-z0-9-]*)=(\*|self|\((?: *(?:\*|self|src|"[^"]*"))* *\))(?:;[^,]*)?$/;
 const FRAME_ANCESTORS = /^frame-ancestors(\s|$)/i;
 
 export function missingHeaders(headers, { admin = false } = {}) {
@@ -17,7 +19,7 @@ export function missingHeaders(headers, { admin = false } = {}) {
   if (first("x-content-type-options") !== "nosniff") out.push("X-Content-Type-Options: nosniff");
 
   const hsts = first("strict-transport-security").split(";").map((s) => s.trim());
-  const age = /^max-age="?(\d+)"?$/.exec(hsts.find((s) => s.startsWith("max-age")) ?? "");
+  const ages = hsts.filter((s) => /^max-age\b/.test(s)), age = ages.length === 1 ? /^max-age="?(\d+)"?$/.exec(ages[0]) : null;
   if (!age || Number(age[1]) < MIN_AGE || !hsts.includes("includesubdomains")) out.push(`Strict-Transport-Security with a max-age of at least ${MIN_AGE} and includeSubDomains`);
 
   // Every policy applies, so one that limits framing is enough. The page's own <meta> policy can't: browsers ignore it there.
@@ -26,9 +28,10 @@ export function missingHeaders(headers, { admin = false } = {}) {
   const holds = (d) => { const sources = (d ?? "").toLowerCase().split(/\s+/).slice(1); return sources.length === 1 && allowed.includes(sources[0]); };
   if (!policies.some(holds)) out.push(`Content-Security-Policy: frame-ancestors ${admin ? "'none'" : "'self' (or 'none')"}`);
 
-  // At least one feature is limited, and none that reaches a visitor's device or money is open to every site.
-  const features = (value["permissions-policy"] ?? "").toLowerCase().split(/[,\n]/).map((f) => /^([a-z-]+)=(.+)$/.exec(f.trim())).filter(Boolean);
-  if (!features.some(([, , who]) => /^\((?:self)?\)$|^self$/.test(who)) || features.some(([, name, who]) => DEVICES.includes(name) && who.includes("*"))) out.push("Permissions-Policy that limits features, with no device feature open to every site");
+  // Every entry can be read, at least one feature is limited, and none that reaches a visitor's device or money is open to all.
+  const features = (value["permissions-policy"] ?? "").trim().split(/[,\n]/).map((f) => FEATURE.exec(f.trim()));
+  const open = (who) => /(?:^|[( ])\*(?:[ )]|$)/.test(who.replace(/"[^"]*"/g, ""));
+  if (!features.every(Boolean) || !features.some(([, , who]) => !open(who)) || features.some(([, name, who]) => DEVICES.includes(name) && open(who))) out.push("Permissions-Policy that limits features, with no device feature open to every site");
   if (admin) {
     if (!(value["cache-control"] ?? "").toLowerCase().split(/[,\n]/).some((s) => s.trim() === "no-store")) out.push("Cache-Control: no-store");
     // Browsers obey the last value they know here, not the first.

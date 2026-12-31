@@ -19,7 +19,7 @@ METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 # Words that only describe. discriminator only helps a reader pick: oneOf or anyOf does the checking.
 NOTES = {"title", "description", "default", "example", "examples", "deprecated", "readOnly", "writeOnly", "$comment", "externalDocs", "xml", "discriminator"}
 # A body with a type like the first needs no example; one like the second always does; any other does once it has a schema.
-FILE = re.compile(r"(?:(?:image|audio|video|font)/(?!.*[+]xml)|application/(?:octet-stream|pdf|zip|gzip|wasm|x-(?:tar|gzip|7z-compressed|bzip2?)|vnd\.(?:ms-|openxmlformats-|oasis\.opendocument\.)[^+]*)\s*(?:;|\Z))", re.I)
+FILE = re.compile(r"(?:(?:image|audio|video|font)/(?!.*[+]xml)|application/(?:octet-stream|pdf|msword|zip|epub\+zip|gzip|wasm|x-(?:tar|gzip|zip-compressed|7z-compressed|bzip2?)|vnd\.(?:ms-|openxmlformats-|oasis\.opendocument\.)[^+]*)\s*(?:;|\Z))", re.I)
 READABLE = re.compile(r"\Atext/|[/*]\*|[/+.-](?:json5?|jsonl|xml|ya?ml|toml|csv|sql|graphql|javascript|ndjson|x-www-form-urlencoded|form-data)\b", re.I)
 
 
@@ -70,14 +70,14 @@ ESCAPE = re.compile(r"\\(?:[dDwWsSnrtfv]|x[0-9a-fA-F]{2}|u(?![dD][89a-fA-F])[0-9
 
 def _regex(p):
     """The pattern as the document means it, or None. Patterns are held to what JavaScript and Python read alike, so a
-    document means the same on every stack: no lookbehind, back reference, named group, inline flag or \\p{…}. Each
+    document means the same on every stack: no lookbehind, \\B, back reference, named group, inline flag or \\p{…}. Each
     character, class or group may be repeated once."""
     if not isinstance(p, str):
         return None
     out, opened, repeat, i = "", [], False, 0   # repeat: whether what came just before may be repeated
     while i < len(p):
         x = p[i]
-        if x == "\\" and p[i + 1:i + 2] in ("b", "B"):
+        if x == "\\" and p[i + 1:i + 2] == "b":
             out, repeat, i = out + p[i:i + 2], False, i + 2
         elif x == "\\":
             m = ESCAPE.match(p, i)
@@ -137,9 +137,13 @@ def _types(w):
     return w if isinstance(w, list) else [w]
 
 
-def _off_multiple(v, w):
+def _multiple(v, w):
     """Compares the numbers as they're written, so 0.3 is a multiple of 0.1 and 3000000001 isn't one of 2."""
-    return abs(v) == float("inf") or v != v or (fractions.Fraction(str(v)) / fractions.Fraction(str(w))).denominator != 1
+    if not _number(v):
+        return None
+    if not abs(v) <= 2 ** 53 - 1:   # JavaScript rounds a larger one before anything can look at it
+        return f"is too large to check against multipleOf {w}"
+    return None if (fractions.Fraction(str(v)) / fractions.Fraction(str(w))).denominator == 1 else f"isn't a multiple of {w}"
 
 
 # Each word: whether the word itself is written right, and what's wrong with a value (None: nothing).
@@ -156,7 +160,7 @@ WORDS = {
     "maximum": (_number, lambda v, w: f"is over {w}" if _number(v) and v > w else None),
     "exclusiveMinimum": (_number, lambda v, w: f"isn't over {w}" if _number(v) and v <= w else None),
     "exclusiveMaximum": (_number, lambda v, w: f"isn't under {w}" if _number(v) and v >= w else None),
-    "multipleOf": (lambda w: _number(w) and 0 < w < float("inf"), lambda v, w: f"isn't a multiple of {w}" if _number(v) and _off_multiple(v, w) else None),
+    "multipleOf": (lambda w: _number(w) and 0 < w < float("inf"), _multiple),
     "minItems": (_count, lambda v, w: f"has fewer than {w} items" if isinstance(v, list) and len(v) < w else None),
     "maxItems": (_count, lambda v, w: f"has more than {w} items" if isinstance(v, list) and len(v) > w else None),
     "uniqueItems": (lambda w: isinstance(w, bool), lambda v, w: "has the same item twice" if w and isinstance(v, list) and len({_same(x) for x in v}) < len(v) else None),

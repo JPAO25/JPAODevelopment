@@ -116,6 +116,8 @@ class StaticAnalysis(unittest.TestCase):
             return s
         o = CASES["order"]
         self.assertEqual(sast.order_problems(put(o["yaml"])), [])
+        for why, old, new in o["good"]:
+            self.assertEqual(sast.order_problems(put(o["yaml"]).replace(old, new)), [], why)
         for why, old, new, problem in o["bad"]:
             self.assertIn(old, o["yaml"], why)
             got = sast.order_problems(put(o["yaml"].replace(old, new, 1)))
