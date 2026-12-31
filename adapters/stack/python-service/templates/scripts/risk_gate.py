@@ -77,7 +77,7 @@ def _section_end(lines, start):
             comment = "-->" not in l
             continue
         rest = LEAD.sub("", l)
-        if re.match(r"`{3}|~{3}", rest) or HTML_TABLE.search(CODE.sub("", l) if _is_table(l) else l) or (HTML.match(rest) and not re.fullmatch(r"<!--.*-->\s*", rest)):
+        if re.match(r"`{3}|~{3}", rest) or HTML_TABLE.search(CODE.sub("", l) if _is_table(l) else l) or (HTML.match(rest) and not (rest.startswith("<!--") and rest.rstrip().endswith("-->"))):
             return -1
     return -1 if comment else len(lines)
 

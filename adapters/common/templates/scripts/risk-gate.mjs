@@ -49,7 +49,7 @@ function sectionEnd(lines, start) {
     if (fence) continue;
     if (l.startsWith("<!--")) { comment = !l.includes("-->"); continue; }
     const rest = l.replace(LEAD, "");
-    if (/^(?:`{3}|~{3})/.test(rest) || HTML_TABLE.test(isTable(l) ? l.replace(CODE, "") : l) || (HTML.test(rest) && !/^<!--.*-->\s*$/.test(rest))) return -1;
+    if (/^(?:`{3}|~{3})/.test(rest) || HTML_TABLE.test(isTable(l) ? l.replace(CODE, "") : l) || (HTML.test(rest) && !(rest.startsWith("<!--") && rest.trimEnd().endsWith("-->")))) return -1;
   }
   return comment ? -1 : lines.length;
 }
