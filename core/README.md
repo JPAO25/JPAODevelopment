@@ -35,8 +35,10 @@ The **project-playbook** skill's `SKILL.md` is an agent's entry point to this fo
 | [`security/security-baseline.md`](security/security-baseline.md) | The baseline rules, findings and data protection, and how each is enforced |
 | [`security/supply-chain.md`](security/supply-chain.md) | Dependencies as decisions, pinning, a checked SBOM, scans, vulnerability deadlines |
 | [`security/security-testing.md`](security/security-testing.md) | Security acceptance criteria per requirement, and the kinds of security test |
+| [`security/ssdf-map.md`](security/ssdf-map.md) | The Secure Software Development Framework mapped to the rules, and what isn't covered |
 | [`engineering/coding-and-naming.md`](engineering/coding-and-naming.md) | Module boundaries, small functions, no dead code, naming conventions |
 | [`engineering/api-design.md`](engineering/api-design.md) | Contract first, private by default, validated input, stable errors, versioning |
+| [`engineering/events-and-webhooks.md`](engineering/events-and-webhooks.md) | Events with stable IDs and versions; signed webhooks, replays, secrets, hostile cases |
 | [`engineering/logging.md`](engineering/logging.md) | Structured logs, correlation IDs, levels, no secrets or personal data |
 | [`engineering/configuration.md`](engineering/configuration.md) | Per-environment config with the same keys, secrets in stores, safe defaults |
 | [`engineering/technical-debt.md`](engineering/technical-debt.md) | The debt register: recorded when taken on, owned, reviewed by a date |

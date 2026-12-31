@@ -29,3 +29,6 @@
 /config/architecture.json        @{{OWNER}}
 /scripts/layers.py               @{{OWNER}}
 /scripts/review_dates.py         @{{OWNER}}
+/scripts/static_analysis.py      @{{OWNER}}
+/tools/sast/                     @{{OWNER}}
+/scripts/contract_examples.py    @{{OWNER}}

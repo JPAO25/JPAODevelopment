@@ -12,6 +12,11 @@
    "mode": "seed"
   },
   {
+   "src": "../../../common/templates/SECURITY.md",
+   "dest": "SECURITY.md",
+   "mode": "seed"
+  },
+  {
    "src": "README.md",
    "dest": "README.md",
    "mode": "seed"
@@ -608,6 +613,56 @@
   {
    "src": "../../../common/templates/tests/layers.test.mjs",
    "dest": "tests/layers.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/static-analysis.mjs",
+   "dest": "scripts/static-analysis.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/static-analysis.test.mjs",
+   "dest": "tests/static-analysis.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/static-analysis-cases.json",
+   "dest": "tests/static-analysis-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/requirements.txt",
+   "dest": "tools/sast/requirements.txt",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/rules.yml",
+   "dest": "tools/sast/rules.yml",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/contract-examples.mjs",
+   "dest": "scripts/contract-examples.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/contract-examples.test.mjs",
+   "dest": "tests/contract-examples.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/contract-cases.json",
+   "dest": "tests/contract-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "scripts/site-headers.mjs",
+   "dest": "scripts/site-headers.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "tests/site-headers.test.mjs",
+   "dest": "tests/site-headers.test.mjs",
    "mode": "sync"
   },
   {

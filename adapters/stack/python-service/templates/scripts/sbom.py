@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Software bill of materials (core/security/supply-chain.md), as CycloneDX 1.5 JSON in sbom.cdx.json: the packages
 in pyproject.toml, the pinned CI steps in .github/workflows/, packages CI installs by name, and each tool installed
-from its own npm lockfile (tools/*/package-lock.json, the local interface page's for one). No timestamps, so the
+from its own npm lockfile (tools/*/package-lock.json, the local interface page's for one), and the code scan's packages
+(tools/sast/requirements.txt). No timestamps, so the
 same repository always gives the same file and tests/test_sbom.py can compare it on every check.
 
     python3 scripts/sbom.py            write sbom.cdx.json
@@ -16,6 +17,8 @@ import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SBOM = "sbom.cdx.json"
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from dependencies import SCAN_LOCK, scan_pins  # noqa: E402
 
 
 def packages(project, ranges=False):
@@ -59,6 +62,12 @@ def tool_lock(lock):
     return out
 
 
+def scan_packages(text):
+    """The code scan's lockfile. Each package has a hash per prebuilt file; CI installs one of them."""
+    return [{"type": "library", "bom-ref": f"pkg:pypi/{n}@{v}", "name": n, "version": v, "purl": f"pkg:pypi/{n}@{v}", "scope": "excluded", "properties": [{"name": "cdx:ci:install", "value": "true"}]}
+            for n, v, _ in scan_pins(text)]
+
+
 def generate():
     pyproject = os.path.join(ROOT, "pyproject.toml")
     project = tomllib.load(open(pyproject, "rb")).get("project", {}) if os.path.exists(pyproject) else {}
@@ -74,6 +83,8 @@ def generate():
         lock = os.path.join(tools, d, "package-lock.json")
         if os.path.exists(lock):
             comps += tool_lock(json.load(open(lock)))
+    if os.path.exists(os.path.join(ROOT, SCAN_LOCK)):
+        comps += scan_packages(open(os.path.join(ROOT, SCAN_LOCK)).read())
     unique = {c["bom-ref"]: c for c in reversed(comps)}
     return {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
             "metadata": {"component": {"type": "application", "bom-ref": project.get("name", "project"), "name": project.get("name", "project"), "version": project.get("version", "0.0.0")}},

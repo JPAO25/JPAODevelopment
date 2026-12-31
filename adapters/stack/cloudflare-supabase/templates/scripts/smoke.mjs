@@ -11,6 +11,7 @@
 // sent to the staging host ONLY, never to the database, fonts or anything else the page loads.
 // The browser sends Global Privacy Control, so the app never counts the test as a visit.
 import { execSync } from "node:child_process";
+import { missingHeaders } from "./site-headers.mjs";
 
 const ENVS = { production: "https://example.com", staging: "https://staging.example.com" };   // edit
 const NAME = "Example";                                                                      // in every <title>
@@ -50,11 +51,14 @@ for (;;) {
 }
 ok(`serves ${REV}`);
 
-// 2. The pages a visitor depends on. Edit the list for the project.
-for (const [path, must] of [["/", NAME] /*, ["/about/", NAME] */]) {
+// 2. The pages a visitor depends on, each with its security headers. Edit the list for the project; an admin page is
+// ["/admin/", NAME, { admin: true }].
+for (const [path, must, kind] of [["/", NAME] /*, ["/about/", NAME] */]) {
   const r = await page.goto(base + path, { waitUntil: "networkidle" });
   if (!r || !r.ok()) await fail(`${path}: HTTP ${r && r.status()}`);
   if (!(await page.title()).includes(must)) await fail(`${path}: title "${await page.title()}"`);
+  const missing = missingHeaders(await r.allHeaders(), kind);
+  if (missing.length) await fail(`${path}: missing or weakened header: ${missing.join("; ")}`);
   ok(path);
 }
 const nf = await page.goto(base + "/no-such-page-" + Date.now());

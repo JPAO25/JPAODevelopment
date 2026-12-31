@@ -35,3 +35,5 @@
 /config/architecture.json        @{{OWNER}}
 /scripts/layers.mjs              @{{OWNER}}
 /scripts/review-dates.mjs        @{{OWNER}}
+/scripts/static-analysis.mjs     @{{OWNER}}
+/scripts/contract-examples.mjs   @{{OWNER}}

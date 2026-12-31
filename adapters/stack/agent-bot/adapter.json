@@ -127,6 +127,12 @@
     "guard:layers": {
       "file": "tests/layers.test.mjs"
     },
+    "guard:contract-examples": {
+      "none": "no public endpoint"
+    },
+    "guard:static-analysis": {
+      "file": "tests/static-analysis.test.mjs"
+    },
     "guard:tech-stack": {
       "file": "tests/tech-stack.test.mjs"
     }
@@ -154,7 +160,9 @@
     "scripts/agent-limits.mjs",
     "config/architecture.json",
     "scripts/layers.mjs",
-    "scripts/review-dates.mjs"
+    "scripts/review-dates.mjs",
+    "scripts/static-analysis.mjs",
+    "tools/sast/"
   ],
   "optIns": {
     "controlFiles": true,
@@ -163,6 +171,7 @@
     "workflowHardening": true,
     "layers": true,
     "techStack": true,
+    "staticAnalysis": true,
     "agentLimits": true
   },
   "agentLimits": {

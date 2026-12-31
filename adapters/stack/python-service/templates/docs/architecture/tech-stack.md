@@ -12,3 +12,4 @@ The tools the workflows install from their own lockfiles (`tools/`) are the play
 |---|---|---|---|---|---|---|---|
 | Python | Runs the service, its tests and the guards | PSF-2.0 | Python Software Foundation | The playbook's `python-service` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | High: the service is written in it |
 | GitHub | Holds the code, the issues and the release record, and runs every check | Commercial service | GitHub, Inc. | The playbook's `python-service` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Medium: the repository moves with git; the workflows and rulesets are rewritten |
+| Semgrep | Scans every code change, in Check only, with the playbook's own rules | LGPL 2.1 or later | Semgrep, Inc. | The playbook's `python-service` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Low: delete `tools/sast/` and three steps; the rules are in its format |

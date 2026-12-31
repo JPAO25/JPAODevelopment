@@ -53,7 +53,7 @@ export function builtCommit(env = process.env) {
   return /^[0-9a-f]{40}$/.test(sha) ? sha.slice(0, 8) : "";
 }
 
-const HEADERS = ["/*", "  X-Content-Type-Options: nosniff", "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
+export const HEADERS = ["/*", "  X-Content-Type-Options: nosniff", "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
   "  Content-Security-Policy: frame-ancestors 'self'", "  Referrer-Policy: strict-origin-when-cross-origin",
   "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()", ""].join("\n");
 

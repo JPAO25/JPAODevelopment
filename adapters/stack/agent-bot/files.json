@@ -12,6 +12,11 @@
    "mode": "seed"
   },
   {
+   "src": "../../../common/templates/SECURITY.md",
+   "dest": "SECURITY.md",
+   "mode": "seed"
+  },
+  {
    "src": "../../../common/templates/CLAUDE.md",
    "dest": "CLAUDE.md",
    "mode": "sync"
@@ -455,6 +460,31 @@
   {
    "src": "../../../common/templates/tests/layers.test.mjs",
    "dest": "tests/layers.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/scripts/static-analysis.mjs",
+   "dest": "scripts/static-analysis.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/static-analysis.test.mjs",
+   "dest": "tests/static-analysis.test.mjs",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tests/static-analysis-cases.json",
+   "dest": "tests/static-analysis-cases.json",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/requirements.txt",
+   "dest": "tools/sast/requirements.txt",
+   "mode": "sync"
+  },
+  {
+   "src": "../../../common/templates/tools/sast/rules.yml",
+   "dest": "tools/sast/rules.yml",
    "mode": "sync"
   },
   {
