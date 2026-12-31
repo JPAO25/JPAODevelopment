@@ -48,11 +48,14 @@ test("guard:measures: what can't be placed is said, and never counted", () => {
   const f = figures({ history: { started: ago(200), ignored: ["Tag x is left out"], moves: [old, ABAB.moves[1], bare] }, incidents: [{ number: 6, opened: ago(30), closed: ago(29) }, { number: 7, opened: ago(9), closed: ago(8) }, { number: 8, opened: ago(120), closed: ago(119) }] });
   assert.equal(f.line("Lead time"), "1.0 hours (median of 1 commit)");
   assert.equal(f.line("Deployment frequency"), "0.1 a week (1 release with a new commit, in 12.9 weeks)");   // 90 days
-  assert.equal(f.line("Change failure rate"), "at least 0% (0 of 1 release): 1 incident can't be placed");
+  assert.equal(f.line("Change failure rate"), "couldn't work out (1 incident can't be placed; 0 of 1 tagged release failed)");
   assert.equal(f.line("Recovery time"), "24.0 hours (median of 2 incidents)", "#8 is from before the period");
   assert.equal(figures({ history: ABAB, incidents: [{ number: 8, opened: ago(120), closed: null }] }).line("Recovery time"), "1 unresolved", "one still open is never too old to count");
+  assert.equal(figures({ history: ABAB, incidents: [{ number: 8, opened: ago(120), closed: ago(1) }] }).line("Recovery time"), "119.0 days (median of 1 incident)", "nor does closing it make it vanish");
   const early = figures({ history: { ...ABAB, moves: [release("v1.0.0", 28, { ships: true, commits: [ago(28, -1), ago(28, 5)] })] } });
   assert.equal(early.line("Lead time"), "1.0 hours (median of 1 commit)"); assert.match(early.notes[0], /1 commit dated after the release/);
+  assert.match(figures({ history: { ...ABAB, moves: [release("v1.0.0", 28, { ships: true, commits: [ago(28, 5)] })] } }).line("Lead time"), /every new commit is dated after/);
+  assert.match(figures({ history: { ...ABAB, moves: [release(null, 100), release("v1.1.0", 5)] }, incidents: [{ number: 6, opened: ago(30), closed: ago(29) }] }).line("Change failure rate"), /^0% \(0 of 1/, "one under a move from before the period is only left out");
   assert.equal(f.notes.length, 4, f.notes.join("\n"));
   assert.match(f.notes[0], /#6 was opened under v0\.9\.0, released before the period/);
   assert.match(f.notes[1], /#7 was opened while a commit no trusted tag records was live/);
@@ -135,7 +138,10 @@ test("guard:measures: production's moves, read from git", () => {
     assert.deepEqual(h.moves[1].commits, [ago(21, -1)], "the bot's own commit, six days older, is left out");
     assert.deepEqual(h.ignored.map((l) => l.split(" ")[1]).sort(), ["v-old", "v9.0.0"]); assert.equal(h.started, ago(28, -1));
     assert.match(figures({ history: h }).line("Lead time"), /^1\.0 hours \(median of 2 commits\)/);   // fix one and fix two: 1 h each; "start" was live before any release
-    git(near, ["config", "log.showSignature", "true"]); assert.deepEqual(read(near), h, "the owner's own git settings change nothing");
+    git(near, ["config", "log.showSignature", "true"]); git(near, ["config", "column.ui", "always"]); assert.deepEqual(read(near), h, "the owner's own git settings change nothing");
+    // A release whose tagging failed, with only the bot's changelog commit new, is a merge: it isn't taken for a data push.
+    const log = commit("Changelog: v2", at(5), "acme-bot"); ship(log, at(4), null); git(dir, ["push", "-q", far, "main", "production"]); git(near, ["fetch", "-q", "origin"]);
+    assert.deepEqual([read(near).moves.at(-1).tag, read(near).moves.at(-1).at, read(near).moves.length], [null, ago(4), 6]);
     git(near, ["tag", "v7.0.0", "origin/production"]); assert.match(read(near).ignored.join(), /v7\.0\.0 is left out: the remote/); git(near, ["tag", "-d", "v7.0.0"]);
     git(near, ["tag", "-d", "v1.1.0"]); assert.match(read(near).unread, /tag v1\.1\.0 isn't here as the remote has it/, "one missing tag would change every figure");
     assert.match(figures({ history: h }).notes.join("\n"), /moved on 2027-03-26 with no trusted tag/);

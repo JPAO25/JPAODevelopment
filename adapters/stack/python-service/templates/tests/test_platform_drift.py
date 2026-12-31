@@ -143,7 +143,8 @@ class PlatformDrift(unittest.TestCase):
                          ("skipped on docs", fixed.replace(pr, pr + " && steps.scope.outputs.scope != 'docs'")), ("allowed to fail", fixed.replace("        timeout-minutes: 1\n", "        timeout-minutes: 1\n        continue-on-error: true\n")),
                          ("later steps stop when it fails", fixed.replace("a && !cancelled()", "a")), ("the token for the whole job", fixed.replace("    steps:", "    env:\n      GH_TOKEN: ${{ github.token }}\n    steps:")),
                          ("the token for the whole workflow", "env:\n  GH_TOKEN: ${{ github.token }}\n" + fixed), ("the token in another step", fixed.replace("        run: python3 -m unittest", "        env:\n          T: ${{ github.token }}\n        run: python3 -m unittest")),
-                         ("a script before it", fixed.replace(step, "      - name: Build\n        run: python3 scripts/build.py\n" + step)), ("a setting that loads code", fixed.replace("    steps:", "    env:\n      PYTHONPATH: x\n    steps:")),
+                         ("a script before it", fixed.replace(step, "      - name: Build\n        run: python3 scripts/build.py\n" + step)), ("a first step whose dash is alone", fixed.replace("    steps:\n", "    steps:\n      -\n        name: Prepare\n        run: ./x.sh\n")),
+                         ("a setting that loads code", fixed.replace("    steps:", "    env:\n      PYTHONPATH: x\n    steps:")),
                          ("another shell", "defaults:\n  run:\n    shell: bash -c true {0}\n" + fixed), ("a permission to write", fixed.replace("contents: read", "contents: read\n      issues: write")), ("every permission", fixed.replace("    permissions:\n      contents: read\n", "    permissions: write-all\n"))):
             self.assertNotEqual(bad, fixed, why)
             self.assertTrue(sast.platform_step_problems(bad), why)

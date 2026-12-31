@@ -138,7 +138,8 @@
       "reviewed": "2026-12-30",
       "report": "docs/research/2026-12-30-production-switch-review.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "954761c47564818b"
+      "lastFix": "2026-12-31: The row on failed tagging names the Release's own merge commit, because a data push may have moved production since (review MSR-6)",
+      "fingerprint": "26652356c7a3ab21"
     },
     {
       "id": "security-assessment",

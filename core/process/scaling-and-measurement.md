@@ -39,8 +39,8 @@ Pick a few numbers, record a dated baseline, and judge every process change agai
 |---|---|
 | **Lead time** (median, from a commit to the first release that has it, the bot's own commits left out) | How fast work flows |
 | **Deployment frequency** (releases per week that ship a new commit) | How often value ships |
-| **Change failure rate** (share of releases that were live when an incident was opened, each counted once; "at least" when one can't be placed) | How safe the path is |
-| **Recovery time** (median, from an incident's opening to its final close, whatever caused it; one still open is "unresolved"), and **rework rate** (share of releases that were rollbacks, or shipped, planned or not, while an incident was open) | How well you respond, and how much of the shipping is repair |
+| **Change failure rate** (share of releases that were live when an incident was opened, each counted once) | How safe the path is |
+| **Recovery time** (median, from opening to final close, of every incident open in the period, whatever caused it; one still open is "unresolved"), and **rework rate** (share of releases that were rollbacks, or shipped, planned or not, while an incident was open) | How well you respond, and how much of the shipping is repair |
 | **Work sent back** (pull requests or tasks, per ten) | How clear the work was |
 | **Cost per accepted change** (agent teams: model spend per merged, accepted task, rework included) | What each result really costs |
 

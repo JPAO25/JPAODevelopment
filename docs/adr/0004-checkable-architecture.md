@@ -354,7 +354,7 @@ All five accepted as recommended on 2026-12-30.
 - **The measures script is run by hand or by an agent;** no workflow runs it, so no workflow token is needed. It refuses to answer from a clone that's shallow, has no tags, or is behind the remote.
 - **Lead time counts commits that aren't merges,** by the date they were committed. After a squash merge that's the merge.
 - **The check's duration** is the median of the 50 newest finished runs at most, and counts a full run that failed. Drafts and docs-only runs are passed over, among the newest 200.
-- **A push by the data gate isn't a release.** An incident after one belongs to the release that was live. When a release can't be told, the share says "at least".
+- **A push by the data gate isn't a release.** An incident after one belongs to the release that was live. When an incident's release can't be told, no share is given.
 - **The comparison needs a clean job around it,** like the scan: only set-up steps before it, and no shell or variable for the whole job. The code scan's key needn't be on.
 - **In a public repository,** only what the host answered is held back. An overdue `byHand` date and a mistake in the file are shown, because the file is public. A second, different weakness adds no comment there: the text is the same.
 - **Known limits:** the comparison can't see who may bypass a ruleset, and a setting the file doesn't declare isn't compared. Two measures stand in for DORA's: recovery time counts every labelled incident, not only failed releases, and rework counts any release shipped during one. The rework rate misses a fix shipped after its incident was closed. A rollback in the host's dashboard isn't seen.

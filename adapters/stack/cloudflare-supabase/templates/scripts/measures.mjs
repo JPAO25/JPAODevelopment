@@ -34,7 +34,7 @@ export function measure({ history, incidents, checks, to }) {
   else {
     const releases = history.moves.filter((m) => m.tag && m.at >= from && m.at <= to), none = "no data (no release in the period)";
     const all = releases.flatMap((r) => r.commits.map((c) => r.at - c)), lead = all.filter((ms) => ms >= 0), shipping = releases.filter((r) => r.ships);
-    line("Lead time", lead.length ? `${span(median(lead))} (median of ${count(lead.length, "commit")})` : releases.length ? "no data (no release shipped a new commit)" : none);
+    line("Lead time", lead.length ? `${span(median(lead))} (median of ${count(lead.length, "commit")})` : all.length ? "no data (every new commit is dated after its release)" : releases.length ? "no data (no release shipped a new commit)" : none);
     if (all.length > lead.length) notes.push(`${count(all.length - lead.length, "commit")} dated after the release that shipped it: left out of the lead time.`);
     // A project younger than the period is counted from its first commit, and from a week at least.
     const weeks = Math.max(to - Math.max(from, history.started), 7 * DAY) / (7 * DAY);
@@ -43,25 +43,25 @@ export function measure({ history, incidents, checks, to }) {
     else if (!releases.length) for (const n of ["Change failure rate", "Rework rate"]) line(n, none);
     else {
       const failed = new Set();
-      let lost = 0;   // incidents whose release isn't known: the share is then a least, never a plain 0%
+      let lost = 0;   // incidents whose release isn't known: there's then no share to give, least of all 0%
       for (const i of incidents.filter((x) => x.opened >= from && x.opened <= to)) {
         const live = history.moves.filter((m) => m.at <= i.opened).at(-1);
         if (!live) notes.push(`Incident #${i.number} was opened before anything was released: not in the change failure rate.`);
+        else if (live.at < from) notes.push(`Incident #${i.number} was opened under ${live.tag ?? "a commit no trusted tag records"}, released before the period: not in the change failure rate.`);
         else if (!live.tag) { lost++; notes.push(`Incident #${i.number} was opened while a commit no trusted tag records was live: it can't be placed.`); }
-        else if (live.at < from) notes.push(`Incident #${i.number} was opened under ${live.tag}, released before the period: not in the change failure rate.`);
         else failed.add(live);
       }
-      line("Change failure rate", `${lost ? "at least " : ""}${share([...failed], releases)}${lost ? `: ${count(lost, "incident")} can't be placed` : failed.size ? "" : `: no issue the owner labelled "${LABEL}" was opened under them`}`);
+      line("Change failure rate", lost ? `couldn't work out (${count(lost, "incident")} can't be placed; ${failed.size} of ${count(releases.length, "tagged release")} failed)` : `${share([...failed], releases)}${failed.size ? "" : `: no issue the owner labelled "${LABEL}" was opened under them`}`);
       const rework = releases.filter((r) => r.older || incidents.some((i) => i.opened <= r.at && (i.closed === null || i.closed > r.at)));
       line("Rework rate", `${share(rework, releases)}: rollbacks, and releases shipped while an incident was open. It misses a fix shipped after its incident was closed.`);
     }
-    for (const m of history.moves) if (!m.tag && m.at >= from && m.at <= to) notes.push(`Production moved on ${new Date(m.at).toISOString().slice(0, 10)} with no trusted tag: not counted as a release. If it was one, tag it (the release runbook).`);
+    for (const m of history.moves) if (!m.tag && m.at >= from && m.at <= to) notes.push(`Production moved on ${new Date(m.at).toISOString().slice(0, 10)} with no trusted tag (commit ${m.commit?.slice(0, 12) ?? "unknown"}): not counted as a release. If it was one, tag it (the release runbook).`);
     notes.push(...(history.ignored ?? []));
   }
   if (incidents.unread) line("Recovery time", unread(incidents));
   else {
-    // One still open counts whenever it was opened: the longest is the worst.
-    const mine = incidents.filter((i) => i.opened <= to && (i.opened >= from || i.closed === null)), closed = mine.filter((i) => i.closed !== null), still = mine.length - closed.length;
+    // One open at any time in the period counts, whenever it was opened: the longest is the worst.
+    const mine = incidents.filter((i) => i.opened <= to && (i.opened >= from || i.closed === null || i.closed >= from)), closed = mine.filter((i) => i.closed !== null), still = mine.length - closed.length;
     line("Recovery time", !mine.length ? "no data (no incident in the period)" : `${closed.length ? `${span(median(closed.map((i) => i.closed - i.opened)))} (median of ${count(closed.length, "incident")})` : ""}${closed.length && still ? "; " : ""}${still ? `${still} unresolved` : ""}`);
   }
   if (!incidents.unread) notes.push(...(incidents.ignored ?? []));
@@ -83,7 +83,7 @@ export function readHistory(git, bot) {
   try {
     const lines = (args) => git(args).split("\n").filter(Boolean);
     const own = lines(["rev-list", "--first-parent", "--reverse", "--timestamp", "origin/production", "^origin/main"]).map((l) => l.split(" "));
-    const tags = new Map(), ignored = [], all = lines(["tag", "-l", "v*"]);
+    const tags = new Map(), ignored = [], all = lines(["tag", "--no-column", "-l", "v*"]);
     for (const t of all) {
       const at = ok(["rev-parse", `refs/tags/${t}^{commit}`]);
       if (!theirs.has(t)) ignored.push(`Tag ${t} is left out: the remote doesn't have it.`);
@@ -99,10 +99,10 @@ export function readHistory(git, bot) {
       const fresh = lines(["log", "--no-show-signature", "--no-merges", "--format=%ct%x09%an", sha, "--not", ...seen, "--"]).map((l) => l.split("\t"));
       const commits = fresh.filter(([, who]) => who !== bot && who !== `${bot}[bot]`).map(([t]) => t * 1000), tag = tags.get(merge) ?? null;
       seen.push(sha);
-      // The data gate publishes to production without a release: the last release is still the live one.
-      if (!tag && fresh.length && !commits.length) continue;
+      // The data gate publishes to production without a release: the last release is still the live one. A release is a merge.
+      if (!tag && sha === merge && fresh.length && !commits.length) continue;
       const older = before !== null && before !== sha && ok(["merge-base", "--is-ancestor", sha, before]) !== null;
-      moves.push({ at: at * 1000, tag, commits, ships: commits.length > 0, older });
+      moves.push({ at: at * 1000, commit: merge, tag, commits, ships: commits.length > 0, older });
       before = sha;
     }
     if (moves.length && !all.length) return { unread: "production moved, and no release tag records it" };

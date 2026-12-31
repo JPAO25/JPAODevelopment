@@ -10,6 +10,7 @@ One section per playbook version. Each says what changed and what a project must
   - **Health keeps settings in an issue of their own** (cloudflare-supabase), labelled `platform-settings`, so they never hide an outage.
   - **`scripts/measures.mjs`** (cloudflare-supabase) works out five delivery measures, based on DORA's, and the full check's median duration, over 90 days, from tags, history and the issues the owner labelled `incident`. Each figure has its count, or "no data", or "couldn't read". The standard's definitions changed to match; its "Rework" is now "Work sent back".
   - **Only the newest playbook release is supported.** **status-report** says when a project has been behind for more than 90 days.
+  - **When tagging a Release failed,** the runbook and the **release** skill now tag the Release's own merge commit. The tip of `production` may be a later data push.
   - **A wrong claim is gone:** the workflows pin the runtime. No stack ever shipped a `.node-version` file.
   - **After upgrading** with `playbook-drift.mjs --apply`:
     1. Nothing in this item is required now. The next major release requires `platformDrift`.

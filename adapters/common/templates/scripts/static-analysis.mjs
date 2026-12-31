@@ -162,9 +162,9 @@ export function platformStepProblems(yaml) {
   const lines = yaml.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
   const jobs = lines.indexOf("jobs:"), from = jobs < 0 ? -1 : lines.indexOf("  check:", jobs), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
   const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:"), steps = [];
-  for (const l of job.slice(at + 1)) { if (/^ {6}- /.test(l)) steps.push([]); steps.at(-1)?.push(l.trim()); }
+  for (const l of job.slice(at + 1)) { if (/^ {6}- /.test(l)) steps.push([]); if (!steps.length || /^\s*-$/.test(l)) out.push(`write each step of the check job as "- name: …", six spaces in: ${l.trim().slice(0, 60)}`); steps.at(-1)?.push(l.trim()); }
   const same = steps.map((s) => s.join("\n").replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N")), i = same.indexOf(PLATFORM_STEP), TOKEN = /\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))/i;
-  if (i < 0) return ["the check job's platform settings step must be there, exactly as in the playbook's ci.yml"];
+  if (i < 0) return [...out, "the check job's platform settings step must be there, exactly as in the playbook's ci.yml"];
   out.push(...reachProblems(yaml, lines, job));
   // Before it, only the steps the scan allows before itself, and the scan: no code or setting of the project's.
   for (const [n, s] of steps.slice(0, i).map((x) => x.join("\n")).entries()) if (!(n === 0 && /^id: draft$/m.test(s)) && s !== SCOPE_STEP && !setup(s) && !isAge(s) && !SCAN_STEPS.includes(pinned(same[n]))) out.push(`move this step after the platform settings step, which holds a token: ${s.split("\n")[0]}`);

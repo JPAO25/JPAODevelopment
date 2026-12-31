@@ -100,6 +100,9 @@ test("guard:health-fails-loud: changed settings have their own issue, and never 
     for (const blip of ["Problem: Couldn't read the code host's settings: it answered 502\n", "The platform settings check timed out after 1 minute.\n"]) r = hour(8, "ok\n", blip);
     r = hour(9, "ok\n", S.replace("disabled", "evaluate"));
     assert.equal(r.issues[2].comments, 1, "an hour that couldn't be read adds none, before or after"); assert.match(r.issues[2].body, /evaluate/); assert.equal(r.issues.length, 3);
+    const late = "Problem: Couldn't read the code host's settings: it timed out\nProblem: the check by hand of \"x\" is due since 2027-01-01\n";
+    hour(10, "ok\n", late); r = hour(11, "ok\n", late);
+    assert.equal(r.issues[2].comments, 2, "a check by hand newly due is told, once"); assert.match(r.issues[2].body, /by hand of "x"/);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 

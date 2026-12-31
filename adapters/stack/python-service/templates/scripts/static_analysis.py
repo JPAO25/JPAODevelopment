@@ -260,16 +260,18 @@ def platform_step_problems(yaml):
         if re.match(r" {0,2}\S", l):
             break
         job.append(l)
-    at, steps = job.index("    steps:") if "    steps:" in job else len(job), []
+    at, steps, out = job.index("    steps:") if "    steps:" in job else len(job), [], []
     for l in job[at + 1:]:
         if re.match(r" {6}- ", l):
             steps.append([])
+        if not steps or l.strip() == "-":
+            out.append(f'write each step of the check job as "- name: …", six spaces in: {l.strip()[:60]}')
         if steps:
             steps[-1].append(l.strip())
     same = [re.sub(r"(?m)^timeout-minutes: \d+$", "timeout-minutes: N", "\n".join(s)) for s in steps]
     if PLATFORM_STEP not in same:
-        return ["the check job's platform settings step must be there, exactly as in the playbook's ci.yml"]
-    i, out, token = same.index(PLATFORM_STEP), [], r"(?i)\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))"
+        return [*out, "the check job's platform settings step must be there, exactly as in the playbook's ci.yml"]
+    i, token = same.index(PLATFORM_STEP), r"(?i)\$\{\{[^}]*\b(?:secrets\b|github\s*(?:\.\s*token\b|\[|\)))"
     out += _reach_problems(yaml, lines, job)
     # Before it, only the steps the scan allows before itself, and the scan: no code or setting of the project's.
     for n, s in enumerate("\n".join(x) for x in steps[:i]):
