@@ -322,6 +322,7 @@ All five accepted as recommended on 2026-12-30.
 | Date | Change | Carried out in |
 |---|---|---|
 | 2026-12-30 | **All three parts ship in v4.0.0, and building starts now.** The owner, in the project chat: "build in all the open items for v4.0". This replaces the wait in §10 (building starts once PR 70 is released) and phase 4 (a playbook release of its own). What a project meets doesn't change: the five keys arrive off in v4.0.0, and the next major release requires them (rule 1) | §10; REQ-009 to REQ-011, "Release" |
+| 2026-12-31 | **The code scan runs before the direct guards, not after them** (rule 9). The code review showed that those guards load settings files the project owns, which could rewrite the scan's rules. Only the package age check comes before the scan, and it installs nothing if that fails. The reason for the order is unchanged: none of the project's code runs first | `ci.yml` on each stack; `guard:static-analysis` |
 
 ## 16. Implementation notes
 
@@ -331,4 +332,14 @@ All five accepted as recommended on 2026-12-30.
 - **The new wording for Deprecated and for review dates** is asked only of ADRs that have the template's "Revisit when" line. An older ADR keeps its own words, so an upgrade can't fail on them.
 - **A file left out of the layers can't be imported by one.** A built file git ignores can be, if a layer's paths hold it.
 - **Known limits:** `guard:layers` doesn't read scripts inside HTML or component files, or follow a file started as a worker. It counts a layer as named wherever its name appears in the overview's text.
-- **Code review:** [two reviewers, 28 findings, all fixed](../research/2026-12-30-adr-0004-part-1-review.md); the reviewers haven't re-read the fixes.
+- **Code review:** [two reviewers, 28 findings, all fixed](../research/2026-12-30-adr-0004-part-1-review.md). Two later checks re-read the fixes and found four more gaps, fixed before merging.
+
+### 2026-12-31: part 2, rules 7 to 10 (#81)
+
+- **The analyzer is Semgrep, pinned**, with 19 rules of the playbook's own and 67 locked packages. The owner approved the supplier for this use only ([assessment](../research/2026-12-30-semgrep-supplier-assessment.md)).
+- **A file with an ending the analyzer doesn't know** (`.mts`, `.cts`, `.pyw`, or none) is scanned as a copy with the usual ending, and reported under its own name.
+- **A suppression belongs to its code.** When the line under it changes, the summary shows it again as new.
+- **Patterns in an interface document** are held to what JavaScript and Python read alike, so one document means the same on every stack.
+- **Accepted risk:** seven published advisories in packages the scanner needs, none of which can turn a finding into a pass (R-03 in each new project's risk register).
+- **Known limits:** SQL and scripts inside HTML aren't scanned. The rules find risky patterns on a line, not a value's path through the program.
+- **Code review:** [the report](../research/2026-12-31-adr-0004-part-2-review.md).

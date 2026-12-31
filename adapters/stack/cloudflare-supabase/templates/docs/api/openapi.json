@@ -23,15 +23,15 @@
         "security": [{ "publishableKey": [] }],
         "requestBody": {
           "required": false,
-          "content": { "application/json": { "schema": { "type": "object", "properties": { "p_token": { "type": ["string", "null"], "description": "The health token. Without it, only `ok` comes back." } }, "additionalProperties": false } } }
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "p_token": { "type": ["string", "null"], "description": "The health token. Without it, only `ok` comes back." } }, "additionalProperties": false }, "example": { "p_token": null } } }
         },
         "responses": {
           "200": {
             "description": "The database answered",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" }, "examples": { "up": { "value": { "ok": true } }, "limited": { "value": { "ok": false, "error": "rate_limited" } } } } }
           },
-          "401": { "description": "No publishable key, or a wrong one", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DatabaseError" } } } },
-          "404": { "description": "The function doesn't exist on this database (a migration isn't applied)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DatabaseError" } } } }
+          "401": { "description": "No publishable key, or a wrong one", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DatabaseError" }, "example": { "message": "No API key found in request", "hint": "No `apikey` request header or url param was found." } } } },
+          "404": { "description": "The function doesn't exist on this database (a migration isn't applied)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DatabaseError" }, "example": { "code": "PGRST202", "message": "Could not find the function public.health without parameters in the schema cache", "details": null, "hint": null } } } }
         }
       }
     }

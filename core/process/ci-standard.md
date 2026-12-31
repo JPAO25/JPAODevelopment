@@ -40,5 +40,5 @@ On a past project, checking pull requests and smoke-testing every merge used abo
 - **Smoke-test staging at Release, not after every merge.**
 - **Choose the runner on purpose**: the smallest that fits, with a timeout on every job.
 - **Use a dependable clock for schedules.** Some CI schedulers drift by hours or skip runs; let a reliable clock dispatch the workflow instead.
-- **Don't re-run a failed workflow to see if it passes.** Read the log.
+- **Don't re-run a failed workflow to see if it passes.** Read the log. The exception is a step that says it couldn't reach something ("couldn't install", "couldn't read"): it checked nothing, so run it again when that is back.
 - **Tests never depend on the runner's speed.** Count work done, not wall-clock time.

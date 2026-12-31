@@ -127,6 +127,12 @@
     "guard:layers": {
       "file": "tests/test_layers.py"
     },
+    "guard:contract-examples": {
+      "file": "tests/test_contract_examples.py"
+    },
+    "guard:static-analysis": {
+      "file": "tests/test_static_analysis.py"
+    },
     "guard:tech-stack": {
       "file": "tests/test_tech_stack.py"
     }
@@ -155,6 +161,9 @@
     "config/architecture.json",
     "scripts/layers.py",
     "scripts/review_dates.py",
+    "scripts/contract_examples.py",
+    "scripts/static_analysis.py",
+    "tools/sast/",
     "docs/flags.md"
   ],
   "optIns": {
@@ -164,6 +173,8 @@
     "workflowHardening": true,
     "layers": true,
     "techStack": true,
+    "contractExamples": true,
+    "staticAnalysis": true,
     "agentLimits": true,
     "flags": true
   },

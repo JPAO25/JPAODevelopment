@@ -5,6 +5,7 @@
 //   - CI steps in .github/workflows/ ("uses: owner/repo@<sha> # vX"), pinned to the commit;
 //   - packages CI installs by name ("npm install … name@version"), and from a tool's own lockfile
 //     (tools/*/package-lock.json, for example the browser the smoke test drives);
+//   - the code scan's packages, from its own lockfile (tools/sast/requirements.txt);
 //   - files loaded from a CDN in src/ (<script> or <link> with src/href on https and an integrity hash).
 // No timestamps or random serial numbers, so the same repository always gives the same file and tests/sbom.test.mjs
 // can compare it on every check.
@@ -14,6 +15,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SCAN_LOCK, scanPins } from "./dependencies.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const SBOM = "sbom.cdx.json";
@@ -56,6 +58,9 @@ export function toolLock(lock) {
     return { type: "library", "bom-ref": `pkg:npm/${name}@${version}`, name, version, purl: `pkg:npm/${name}@${version}`, scope: "excluded", ...(sha ? { hashes: [{ alg: "SHA-512", content: b64hex(sha) }] } : {}), properties: [{ name: "cdx:ci:install", value: "true" }] };
   });
 }
+
+// The code scan's lockfile. Each package has a hash per prebuilt file; CI installs one of them.
+export const scanPackages = (text) => scanPins(text).map(({ name, version }) => ({ type: "library", "bom-ref": `pkg:pypi/${name}@${version}`, name, version, purl: `pkg:pypi/${name}@${version}`, scope: "excluded", properties: [{ name: "cdx:ci:install", value: "true" }] }));
 
 export function ciSteps(yaml) {
   const out = [];
@@ -157,6 +162,7 @@ export function generate() {
   const all = [
     ...packages(pkg, { ranges: record.optIns?.dependencyGuard === true }),
     ...tools.flatMap((p) => toolLock(JSON.parse(read(p)))),
+    ...(existsSync(join(ROOT, SCAN_LOCK)) ? scanPackages(read(SCAN_LOCK)) : []),
     ...files(".github/workflows", [".yml", ".yaml"]).flatMap((p) => ciSteps(read(p))),
     ...files("src", [".html"]).flatMap((p) => cdnFiles(read(p))),
   ];

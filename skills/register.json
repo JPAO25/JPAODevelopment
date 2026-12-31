@@ -48,7 +48,8 @@
       "reviewed": "2026-12-31",
       "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "7549927cbe7dac9f"
+      "lastFix": "2026-12-31: Two reviewed changes merged: ADR-0002 step 7 and ADR-0004 part 2; no new text",
+      "fingerprint": "1d6338a2e55a649b"
     },
     {
       "id": "consistency-sweep",
@@ -74,11 +75,11 @@
       "id": "independent-review",
       "why": "Designs and stated numbers need a judge who didn't make them; its code half is now code-review",
       "measure": "Conditions that changed a design or a number, against conditions dropped as wrong",
-      "verdict": "improve",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-adr-0004-part-1-review.md",
+      "verdict": "keep",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "d8462289c452991f"
+      "fingerprint": "ded98844d9795cc9"
     },
     {
       "id": "new-project",
@@ -128,7 +129,8 @@
       "reviewed": "2026-12-31",
       "report": "docs/research/2026-12-31-review-and-test-skills.md",
       "nextReview": "2027-06-28",
-      "fingerprint": "a2461fc1f71179e8"
+      "lastFix": "2026-12-31: Two reviewed changes merged: ADR-0002 step 7 and ADR-0004 part 2; no new text",
+      "fingerprint": "98da057788aaaa58"
     },
     {
       "id": "release",
@@ -145,10 +147,10 @@
       "why": "A change-by-change review never looks at what's already exposed",
       "measure": "Findings closed by their deadline, and exposures found some other way",
       "verdict": "improve",
-      "reviewed": "2026-12-30",
-      "report": "docs/research/2026-12-30-skill-assessment/README.md",
+      "reviewed": "2026-12-31",
+      "report": "docs/research/2026-12-31-adr-0004-part-2-review.md",
       "nextReview": "2027-12-28",
-      "fingerprint": "8fa76ddaa4c25eef"
+      "fingerprint": "4439f72e35b7aec9"
     },
     {
       "id": "skill-review",

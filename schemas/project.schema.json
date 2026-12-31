@@ -176,6 +176,12 @@
         },
         "techStack": {
           "type": "boolean"
+        },
+        "contractExamples": {
+          "type": "boolean"
+        },
+        "staticAnalysis": {
+          "type": "boolean"
         }
       }
     }

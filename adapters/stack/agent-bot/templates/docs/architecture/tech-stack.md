@@ -12,3 +12,4 @@ The tools the workflows install from their own lockfiles (`tools/`) are the play
 |---|---|---|---|---|---|---|---|
 | Node.js | Runs the bot, its tests and the scripts | MIT | OpenJS Foundation | The playbook's `agent-bot` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Low: the code uses only its standard library |
 | GitHub | Holds the code, the issues and the release record, and runs every check | Commercial service | GitHub, Inc. | The playbook's `agent-bot` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Medium: the repository moves with git; the workflows and rulesets are rewritten |
+| Semgrep | Scans every code change, in Check only, with the playbook's own rules | LGPL 2.1 or later | Semgrep, Inc. | The playbook's `agent-bot` stack, chosen when the project was made | Adopt | {{REVIEW_BY}} | Low: delete `tools/sast/` and three steps; the rules are in its format |

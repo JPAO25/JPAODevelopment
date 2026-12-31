@@ -12,6 +12,7 @@
 | **Output safety** | `esc`, `safeUrl`, `jsonForHtml`, `cleanText`, `allowedFetch` | `tests/safety.test.mjs` | The check, CI |
 | **Built files** | The committed built page (and any generated copies) equal what the sources build | `node scripts/build.mjs --check` | The check, CI. On `main` the bot rebuilds if stale |
 | **Engineering** | File and migration names, no console in shipped code, the same config keys in every environment, the debt register's owners and dates, the first page's size budget | the stack adapter's engineering guard | The check, CI |
+| **Code scan** | Text run as code, commands through a shell, weak secrets, certificates not checked, queries built from text, data placed in a page as HTML; a file it can't read fails | `guard:static-analysis`, from `optIns.staticAnalysis` | CI only |
 | **Supply chain** | The committed SBOM is what the repository gives; every CI step pinned | the stack adapter's SBOM guard, the workflow guard | The check, CI |
 | **Security baseline** | Function grants, allowlists, per-caller limits, no `x-forwarded-for`, no secrets | `tests/baseline.test.mjs` | The check, CI |
 | **Workflows** | Read-only by default, SHA pins, no PR secrets, `deployment: false`, runners and timeouts, Check never skipped for a draft, Release guards | `tests/workflows.test.mjs` | The check, CI |
@@ -32,11 +33,11 @@
 
 ## The check
 
-**The check** is one local command that runs every check, and CI runs exactly that command. It's the only contract the playbook places on a stack: keep it, and swap the tools underneath. Each stack adapter names its command and what it chains (for example lint, the layer guard, the tests, and a check that built files match their sources).
+**The check** is one local command that runs every check, and CI runs that same command. A check that needs the network or a tool of its own (a new package's age, the code scan) runs only in CI, before it, and the local check says the scan didn't run. The command is the only contract the playbook places on a stack: keep it, and swap the tools underneath. Each stack adapter names its command and what it chains (for example lint, the layer guard, the tests, and a check that built files match their sources).
 
 | Part | What it does | Rule |
 |---|---|---|
-| The one check | Runs every part below, in one command | CI runs this command and nothing different |
+| The one check | Runs every part below, in one command | CI runs this same command, after the guards and the steps that run only there |
 | Lint | Style and obvious faults | Only where the stack needs it |
 | `guard:layers` | Every code file is in one declared part, which imports and names only what it may, and the overview page names every part | It keeps honest code tidy; it isn't a security boundary |
 | Tests | Guard tests and behaviour tests | Each has a time limit (or each file does, where the runner limits files) and fails by name |

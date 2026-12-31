@@ -72,6 +72,8 @@ The thirteen principles, each with what enforces it, are in `core/principles.md`
 | A release toggle | `core/engineering/configuration.md` (rule 8) |
 | A shortcut taken, or a speed budget | `core/engineering/technical-debt.md`, `core/engineering/performance.md` |
 | A dependency, the SBOM, a vulnerability | `core/security/supply-chain.md` |
+| An event, or a webhook sent or received | `core/engineering/events-and-webhooks.md` |
+| A customer or auditor asks how the work maps to the SSDF | `core/security/ssdf-map.md` |
 | Security acceptance criteria; which security tests run when | `core/security/security-testing.md` |
 | A CI workflow | `core/process/ci-standard.md`, `core/security/security-baseline.md` (rules 13–16), then the CI adapter |
 | The changelog line, which bump | `core/process/sop-versioning-and-changelog.md` |

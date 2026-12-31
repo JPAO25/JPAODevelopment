@@ -57,7 +57,7 @@ for (const f of FILES) {
   test(`${f}: nothing that can push or holds a secret runs on a pull request`, () => {
     if (!/pull_request/.test(on)) return;
     for (const [name, body] of Object.entries(J)) {
-      const powerful = /contents:\s*write|environment:|\$\{\{(?:(?!\}\}).)*\bsecrets\b|^\s*secrets:\s*inherit/m.test(body);
+      const powerful = /contents:\s*write|^\s*environment:|\$\{\{(?:(?!\}\}).)*\bsecrets\b|^\s*secrets:\s*inherit/m.test(body);
       if (powerful) assert.match(body, /if:[^\n]*(event_name\s*==\s*'push'|github\.ref\s*==)/, `job "${name}" has write access or secrets: limit it to pushes (if: github.event_name == 'push')`);
     }
   });
@@ -156,7 +156,7 @@ test("guard:workflows: Release is owner-only, from main, with a typed confirm wo
 // The guards no stack may drop (never "none" in the playbook's registry) run by file in the required job, in one step
 // that runs the test command itself: no `if:` but the draft one, no `continue-on-error`, nothing after `||`. A project's own check
 // script can't leave them out, and the step can't be switched off.
-export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/agent-limits.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs"];
+export const MUST_RUN = ["tests/secrets.test.mjs", "tests/workflows.test.mjs", "tests/opt-in.test.mjs", "tests/control-files.test.mjs", "tests/agent-limits.test.mjs", "tests/dependencies.test.mjs", "tests/quarantine.test.mjs", "tests/static-analysis.test.mjs"];
 export function steps(jobBody) {
   // Only at the steps' own indentation: a "- " inside a `run: |` block isn't a step.
   const at = /^ *(?=- )/m.exec(jobBody.replace(/^[\s\S]*?^    steps:[ \t]*\n/m, ""))?.[0].length ?? 6;
@@ -166,7 +166,7 @@ export function missingGuardRuns(yaml, files = MUST_RUN, command = /^node --test
   for (const step of steps(jobs(noComments(yaml)).check ?? "")) {
     const run = /^\s*(?:- )?run:\s*\|?\s*\n?([\s\S]*?)(?=\n\s*[\w-]+:|$)/m.exec(step)?.[1]?.trim().replace(/\s*\n\s*/g, " ") ?? "";
     if (!files.every((f) => run.split(/\s+/).includes(f))) continue;
-    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step.split("\n").filter((l) => l.replace(/^\s*(- )?/, "").trim() !== `if: ${NOT_DRAFT}`).join("\n"))) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
+    if (!command.test(run) || /\|\||;|&/.test(run) || /^\s*(?:- )?(if|continue-on-error):/m.test(step.split("\n").filter((l) => ![`if: ${NOT_DRAFT}`, `if: ${NOT_DRAFT} && !cancelled()`].includes(l.replace(/^\s*(- )?/, "").trim())).join("\n"))) return [`the step that runs ${files.join(", ")} must run the test command itself, unconditionally`];
     return [];
   }
   return files;
@@ -181,6 +181,7 @@ test("the guard-run checker wants the real command, always on", () => {
     `      - continue-on-error: true\n        run: node --test ${all}\n`])
     assert.equal(missingGuardRuns(job(bad), ["tests/a.test.mjs", "tests/b.test.mjs"]).length, 1, bad);
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        if: ${NOT_DRAFT}\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "the draft step's own condition is allowed");
+  assert.deepEqual(missingGuardRuns(job(`      - name: x\n        if: ${NOT_DRAFT} && !cancelled()\n        run: node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "and so is running after a failed step");
   assert.deepEqual(missingGuardRuns(job(`      - name: x\n        run: |\n          node --test ${all}\n`), ["tests/a.test.mjs", "tests/b.test.mjs"]), [], "a multi-line run block");
 });
 
@@ -229,7 +230,7 @@ test("guard:workflows: the required job runs the guards no check script can drop
 // dated-guard and backup check, and its issue step always runs.
 const minutes = (body) => Number(/timeout-minutes:\s*(\d+)/.exec(body)?.[1] ?? NaN);
 export function healthProblems(yaml) {
-  const job = jobs(noComments(yaml)).check ?? "", limit = minutes(job.split(/^\s*steps:\s*$/m)[0]), out = [];
+  const job = jobs(noComments(yaml)).health ?? "", limit = minutes(job.split(/^\s*steps:\s*$/m)[0]), out = [];
   const st = steps(job.split(/^\s*steps:\s*$/m)[1] ?? "");
   if (!(limit > 0)) out.push("the Health job has no timeout-minutes");
   for (const s of st.filter((s) => /\brun:/.test(s))) if (!(minutes(s) < limit)) out.push(`a step has no time limit below the job's ${limit} minutes: ${s.trim().split("\n")[0]}`);
@@ -261,7 +262,7 @@ export function dumpProblemsIn(yaml) {
 }
 
 test("guard:workflows: the fail-loud and dump checkers catch what they should", () => {
-  const h = (job, issueIf = "if: always()", cmd = "timeout 1 node scripts/ops-check.mjs --health; echo timed out after 1") => `jobs:\n  check:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: ${cmd}\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create\n`;
+  const h = (job, issueIf = "if: always()", cmd = "timeout 1 node scripts/ops-check.mjs --health; echo timed out after 1") => `jobs:\n  health:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: ${cmd}\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create\n`;
   assert.deepEqual(healthProblems(h(4)), []);
   assert.ok(healthProblems(h(4, "if: always()", "node scripts/ops-check.mjs --health")).length, "a check without its own timeout");
   assert.equal(healthProblems(h(10)).length, 1, "a step limit equal to the job's");

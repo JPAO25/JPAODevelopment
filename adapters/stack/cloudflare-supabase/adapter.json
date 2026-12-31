@@ -125,6 +125,12 @@
     "guard:layers": {
       "file": "tests/layers.test.mjs"
     },
+    "guard:contract-examples": {
+      "file": "tests/contract-examples.test.mjs"
+    },
+    "guard:static-analysis": {
+      "file": "tests/static-analysis.test.mjs"
+    },
     "guard:tech-stack": {
       "file": "tests/tech-stack.test.mjs"
     }
@@ -157,6 +163,9 @@
     "config/architecture.json",
     "scripts/layers.mjs",
     "scripts/review-dates.mjs",
+    "scripts/contract-examples.mjs",
+    "scripts/static-analysis.mjs",
+    "tools/sast/",
     "docs/flags.md"
   ],
   "optIns": {
@@ -169,6 +178,8 @@
     "workflowHardening": true,
     "layers": true,
     "techStack": true,
+    "contractExamples": true,
+    "staticAnalysis": true,
     "agentLimits": true,
     "flags": true
   },
