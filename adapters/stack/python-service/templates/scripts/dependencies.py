@@ -133,6 +133,10 @@ def scan_lock_problems(text):
     """The code scan's lockfile: every line is name==version with a sha256 hash, from INDEX. No other option, index or URL."""
     if text is None:
         return [f"{SCAN_LOCK} is missing"]
+    # The installer ends a line at more characters than this reader does, so one could hide a package in a comment.
+    odd = re.search(r"[^\t\n\x20-\x7e]", text.replace("\r\n", "\n"))
+    if odd:
+        return [f"{SCAN_LOCK}: holds a character that isn't plain text (code {ord(odd.group())}), which could hide a package"]
     out, seen = [], set()
     for l in (" ".join(x.split()) for x in requirement_lines(text)):
         if l.rstrip("/") == f"--index-url {INDEX}":
@@ -171,12 +175,12 @@ def age_problems(entries, meta, now, allowed=()):
         rid = f"{name}@{version}"
         try:
             doc = meta(name, version)
-            times = [datetime.datetime.fromisoformat(f["upload_time_iso_8601"].replace("Z", "+00:00")) for f in doc.get("urls") or [] if f.get("upload_time_iso_8601")]
+            files = doc.get("urls") or []
+            times = [datetime.datetime.fromisoformat(f["upload_time_iso_8601"].replace("Z", "+00:00")) for f in files if f.get("upload_time_iso_8601")]
         except Exception as e:  # a network error is a failure, never a pass
             out.append(f"{rid}: couldn't read its upload time from {PYPI_JSON} ({e}): a check that didn't run isn't a pass")
             continue
-        files = doc.get("urls") or []
-        if not times:
+        if not times or len(times) < len(files):
             out.append(f"{rid}: {PYPI_JSON} has no upload time for it")
             continue
         # The newest file: PyPI accepts new files for an old release, and a new file is new code.
@@ -245,6 +249,10 @@ def main():
     if not p["on"]:
         print("- guard:dependency-age did not run: optIns.dependencyGuard isn't true")
         return 0
+    # Tells the workflow whether to set the code scan up at all.
+    if (p["record"].get("optIns") or {}).get("staticAnalysis") is True and os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as h:
+            h.write("scan=true\n")
     # On every event: the code scan installs from this file only when this step passed.
     lock = scan_lock_problems(p["scan_lock"]) if p["scan_lock"] is not None else []
     if lock:

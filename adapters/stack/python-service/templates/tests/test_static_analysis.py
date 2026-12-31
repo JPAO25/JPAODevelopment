@@ -68,6 +68,10 @@ class StaticAnalysis(unittest.TestCase):
         fresh = sast.new_ones(found, lambda p: n["base"])
         self.assertEqual([m[1] for m in fresh], n["lines"])
         self.assertEqual(len(sast.new_ones(found, lambda p: None)), 3, "no base: all are new")
+        for why, was, now, line, end, is_new in CASES["changed"]["cases"]:
+            result = {"check_id": CASES["changed"]["rule"], "path": "a.js", "start": {"line": line}, "end": {"line": end}}
+            problems, used = sast.judge({"results": [result], "errors": [], "paths": {"scanned": ["a.js"]}}, 0, {"a.js": now})
+            self.assertEqual((problems, len(sast.new_ones(used, lambda p, b=was: b))), ([], int(is_new)), why)
         text = sast.summary(found, fresh)
         self.assertIn("2 finding(s) newly suppressed", text)
         self.assertIn("a.js:3", text)
@@ -98,6 +102,7 @@ class StaticAnalysis(unittest.TestCase):
         self.assertEqual(dep.age_problems(pins, meta(13), now, c["new"]), [], "an exception that hasn't expired")
         self.assertEqual(len(dep.age_problems(pins, meta(), now)), 2, "no upload time")
         self.assertEqual(len(dep.age_problems(pins, lambda n, v: {"urls": [{"upload_time_iso_8601": "soon"}]}, now)), 2, "an upload time that can't be read")
+        self.assertEqual(len(dep.age_problems(pins, lambda n, v: {"urls": [{"upload_time_iso_8601": "2026-01-01T00:00:00Z"}, {}]}, now)), 2, "one file with no upload time")
         self.assertEqual(len(dep.age_problems(pins, down, now)), 2, "the index can't be reached")
 
     def test_guard_sbom_the_code_scans_packages_are_listed(self):
@@ -106,7 +111,7 @@ class StaticAnalysis(unittest.TestCase):
     def test_guard_workflows_the_code_scan_runs_before_the_projects_own_code_and_cant_be_skipped(self):
         def put(s):
             for k, v in (("{{DIRECT}}", "python3 -m unittest tests.test_secrets"), ("tests/mine", "tests.test_mine"), ("{{SELF}}", "tests.test_static_analysis"),
-                         ("{{AGE}}", "python3 scripts/dependencies.py --age"), ("{{SCAN}}", "python3 scripts/static_analysis.py --scan")):
+                         ("{{AGE}}", "python3 -IB scripts/dependencies.py --age"), ("{{SCAN}}", "python3 -IB scripts/static_analysis.py --scan")):
                 s = s.replace(k, v)
             return s
         o = CASES["order"]

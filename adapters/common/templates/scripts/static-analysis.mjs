@@ -3,14 +3,16 @@
 //
 //   node scripts/static-analysis.mjs --scan
 //
-// CI's check job runs it after the playbook's direct guards and before the project's own check, whose code could
-// otherwise change what is scanned. It installs Semgrep from tools/sast/requirements.txt (exact versions, hashes,
+// CI's check job runs it before anything that loads the project's own code, the direct guards included, because that
+// code could change what is scanned. It installs Semgrep from tools/sast/requirements.txt (exact versions, hashes,
 // prebuilt packages only), and runs tools/sast/rules.yml over every code file guard:layers knows, tests included. The
 // scan itself contacts nobody: no rule is fetched, and its metrics and version check are off.
 //
 // A finding fails. So does anything it didn't read: a file it skipped or could read only in part, or an empty scan. To
-// keep a line a rule finds, put a comment on that line or the one above, naming the rule and why it's safe here. It
-// reads "nosemgrep: js-shell -- the command is a constant from this file", right after the comment sign. The pull request's summary lists every new one. The scan doesn't read SQL, or scripts inside HTML.
+// keep a line a rule finds, put a comment at its end, or alone on the line above, naming the rule and why it's safe. It
+// reads "nosemgrep: js-shell -- the command is a constant from this file", right after the comment sign.
+// The pull request's summary lists every new one, and every one whose code changed. The scan doesn't read SQL, or scripts
+// inside HTML.
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
@@ -25,13 +27,16 @@ export const FLAGS = ["--require-hashes", "--only-binary", ":all:"];
 export const SCAN_ARGS = ["scan", "--metrics=off", "--disable-version-check", "--disable-nosem", "--no-git-ignore", "--max-target-bytes=0",
   "--no-exclude-binary-files", "--timeout=30", "--timeout-threshold=0", "--json"];
 // "nosemgrep" after a comment sign. The word is split so that this file isn't read as one.
-const MARK = new RegExp("(?://|#|/\\*)\\s*nosem(?:" + "grep)?\\b(.*)$"), REASON = /^:\s*([\w-]+)\s+--\s+(\S.{9,}?)\s*(?:\*\/)?\s*$/;
+const MARK = new RegExp("(?://|#|/\\*)\\s*nosem(?:" + "grep)?\\b(.*)$"), REASON = /^:\s*([\w-]+)\s+--\s+(\S(?:(?!\*\/).){9,}?)\s*(?:\*\/)?\s*$/;
 
-// Every suppression comment in one file: { path, line, rule, reason }, rule null when it names none or gives no reason.
+// Every suppression comment in one file: { path, line, rule, reason, covers, code }, rule null when it names none or gives
+// no reason. One at the end of a line covers that line; one alone on its line covers the next. code is what it covers.
+const lines = (text) => text.split(/\r?\n/).map((l) => l.trim());
 export function marks(path, text) {
-  return text.split("\n").flatMap((l, i) => {
-    const m = MARK.exec(l), r = m && REASON.exec(m[1]);
-    return m ? [{ path, line: i + 1, rule: r?.[1] ?? null, reason: r?.[2] ?? null }] : [];
+  const all = lines(text);
+  return all.flatMap((l, i) => {
+    const m = MARK.exec(l), r = m && REASON.exec(m[1]), end = m?.index === 0 ? i + 1 : i;
+    return m ? [{ path, line: i + 1, rule: r?.[1] ?? null, reason: r?.[2] ?? null, covers: end + 1, code: all.slice(i, end + 1).join("\n") }] : [];
   });
 }
 
@@ -51,30 +56,32 @@ export function judge({ report, status, files }) {
   for (const m of all) if (!m.rule) problems.push(`${m.path}:${m.line}: a suppression names one rule and says why: "nosem` + `grep: <rule> -- <reason, 10 characters or more>"`);
   for (const r of report.results) {
     const rule = String(r.check_id).split(".").pop(), line = r.start?.line;
-    const m = all.find((x) => x.path === r.path && x.rule === rule && (x.line === line || x.line === line - 1));
-    if (m) used.add(m);
+    const m = all.find((x) => x.path === r.path && x.rule === rule && x.covers === line);
+    if (m) { used.add(m); const code = lines(files[r.path]).slice(m.line - 1, Math.max(m.covers, r.end?.line ?? line)).join("\n"); if (code.length > m.code.length) m.code = code; }
     else problems.push(`${r.path}:${line}: ${rule}: ${String(r.extra?.message ?? "").trim().replace(/\s+/g, " ")}`);
   }
   for (const m of all) if (m.rule && !used.has(m)) problems.push(`${m.path}:${m.line}: the suppression of ${m.rule} matches no finding: remove it`);
   return { problems, suppressed: [...used] };
 }
 
-// The suppressions the base doesn't have. baseText(path): the file at the base, or null.
+// The suppressions the base doesn't have, with the same comment on the same code. baseText(path): the file there, or null.
 export function newOnes(list, baseText) {
-  const had = {};
+  const had = {}, used = {};
   return list.filter((m) => {
-    const key = (x) => `${x.rule} -- ${x.reason}`;
-    const left = (had[m.path] ??= marks(m.path, baseText(m.path) ?? "").map(key)), at = left.indexOf(key(m));
-    return at < 0 || (left.splice(at, 1), false);
+    const base = (had[m.path] ??= lines(baseText(m.path) ?? "")), key = `${m.path}\n${m.code}`, n = m.code.split("\n").length;
+    const there = base.filter((_, i) => base.slice(i, i + n).join("\n") === m.code).length;
+    used[key] = (used[key] ?? 0) + 1;
+    return used[key] > there;
   });
 }
 const cell = (s) => String(s).replace(/[`|<>[\]\\@]/g, " ");   // a reason is the author's text: no markup of its own
-export const summary = (list, fresh) => ["### Code scan", fresh.length ? `**${fresh.length} finding(s) newly suppressed in this change.** Check each reason:\n\n${fresh.map((m) => `- \`${cell(m.path)}:${m.line}\` ${cell(m.rule)}: ${cell(m.reason)}`).join("\n")}` : "No finding is newly suppressed.", `Suppressed in all: ${list.length}.`].join("\n\n") + "\n";
+export const summary = (list, fresh) => ["### Code scan", fresh.length ? `**${fresh.length} finding(s) newly suppressed, or changed under a suppression, in this change.** Check each reason:\n\n${fresh.map((m) => `- \`${cell(m.path)}:${m.line}\` ${cell(m.rule)}: ${cell(m.reason)}`).join("\n")}` : "No finding is newly suppressed.", `Suppressed in all: ${list.length}.`].join("\n\n") + "\n";
 
-// The order in CI (guard:workflows). The scan runs in the check job after the direct guards and the age check, before
-// any code of the project's own; it's skipped only on a draft, on a docs-only change, or when the age check failed.
+// The order in CI (guard:workflows). The scan runs in the check job after the age check, before anything that loads a
+// file of the project's own, the direct guards included. It's skipped only on a draft, on a docs-only change, while the
+// key is off, or when the age check failed.
 const NOT_DRAFT = "steps.draft.outputs.draft != 'true'", ANYWAY = `${NOT_DRAFT} && !cancelled()`;
-const SCAN_IF = `if: ${ANYWAY} && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success'`;
+const SCAN_IF = `if: ${ANYWAY} && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'`;
 export const SCAN_STEPS = [
   ["- name: Python for the code scan", "id: sast-python", SCAN_IF, "timeout-minutes: N", "uses: actions/setup-python@SHA", "with:", 'python-version: "3.12"', "update-environment: false"],
   ["- name: The code scan's packages, kept between runs", SCAN_IF, "timeout-minutes: N", "uses: actions/cache@SHA", "with:", "path: ${{ runner.temp }}/sast-wheels", "key: sast-${{ runner.os }}-${{ hashFiles('tools/sast/requirements.txt') }}"],
@@ -82,35 +89,66 @@ export const SCAN_STEPS = [
 ].map((s) => s.join("\n"));
 const SELF = "tests/static-analysis.test.mjs", AGE = "run: node scripts/dependencies.mjs --age", ROOM = 5;
 const DIRECT = ["baseline", "secrets", "workflows", "opt-in", "control-files", "dependencies", "quarantine", "static-analysis"].map((n) => `tests/${n}.test.mjs`);
-const direct = (s) => { const m = /^run: node --test (.+)$/m.exec(s); return m !== null && m[1].split(/\s+/).every((f) => DIRECT.includes(f)); };
-const before = (s) => /^- (name: .*\n)?(if: .*\n)?uses: actions\/(checkout|setup-node|setup-python)@/.test(s) || /^id: (draft|scope)$/m.test(s) || direct(s)
-  || s.split("\n").includes(AGE) || /^run: node scripts\/playbook-guards\.mjs summary "\$PLAYBOOK_BASE" >> "\$GITHUB_STEP_SUMMARY"$/m.test(s);
+// The scope step, line for line: a version that always answers "docs" would skip the scan.
+export const SCOPE_STEP = [
+  "- name: Which checks this change needs",
+  "if: steps.draft.outputs.draft != 'true'",
+  "id: scope",
+  "env:",
+  "EVENT: ${{ github.event_name }}",
+  "run: |",
+  "if [ \"$EVENT\" = \"workflow_dispatch\" ]; then s=full",
+  "elif git show HEAD^1:scripts/check-scope.sh > \"$RUNNER_TEMP/scope.sh\" 2>/dev/null; then s=\"$(bash \"$RUNNER_TEMP/scope.sh\" HEAD^1 HEAD)\" || s=full",
+  "else s=full; fi",
+  "[ \"$s\" = docs ] || s=full",
+  "echo \"scope=$s\" >> \"$GITHUB_OUTPUT\"",
+].join("\n");
+const KEYS = "name|id|if|timeout-minutes", all = (s, re) => s.replace(/^- /, "").split("\n").every((l) => re.test(l));
+// A step that sets up and nothing else, with no setting that could change what the later steps run.
+const setup = (s) => (s.match(/^(?:- )?uses: /gm) ?? []).length === 1 && (all(s, new RegExp(`^(?:(?:${KEYS}|fetch-depth|persist-credentials): .*|with:|uses: actions/checkout@[0-9a-f]{40})$`))
+  || all(s, new RegExp(`^(?:(?:${KEYS}|(?:node|python)-version(?:-file)?|cache|cache-dependency-path|check-latest|architecture|update-environment): .*|with:|uses: actions/setup-(?:node|python)@[0-9a-f]{40})$`)));
+const plain = (s, run) => all(s, new RegExp(`^(?:(?:${KEYS}|run): .*)$`)) && (s.match(/^(?:- )?run: /gm) ?? []).length === 1 && s.replace(/^- /, "").split("\n").some(run);
+const direct = (s) => plain(s, (l) => { const m = /^run: node --test (.+)$/.exec(l); return m !== null && m[1].split(/\s+/).every((f) => DIRECT.includes(f)); });
+const isAge = (s) => plain(s, (l) => l === AGE);
 
 export function orderProblems(yaml) {
   const lines = yaml.split("\n").map((l) => l.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean), out = [];
   const from = lines.indexOf("  check:"), end = lines.findIndex((l, i) => i > from && /^ {0,2}\S/.test(l));
   const job = from < 0 ? [] : lines.slice(from + 1, end < 0 ? undefined : end), at = job.indexOf("    steps:");
   if (at < 0) return ["ci.yml has no job named check with steps"];
+  // Settings of the whole workflow or job reach every step, so only the ones that can't change what a step runs may be there.
+  if (/[\0-\x08\x0b-\x1f\x7f\x85\u2028\u2029]/.test(yaml.replace(/\r\n/g, "\n"))) out.push("ci.yml holds a character that isn't plain text, which could hide a line");
+  for (const [list, re, ok] of [[lines, /^(\S.*)$/, /^(?:---|["']?(?:name|run-name|on|permissions|concurrency|jobs)["']?:.*)$/], [job, /^ {4}(\S.*)$/, /^(?:(?:name|if|permissions|runs-on|timeout-minutes|outputs|concurrency|environment|services):.*|env:|steps:)$/]])
+    for (const l of list) { const m = re.exec(l); if (m && !ok.test(m[1])) out.push(`take "${m[1].slice(0, 60)}" out of ci.yml's ${list === job ? "check job" : "top level"}: it could change what the scan's steps run. Set it on the step that needs it`); }
+  const env = job.indexOf("    env:");
+  if (env >= 0) for (const l of job.slice(env + 1)) { if (/^ {0,4}\S/.test(l)) break; if (!/^ {6}PLAYBOOK_BASE: /.test(l)) out.push(`take "${l.trim().slice(0, 60)}" out of the check job's env: it reaches the scan. Set it on the step that needs it`); }
   const minutes = (s) => Number(/^timeout-minutes: (\d+)$/m.exec(s)?.[1] ?? NaN);
   const steps = [];
-  for (const l of job.slice(at + 1)) { if (/^ {6}- /.test(l)) steps.push([]); steps.at(-1)?.push(l.trim()); }
+  for (const l of job.slice(at + 1)) { if (/^ {0,4}\S/.test(l)) break; if (/^ {6}- /.test(l)) steps.push([]); steps.at(-1)?.push(l.trim()); }
   const raw = steps.map((s) => s.join("\n"));
   const same = raw.map((s) => s.replace(/^timeout-minutes: \d+$/m, "timeout-minutes: N").replace(/^(uses: actions\/[\w-]+)@[0-9a-f]{40}$/m, "$1@SHA"));
   const first = same.indexOf(SCAN_STEPS[0]);
-  if (first < 0 || !SCAN_STEPS.every((s, i) => same[first + i] === s)) return ["the check job's three code scan steps must be there, in a row, exactly as in the playbook's ci.yml"];
-  for (const s of raw.slice(0, first)) if (!before(s)) out.push(`move this step after the code scan: the project's own code can't run before it: ${s.split("\n")[0]}`);
+  if (first < 0 || !SCAN_STEPS.every((s, i) => same[first + i] === s)) return [...out, "the check job's three code scan steps must be there, in a row, exactly as in the playbook's ci.yml"];
+  // The first step is the draft one; draftProblems compares it line for line.
+  for (const [i, s] of raw.slice(0, first).entries()) if (!(i === 0 && /^id: draft$/m.test(s)) && s !== SCOPE_STEP && !setup(s) && !isAge(s)) out.push(`move this step after the code scan, or write it exactly as in the playbook's ci.yml: ${s.split("\n")[0]}`);
+  if (!raw.slice(0, first).includes(SCOPE_STEP)) out.push("the step that decides the scope comes before the scan, exactly as in the playbook's ci.yml");
   for (const s of raw.slice(first + 3)) if (!new RegExp(`^(?:- )?if: .*!cancelled\\(\\)`, "m").test(s)) out.push(`add "&& !cancelled()" to this step's condition, so that a failed guard or scan doesn't stop it: ${s.split("\n")[0]}`);
-  const age = raw.findIndex((s) => s.split("\n").includes(AGE));
+  const age = raw.findIndex(isAge);
   if (age < 0 || age > first || !raw[age].split("\n").includes("id: age") || !raw[age].split("\n").includes(`if: ${ANYWAY}`)) out.push(`the dependency age step comes before the scan, with "id: age" and "if: ${ANYWAY}"`);
-  if (!raw.some((s) => direct(s) && s.includes(SELF))) out.push(`name ${SELF} in the step that runs the playbook's direct guards`);
+  if (!direct(raw[first + 3] ?? "") || !raw[first + 3].split(/\s+/).includes(SELF)) out.push(`the step right after the scan runs the playbook's direct guards and nothing else, ${SELF} among them`);
   if (raw.some((s) => /continue-on-error/.test(s))) out.push("no step of the check job may continue on error");
-  const total = Number(/^    timeout-minutes: (\d+)$/m.exec(job.slice(0, at).join("\n"))?.[1] ?? NaN), used = [raw[age] ?? "", ...raw.slice(first, first + 3)].reduce((n, s) => n + minutes(s), 0);
+  const total = Number(/^    timeout-minutes: (\d+)$/m.exec(job.join("\n"))?.[1] ?? NaN), used = [raw[age] ?? "", ...raw.slice(first, first + 3)].reduce((n, s) => n + minutes(s), 0);
   if (!(used + ROOM <= total)) out.push(`the age and scan steps may take ${used} minutes of the job's ${total}: leave at least ${ROOM} for the tests`);
   return out;
 }
-// Any other install from the scan's lockfile, in any workflow.
-export const installProblems = (yaml) => yaml.replace(/\\\n\s*/g, " ").split("\n").filter((l) => /\bpip3?\b.*\b(install|download)\b/.test(l) && l.includes("tools/sast") && !(l.includes("--require-hashes") && /--only-binary[ =]:all:/.test(l)))
-  .map((l) => `an install from tools/sast needs --require-hashes and --only-binary :all: ${l.trim()}`);
+// Any other install from the scan's folder, in any workflow: a step that names it, works in it or moves into it.
+const FOLDER = /tools\/+(?:\.\/+)*sast\b/;
+export function installProblems(yaml) {
+  const text = yaml.replace(/\\\r?\n\s*/g, " ").replace(/hashFiles\([^)]*\)/g, ""), every = /^ *defaults:(?:\s*\n(?: +.*\n)*? +| *\{.*)working-directory:.*tools\/+(?:\.\/+)*sast\b/m.test(text);
+  return text.split(/\n(?=\s*- )/).filter((s) => every || FOLDER.test(s)).flatMap((s) => s.split("\n"))
+    .filter((l) => /\bpip3?\b.*\b(install|download)\b/.test(l) && !(l.includes("--require-hashes") && /--only-binary[ =]:all:/.test(l)))
+    .map((l) => `an install from tools/sast needs --require-hashes and --only-binary :all: ${l.trim()}`);
+}
 
 // Installs the scanner under dir and returns its path. The packages kept from an earlier run are used first, each still
 // checked against its hash; only then the index, tried twice.

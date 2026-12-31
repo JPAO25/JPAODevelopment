@@ -215,7 +215,7 @@ class Workflows(unittest.TestCase):
     def test_guard_workflows_the_required_job_runs_the_guards_no_check_script_can_drop(self):
         y = open(os.path.join(D, "ci.yml")).read()
         self.assertEqual(self.missing_guard_runs(y, self.MUST_RUN), [], "run each of these by name in one unconditional step of the check job (the playbook's ci.yml does)")
-        self.assertEqual(self.missing_guard_runs(y, ["scripts/dependencies.py", "--age"], r"^python3 scripts/dependencies\.py --age$"), [], "guard:dependency-age runs as its own unconditional step of the required check job")
+        self.assertEqual(self.missing_guard_runs(y, ["scripts/dependencies.py", "--age"], r"^python3 (?:-IB )?scripts/dependencies\.py --age$"), [], "guard:dependency-age runs as its own unconditional step of the required check job")
         self.assertRegex(jobs(no_comments(y)).get("check", ""), r"PLAYBOOK_BASE:\s*\$\{\{\s*github\.event_name == 'pull_request' && 'HEAD\^1' \|\| '' \}\}", "the check job gives the opt-in ratchet the pull request's base")
 
     NPM_FETCH = frozenset("install i in ins inst insta instal isnt isntall add update up upgrade exec x rebuild rb it install-test cit clean-install-test install-ci-test".split())

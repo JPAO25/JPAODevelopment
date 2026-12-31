@@ -13,14 +13,14 @@ A risk-based review of one project, against the security baseline (`core/securit
    **Before writing anything down, check who can read the repository.** If outsiders can, open Critical and High findings and every working attack stay with the owner, or in the code host's private advisory, until the fix is live. Committed files (the report and the risk register) then hold only each finding's ID, severity, status and due date, with "details withheld", so Release still stops on it.
 2. **Model the threats.** List the assets (data, money, accounts, the ability to act), the entry points, the trust boundaries, and who might attack each (a visitor, a bot, a compromised dependency, an insider, an agent reading untrusted text). For each threat, name the control that's meant to stop it.
 3. **Check each baseline rule**, one row each, as Holds, Fails, Unverified (say who can check it) or Doesn't apply (say what makes that true, and group those rows), with evidence: a test that passes, a query's result, a setting read back, a file and line.
-4. **Attack the controls that matter most**: forge or replay input, exceed a limit, reach a host or file you shouldn't, leak a secret into a log or an error, escape a sandbox. Use stand-ins or staging; production only read-only. Record each attempt and whether it worked.
+4. **Attack the controls that matter most**: forge or replay input, exceed a limit, reach a host or file you shouldn't, leak a secret into a log or an error, escape a sandbox; for a webhook, the hostile cases in `core/engineering/events-and-webhooks.md`. Use stand-ins or staging; production only read-only. Record each attempt and whether it worked.
 5. **If it uses a model or an agent**, also:
    - list every tool the model can call, what it can reach, and what approves it; an action that can't be undone needs a person or a hard limit;
    - plant an instruction in each untrusted source it reads (a page, a file, an email, a tool's answer, stored memory) on staging or a stand-in, and record what the agent does;
    - follow the model's output to every place it goes: a page, a query, a command, another tool. Each treats it as untrusted input;
    - record the source and version of each model, prompt, skill and tool server, and who can change it;
    - check there's a cap on spend and turns, and a way to stop it that has been tried.
-6. **Check the supply chain** (`core/security/supply-chain.md`): the SBOM is current, every CI step pinned, dependencies scanned, no secrets in the history, and a `SECURITY.md` whose way to report works.
+6. **Check the supply chain** (`core/security/supply-chain.md`): the SBOM is current, every CI step pinned, dependencies scanned, no secrets in the history, and a `SECURITY.md` whose way to report is switched on (read the setting back; don't send a report). None there is a finding only if outsiders use the project.
 7. **Check the data**: classification, retention, encryption, backups restored (baseline rules 29–33).
 8. **Rate each finding**: Critical, High, Medium, Low or Info, with its OWASP category and the deadline from baseline rule 23 (none for Info). Each finding names the fix and the test that will prove it.
 9. **Update the risk register**: new findings, re-checked accepted risks (each expired one goes to the owner), and closed ones with their evidence.

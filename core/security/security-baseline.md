@@ -23,7 +23,7 @@ Changing a rule takes a new ADR that says why. **AI assistants follow these rule
 | # | Rule | Enforced by |
 |---|---|---|
 | 8 | **Each function checks its own callers.** Public ones rate-limit as in rule 4. Job functions require their vault secret before doing anything | review |
-| 9 | **Outbound fetches go only to allowlisted https hosts, and every redirect is checked before it is followed.** Never fetch an address taken from user input or a third party's answer without that check | `guard:fetch-allowlist` |
+| 9 | **Outbound fetches go only to allowlisted https hosts, and every redirect is checked before it is followed.** Never fetch an address taken from user input or a third party's answer without that check. The one exception is a webhook to a customer's address: `core/engineering/events-and-webhooks.md`, rule 9 | `guard:fetch-allowlist` |
 | 10 | **Allowed browser origins are the site's own.** After changing them, test from the live site | review |
 
 ### The site

@@ -2,12 +2,16 @@
 // rule 7). tests/contract-examples.test.mjs (guard:contract-examples) runs it.
 //
 // Each request body and each response that has content needs an example: `example`, `examples`, or the schema's own
-// `examples`. One with no body (a 204) needs none, and neither does a file (an image, a zip). A parameter's or a
+// `examples`. One with no body (a 204) needs none, and neither does a file
+// (an image, a zip). A parameter's or a
 // header's example is optional. Every example that is there is checked against its own schema.
 //
 // The checker knows the schema words below and fails on any other, so it never passes over a rule it can't read. Use
 // made-up data: an example never holds a real person's.
 export const SPEC = "docs/api/openapi.json";
+// A body with a type like the first needs no example; one like the second always does; any other does once it has a schema.
+const FILE = /^(?:(?:image|audio|video|font)\/(?!.*[+]xml)|application\/(?:octet-stream|pdf|zip|gzip|wasm|x-(?:tar|gzip|7z-compressed|bzip2?)|vnd\.(?:ms-|openxmlformats-|oasis\.opendocument\.)[^+]*)\s*(?:;|$))/i;
+const READABLE = /^text\/|[/*]\*|[/+.-](?:json5?|jsonl|xml|ya?ml|toml|csv|sql|graphql|javascript|ndjson|x-www-form-urlencoded|form-data)\b/i;
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 // Words that only describe. discriminator only helps a reader pick: oneOf or anyOf does the checking.
 const NOTES = ["title", "description", "default", "example", "examples", "deprecated", "readOnly", "writeOnly", "$comment", "externalDocs", "xml", "discriminator"];
@@ -26,7 +30,38 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const same = (v) => Array.isArray(v) ? `[${v.map(same)}]` : isObject(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${same(v[k])}`)}}` : JSON.stringify(v);
 const size = (v) => [...v].length, count = (n) => Number.isInteger(n) && n >= 0, number = (n) => typeof n === "number";
 const show = (v) => { const s = JSON.stringify(v); return s.length > 60 ? `${s.slice(0, 57)}…` : s; };
-const regex = (p) => { try { return typeof p === "string" ? new RegExp(p, "u") : null; } catch { return null; } };
+// Patterns are held to what JavaScript and Python read alike, so a document means the same on every stack: no lookbehind,
+// back reference, named group, inline flag or \p{…}. Each character, class or group may be repeated once.
+export function portable(p) {
+  const c = [...p], at = (i) => c.slice(i).join("");
+  const escape = (i, inClass) => /^\\(?:[dDwWsSnrtfv]|x[0-9a-fA-F]{2}|u(?![dD][89a-fA-F])[0-9a-fA-F]{4}|[$^\\.*+?()[\]{}|/])/.exec(at(i).slice(0, 8))?.[0].length ?? (inClass && c[i + 1] === "-" ? 2 : 0);
+  const open = [];
+  let repeat = false;   // whether what came just before may be repeated
+  for (let i = 0; i < c.length;) {
+    const x = c[i];
+    if (x === "\\") { if (c[i + 1] === "b" || c[i + 1] === "B") { repeat = false; i += 2; continue; } const n = escape(i, false); if (!n) return false; i += n; repeat = true; }
+    else if (x === "[") {
+      i += c[i + 1] === "^" ? 2 : 1;
+      if (c[i] === "]") return false;
+      while (i < c.length && c[i] !== "]") { const n = c[i] === "\\" ? escape(i, true) : 1; if (!n) return false; i += n; }
+      if (i >= c.length) return false;
+      i++; repeat = true;
+    } else if (x === "(") { const kind = c[i + 1] === "?" ? c[i + 2] : null; if (kind && !":=!".includes(kind) || kind === undefined) return false; open.push(kind !== "=" && kind !== "!"); i += kind ? 3 : 1; repeat = false; }
+    else if (x === ")") { if (!open.length) return false; repeat = open.pop(); i++; }
+    else if ("*+?{".includes(x)) { const n = x === "{" ? /^\{\d{1,5}(?:,\d{0,5})?\}/.exec(at(i))?.[0].length : 1; if (!repeat || !n) return false; i += n; if (c[i] === "?") i++; repeat = false; }
+    else if (x === "}" || x === "]") return false;
+    else { repeat = !"|^$".includes(x); i++; }
+  }
+  return !open.length;
+}
+const regex = (p) => { try { return typeof p === "string" && portable(p) ? new RegExp(p, "u") : null; } catch { return null; } };
+// A number as it's written, so 0.3 is a multiple of 0.1 and 3000000001 isn't one of 2.
+const decimal = (n) => { const [, sign, whole, part = "", exp = "0"] = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(n)); return [BigInt(sign + whole + part), Number(exp) - part.length]; };
+function multiple(v, w) {
+  if (!Number.isFinite(v)) return false;
+  const [a, x] = decimal(v), [b, y] = decimal(w), low = Math.min(x, y);
+  return (a * 10n ** BigInt(x - low)) % (b * 10n ** BigInt(y - low)) === 0n;
+}
 
 // Each word: `ok`, whether the word itself is written right, and `check`, what's wrong with a value (null: nothing).
 // check(value, word, schema). The words that hold other schemas are in SCHEMAS and checked in valueProblems.
@@ -43,7 +78,7 @@ export const WORDS = {
   maximum: { ok: number, check: (v, w) => (number(v) && v > w ? `is over ${w}` : null) },
   exclusiveMinimum: { ok: number, check: (v, w) => (number(v) && v <= w ? `isn't over ${w}` : null) },
   exclusiveMaximum: { ok: number, check: (v, w) => (number(v) && v >= w ? `isn't under ${w}` : null) },
-  multipleOf: { ok: (w) => number(w) && w > 0, check: (v, w) => { const q = v / w; return number(v) && Math.abs(q - Math.round(q)) > 1e-9 * Math.max(1, Math.abs(q)) ? `isn't a multiple of ${w}` : null; } },
+  multipleOf: { ok: (w) => Number.isFinite(w) && w > 0, check: (v, w) => (number(v) && !multiple(v, w) ? `isn't a multiple of ${w}` : null) },
   minItems: { ok: count, check: (v, w) => (Array.isArray(v) && v.length < w ? `has fewer than ${w} items` : null) },
   maxItems: { ok: count, check: (v, w) => (Array.isArray(v) && v.length > w ? `has more than ${w} items` : null) },
   uniqueItems: { ok: (w) => typeof w === "boolean", check: (v, w) => (w && Array.isArray(v) && new Set(v.map(same)).size < v.length ? "has the same item twice" : null) },
@@ -109,7 +144,7 @@ export function valueProblems(doc, schema, v, side = "response", path = "$", dep
 
 // Every problem in the document, and how many operations and examples were read.
 export function contractProblems(doc) {
-  const problems = new Set(), done = new Set();
+  const problems = new Set(), done = new Map();   // each schema, and the sides its own examples were checked for
   let operations = 0, examples = 0;
   if (!isObject(doc)) return { problems: [`${SPEC}: isn't an object`], operations, examples };
   const bad = (m) => problems.add(m);
@@ -117,8 +152,8 @@ export function contractProblems(doc) {
   const check = (schema, value, side, at) => { examples++; for (const p of valueProblems(doc, schema, value, side)) bad(`${at}: ${p}`); };
   // The examples written inside a schema, at any depth.
   const own = (schema, side, at) => {
-    if (!isObject(schema) || done.has(schema)) return;
-    done.add(schema);
+    if (!isObject(schema) || done.get(schema)?.has(side)) return;
+    done.set(schema, (done.get(schema) ?? new Set()).add(side));
     if (schema.examples !== undefined && !Array.isArray(schema.examples)) bad(`${at}: a schema's "examples" is a list`);
     for (const v of [...(Array.isArray(schema.examples) ? schema.examples : []), ...(has(schema, "example") ? [schema.example] : [])]) check(schema, v, side, `${at}, a schema's own example`);
     if (schema.$ref !== undefined) own(pointer(doc, schema.$ref), side, schema.$ref);
@@ -144,8 +179,7 @@ export function contractProblems(doc) {
   };
   const content = (c, side, at) => {
     for (const [type, media] of Object.entries(isObject(c) ? c : {})) {
-      const text = /^(?:text\/|application\/(?:.*\+)?(?:json|xml|x-ndjson|x-www-form-urlencoded)\b|multipart\/form-data\b|\*\/\*)/i.test(type);
-      holder(isObject(media) ? media : {}, side, `${at} (${type})`, text);
+      holder(isObject(media) ? media : {}, side, `${at} (${type})`, !FILE.test(type) && (READABLE.test(type) || media?.schema !== undefined));
     }
   };
   const pathItem = (raw, name) => {
@@ -169,6 +203,6 @@ export function contractProblems(doc) {
     }
   };
   for (const part of ["paths", "webhooks"]) for (const [name, item] of Object.entries(isObject(doc[part]) ? doc[part] : {})) if (!name.startsWith("x-")) pathItem(item, name);
-  for (const [n, s] of Object.entries(doc.components?.schemas ?? {})) { const at = `#/components/schemas/${n}`, words = wordProblems(doc, s, at); if (words.length) words.forEach(bad); else own(s, "response", at); }
+  for (const [n, s] of Object.entries(doc.components?.schemas ?? {})) { const at = `#/components/schemas/${n}`, words = wordProblems(doc, s, at); if (words.length) words.forEach(bad); else if (!done.has(s)) own(s, "response", at); }
   return { problems: [...problems], operations, examples };
 }

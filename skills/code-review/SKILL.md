@@ -46,7 +46,7 @@ Answer the open questions from the code at that commit:
 | **Unused** | What does the change leave with no user: a function, branch, flag, file, dependency? What does it write that already exists? |
 | **Structure** | Is it where a reader would look, inside the project's boundaries, by its existing patterns? |
 | **Cost** | Is any work unbounded, or repeated per item (a query in a loop, a whole file read per request)? Is there a limit? If speed is the point, was it measured? |
-| **Safe** | The security baseline rules it touches; new access, input, secrets, outbound calls |
+| **Safe** | The security baseline rules it touches; new access, input, secrets, outbound calls; for an event or a webhook, the rules and hostile cases in `core/engineering/events-and-webhooks.md` |
 | **Tests** | Was a test deleted, skipped or loosened? Is a stand-in used where the real path ran before? |
 | **Undo** | If it's wrong in production, what puts it back? |
 

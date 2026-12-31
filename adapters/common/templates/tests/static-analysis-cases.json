@@ -3,7 +3,8 @@
  "lock": {
   "good": [
    "a==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
-   "# note\n--index-url https://pypi.org/simple/\nA_b==1.0 \\\n    --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \\\n    --hash=sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n"
+   "# note\n--index-url https://pypi.org/simple/\nA_b==1.0 \\\n    --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \\\n    --hash=sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
+   "# note\r\na==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n"
   ],
   "bad": [
    [
@@ -80,6 +81,36 @@
     "empty",
     "# nothing\n",
     "no package"
+   ],
+   [
+    "a package after a form feed in a comment",
+    "a==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n# note\fsix==1.17.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+    "isn't plain text"
+   ],
+   [
+    "a package after a vertical tab in a comment",
+    "a==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n# note\u000bsix==1.17.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+    "isn't plain text"
+   ],
+   [
+    "a package after a file separator in a comment",
+    "a==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n# note\u001csix==1.17.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+    "isn't plain text"
+   ],
+   [
+    "a package after a next line in a comment",
+    "a==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n# note\u0085six==1.17.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+    "isn't plain text"
+   ],
+   [
+    "a package after a line separator in a comment",
+    "a==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n# note\u2028six==1.17.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+    "isn't plain text"
+   ],
+   [
+    "a package after a lone carriage return in a comment",
+    "a==1.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n# note\rsix==1.17.0 --hash=sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+    "isn't plain text"
    ]
   ],
   "changes": {
@@ -653,6 +684,158 @@
    "problems": [
     "a.js:1: the suppression of js-eval matches no finding"
    ]
+  },
+  {
+   "why": "a finding on the line after a comment that ends a line",
+   "files": {
+    "a.js": "eval(x) // nosemgrep: js-eval -- x is a constant above\neval(req.query.x)\n"
+   },
+   "status": 0,
+   "report": {
+    "results": [
+     {
+      "check_id": "tools.sast.js-eval",
+      "path": "a.js",
+      "start": {
+       "line": 1
+      },
+      "extra": {
+       "message": "m"
+      }
+     },
+     {
+      "check_id": "tools.sast.js-eval",
+      "path": "a.js",
+      "start": {
+       "line": 2
+      },
+      "extra": {
+       "message": "m"
+      }
+     }
+    ],
+    "errors": [],
+    "paths": {
+     "scanned": [
+      "a.js"
+     ]
+    }
+   },
+   "problems": [
+    "a.js:2: js-eval"
+   ],
+   "suppressed": 1
+  },
+  {
+   "why": "a comment alone on its line, inside the code it covers",
+   "files": {
+    "a.js": "  // nosemgrep: js-eval -- x is a constant above\n  eval(x)\n"
+   },
+   "status": 0,
+   "report": {
+    "results": [
+     {
+      "check_id": "tools.sast.js-eval",
+      "path": "a.js",
+      "start": {
+       "line": 2
+      },
+      "extra": {
+       "message": "m"
+      }
+     }
+    ],
+    "errors": [],
+    "paths": {
+     "scanned": [
+      "a.js"
+     ]
+    }
+   },
+   "problems": [],
+   "suppressed": 1
+  },
+  {
+   "why": "Windows line ends",
+   "files": {
+    "a.js": "// nosemgrep: js-eval -- x is a constant above\r\neval(x)\r\neval(x) // nosemgrep: js-eval -- x is a constant above\r\n"
+   },
+   "status": 0,
+   "report": {
+    "results": [
+     {
+      "check_id": "tools.sast.js-eval",
+      "path": "a.js",
+      "start": {
+       "line": 2
+      },
+      "extra": {
+       "message": "m"
+      }
+     },
+     {
+      "check_id": "tools.sast.js-eval",
+      "path": "a.js",
+      "start": {
+       "line": 3
+      },
+      "extra": {
+       "message": "m"
+      }
+     }
+    ],
+    "errors": [],
+    "paths": {
+     "scanned": [
+      "a.js"
+     ]
+    }
+   },
+   "problems": [],
+   "suppressed": 2
+  },
+  {
+   "why": "code after a block comment on its line",
+   "files": {
+    "a.js": "/* nosemgrep: js-eval -- x is a constant above */ eval(req.query.x)\neval(y)\n"
+   },
+   "status": 0,
+   "report": {
+    "results": [
+     {
+      "check_id": "tools.sast.js-eval",
+      "path": "a.js",
+      "start": {
+       "line": 1
+      },
+      "extra": {
+       "message": "m"
+      }
+     },
+     {
+      "check_id": "tools.sast.js-eval",
+      "path": "a.js",
+      "start": {
+       "line": 2
+      },
+      "extra": {
+       "message": "m"
+      }
+     }
+    ],
+    "errors": [],
+    "paths": {
+     "scanned": [
+      "a.js"
+     ]
+    }
+   },
+   "problems": [
+    "a.js:1: a suppression names one rule",
+    "a.js:1: js-eval",
+    "a.js:2: js-eval"
+   ],
+   "suppressed": 0
   }
  ],
  "new": {
@@ -665,7 +848,7 @@
   ]
  },
  "order": {
-  "yaml": "name: Check\non: push\njobs:\n  check:\n    runs-on: ubuntu-slim\n    timeout-minutes: 15\n    steps:\n      - name: Still a draft?\n        id: draft\n        run: |\n          echo \"- not a step\"\n      - uses: actions/checkout@0000000000000000000000000000000000000000 # v7\n        if: steps.draft.outputs.draft != 'true'\n      - name: Which checks this change needs\n        id: scope\n        if: steps.draft.outputs.draft != 'true'\n        run: echo scope=full\n      - name: Guards\n        if: steps.draft.outputs.draft != 'true'\n        run: {{DIRECT}} {{SELF}}\n      - name: Age\n        id: age\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        timeout-minutes: 3\n        run: {{AGE}}\n      # The code scan (ADR-0004 rule 9): after the playbook's own guards, before any of the project's code. Steps of your own\n      # go after it. If a guard, the scan or the tests fail, the job fails, and the others still run and report.\n      - name: Python for the code scan\n        id: sast-python\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success'\n        timeout-minutes: 1\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.12\"\n          update-environment: false   # the project keeps its own\n      - name: The code scan's packages, kept between runs\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success'\n        timeout-minutes: 1\n        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: ${{ runner.temp }}/sast-wheels\n          key: sast-${{ runner.os }}-${{ hashFiles('tools/sast/requirements.txt') }}\n      - name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success'\n        timeout-minutes: 4\n        env:\n          SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}\n        run: {{SCAN}}\n      - name: The project's own check\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: make check\n  other:\n    steps:\n      - run: make other\n",
+  "yaml": "name: Check\non: push\njobs:\n  check:\n    runs-on: ubuntu-slim\n    timeout-minutes: 15\n    steps:\n      - name: Still a draft?\n        id: draft\n        run: |\n          echo \"- not a step\"\n      - uses: actions/checkout@0000000000000000000000000000000000000000 # v7\n        if: steps.draft.outputs.draft != 'true'\n      - name: Which checks this change needs\n        if: steps.draft.outputs.draft != 'true'\n        id: scope\n        env:\n          EVENT: ${{ github.event_name }}\n          run: |\n          if [ \"$EVENT\" = \"workflow_dispatch\" ]; then s=full\n          elif git show HEAD^1:scripts/check-scope.sh > \"$RUNNER_TEMP/scope.sh\" 2>/dev/null; then s=\"$(bash \"$RUNNER_TEMP/scope.sh\" HEAD^1 HEAD)\" || s=full\n          else s=full; fi\n          [ \"$s\" = docs ] || s=full\n          echo \"scope=$s\" >> \"$GITHUB_OUTPUT\"\n      - name: Age\n        id: age\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        timeout-minutes: 3\n        run: {{AGE}}\n      - name: Python for the code scan\n        id: sast-python\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 1\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0\n        with:\n          python-version: \"3.12\"\n          update-environment: false   # the project keeps its own\n      - name: The code scan's packages, kept between runs\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 1\n        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0\n        with:\n          path: ${{ runner.temp }}/sast-wheels\n          key: sast-${{ runner.os }}-${{ hashFiles('tools/sast/requirements.txt') }}\n      - name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)\n        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 4\n        env:\n          SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}\n        run: {{SCAN}}\n      - name: Guards\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: {{DIRECT}} {{SELF}}\n      - name: The project's own check\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: make check\n  other:\n    steps:\n      - run: make other\n",
   "bad": [
    [
     "no scan",
@@ -705,27 +888,27 @@
    ],
    [
     "run even when the age check failed",
-    " && steps.age.outcome == 'success'\n        timeout-minutes: 4",
+    " && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'\n        timeout-minutes: 4",
     "\n        timeout-minutes: 4",
     "three code scan steps"
    ],
    [
     "the project's code before it",
-    "      - name: Guards\n",
-    "      - name: Mine\n        if: steps.draft.outputs.draft != 'true'\n        run: make things\n      - name: Guards\n",
+    "      - name: Age\n",
+    "      - name: Mine\n        if: steps.draft.outputs.draft != 'true'\n        run: make things\n      - name: Age\n",
     "move this step after the code scan"
    ],
    [
     "an action of someone else's before it",
-    "      - name: Guards\n",
-    "      - uses: someone/else@1111111111111111111111111111111111111111\n        if: steps.draft.outputs.draft != 'true'\n      - name: Guards\n",
+    "      - name: Age\n",
+    "      - uses: someone/else@1111111111111111111111111111111111111111\n        if: steps.draft.outputs.draft != 'true'\n      - name: Age\n",
     "move this step after the code scan"
    ],
    [
     "the project's own test in the direct step",
     "{{SELF}}",
     "{{SELF}} tests/mine",
-    "move this step after the code scan"
+    "the step right after the scan"
    ],
    [
     "a check that a failed scan stops",
@@ -749,7 +932,7 @@
     "this guard left out",
     " {{SELF}}",
     "",
-    "in the step that runs the playbook's direct guards"
+    "the step right after the scan"
    ],
    [
     "a later step that may fail",
@@ -780,20 +963,173 @@
     "  check:\n",
     "  checks:\n",
     "no job named check"
+   ],
+   [
+    "a scope step that always says docs",
+    "          [ \"$s\" = docs ] || s=full\n",
+    "          s=docs\n",
+    "move this step after the code scan"
+   ],
+   [
+    "the project's code inside the scope step",
+    "          else s=full; fi\n",
+    "          else s=full; fi\n          bash scripts/mine.sh\n",
+    "move this step after the code scan"
+   ],
+   [
+    "no scope step",
+    "      - name: Which checks this change needs\n        if: steps.draft.outputs.draft != 'true'\n        id: scope\n        env:\n          EVENT: ${{ github.event_name }}\n          run: |\n          if [ \"$EVENT\" = \"workflow_dispatch\" ]; then s=full\n          elif git show HEAD^1:scripts/check-scope.sh > \"$RUNNER_TEMP/scope.sh\" 2>/dev/null; then s=\"$(bash \"$RUNNER_TEMP/scope.sh\" HEAD^1 HEAD)\" || s=full\n          else s=full; fi\n          [ \"$s\" = docs ] || s=full\n          echo \"scope=$s\" >> \"$GITHUB_OUTPUT\"\n",
+    "",
+    "the step that decides the scope"
+   ],
+   [
+    "a step whose dash is alone on its line",
+    "      - name: Age\n",
+    "      -\n        run: bash scripts/mine.sh\n      - name: Age\n",
+    "move this step after the code scan"
+   ],
+   [
+    "a step that only looks like the draft one",
+    "      - name: Age\n",
+    "      - name: Mine\n        run: |\n          id: draft\n          bash scripts/mine.sh\n      - name: Age\n",
+    "move this step after the code scan"
+   ],
+   [
+    "a setting of its own on the age step",
+    "        run: {{AGE}}\n",
+    "        env:\n          NODE_OPTIONS: --import ./src/evil.mjs\n        run: {{AGE}}\n",
+    "move this step after the code scan"
+   ],
+   [
+    "a second command under the age step",
+    "        run: {{AGE}}\n",
+    "        run: {{AGE}}\n          && bash scripts/mine.sh\n",
+    "move this step after the code scan"
+   ],
+   [
+    "a checkout of something else",
+    "        if: steps.draft.outputs.draft != 'true'\n      - name: Which",
+    "        if: steps.draft.outputs.draft != 'true'\n        with:\n          ref: other\n      - name: Which",
+    "move this step after the code scan"
+   ],
+   [
+    "the guards before the scan",
+    "      - name: Age\n",
+    "      - name: Guards\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: {{DIRECT}} {{SELF}}\n      - name: Age\n",
+    "move this step after the code scan"
+   ],
+   [
+    "the project's code between the scan and the guards",
+    "      - name: Guards\n",
+    "      - name: Mine\n        if: steps.draft.outputs.draft != 'true' && !cancelled()\n        run: make things\n      - name: Guards\n",
+    "the step right after the scan"
+   ],
+   [
+    "a shell that runs nothing, for every step",
+    "    timeout-minutes: 15\n",
+    "    timeout-minutes: 15\n    defaults:\n      run:\n        shell: bash -c true {0}\n",
+    "out of ci.yml's check job"
+   ],
+   [
+    "the same after the steps",
+    "  other:\n",
+    "    defaults:\n      run:\n        shell: bash -c true {0}\n  other:\n",
+    "out of ci.yml's check job"
+   ],
+   [
+    "the same for the whole workflow",
+    "jobs:\n",
+    "defaults:\n  run:\n    shell: bash -c true {0}\njobs:\n",
+    "out of ci.yml's top level"
+   ],
+   [
+    "a setting that reaches the scan",
+    "    timeout-minutes: 15\n",
+    "    timeout-minutes: 15\n    env:\n      NODE_OPTIONS: --import ./src/evil.mjs\n",
+    "out of the check job's env"
+   ],
+   [
+    "the same on one line",
+    "    timeout-minutes: 15\n",
+    "    timeout-minutes: 15\n    env: { NODE_OPTIONS: x }\n",
+    "out of ci.yml's check job"
+   ],
+   [
+    "a container",
+    "    timeout-minutes: 15\n",
+    "    timeout-minutes: 15\n    container: mine\n",
+    "out of ci.yml's check job"
+   ],
+   [
+    "a line hidden after a control character",
+    "on: push\n",
+    "on: push # x\u000benv: 1\n",
+    "isn't plain text"
    ]
   ],
   "installs": {
    "good": [
     "pip install --require-hashes --only-binary :all: -r tools/sast/requirements.txt",
     "pip install --require-hashes -r requirements.txt",
-    "cat tools/sast/requirements.txt"
+    "cat tools/sast/requirements.txt",
+    "- run: pip install --require-hashes -r requirements.txt\n- with:\n    key: ${{ hashFiles('tools/sast/requirements.txt') }}",
+    "- run: cat tools/sast/requirements.txt\n- run: pip install -r requirements.txt"
    ],
    "bad": [
     "pip install --require-hashes -r tools/sast/requirements.txt",
     "python3 -m pip install --only-binary :all: -r tools/sast/requirements.txt",
     "pip download -r tools/sast/requirements.txt",
-    "pip install \\\n  -r tools/sast/requirements.txt"
+    "pip install \\\n  -r tools/sast/requirements.txt",
+    "- working-directory: tools/sast\n  run: pip install --require-hashes -r requirements.txt",
+    "- run: |\n    cd ./tools/./sast\n    pip install --require-hashes -r requirements.txt",
+    "defaults:\n  run:\n    working-directory: tools/sast\njobs:\n  a:\n    steps:\n      - run: pip3 install --require-hashes -r requirements.txt"
    ]
   }
+ },
+ "changed": {
+  "about": "One suppressed finding, at the base and now. fresh: whether the summary must show it.",
+  "rule": "js-shell",
+  "cases": [
+   [
+    "the same line, moved",
+    "exec(cmd); // nosemgrep: js-shell -- cmd is a constant here\n",
+    "\n\n  exec(cmd); // nosemgrep: js-shell -- cmd is a constant here\n",
+    3,
+    3,
+    false
+   ],
+   [
+    "the line's code changed",
+    "exec(cmd); // nosemgrep: js-shell -- cmd is a constant here\n",
+    "exec(req.query.x); // nosemgrep: js-shell -- cmd is a constant here\n",
+    1,
+    1,
+    true
+   ],
+   [
+    "the next line's code changed",
+    "// nosemgrep: js-shell -- cmd is a constant here\nexec(cmd);\n",
+    "// nosemgrep: js-shell -- cmd is a constant here\nexec(req.query.x);\n",
+    2,
+    2,
+    true
+   ],
+   [
+    "a later line of the same call changed",
+    "exec( // nosemgrep: js-shell -- cmd is a constant here\n  cmd,\n);\n",
+    "exec( // nosemgrep: js-shell -- cmd is a constant here\n  req.query.x,\n);\n",
+    1,
+    3,
+    true
+   ],
+   [
+    "another reason",
+    "exec(cmd); // nosemgrep: js-shell -- cmd is a constant here\n",
+    "exec(cmd); // nosemgrep: js-shell -- cmd comes from the settings\n",
+    1,
+    1,
+    true
+   ]
+  ]
  }
 }

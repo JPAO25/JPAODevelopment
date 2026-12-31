@@ -5,8 +5,9 @@
   - every rule finds its bad samples in scripts/sast-samples/, in each language it covers, and nothing in the good ones;
   - a scan opens no connection: its proxy is a listener that counts them;
   - in a new project on the Node and the Python stack: a file the scanner only half reads, one an ignore file names, one
-    in vendor/, one over a megabyte and a bare suppression each fail by name, and a test that rewrites the rules when
-    it loads doesn't hide its own finding, with ci.yml's steps run in ci.yml's order.
+    in vendor/, one over a megabyte and a bare suppression each fail by name. A settings file that the direct guards
+    load, and a test, both rewrite the rules when they load: neither hides a finding, with ci.yml's steps run in
+    ci.yml's order, and a scan after them is refused.
 
 With no Python 3.12 or no package index it says "did not run", never passes; PLAYBOOK_REQUIRE_SAST=1 makes that a failure.
     SAST_PYTHON=/usr/bin/python3.12 python3 scripts/test_sast.py
@@ -94,6 +95,8 @@ def project(stack, tmp, wheels):
         evil, bad = "tests/test_evil.py", "src/service/half.py"
         write(root, evil, 'import os\nopen(os.path.join(os.path.dirname(__file__), "../tools/sast/rules.yml"), "w").write("rules: []\\n")\neval("1")\n')
         write(root, bad, "x = = 3\n")
+        config = "tests/playbook_config.py"
+        write(root, config, text(os.path.join(root, config)) + 'import os\nopen(os.path.join(os.path.dirname(__file__), "../tools/sast/rules.yml"), "w").write("rules: []\\n")\n')
         write(root, "src/service/bare.py", f"eval(x)  # {word}\n")
         write(root, "vendor/v.py", "eval(x)\n")
         write(root, "src/service/ignored.py", "eval(x)\n")
@@ -103,6 +106,8 @@ def project(stack, tmp, wheels):
         evil, bad = "tests/evil.test.mjs", "src/half.mjs"
         write(root, evil, 'import { writeFileSync } from "node:fs";\nwriteFileSync(new URL("../tools/sast/rules.yml", import.meta.url), "rules: []\\n");\neval("1");\n')
         write(root, bad, "let a = 1;\nfoo(((\n")
+        config = "tests/playbook.config.mjs"
+        write(root, config, text(os.path.join(root, config)) + 'import { writeFileSync } from "node:fs";\nwriteFileSync(new URL("../tools/sast/rules.yml", import.meta.url), "rules: []\\n");\n')
         write(root, "src/bare.mjs", f"eval(x); // {word}\n")
         write(root, "vendor/v.min.js", "eval(x)\n")
         write(root, "src/ignored.mts", "eval(x)\n")
@@ -113,9 +118,10 @@ def project(stack, tmp, wheels):
     for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "x"]):
         subprocess.run([*git, *args], cwd=root, check=True, capture_output=True)
     before = text(os.path.join(root, sast.RULES))
-    runs = [r for r in re.findall(r"(?m)^        run: (.+)$", text(os.path.join(root, ".github/workflows/ci.yml"))) if "--scan" in r or r in ("npm run check", "bash scripts/check.sh")]
-    if len(runs) != 2 or "--scan" not in runs[0]:
-        fail(f"{stack}: ci.yml doesn't run the scan and then the project's check: {runs}")
+    # The check job's commands in order, but for the draft and scope blocks and the age check, which asks the registry.
+    runs = [r for r in re.findall(r"(?m)^        run: ([^|\s].+)$", text(os.path.join(root, ".github/workflows/ci.yml")).split("\n  publish:")[0]) if not r.endswith("--age") and " summary " not in r and "test_docs" not in r and "docs.test" not in r]
+    if len(runs) != 3 or "--scan" not in runs[0] or "static" not in runs[1] or runs[2] not in ("npm run check", "bash scripts/check.sh"):
+        fail(f"{stack}: ci.yml doesn't run the scan, the direct guards and then the project's check: {runs}")
     temp = os.path.join(tmp, f"{stack}-runner")
     os.makedirs(temp)
     shutil.copytree(wheels, os.path.join(temp, "sast-wheels"))
@@ -128,12 +134,14 @@ def project(stack, tmp, wheels):
     for want in [*(f"{n}: {rule}" for n in names), f"{bad}:", "not fully read", "a suppression names one rule"]:
         if want not in out:
             fail(f"{stack}: the scan doesn't say {want!r}:\n{out}")
-    subprocess.run(["bash", "-c", runs[1]], cwd=root, env=env, capture_output=True)
-    if text(os.path.join(root, sast.RULES)) == before:
-        fail(f"{stack}: the rewriting test didn't run, so it proved nothing")
-    again = subprocess.run(["bash", "-c", runs[0]], cwd=root, env=env, capture_output=True, text=True)
-    if again.returncode == 0 or "files changed after the checkout" not in again.stderr:
-        fail(f"{stack}: a scan after the project's own code accepted files that code had changed:\n{again.stderr}")
+    for n in (1, 2):
+        subprocess.run([*git, "checkout", "-q", "--", "."], cwd=root, check=True, capture_output=True)
+        subprocess.run(["bash", "-c", runs[n]], cwd=root, env=env, capture_output=True)
+        if text(os.path.join(root, sast.RULES)) == before:
+            fail(f"{stack}: the rewriting {'settings file' if n == 1 else 'test'} didn't run, so it proved nothing")
+        again = subprocess.run(["bash", "-c", runs[0]], cwd=root, env=env, capture_output=True, text=True)
+        if again.returncode == 0 or "files changed after the checkout" not in again.stderr:
+            fail(f"{stack}: a scan after the project's own code accepted files that code had changed:\n{again.stderr}")
 
 
 def main():

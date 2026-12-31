@@ -40,12 +40,47 @@ rules:
               - pattern: $X.execSync($CMD, ...)
               - pattern: child_process.exec($CMD, ...)
               - pattern: cp.exec($CMD, ...)
-          - pattern-not: exec("...", ...)
-          - pattern-not: execSync("...", ...)
-          - pattern-not: $X.execSync("...", ...)
-          - pattern-not: $X.exec("...", ...)
+              - pattern: require("child_process").exec($CMD, ...)
+              - pattern: require("node:child_process").exec($CMD, ...)
+              # The module, or its function, under a name of the file's own.
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: |
+                          import $X from "$M";
+                          ...
+                      - pattern-inside: |
+                          import * as $X from "$M";
+                          ...
+                      - pattern-inside: |
+                          $X = require("$M");
+                          ...
+                      - pattern-inside: |
+                          $X = await import("$M");
+                          ...
+                  - metavariable-regex: { metavariable: $M, regex: "^(node:)?child_process$" }
+                  - pattern: $X.exec($CMD, ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: |
+                          import {..., $REAL as $F, ...} from "$M";
+                          ...
+                      - pattern-inside: |
+                          const {..., $REAL: $F, ...} = require("$M");
+                          ...
+                  - metavariable-regex: { metavariable: $M, regex: "^(node:)?child_process$" }
+                  - metavariable-regex: { metavariable: $REAL, regex: "^exec(Sync)?$" }
+                  - pattern: $F($CMD, ...)
+          - pattern-not: $ANY("...", ...)
       - pattern: "$F(..., {..., shell: true, ...}, ...)"
       - pattern: "$X.$F(..., {..., shell: true, ...}, ...)"
+      # A shell by its name, or one a variable switches on.
+      - patterns:
+          - pattern-either:
+              - pattern: "$F(..., {..., shell: $S, ...}, ...)"
+              - pattern: "$X.$F(..., {..., shell: $S, ...}, ...)"
+          - metavariable-regex: { metavariable: $F, regex: "^(spawn|execFile)(Sync)?$" }
+          - pattern-not: "$F(..., {..., shell: false, ...}, ...)"
+          - pattern-not: "$X.$F(..., {..., shell: false, ...}, ...)"
   - id: py-shell
     languages: [python]
     severity: ERROR
@@ -88,7 +123,7 @@ rules:
       - pattern-either:
           - pattern: $NAME = <... Math.random() ...>
           - pattern: "({..., $NAME: <... Math.random() ...>, ...})"
-      - metavariable-regex: { metavariable: $NAME, regex: "(?i).*(token|secret|passw|nonce|salt|session|csrf|otp|api_?key).*" }
+      - metavariable-regex: { metavariable: $NAME, regex: ".*((?i:token|secret|passw|nonce|salt|session|csrf|api_?key)|(?<![A-Za-z])otp(?![a-z])|(?<=[a-z0-9_])Otp(?![a-z])|OTP).*" }
   - id: py-weak-random
     languages: [python]
     severity: ERROR
@@ -97,7 +132,7 @@ rules:
       - pattern-either:
           - pattern: $NAME = <... random.$F(...) ...>
           - pattern: "$X.$NAME = <... random.$F(...) ...>"
-      - metavariable-regex: { metavariable: $NAME, regex: "(?i).*(token|secret|passw|nonce|salt|session|csrf|otp|api_?key).*" }
+      - metavariable-regex: { metavariable: $NAME, regex: ".*((?i:token|secret|passw|nonce|salt|session|csrf|api_?key)|(?<![A-Za-z])otp(?![a-z])|(?<=[a-z0-9_])Otp(?![a-z])|OTP).*" }
   - id: js-weak-hash
     languages: [javascript, typescript]
     severity: ERROR

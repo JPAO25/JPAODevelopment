@@ -2,7 +2,7 @@
 
 | Workflow | File | Runs on | What it does | Can write |
 |---|---|---|---|---|
-| Check | `.github/workflows/ci.yml` | PRs ready for review, pushes to `main` | The playbook's direct guards, each new package's age, the code scan, then `npm run check`: the bot's tests and the playbook's guards | Nothing |
+| Check | `.github/workflows/ci.yml` | PRs ready for review, pushes to `main` | Each new package's age, the code scan, the playbook's direct guards, then `npm run check`: the bot's tests and the playbook's guards | Nothing |
 | Run | `.github/workflows/run.yml` | By hand, or a dependable clock through the API. Production: `main`'s workflow runs it only for the owner, after they approve it in the `production` environment, which holds its secrets | One run of the bot for an environment | Nothing (publishing is the data gate's job) |
 
 ## When the code scan fails

@@ -65,40 +65,41 @@ jobs:
           else s=full; fi
           [ "$s" = docs ] || s=full
           echo "scope=$s" >> "$GITHUB_OUTPUT"
-      - name: Playbook guards no check script can drop
-        if: steps.draft.outputs.draft != 'true'
-        run: python3 -m unittest tests.test_baseline tests.test_workflows tests.test_opt_in tests.test_control_files tests.test_dependencies tests.test_quarantine tests.test_static_analysis
+      # First what runs only the playbook's own scripts: each new package's age, then the code scan (ADR-0004 rule 9). The
+      # guards after them load files the project owns, which could change what is scanned. Steps of your own go after the
+      # guards. If one of these fails, the job fails, and the others still run and report.
       - name: Dependency age (guard:dependency-age; waits for optIns.dependencyGuard)
         id: age
         if: steps.draft.outputs.draft != 'true' && !cancelled()
         timeout-minutes: 3
-        run: python3 scripts/dependencies.py --age
-      - name: Control files and opt-ins in this change
-        if: steps.draft.outputs.draft != 'true' && !cancelled() && github.event_name == 'pull_request'
-        run: python3 scripts/playbook_guards.py summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"
-      # The code scan (ADR-0004 rule 9): after the playbook's own guards, before any of the project's code. Steps of your own
-      # go after it. If a guard, the scan or the tests fail, the job fails, and the others still run and report.
+        run: python3 -IB scripts/dependencies.py --age
       - name: Python for the code scan
         id: sast-python
-        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success'
+        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'
         timeout-minutes: 1
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           update-environment: false   # the project keeps its own
       - name: The code scan's packages, kept between runs
-        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success'
+        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'
         timeout-minutes: 1
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/sast-wheels
           key: sast-${{ runner.os }}-${{ hashFiles('tools/sast/requirements.txt') }}
       - name: Code scan (guard:static-analysis; waits for optIns.staticAnalysis)
-        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success'
+        if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope != 'docs' && steps.age.outcome == 'success' && steps.age.outputs.scan == 'true'
         timeout-minutes: 4
         env:
           SAST_PYTHON: ${{ steps.sast-python.outputs.python-path }}
-        run: python3 scripts/static_analysis.py --scan
+        run: python3 -IB scripts/static_analysis.py --scan
+      - name: Playbook guards no check script can drop
+        if: steps.draft.outputs.draft != 'true' && !cancelled()
+        run: python3 -m unittest tests.test_baseline tests.test_workflows tests.test_opt_in tests.test_control_files tests.test_dependencies tests.test_quarantine tests.test_static_analysis
+      - name: Control files and opt-ins in this change
+        if: steps.draft.outputs.draft != 'true' && !cancelled() && github.event_name == 'pull_request'
+        run: python3 scripts/playbook_guards.py summary "$PLAYBOOK_BASE" >> "$GITHUB_STEP_SUMMARY"
       - name: Docs-only change, every guard that reads the docs
         if: steps.draft.outputs.draft != 'true' && !cancelled() && steps.scope.outputs.scope == 'docs'
         run: PYTHONPATH=src python3 -m unittest tests.test_docs tests.test_playbook tests.test_layers tests.test_tech_stack tests.test_openapi tests.test_contract_examples tests.test_risk_register tests.test_engineering

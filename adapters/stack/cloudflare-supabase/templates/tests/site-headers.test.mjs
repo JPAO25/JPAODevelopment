@@ -1,6 +1,7 @@
 // The smoke test's header check (security baseline rule 12b) names each header that is missing or weakened.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { missingHeaders } from "../scripts/site-headers.mjs";
 
 const PUBLIC = {
@@ -35,8 +36,15 @@ test("a header that is there but weakened is named too", () => {
     ["strict-transport-security", "includeSubDomains"], ["strict-transport-security", "max-age=0; includeSubDomains, max-age=31536000; includeSubDomains"],
     ["content-security-policy", "frame-ancestors *"], ["content-security-policy", "frame-ancestors 'self' https://other.example"], ["content-security-policy", "frame-ancestors"],
     ["content-security-policy", "default-src 'self'"], ["permissions-policy", " "],
+    ["strict-transport-security", "max-age=1; includeSubDomains"], ["permissions-policy", "nonsense"], ["permissions-policy", "camera=*, microphone=*"], ["permissions-policy", "camera=(), microphone=*"], ["permissions-policy", "fullscreen=*"],
   ]) assert.equal(missingHeaders({ ...PUBLIC, [name]: value }).length, 1, `${name}: ${value}`);
   assert.equal(missingHeaders({ ...ADMIN, "content-security-policy": "frame-ancestors 'self'" }, { admin: true }).length, 1);
   assert.equal(missingHeaders({ ...ADMIN, "referrer-policy": "no-referrer, unsafe-url" }, { admin: true }).length, 1);
   assert.deepEqual(missingHeaders({ ...PUBLIC, "content-security-policy": "default-src 'self', frame-ancestors 'none'" }), [], "two policies, both in force");
+});
+
+// The smoke script is the project's own, so one from before this check only gets a reminder.
+test("the smoke test asks for the headers", () => {
+  const p = new URL("../scripts/smoke.mjs", import.meta.url);
+  if (!existsSync(p) || !/missingHeaders\(/.test(readFileSync(p, "utf8"))) console.log("- the site's security headers aren't checked: scripts/smoke.mjs doesn't call missingHeaders (scripts/site-headers.mjs shows how)");
 });

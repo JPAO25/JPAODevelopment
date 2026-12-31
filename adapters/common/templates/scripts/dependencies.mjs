@@ -16,7 +16,7 @@
 //     .playbook.json: { "rule": "dependency-age:<name>@<version>", ... } (the release runbook's hotfix path).
 //   The code scan's lockfile (tools/sast/requirements.txt, Python packages) is held to the same rules in both guards.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -95,11 +95,14 @@ export async function ageProblems(list, { meta, now = Date.now(), allowed = [] }
 }
 
 // The code scan's lockfile: every line is name==version with a sha256 hash, from PYPI. No other option, index or URL.
-const pyLines = (text) => text.replace(/(^|\s)#.*$/gm, "$1").replace(/\\\n/g, " ").split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter(Boolean);
+const pyLines = (text) => text.replace(/\r\n/g, "\n").replace(/(^|\s)#.*$/gm, "$1").replace(/\\\n/g, " ").split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter(Boolean);
 const PIN = /^([A-Za-z0-9][\w.-]*)==(\d[\w.+!-]*)((?: --hash=sha256:[0-9a-f]{64})*)$/;
 export function scanLockProblems(text) {
   const out = [], seen = new Set(), bad = (m) => out.push(`${SCAN_LOCK}: ${m}`);
   if (text == null) return [`${SCAN_LOCK} is missing`];
+  // The installer ends a line at more characters than this reader does, so one could hide a package in a comment.
+  const odd = /[^\t\n\x20-\x7e]/.exec(text.replace(/\r\n/g, "\n"));
+  if (odd) return [`${SCAN_LOCK}: holds a character that isn't plain text (code ${odd[0].charCodeAt(0)}), which could hide a package`];
   const lines = pyLines(text);
   for (const l of lines) {
     if (l.replace(/\/$/, "") === `--index-url ${PYPI}`) continue;
@@ -173,6 +176,8 @@ async function pypiMeta(name, version) {
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes("--age")) {
   const { record, on, packages, scanLock } = project();
   if (!on) { console.log("- guard:dependency-age did not run: optIns.dependencyGuard isn't true"); process.exit(0); }
+  // Tells the workflow whether to set the code scan up at all.
+  if (record.optIns?.staticAnalysis === true && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "scan=true\n");
   // On every event: the code scan installs from this file only when this step passed.
   const lockProblems = scanLock == null ? [] : scanLockProblems(scanLock);
   if (lockProblems.length) { for (const p of lockProblems) console.error(`guard:dependencies: ${p}`); process.exit(1); }

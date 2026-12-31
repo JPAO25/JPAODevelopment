@@ -34,6 +34,7 @@ test("a missing or false example fails and names its operation", () => {
 test("guard:contract-examples: every documented body has an example, and every example is true", () => {
   const P = join(ROOT, ".playbook.json"), on = existsSync(P) && JSON.parse(readFileSync(P, "utf8")).optIns?.contractExamples === true;
   if (!on) { console.log("- guard:contract-examples is off: optIns.contractExamples isn't set"); return; }
+  assert.ok(existsSync(join(ROOT, SPEC)), `${SPEC} is missing (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed ${SPEC})`);
   const { problems, operations, examples } = contractProblems(JSON.parse(readFileSync(join(ROOT, SPEC), "utf8")));
   console.log(`- guard:contract-examples read ${examples} example(s) of ${operations} operation(s)`);
   assert.deepEqual(problems, []);

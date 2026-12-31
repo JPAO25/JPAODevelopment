@@ -42,6 +42,8 @@ class ContractExamples(unittest.TestCase):
         if not (os.path.exists(p) and (json.load(open(p)).get("optIns") or {}).get("contractExamples") is True):
             print("- guard:contract-examples is off: optIns.contractExamples isn't set")
             return
-        problems, operations, examples = contract_problems(json.load(open(os.path.join(ROOT, SPEC), encoding="utf-8")))
+        self.assertTrue(os.path.exists(os.path.join(ROOT, SPEC)), f"{SPEC} is missing (start it with node scripts/playbook-drift.mjs --playbook <dir> --seed {SPEC})")
+        with open(os.path.join(ROOT, SPEC), encoding="utf-8") as h:
+            problems, operations, examples = contract_problems(json.load(h))
         print(f"- guard:contract-examples read {examples} example(s) of {operations} operation(s)")
         self.assertEqual(problems, [])

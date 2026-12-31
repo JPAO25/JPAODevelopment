@@ -9,6 +9,7 @@ The checker knows the schema words below and fails on any other, so it never pas
 made-up data: an example never holds a real person's.
 """
 import datetime
+import fractions
 import json
 import re
 import urllib.parse
@@ -17,7 +18,9 @@ SPEC = "docs/api/openapi.json"
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 # Words that only describe. discriminator only helps a reader pick: oneOf or anyOf does the checking.
 NOTES = {"title", "description", "default", "example", "examples", "deprecated", "readOnly", "writeOnly", "$comment", "externalDocs", "xml", "discriminator"}
-TEXT = re.compile(r"(?:text/|application/(?:.*\+)?(?:json|xml|x-ndjson|x-www-form-urlencoded)\b|multipart/form-data\b|\*/\*)", re.I)
+# A body with a type like the first needs no example; one like the second always does; any other does once it has a schema.
+FILE = re.compile(r"(?:(?:image|audio|video|font)/(?!.*[+]xml)|application/(?:octet-stream|pdf|zip|gzip|wasm|x-(?:tar|gzip|7z-compressed|bzip2?)|vnd\.(?:ms-|openxmlformats-|oasis\.opendocument\.)[^+]*)\s*(?:;|\Z))", re.I)
+READABLE = re.compile(r"\Atext/|[/*]\*|[/+.-](?:json5?|jsonl|xml|ya?ml|toml|csv|sql|graphql|javascript|ndjson|x-www-form-urlencoded|form-data)\b", re.I)
 
 
 def _number(v):
@@ -59,21 +62,70 @@ def _show(v):
     return s[:57] + "…" if len(s) > 60 else s
 
 
+# What \s, \S and . mean in the document's patterns, written out because Python's differ.
+SPACE = r"\t-\r \xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+NOT_SPACE = r"\x00-\x08\x0e-\x1f\x21-\x9f\xa1-\u167f\u1681-\u1fff\u200b-\u2027\u202a-\u202e\u2030-\u205e\u2060-\u2fff\u3001-\ufefe\uff00-\U0010ffff"
+ESCAPE = re.compile(r"\\(?:[dDwWsSnrtfv]|x[0-9a-fA-F]{2}|u(?![dD][89a-fA-F])[0-9a-fA-F]{4}|[$^\\.*+?()\[\]{}|/])")
+
+
 def _regex(p):
-    """The pattern as the document means it: $ is the very end, and \\d and \\w are plain letters and digits."""
+    """The pattern as the document means it, or None. Patterns are held to what JavaScript and Python read alike, so a
+    document means the same on every stack: no lookbehind, back reference, named group, inline flag or \\p{…}. Each
+    character, class or group may be repeated once."""
     if not isinstance(p, str):
         return None
-    out, group, i = "", False, 0
+    out, opened, repeat, i = "", [], False, 0   # repeat: whether what came just before may be repeated
     while i < len(p):
-        c = p[i]
-        if c == "\\":
-            out, i = out + p[i:i + 2], i + 2
-            continue
-        group = True if c == "[" else False if c == "]" else group
-        out, i = out + (r"\Z" if c == "$" and not group else c), i + 1
+        x = p[i]
+        if x == "\\" and p[i + 1:i + 2] in ("b", "B"):
+            out, repeat, i = out + p[i:i + 2], False, i + 2
+        elif x == "\\":
+            m = ESCAPE.match(p, i)
+            if not m:
+                return None
+            out += {r"\s": f"[{SPACE}]", r"\S": f"[{NOT_SPACE}]"}.get(m.group(), m.group())
+            repeat, i = True, m.end()
+        elif x == "[":
+            n = 2 if p[i + 1:i + 2] == "^" else 1
+            out, i = out + p[i:i + n], i + n
+            if p[i:i + 1] == "]":
+                return None
+            while i < len(p) and p[i] != "]":
+                if p[i] != "\\":
+                    out, i = out + ("\\" if p[i] in "[&~|" else "") + p[i], i + 1
+                    continue
+                m = ESCAPE.match(p, i)
+                word = m.group() if m else p[i:i + 2]
+                if not m and word != r"\-":
+                    return None
+                out, i = out + {r"\s": SPACE, r"\S": NOT_SPACE}.get(word, word), i + len(word)
+            if i >= len(p):
+                return None
+            out, repeat, i = out + "]", True, i + 1
+        elif x == "(":
+            kind = p[i + 2:i + 3] if p[i + 1:i + 2] == "?" else None
+            if kind is not None and (not kind or kind not in ":=!"):
+                return None
+            opened.append(kind not in ("=", "!"))
+            n = 3 if kind else 1
+            out, repeat, i = out + p[i:i + n], False, i + n
+        elif x == ")":
+            if not opened:
+                return None
+            out, repeat, i = out + x, opened.pop(), i + 1
+        elif x in "*+?{":
+            m = re.compile(r"\{[0-9]{1,5}(?:,[0-9]{0,5})?\}|[*+?]").match(p, i)
+            if not repeat or not m:
+                return None
+            n = len(m.group()) + (p[m.end():m.end() + 1] == "?")
+            out, repeat, i = out + p[i:i + n], False, i + n
+        elif x in "}]":
+            return None
+        else:
+            out, repeat, i = out + {"$": r"\Z", ".": r"[^\n\r\u2028\u2029]"}.get(x, x), x not in "|^$", i + 1
     try:
-        return re.compile(out, re.A)
-    except re.error:
+        return None if opened else re.compile(out, re.A)
+    except (re.error, OverflowError):
         return None
 
 
@@ -86,8 +138,8 @@ def _types(w):
 
 
 def _off_multiple(v, w):
-    q = v / w
-    return abs(q - round(q)) > 1e-9 * max(1, abs(q))
+    """Compares the numbers as they're written, so 0.3 is a multiple of 0.1 and 3000000001 isn't one of 2."""
+    return abs(v) == float("inf") or v != v or (fractions.Fraction(str(v)) / fractions.Fraction(str(w))).denominator != 1
 
 
 # Each word: whether the word itself is written right, and what's wrong with a value (None: nothing).
@@ -104,7 +156,7 @@ WORDS = {
     "maximum": (_number, lambda v, w: f"is over {w}" if _number(v) and v > w else None),
     "exclusiveMinimum": (_number, lambda v, w: f"isn't over {w}" if _number(v) and v <= w else None),
     "exclusiveMaximum": (_number, lambda v, w: f"isn't under {w}" if _number(v) and v >= w else None),
-    "multipleOf": (lambda w: _number(w) and w > 0, lambda v, w: f"isn't a multiple of {w}" if _number(v) and _off_multiple(v, w) else None),
+    "multipleOf": (lambda w: _number(w) and 0 < w < float("inf"), lambda v, w: f"isn't a multiple of {w}" if _number(v) and _off_multiple(v, w) else None),
     "minItems": (_count, lambda v, w: f"has fewer than {w} items" if isinstance(v, list) and len(v) < w else None),
     "maxItems": (_count, lambda v, w: f"has more than {w} items" if isinstance(v, list) and len(v) > w else None),
     "uniqueItems": (lambda w: isinstance(w, bool), lambda v, w: "has the same item twice" if w and isinstance(v, list) and len({_same(x) for x in v}) < len(v) else None),
@@ -229,7 +281,7 @@ def value_problems(doc, schema, v, side="response", path="$", depth=0):
 
 class _Reader:
     def __init__(self, doc):
-        self.doc, self.problems, self.done, self.operations, self.examples = doc, {}, set(), 0, 0
+        self.doc, self.problems, self.done, self.operations, self.examples = doc, {}, {}, 0, 0   # done: each schema, and the sides its own examples were checked for
 
     def bad(self, m):
         self.problems[m] = True
@@ -251,9 +303,9 @@ class _Reader:
 
     def own(self, schema, side, at):
         """The examples written inside a schema, at any depth."""
-        if not isinstance(schema, dict) or id(schema) in self.done:
+        if not isinstance(schema, dict) or side in self.done.get(id(schema), ()):
             return
-        self.done.add(id(schema))
+        self.done.setdefault(id(schema), set()).add(side)
         listed = schema.get("examples", [])
         if not isinstance(listed, list):
             self.bad(f"{at}: a schema's \"examples\" is a list")
@@ -297,7 +349,7 @@ class _Reader:
 
     def content(self, c, side, at):
         for kind, media in (c if isinstance(c, dict) else {}).items():
-            self.holder(media if isinstance(media, dict) else {}, side, f"{at} ({kind})", bool(TEXT.match(kind)))
+            self.holder(media if isinstance(media, dict) else {}, side, f"{at} ({kind})", not FILE.match(kind) and (bool(READABLE.search(kind)) or isinstance(media, dict) and "schema" in media))
 
     def path_item(self, raw, name):
         item = self.deref(raw, name)
@@ -343,6 +395,6 @@ def contract_problems(doc):
         words = word_problems(doc, s, at)
         for m in words:
             r.bad(m)
-        if not words:
+        if not words and id(s) not in r.done:
             r.own(s, "response", at)
     return list(r.problems), r.operations, r.examples

@@ -1,15 +1,24 @@
-// The code scan's bad samples (scripts/test-sast.sh). Each line with a "bad:" note is found by that rule, and no other line is.
-import { exec, execSync, spawn } from "node:child_process";
+// The code scan's bad samples (scripts/test_sast.py). Each line with a "bad:" note is found by that rule, and no other line is.
+import { exec, exec as run, execSync, spawn } from "node:child_process";
+import * as child from "node:child_process";
+const proc = require("child_process");
 import crypto, { createHash, createHmac } from "node:crypto";
 eval(input); // bad: js-eval
 const f = new Function("a", body); // bad: js-eval
 setTimeout("go()", 10); // bad: js-eval
 exec(`ls ${dir}`); // bad: js-shell
 execSync("rm " + dir, { cwd }); // bad: js-shell
+run(`ls ${dir}`); // bad: js-shell
+child.exec("ls " + dir); // bad: js-shell
+proc.exec(cmd); // bad: js-shell
+require("node:child_process").exec(cmd); // bad: js-shell
 spawn(cmd, args, { stdio: "pipe", shell: true }); // bad: js-shell
+spawn(cmd, { shell: "/bin/bash" }); // bad: js-shell
+child.spawn(cmd, args, { shell: useShell }); // bad: js-shell
 fetchIt(url, { rejectUnauthorized: false }); // bad: js-tls-off
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"; // bad: js-tls-off
 const sessionToken = Math.random().toString(36).slice(2); // bad: js-weak-random
+const userOtp = Math.floor(Math.random() * 1e6); // bad: js-weak-random
 const user = { apiKey: "k" + Math.random() }; // bad: js-weak-random
 createHash("md5").update(x); // bad: js-weak-hash
 crypto.createHmac("sha1", key); // bad: js-weak-hash

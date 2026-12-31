@@ -26,6 +26,10 @@ test("guard:static-analysis: the summary names every new suppression, with no ma
   const { path, base, head, lines } = CASES.new, all = marks(path, head), fresh = newOnes(all, () => base);
   assert.deepEqual(fresh.map((m) => m.line), lines);
   assert.equal(newOnes(all, () => null).length, 3, "no base: all are new");
+  for (const [why, was, now, line, end, isNew] of CASES.changed.cases) {
+    const r = judge({ files: { "a.js": now }, status: 0, report: { results: [{ check_id: CASES.changed.rule, path: "a.js", start: { line }, end: { line: end } }], errors: [], paths: { scanned: ["a.js"] } } });
+    assert.deepEqual(r.problems, [], why); assert.equal(newOnes(r.suppressed, () => was).length, isNew ? 1 : 0, why);
+  }
   const text = summary(all, fresh);
   assert.match(text, /2 finding\(s\) newly suppressed/); assert.match(text, /a\.js:3/); assert.doesNotMatch(text, /\]\(http/);
   assert.match(summary(all, []), /No finding is newly suppressed/);
@@ -47,6 +51,7 @@ test("guard:dependency-age: a new or changed package of the code scan is old eno
   assert.deepEqual(await pinAgeProblems(pins, { meta: meta(13), now, allowed: want }), [], "an exception that hasn't expired");
   assert.equal((await pinAgeProblems(pins, { meta: async () => ({ urls: [] }), now })).length, 2, "no upload time");
   assert.equal((await pinAgeProblems(pins, { meta: async () => ({ urls: [{ upload_time_iso_8601: "soon" }] }), now })).length, 2, "an upload time that can't be read");
+  assert.equal((await pinAgeProblems(pins, { meta: async () => ({ urls: [{ upload_time_iso_8601: "2026-01-01T00:00:00Z" }, {}] }), now })).length, 2, "one file with no upload time");
   assert.equal((await pinAgeProblems(pins, { meta: async () => { throw new Error("HTTP 503"); }, now })).length, 2, "the index can't be reached");
 });
 

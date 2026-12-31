@@ -156,6 +156,8 @@ scripts/test-fingerprint-sql.sh
 # 5f. The code scan's rules on their samples and on hostile projects, with the real scanner (scripts/test_sast.py). It
 #     needs Python 3.12 and the package index, or says it did not run; on GitHub, Check's own job runs and requires it.
 if [ "${GITHUB_ACTIONS:-}" = true ]; then echo "- guard:sast-rules runs in Check's sast job"; else python3 scripts/test_sast.py; fi
+# 5g. The smoke test refuses a site without its security headers (scripts/test_smoke_headers.py).
+python3 scripts/test_smoke_headers.py
 git config --global init.defaultBranch main >/dev/null 2>&1 || true
 for A in adapters/stack/*/; do
   for P in lightweight standard advanced; do
