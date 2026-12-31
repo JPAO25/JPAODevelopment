@@ -120,6 +120,9 @@ def project(stack, tmp, wheels):
     before = text(os.path.join(root, sast.RULES))
     # The check job's commands in order, but for the draft and scope blocks and the age check, which asks the registry.
     runs = [r for r in re.findall(r"(?m)^        run: ([^|\s].+)$", text(os.path.join(root, ".github/workflows/ci.yml")).split("\n  publish:")[0]) if not r.endswith("--age") and " summary " not in r and "test_docs" not in r and "docs.test" not in r]
+    if len(runs) != 4 or "platform" not in runs[1] or not runs[1].endswith("--compare"):
+        fail(f"{stack}: ci.yml doesn't compare the platform settings right after the scan: {runs}")
+    del runs[1]  # It asks the code host. guard:platform-drift tests it.
     if len(runs) != 3 or "--scan" not in runs[0] or "static" not in runs[1] or runs[2] not in ("npm run check", "bash scripts/check.sh"):
         fail(f"{stack}: ci.yml doesn't run the scan, the direct guards and then the project's check: {runs}")
     temp = os.path.join(tmp, f"{stack}-runner")
