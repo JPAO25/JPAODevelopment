@@ -33,6 +33,8 @@ const DELIM = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const NEW_BLOCK = /^(?:#{1,6}(?:[ \t]|$)|<!--|>|```|~~~|[-*+][ \t]|([-*_])[ \t]*(?:\1[ \t]*){2,}$)/;
 // The marks a list or a quote puts before a line, and the start of HTML after them.
 const LEAD = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])+/;
+// A tag named as code in a cell is only text.
+const CODE = /(?<![`\\])`[^`|]+`(?!`)/g;
 const HTML = /^<(?:[a-z][a-z\d-]*(?:[\s/>]|$)|[/!?])/i, HTML_TABLE = /<\/?(?:table|t[rhd]|thead|tbody|tfoot)(?:[\s/>]|$)/i;
 // Where the section that starts at line "start" ends: at the next "#" or "##" heading, as the page shows it. A "#" line inside
 // a code block or a comment is none. -1 when that can't be told for sure.
@@ -43,11 +45,11 @@ function sectionEnd(lines, start) {
     if (comment) { comment = !l.includes("-->"); continue; }
     if (fence) { const f = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(l)?.[1]; if (f && f[0] === fence[0] && f.length >= fence.length) fence = ""; continue; }
     if (/^#{1,2}(?:[ \t]|$)/.test(l)) return i;
-    fence = /^(`{3,}(?!.*`)|~{3,})/.exec(l)?.[1] ?? "";
+    fence = /^(`{3,}(?![^]*`)|~{3,})/.exec(l)?.[1] ?? "";
     if (fence) continue;
     if (l.startsWith("<!--")) { comment = !l.includes("-->"); continue; }
     const rest = l.replace(LEAD, "");
-    if (/^(?:`{3}|~{3})/.test(rest) || HTML_TABLE.test(l) || (HTML.test(rest) && !/^<!--.*-->\s*$/.test(rest))) return -1;
+    if (/^(?:`{3}|~{3})/.test(rest) || HTML_TABLE.test(isTable(l) ? l.replace(CODE, "") : l) || (HTML.test(rest) && !/^<!--.*-->\s*$/.test(rest))) return -1;
   }
   return comment ? -1 : lines.length;
 }
@@ -56,7 +58,7 @@ function sectionEnd(lines, start) {
 // as one table. The section runs to the next "#" or "##" heading, and holds exactly one table: a header, its delimiter
 // row, then rows with no break. Anything else fails closed. columns: { key: [the names its header may have] }.
 function readTable(text, title, thing, columns, hint = "") {
-  const lines = text.replace(/^\ufeff/, "").split(/\r\n?|\n/), T = new RegExp(`^#{1,6}[ \\t]+${title}[ \\t]*#*[ \\t]*$`, "i"), U = new RegExp(`^\\s*${title}\\s*$`, "i");
+  const lines = text.replace(/^\ufeff/, "").split(/\r\n?|\n/), T = new RegExp(`^ {0,3}#{1,6}[ \\t]+${title}[ \\t]*#*[ \\t]*$`, "i"), U = new RegExp(`^\\s*${title}\\s*$`, "i");
   const heads = lines.map((l, i) => (T.test(l) || (U.test(l) && /^\s*(=+|-+)\s*$/.test(lines[i + 1] ?? "")) ? i : -1)).filter((i) => i >= 0);
   if (!heads.length || !new RegExp(`^##[ \\t]+${title}[ \\t]*$`).test(lines[heads[0]])) return { error: `no "## ${title}" section` };
   if (heads.length > 1) return { error: `"${title}" is a heading ${heads.length} times: keep one ${thing}` };

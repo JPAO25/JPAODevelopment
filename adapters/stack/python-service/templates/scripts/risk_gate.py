@@ -47,6 +47,8 @@ PIPE = re.compile(r"(?<!\\)\|")
 NEW_BLOCK = re.compile(r"#{1,6}(?:[ \t]|$)|<!--|>|```|~~~|[-*+][ \t]|([-*_])[ \t]*(?:\1[ \t]*){2,}$")
 # The marks a list or a quote puts before a line, and the start of HTML after them.
 LEAD = re.compile(r"^(?:[ \t>]|[-*+][ \t]|[0-9]{1,9}[.)][ \t])+")
+# A tag named as code in a cell is only text.
+CODE = re.compile(r"(?<![`\\])`[^`|]+`(?!`)")
 HTML = re.compile(r"<(?:[a-z][a-z0-9-]*(?:[\s/>]|$)|[/!?])", re.I)
 HTML_TABLE = re.compile(r"</?(?:table|t[rhd]|thead|tbody|tfoot)(?:[\s/>]|$)", re.I)
 
@@ -75,7 +77,7 @@ def _section_end(lines, start):
             comment = "-->" not in l
             continue
         rest = LEAD.sub("", l)
-        if re.match(r"`{3}|~{3}", rest) or HTML_TABLE.search(l) or (HTML.match(rest) and not re.fullmatch(r"<!--.*-->\s*", rest)):
+        if re.match(r"`{3}|~{3}", rest) or HTML_TABLE.search(CODE.sub("", l) if _is_table(l) else l) or (HTML.match(rest) and not re.fullmatch(r"<!--.*-->\s*", rest)):
             return -1
     return -1 if comment else len(lines)
 
@@ -85,7 +87,7 @@ def _read_table(text, title, thing, columns, hint=""):
     its header may have]}."""
     lines = re.split(r"\r\n?|\n", text.lstrip("\ufeff"))
     heads = [i for i, l in enumerate(lines)
-             if re.fullmatch(rf"#{{1,6}}[ \t]+{title}[ \t]*#*[ \t]*", l, re.I)
+             if re.fullmatch(rf" {{0,3}}#{{1,6}}[ \t]+{title}[ \t]*#*[ \t]*", l, re.I)
              or (re.fullmatch(rf"\s*{title}\s*", l, re.I) and i + 1 < len(lines) and re.fullmatch(r"\s*(=+|-+)\s*", lines[i + 1]))]
     if not heads or not re.fullmatch(rf"##[ \t]+{title}[ \t]*", lines[heads[0]]):
         return None, f'no "## {title}" section'
