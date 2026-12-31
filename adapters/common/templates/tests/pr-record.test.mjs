@@ -289,6 +289,7 @@ test("guard:pr-record: a summary that names a file can't be broken by its name",
 test("guard:pr-record: the text is read as a page shows it, and quickly", () => {
   assert.deepEqual(said("a\n<!-- b\nc -->\n```\nd\n```\ne"), ["a", "", "", "e"]);
   assert.equal(said(`${"x".repeat(2100)}<!--\nReviewer 2: Cy\n-->`).join("").includes("Cy"), false, "a comment that opens far into a line");
+  assert.equal(said("see `<!<!----` here\nReviewer 2: Cy")[1], "Reviewer 2: Cy", "a comment's mark in code hides nothing, however it is put together");
   assert.deepEqual(said("```\n<!--\n```\nshown <!-- a --> <!-- b\n``` --> end"), ["shown  ", " end"]);
   const count = (n, ...list) => { for (const x of list) assert.equal(reviewers(x), n, x); };
   count(0, "none", "", "pending", "not reviewed yet", "n/a", "TBD", "nobody", "still to come; owner please review", "not needed: docs only", "-", "waiting for Bo and Cy", "Bo (pending)", "Cy (not yet)", "skipped, tiny change", "Bo hasn't looked yet", "Bo will review", "<name, and what they looked for>", "owner to assign", "in progress", "did not run", "optional", "Cy (requested)");
@@ -332,7 +333,7 @@ test("guard:workflows guard:pr-record: the record runs on its own, always, and n
   bad("    name: Pull request record", "    name: Record ${{ github.actor }}", /keeps its name/);
   bad("github.token", "secrets.TOKEN", /no secret/);
   for (const f of readdirSync(W).filter((f) => /\.ya?ml$/.test(f) && f !== "pr-record.yml")) {
-    const on = /^on:[\s\S]*?^(?=\S)/m.exec(readFileSync(join(W, f), "utf8").replace(/^on:/m, "on:"))?.[0] ?? "";
+    const on = /^on:[\s\S]*?^(?=\S)/m.exec(readFileSync(join(W, f), "utf8").replace(/^["']on["']:/m, "on:"))?.[0] ?? "";
     if (/^ {2}pull_request:/m.test(on)) assert.doesNotMatch(on, /\bedited\b/, `${f}: an edited text would cancel or skip the tests`);
   }
 });
