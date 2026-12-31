@@ -226,6 +226,10 @@ class AgentConfig(unittest.TestCase):
                 r = self.drift(stack, "--apply")
                 self.assertIn("Couldn't write AGENTS.md (a link leaves the repository", r.stderr)
                 self.assertEqual(os.stat(kept).st_mtime, 1)
+                with open(os.path.join(self.p, ".playbook.json")) as f:
+                    self.assertIn("AGENTS.md", (json.load(f).get("pending") or {}).get("files", []))
+        r = self.drift(stack, "--accept", "AGENTS.md")
+        self.assertEqual((r.returncode, r.stderr.strip().count("\n")), (1, 0), r.stderr)
 
     def test_a_file_that_cant_be_written_is_named_and_the_rest_arrives(self):
         stack = "agent-bot"

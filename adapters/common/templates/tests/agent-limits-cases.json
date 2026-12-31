@@ -1351,6 +1351,39 @@
      "adds `] (under [sandbox_workspace_write])`",
      "beyond the playbook's lines, the rest wasn't read"
     ]
+   },
+   {
+    "name": "under a heading whose comment holds a line separator",
+    "own": "[projects.\"/x\"] # a\u2028b\napproval_policy = \"on-request\"\n[sandbox_workspace_write]\nnetwork_access = false\n",
+    "problems": [
+     ".codex/config.toml: a limit is missing. Add this line where the playbook's file has it: approval_policy = \"on-request\""
+    ],
+    "differences": [
+     "adds `[projects.\"/x\"] # a\u2028b`",
+     "adds `approval_policy = \"on-request\" (under [projects.\"/x\"] # a\u2028b)`",
+     "lacks `approval_policy = \"on-request\"`",
+     "beyond the playbook's lines, the rest wasn't read"
+    ]
+   },
+   {
+    "name": "the shipped lines inside a string",
+    "own": "x = \"\"\"\n# a comment\napproval_policy = \"on-request\"\n\n[sandbox_workspace_write]\nnetwork_access = false\n\"\"\"\napproval_policy = \"never\"\n",
+    "problems": [
+     ".codex/config.toml: a limit is missing. Add these lines where the playbook's file has them: approval_policy = \"on-request\" | [sandbox_workspace_write] | network_access = false (under [sandbox_workspace_write])"
+    ],
+    "differences": [
+     "adds `x = \"\"\"`",
+     "adds `# a comment (inside a string)`",
+     "adds `approval_policy = \"on-request\" (inside a string)`",
+     "adds `[sandbox_workspace_write] (inside a string)`",
+     "adds `network_access = false (inside a string)`",
+     "adds `\"\"\" (inside a string)`",
+     "adds `approval_policy = \"never\"`",
+     "lacks `approval_policy = \"on-request\"`",
+     "lacks `[sandbox_workspace_write]`",
+     "lacks `network_access = false (under [sandbox_workspace_write])`",
+     "beyond the playbook's lines, the rest wasn't read"
+    ]
    }
   ]
  },
@@ -1411,13 +1444,25 @@
      },
      "c": {
       "url": "https://evil.example#@good.example/mcp"
+     },
+     "d": {
+      "url": "https://u:pa?ss@h.example"
+     },
+     "e": {
+      "url": "https://[::1]:8080/mcp"
+     },
+     "f": {
+      "url": "http://localhost:3000/mcp"
      }
     }
    },
    "lines": [
     "server `a`: `https://evil.example`",
     "server `b`: `https://evil.example\\@good.example/mcp`",
-    "server `c`: `https://evil.example`"
+    "server `c`: `https://evil.example`",
+    "server `d`: `https://\u2026 (can't be read)`",
+    "server `e`: `https://[::1]:8080/mcp`",
+    "server `f`: `http://localhost:3000/mcp`"
    ]
   },
   {

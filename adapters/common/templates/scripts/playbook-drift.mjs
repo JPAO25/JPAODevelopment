@@ -169,7 +169,7 @@ export function apply(repo, pb) {
     manifest.files[r.dest] = { src: f.src, mode: f.mode, base: sha(text) };
     done.push(r.dest);
   }
-  finish(repo, pb, manifest);
+  finish(repo, pb, manifest, refused.map((r) => r.dest));
   return { done, refused };
 }
 
@@ -210,11 +210,11 @@ export function seed(repo, pb, dest) {
   return [...new Set(text.match(/\{\{[A-Z_]+\}\}/g) ?? [])];
 }
 
-// The repo is on the new version once no playbook-owned file is left behind (conflicts, upgrades, new files).
-function finish(repo, pb, manifest) {
+// The repo is on the new version once no playbook-owned file is left behind (conflicts, upgrades, new files, refused writes).
+function finish(repo, pb, manifest, refused = []) {
   manifest = withDefaults(manifest, pb);
   write(repo, manifest);
-  const left = drift(repo, pb).rows.filter((r) => ["conflict", "upgrade", "new", "merges cleanly"].includes(r.status)).map((r) => r.dest);
+  const left = drift(repo, pb).rows.filter((r) => ["conflict", "upgrade", "new", "merges cleanly"].includes(r.status) || refused.includes(r.dest)).map((r) => r.dest);
   if (left.length) manifest.pending = { version: pb.version, files: left };
   else { manifest.playbook = pb.version; delete manifest.pending; }
   write(repo, manifest);
@@ -242,7 +242,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     try { left = seed(repo, pb, d); } catch (e) { console.error(e.message); process.exit(1); }
     console.log(`${d} started from the playbook's template: it's the project's own from here.${left.length ? ` Fill in ${left.join(", ")}.` : ""}${/^docs\/.*\.md$/.test(d) ? " List it in docs/README.md." : ""}`);
   }
-  if (args.includes("--accept")) { accept(repo, pb, args.slice(args.indexOf("--accept") + 1).filter((a) => !a.startsWith("--"))); }
+  if (args.includes("--accept")) {
+    try { accept(repo, pb, args.slice(args.indexOf("--accept") + 1).filter((a) => !a.startsWith("--"))); } catch (e) { console.error(e.message); process.exit(1); }
+  }
   if (args.includes("--apply")) {
     if (!pb) { console.error("--apply needs --playbook <dir>"); process.exit(2); }
     const { done, refused } = apply(repo, pb); console.log(`Applied ${done.length}: ${done.join(", ") || "nothing"}`);

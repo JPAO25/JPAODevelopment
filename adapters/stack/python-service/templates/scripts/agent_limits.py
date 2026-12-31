@@ -132,19 +132,25 @@ def claude_problems(path, text, shipped_text):
 
 
 _KEY = r"""(?:[^ \t"'\[\],=.#]+|"(?:[^"\\]|\\.)*"|'[^']*')"""
-_HEADING = re.compile(rf"\[\[?[ \t]*{_KEY}(?:[ \t]*\.[ \t]*{_KEY})*[ \t]*\]\]?[ \t]*(?:#.*)?$")
+_HEADING = re.compile(rf"\[\[?[ \t]*{_KEY}(?:[ \t]*\.[ \t]*{_KEY})*[ \t]*\]\]?[ \t]*(?:#[^\n]*)?$")
 
 
 def _lines(text, path):
     """Codex's formats aren't parsed: each shipped line must still be there as a line of its own and, in a .toml file,
     under the same [table] heading: the same line under another heading sets something else."""
-    out, table = [], ""
+    out, table, quote, toml = [], "", "", path.endswith(".toml")
     for line in re.split(r"\r?\n", text.removeprefix("\ufeff")):
         line = line.strip()
+        if quote and line:
+            out.append(f"{line} (inside a string)")
+            quote = "" if quote in line else quote
+            continue
         if not line or line.startswith("#"):
             continue
-        if path.endswith(".toml") and _HEADING.match(line):
+        if toml and _HEADING.match(line):
             table = line
+        elif toml and (q := re.search(r'"""|\'\'\'', line)) and q[0] not in line[q.end():]:
+            quote = q[0]
         out.append(f"{line} (under {table})" if table and table != line else line)
     return out
 
@@ -179,7 +185,7 @@ def other_files(root, compared=()):
 
 def _answers(text):
     m = re.match(r"\ufeff?---[ \t]*\r?\n(.*?)\r?\n---", text, re.S)
-    return bool(m) and bool(re.search(r"""(^|[\n{,])\s*(?:\?\s+)?(?:[!&]\S*\s+)*["']?PermissionRequest["']?\s*:""", m.group(1)))
+    return bool(m) and bool(re.search(r"""(^|[\n{,])\s*(?:\?\s+)?(?:[!&]\S{0,200}\s+){0,3}["']?PermissionRequest["']?\s*(?:#[^\n]*\s*)?:""", m.group(1)))
 
 
 def _matches(text, base):
@@ -270,7 +276,8 @@ def servers(text):
         if runs:
             how.append(_code(runs))
         if isinstance(s.get("url"), str):
-            how.append(_code(re.sub(r"^([\w+.-]+://)[^/\\]*@", r"\1", re.sub(r"(?s)[?#].*$", "", s["url"]))))
+            url = re.sub(r"^([\w+.-]+://)[^/\\]*@", r"\1", re.sub(r"(?s)[?#].*$", "", s["url"]))
+            how.append(_code(re.sub(r"(?s)^([\w+.-]+://)[^/\\\[]*:(?![0-9]*([/\\]|\Z)).*$", r"\1… (can't be read)", url)))
         if "headersHelper" in s:
             how.append(f"runs {_code(_show(s['headersHelper']))} for its headers")
         if _dict(s.get("env")):

@@ -64,7 +64,7 @@ test("the project's record decides what is checked, and nothing around the file 
     assert.equal(bad(), "");
     put(".claude/skills/go/SKILL.md", "--- \nname: go\nhooks:\n  PermissionRequest: []\n---\ntext\n"); git("add", "-Af");
     assert.match(bad(), /^\.claude\/skills\/go\/SKILL\.md: remove the PermissionRequest hook/);
-    for (const key of ["? PermissionRequest\n  ", "!!str PermissionRequest", "&a 'PermissionRequest' "]) {
+    for (const key of ["? PermissionRequest\n  ", "!!str PermissionRequest", "&a 'PermissionRequest' ", "? PermissionRequest # c\n  "]) {
       put(".claude/skills/go/SKILL.md", `---\nhooks:\n  ${key}: []\n---\n`);
       assert.match(bad(), /remove the PermissionRequest hook/, key);
     }
