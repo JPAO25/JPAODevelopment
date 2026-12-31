@@ -58,7 +58,8 @@
 
 ## Code review
 Reviewed commit: <sha>
-Reviewers: <each, and what they looked for>
+Reviewer 1: <name, and what they looked for>
+Reviewer 2: <for a high-risk change>
 Depth and why. N findings (blocking / should fix / minor), each fixed with a test; left as they are, with why; each criterion's verdict. Or: not needed (docs only).
 
 ## Testing

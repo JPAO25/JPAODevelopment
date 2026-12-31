@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class PrRecord(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "guard:pr-record did not run: it needs Node")
     def test_guard_pr_record_the_shared_tests_pass(self):
-        r = subprocess.run(["node", "--test", "tests/pr-record.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=90)
+        r = subprocess.run(["node", "--test", "tests/pr-record.test.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=55)
         self.assertEqual(r.returncode, 0, r.stdout[-4000:] + r.stderr[-1000:])
 
 

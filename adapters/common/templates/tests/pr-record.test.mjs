@@ -15,12 +15,13 @@ const GUARDS = "playbook-guards.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RULES = { about: "x", dependencies: ["package.json", "pyproject.toml"], locks: ["package-lock.json"], migrations: ["db/migrations/"], access: ["src/guard.mjs"], interfaces: [`${DOCS}/api/openapi.json`], generated: ["index.html"] };
 const PIN = (c, v) => `      - uses: actions/checkout@${c.repeat(40)} # v${v}\n`;
+const LOCK = (v, host = "registry.example") => `{ "v": ${v}, "resolved": "https://${host}/left.tgz" }\n`;
 const BASE = {
-  [RULES_FILE]: JSON.stringify(RULES), "scripts/pr-record.mjs": "// the base's copy\n", ".playbook.json": JSON.stringify({ values: { OWNER: "Ana" } }),
-  [`scripts/${GUARDS}`]: `export const CONTROL_FILES = [\n  "tests/playbook.config.mjs", "${DOCS}/security/risk-register.md",\n  "${DOCS}/flags.md",\n];\n`,
+  [RULES_FILE]: JSON.stringify(RULES), "scripts/pr-record.mjs": "// the base's copy\n", ".playbook.json": JSON.stringify({ values: { OWNER: "Ana" }, files: { "tests/ours.test.mjs": { mode: "sync" } } }),
+  [`scripts/${GUARDS}`]: `export const CONTROL_FILES = [\n  "tests/", ".github/workflows/", "tests/playbook.config.mjs", "${DOCS}/security/risk-register.md",\n  "${DOCS}/flags.md",\n];\n`,
   [`${DOCS}/security/risk-register.md`]: "register\n", [`${DOCS}/flags.md`]: "flags\n", [`${DOCS}/guide.md`]: "one\n", [`${DOCS}/api/openapi.json`]: "{}\n", "README.md": "hello\n",
   "src/app.mjs": "a\nb\nc\nd\ne\nf\ng\nh\n", "src/guard.mjs": "guard\n", "db/migrations/001.sql": "select 1;\n", ".github/workflows/ci.yml": `on: push\njobs:\n${PIN("1", "4.0.0")}      - run: x\n`,
-  "package.json": '{\n  "name": "x",\n  "scripts": { "check": "node --test" },\n  "dependencies": {\n    "left": "^1.2.3",\n    "right": "2.0.0"\n  }\n}\n', "package-lock.json": '{ "v": 1 }\n', "sbom.cdx.json": '{ "v": 1 }\n',
+  "package.json": '{\n  "name": "x",\n  "scripts": { "check": "node --test" },\n  "dependencies": {\n    "left": "^1.2.3",\n    "right": "2.0.0"\n  }\n}\n', "package-lock.json": LOCK(1), "sbom.cdx.json": '{ "v": 1 }\n',
   "tests/app.test.mjs": 'test("adds two", () => {});\ntest("never says no", () => {});\n', "tests/old.test.mjs": 'test("old rule", () => {});\n', "tests/test_x.py": "def test_kept():\n    pass\n\n\ndef test_gone():\n    pass\n",
 };
 const BOT = { login: "dependabot[bot]", id: 49699333 };
@@ -43,15 +44,24 @@ function repo(extra) {
 }
 const body = (sha, { id = "REQ-008", who = "Bo (correctness), Cy (security)", more = "" } = {}) => `## What\n\nServes ${id}.\n\n## Code review\n\n- **Reviewed commit:** \`${sha}\`\n- **Reviewers:** ${who}\n\n## Testing\n\n${more}\n`;
 const AUTHOR = { login: "dev", id: 7 };
+const REC = "Review recorded", MISS = "Review missing";
 const line = (r, text, o = {}) => assess({ ...(o.pull ?? r.pull()), pr: { number: 9, title: o.title ?? "A change", body: text, author: o.author ?? AUTHOR }, commits: o.commits, bill: o.bill ?? (() => true) });
-// One commit with these files, reviewed as told: the summary. The same files are committed once.
-const made = new Map();
-const one = (files, o = {}) => {
-  const key = JSON.stringify([files, o.extra]);
-  if (!made.has(key)) { const r = repo(o.extra), sha = r.commit(files); made.set(key, { r, sha, pull: r.pull() }); }
-  const { r, sha, pull } = made.get(key);
-  return line(r, (o.body ?? ((s) => body(s, o)))(sha), { ...o, pull });
-};
+// A pull request of one commit, written straight into a shared repository in one call, with no checkout. extra: files that main
+// has besides BASE. The same one is written once.
+let shared; const made = new Map();
+function single(files, extra = {}) {
+  const key = JSON.stringify([files, extra]);
+  if (made.has(key)) return made.get(key);
+  shared ??= (() => { const r = repo(); return { dir: r.dir, main: r.git("rev-parse", "main") }; })();
+  const data = (t) => `data ${Buffer.byteLength(t)}\n${t}\n`, tree = (l) => Object.entries(l).map(([f, t]) => (t === null ? `D ${JSON.stringify(f)}\n` : `M 100644 inline ${JSON.stringify(f)}\n${data(t)}`)).join("");
+  const commit = (n, name, from, l) => `commit refs/one/${name}-${made.size}\nmark :${n}\ncommitter t <t@example.invalid> ${n} +0000\n${data(name)}from ${from}\n${l}`;
+  const input = commit(1, "base", shared.main, tree(extra)) + commit(2, "head", ":1", tree(files)) + commit(3, "result", ":1", `merge :2\n${tree(files)}`) + "get-mark :1\nget-mark :2\nget-mark :3\n";
+  const [base, head, result] = execFileSync("git", ["fast-import", "--quiet", "--cat-blob-fd=1"], { cwd: shared.dir, input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim().split("\n");
+  made.set(key, { sha: head, pull: { root: shared.dir, base, head, result } });
+  return made.get(key);
+}
+// Its summary, with the text as told.
+const one = (files, o = {}) => { const { sha, pull } = single(files, o.extra); return line(null, (o.body ?? ((s) => body(s, o)))(sha), { ...o, pull }); };
 
 test("guard:pr-record: a full record reads recorded; each missing part reads missing, and says what to add", () => {
   const app = { "src/app.mjs": "changed\n" };
@@ -61,8 +71,8 @@ test("guard:pr-record: a full record reads recorded; each missing part reads mis
   missing({ body: () => "" }, /Name what it serves[\s\S]*Add a "Code review" section/);
   missing({ body: () => null }, /Add a "Code review" section/);
   missing({ id: "nothing" }, /Name what it serves/);
-  missing({ who: "" }, /says who reviewed it/);
-  missing({ who: "none" }, /says who reviewed it/);
+  missing({ who: "" }, /names who reviewed it/);
+  missing({ who: "none" }, /names who reviewed it/);
   missing({ body: () => "ADR-0002\n\n## Code review\n\nLooks good.\n" }, /Reviewed commit/);
   missing({ body: (s) => body(s).replace("## Code review", "<!-- ## Code review") }, /Add a "Code review" section/);
   missing({ body: (s) => "ADR-0002\n```\n" + body(s) + "\n```\n" }, /Add a "Code review" section/);
@@ -70,7 +80,7 @@ test("guard:pr-record: a full record reads recorded; each missing part reads mis
 });
 
 test("guard:pr-record: depth comes from the paths, whatever the text says", () => {
-  const paths = { [`${DOCS}/security/risk-register.md`]: "control files", [`${DOCS}/flags.md`]: "control files", ".github/workflows/ci.yml": "workflows", "db/migrations/002.sql": "migrations", "package.json": "dependency files", "package-lock.json": "dependency files", "src/guard.mjs": "access", [`${DOCS}/api/openapi.json`]: "interfaces" };
+  const paths = { [`${DOCS}/security/risk-register.md`]: "control files", [`${DOCS}/flags.md`]: "control files", ".github/workflows/ci.yml": "control files", "db/migrations/002.sql": "migrations", "package.json": "dependency files", "package-lock.json": "dependency files", "src/guard.mjs": "access", "tests/ours.test.mjs": "control files", "CLAUDE.md": "an agent's instructions", "src/prompts/system.md": "an agent's instructions", "packages/a/package.json": "dependency files", ".github/actions/x/action.yml": "what CI runs", [`${DOCS}/api/openapi.json`]: "interfaces" };
   for (const [f, name] of Object.entries(paths)) {
     const alone = one({ [f]: "changed\n" }, { who: "Bo", more: "This is low risk." });
     assert.equal(alone.line, "Review missing", f);
@@ -82,6 +92,8 @@ test("guard:pr-record: depth comes from the paths, whatever the text says", () =
   assert.equal(one({ [`${DOCS}/guide.md`]: "two\n", "README.md": "bye\n" }, { body: () => "" }).line, "No review needed");
   assert.equal(one({ [`${DOCS}/guide.md`]: "two\n", "src/app.mjs": "x\n" }, { body: () => "" }).line, "Review missing");
   assert.equal(one({ "src/app.mjs": null, [`${DOCS}/app.md`]: BASE["src/app.mjs"] }, { body: () => "" }).line, "Review missing", "code moved into the docs");
+  for (const f of ["build.mjs", "api/index.html", "package.json"]) assert.equal(one({ [`${DOCS}/${f}`]: "x\n" }, { body: () => "" }).line, "Review missing", `${f} is no document`);
+  assert.equal(one({ "src/app.mjs": "x\n", "tests/app.test.mjs": BASE["tests/app.test.mjs"] + 'test("one more", () => {});\n' }, { who: "Bo" }).line, "Review recorded", "a fix with a test of the project's own needs one");
 });
 
 test("guard:pr-record: a review counts for the commit it read, and for ordinary docs and clean merges from main after it", () => {
@@ -90,11 +102,23 @@ test("guard:pr-record: a review counts for the commit it read, and for ordinary 
   after((r) => r.commit({ [`${DOCS}/guide.md`]: "two\n" }), "Review recorded");
   after((r) => { main(r, { "src/other.mjs": "x\n" }); r.git("merge", "-q", "--no-edit", "main"); }, "Review recorded");
   after((r) => r.commit({ "src/app.mjs": "later\n" }), "Review missing");
+  after((r) => r.commit({ "CLAUDE.md": "later\n" }), "Review missing");
   after((r) => r.commit({ [`${DOCS}/flags.md`]: "later\n" }), "Review missing");
   after((r) => { main(r, { "src/app.mjs": "M\nb\nc\nd\ne\nf\ng\nh\n" }); assert.throws(() => r.git("merge", "-q", "main")); r.commit({ "src/app.mjs": "by hand\nb\nc\nd\ne\nf\ng\nh\n" }, "merge main"); }, "Review missing");
   after((r) => { main(r, { "src/other.mjs": "x\n" }); r.git("merge", "-q", "--no-commit", "--no-ff", "main"); r.commit({ "src/app.mjs": "slipped in\n" }, "merge main"); }, "Review missing");
   after((r) => { r.git("switch", "-qc", "side", "main"); r.commit({ "src/side.mjs": "x\n" }); r.back(); r.git("merge", "-q", "--no-edit", "side"); }, "Review missing");
   after((r) => r.git("commit", "-q", "--amend", "-m", "rewritten"), "Review missing");
+});
+
+test("guard:pr-record: the record is read in the ways people write it", () => {
+  const app = { "src/guard.mjs": "changed\n" }, r = (text, want, files = app) => { const s = one(files, { body: (sha) => `ADR-0002\n\n${text.replaceAll("SHA", sha.slice(0, 9))}` }); assert.equal(s.line, want, `${text}\n${s.add}`); };
+  r("## Code review\n- Reviewed commit: SHA\n- Reviewer 1: Claude (correctness)\n- Reviewer 2: Claude (security)", REC);
+  r("## Code review\n- Reviewed commit: SHA\n- Reviewer 1: Bo\n- Reviewer 2:\n- Depth: High", MISS);
+  r("### 🔍 Code review (High)\n\n| Reviewed commit | [SHA](https://x.invalid/c/1) |\n|---|---|\n| Reviewers | Bo and Cy |", REC);
+  r("## Code review:\n**Commit reviewed:**\nSHA\n\n**Reviewers:**\n\n1. Bo: correctness, tests\n2. Cy: security", REC);
+  r("## Code review\n1. Reviewed commit: SHA\n2. Reviewed by: @bo @cy", REC);
+  r("## Code review\nThe text said `<!--` before.\nReviewed commit: SHA\nReviewers: Bo & Cy", REC);
+  r("## Code review\n- Reviewed commit:\n- Reviewer 1:\n- Reviewer 2:", MISS, { "src/app.mjs": "x\n" });
 });
 
 test("guard:pr-record: a removed test needs its reason, a moved one doesn't", () => {
@@ -109,6 +133,10 @@ test("guard:pr-record: a removed test needs its reason, a moved one doesn't", ()
   t(py, "test_gone: replaced by the shared cases", "Review recorded");
   t({ ...less, ...py }, "test_gone: replaced by the shared cases", "Review missing");
   t({ "tests/old.test.mjs": null, "tests/new.test.mjs": BASE["tests/old.test.mjs"] }, "", "Review recorded");
+  const twice = { "tests/test_y.py": "class A:\n    def test_ok(self): pass\nclass B:\n    def test_ok(self): pass\n", "tests/w.test.mjs": 'test("works", () => {});\n' };
+  const w = (more, want) => assert.equal(one({ "tests/w.test.mjs": "// none\n" }, { extra: twice, more }).line, want, more);
+  assert.equal(one({ "tests/test_y.py": "class A:\n    def test_ok(self): pass\n" }, { extra: twice }).line, "Review missing", "one of two with the same name");
+  w("The bot works again on weekends", "Review missing"); w("`works`: obsolete", "Review recorded"); w("- works: covered elsewhere", "Review recorded");
 });
 
 test("guard:pr-record: over 400 changed lines warns, unless the text says why", () => {
@@ -116,7 +144,11 @@ test("guard:pr-record: over 400 changed lines warns, unless the text says why", 
   assert.equal(w({ "src/new.mjs": lines(400) }), 0);
   assert.equal(w({ "src/new.mjs": lines(401) }), 1);
   assert.equal(w({ "src/new.mjs": lines(401) }, "Size: one generated table, no smaller part works alone"), 0);
-  assert.equal(w({ "package-lock.json": lines(5000), "index.html": lines(5000), "sbom.cdx.json": lines(5000) }), 0);
+  assert.equal(w({ "package-lock.json": lines(5000), "index.html": lines(5000), "sbom.cdx.json": lines(5000), ".playbook/base/x.mjs": lines(5000) }), 0);
+  const old = { "src/big.mjs": Array.from({ length: 500 }, (_, n) => `line ${n}\n`).join("") };
+  assert.equal(one({ "src/big.mjs": null, "src/moved.mjs": old["src/big.mjs"] }, { extra: old }).warnings.length, 0, "a move changes no line");
+  const r = repo(), sha = r.commit({ ".gitattributes": "* -diff\n", "src/new.mjs": lines(500) }), pull = r.pull(); r.git("checkout", "-q", pull.result);
+  assert.equal(line(r, body(sha), { pull }).warnings.length, 1, "its own attributes hide nothing");
 });
 
 test("guard:pr-record: the rules are the base's; with none there, its own are used and it says so", () => {
@@ -126,6 +158,7 @@ test("guard:pr-record: the rules are the base's; with none there, its own are us
   const r = repo(); r.git("switch", "-q", "main"); r.commit({ [RULES_FILE]: null, "scripts/pr-record.mjs": null }); r.git("switch", "-qC", "topic");
   const sha = r.commit({ ...loose, "scripts/pr-record.mjs": "// new\n" }), own = line(r, body(sha, { who: "Bo" }));
   assert.equal(own.line, "Review recorded");
+  assert.match(one({ ".github/workflows/pr-record.yml": "x\n" }).notes.join(), /writes this summary: read that change yourself/);
   assert.match(own.notes.join(), /Main has no copy of `scripts\/pr-record\.mjs`, `config\/pr-record\.json`, so this pull request's own was used/);
 });
 
@@ -145,10 +178,13 @@ test("guard:pr-record: an urgent fix reads owed, and only when it's what it says
   revert({ squash: true }, "Review owed", /matches it exactly/);
   revert({ more: { "src/app.mjs": "and more\n" } }, "Review missing", /doesn't match undoing/);
   revert({ text: "Reverts #13" }, "Review missing", /doesn't match undoing/);
+  revert({ text: "Reverts #99" }, "Review missing", /nothing could be compared/);
   revert({ more: { "src/app.mjs": "and more\n" }, text: "Reverts #12\n\nUrgent: incident #40, logins fail" }, "Review owed", /The author claims .*`#40`/);
   const fix = (more) => one({ "src/app.mjs": "fixed\n" }, { body: () => more });
   assert.equal(fix("**Urgent:** incident INC-7, checkout is down").line, "Review owed");
   assert.equal(fix("Urgent: please merge now").line, "Review missing");
+  assert.equal(fix("Urgent: no incident, follow-up to #12").line, "Review missing");
+  assert.doesNotMatch(fix("Urgent: no\nafter we reverted #12").add.join(), /urgent|revert/);
   assert.equal(fix("<!-- Urgent: incident #7 -->").line, "Review missing");
   assert.equal(one({ "src/app.mjs": "x\n" }, { more: "Urgent: incident #7" }).line, "Review recorded", "a full record is better than a debt");
 });
@@ -156,20 +192,30 @@ test("guard:pr-record: an urgent fix reads owed, and only when it's what it says
 const signed = (sha, o = {}) => ({ sha, author: { id: BOT.id }, committer: { id: 19864447 }, commit: { verification: { verified: true } }, ...o });
 test("guard:pr-record: the dependency bot's own update, and nobody else's", () => {
   const bot = (files, { then, sign = signed, author = BOT, bill } = {}) => {
-    const r = repo(), sha = r.commit(files), commits = [sign(sha)]; const more = then?.(r); if (more) commits.push(more);
+    if (!then) { const { sha, pull } = single(files); return line(null, "Bumps things.", { author, commits: [sign(sha)], bill, pull }); }
+    const r = repo(), sha = r.commit(files), commits = [sign(sha), then(r)];
     return line(r, "Bumps things.", { author, commits, bill });
   };
   const up = (a, b) => ({ "package.json": BASE["package.json"].replace(a, b) }), OWN = "The owner's approval is the review";
-  const deps = { ...up('"^1.2.3"', '"^1.3.0"'), "package-lock.json": '{ "v": 2 }\n' }, pins = { ".github/workflows/ci.yml": BASE[".github/workflows/ci.yml"].replace(PIN("1", "4.0.0"), PIN("2", "4.1.0")), "sbom.cdx.json": '{ "v": 2 }\n' };
+  const deps = { ...up('"^1.2.3"', '"^1.3.0"'), "package-lock.json": LOCK(2) }, pins = { ".github/workflows/ci.yml": BASE[".github/workflows/ci.yml"].replace(PIN("1", "4.0.0"), PIN("2", "4.1.0")), "sbom.cdx.json": '{ "v": 2 }\n' };
   assert.equal(bot(deps).line, OWN);
   assert.equal(bot(pins).line, OWN);
   assert.equal(bot(deps, { then: (r) => { r.git("switch", "-q", "main"); r.commit({ "src/other.mjs": "x\n" }); r.back(); r.git("merge", "-q", "--no-edit", "main"); return { sha: r.git("rev-parse", "HEAD"), author: AUTHOR }; } }).line, OWN, "a clean merge from main");
   assert.equal(bot(deps, { then: (r) => ({ sha: r.commit({ "sbom.cdx.json": '{ "v": 3 }\n' }), author: AUTHOR }) }).line, OWN, "someone else regenerates the bill");
+  // The other ways the bot writes the same update.
+  const py = (a, b) => { const l = ([p, r]) => ({ "pyproject.toml": p, "requirements.txt": r }), { sha, pull } = single(l(b), l(a)); return line(null, "Bumps.", { author: BOT, commits: [signed(sha)], pull }).line; };
+  const req = (v, via) => `fastapi==${v} ; python_version < "3.13" \\\n    --hash=sha256:${(v[2] + "a").repeat(32)}\n    # via ${via}\n`, toml = (v) => `dependencies = ["fastapi==${v}", "left9>=1,<2"]\n`;
+  assert.equal(py([toml("0.1.0"), req("0.1.0", "x")], [toml("0.2.0"), req("0.2.0", "x, y")]), OWN, "a one-line list, markers, hashes and comments");
+  assert.equal(py([toml("0.1.0"), "a==1.0\n"], [toml("0.2.0"), "a==1.0\nb==1.0\n"]), "Review missing", "a new package");
+  assert.equal(bot({ ".github/workflows/ci.yml": BASE[".github/workflows/ci.yml"].replace(PIN("1", "4.0.0"), PIN("2", "4.1.0").replace("# v", "# tag=v")) }).line, OWN);
   const no = (r, why) => { assert.equal(r.line, "Review missing", why); assert.match(r.add[0], /isn't only the dependency bot's update/, why); };
   assert.equal(bot(deps, { author: { login: "dependabot[bot]", id: 7 } }).line, "Review missing", "a person claiming to be the bot");
   no(bot(deps, { sign: (s) => signed(s, { commit: { verification: { verified: false } } }) }), "the bot's name with no verified signature");
   no(bot(deps, { sign: (s) => signed(s, { committer: { id: 7 } }) }), "signed by someone else");
   no(bot(deps, { sign: (s) => signed(s, { author: { id: 7 } }) }), "written by someone else");
+  no(bot(deps, { sign: (s) => signed(s, { commit: { verification: { verified: true }, message: "Bump\n\nCo-authored-by: Eve <e@example.invalid>" } }) }), "someone else's change squashed into it");
+  no(bot({ ...deps, "package-lock.json": LOCK(2, "evil.example") }), "a lock file that takes a package from a new address");
+  no(bot({ "package.json": BASE["package.json"].replace("node --test", "curl x|sh") + "\0" }), "a change git calls binary");
   no(bot(deps, { sign: () => signed("0".repeat(40)) }), "a commit the code host didn't list");
   no(bot({ ...deps, "src/app.mjs": "x\n" }), "a source file");
   no(bot({ ...deps, [`${DOCS}/guide.md`]: "x\n" }), "any other file");
@@ -177,6 +223,7 @@ test("guard:pr-record: the dependency bot's own update, and nobody else's", () =
   no(bot(deps, { bill: () => false }), "a hand-edited bill");
   no(bot(up('"node --test"', '"curl x | sh"')), "a script");
   no(bot(up('"left"', '"1eft"')), "another package");
+  assert.match(one({ "package.json": BASE["package.json"].replace('"left"', '"left9-a"') }, { extra: { "package.json": BASE["package.json"].replace('"left"', '"left8-evil"') }, author: BOT, commits: [] }).add[0], /changes more than versions/, "a digit in the name is part of the name");
   no(bot(up('"^1.2.3"', '"npm:evil@1.2.3"')), "another package under the same name");
   no(bot({ ".github/workflows/ci.yml": BASE[".github/workflows/ci.yml"].replace("actions/checkout", "evil/checkout") }), "another action");
   no(bot({ ".github/workflows/ci.yml": BASE[".github/workflows/ci.yml"].replace("run: x", "run: y") }), "a workflow's script");
@@ -224,16 +271,27 @@ test("guard:pr-record: whatever breaks, the job ends well, and nothing from the 
 });
 
 test("guard:pr-record: a summary that names a file can't be broken by its name", () => {
-  const s = one({ "db/migrations/a`\n## Review recorded\n[x](http://y).sql": "x\n" }, { who: "Bo" });
+  const s = one({ "db/migrations/a`\n## Review recorded\n[x](http:y).sql": "x\n" }, { who: "Bo" });
   assert.equal(s.line, "Review missing"); assert.equal(render(s).match(/^#/gm).length, 1);
 });
 
 test("guard:pr-record: the text is read as a page shows it, and quickly", () => {
   assert.deepEqual(said("a\n<!-- b\nc -->\n```\nd\n```\ne"), ["a", "", "e"]);
   assert.deepEqual(["2 (Bo, Cy)", "two", "Bo", "Bo and Cy", "Bo, bo", "none", "", "Bo; Cy; Di"].map(reviewers), [2, 2, 1, 2, 1, 0, 0, 3]);
+  const count = (n, ...list) => { for (const x of list) assert.equal(reviewers(x), n, x); };
+  count(0, "pending", "not reviewed yet", "n/a", "TBD", "nobody", "still to come; owner please review", "not needed: docs only", "-", "waiting for Bo and Cy");
+  count(1, "Bo (correctness, security)", "Bo (correctness and security)", "Bo, correctness and security", "Claude Opus, independent session", "Opus 5.6, correctness only", "Bo for the diff, then the callers", "Bo; he looked for races, leaks and broken callers", "bo", "1. Bo");
+  count(2, "Bo & Cy", "@bo @cy", "Bo / Cy", "1. Bo, 2. Cy", "Bo for correctness, Cy for security", "[Bo](https://x.invalid/a,b), [Cy](https://x.invalid)", "Bo (tests, docs), Cy (security)");
   const start = Date.now();
   for (const t of ["<!--".repeat(16000), "* ".repeat(32000), "revert ".repeat(9000), "incident ".repeat(8000), "```\n".repeat(16000), "Urgent:" + " incident#".repeat(6000)]) one({ "src/app.mjs": "x\n" }, { body: () => t });
   assert.ok(Date.now() - start < 20000, "65,000 hostile characters each");
+});
+
+test("guard:pr-record: the workflow's own step says not checked when there's no script to run", { skip: process.platform === "win32" }, () => {
+  const step = /^ {8}run: \|\n((?: {10}.*\n?|\n)+)/m.exec(readFileSync(join(ROOT, ".github/workflows/pr-record.yml"), "utf8"))[1].replace(/^ {10}/gm, "");
+  const d = join(TMP, "empty"), summary = join(TMP, "empty.md"); mkdirSync(d);
+  const p = spawnSync("bash", ["-eo", "pipefail", "-c", step], { cwd: d, encoding: "utf8", env: { PATH: process.env.PATH, RUNNER_TEMP: TMP, GITHUB_STEP_SUMMARY: summary, GIT_CEILING_DIRECTORIES: TMP } });
+  assert.equal(p.status, 0, p.stderr); assert.match(p.stdout, /::warning title=Not checked::/); assert.match(readFileSync(summary, "utf8"), /^## Not checked/);
 });
 
 // The workflow, and that Check doesn't run on an edited text.

@@ -38,7 +38,7 @@ jobs:
           # The base's copy decides, so a pull request can't loosen what it's checked by. Without one, its own is used, and says so.
           s="$RUNNER_TEMP/pr-record.mjs"
           git show HEAD^1:scripts/pr-record.mjs > "$s" 2>/dev/null || cp scripts/pr-record.mjs "$s" 2>/dev/null || true
-          timeout 45 node "$s" || {
+          [ -s "$s" ] && timeout 45 node "$s" || {
             printf '## Not checked\n\nThis check broke or ran out of time. Look at the review yourself.\n' >> "$GITHUB_STEP_SUMMARY"
             echo "::warning title=Not checked::The review record could not be read. This never blocks a merge."
           }

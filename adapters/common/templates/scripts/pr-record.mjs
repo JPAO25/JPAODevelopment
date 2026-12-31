@@ -21,79 +21,124 @@ import { fileURLToPath } from "node:url";
 
 export const RULES_FILE = "config/pr-record.json";
 const SCRIPT = "scripts/pr-record.mjs";
-const BILL = "sbom.cdx.json";
+const WORKFLOW = ".github/workflows/pr-record.yml", BILL = "sbom.cdx.json";
 // GitHub's own accounts: the dependency bot, and the one that signs what the site itself commits.
 const BOT = 49699333, SITE = 19864447;
 const SIZE = 400;
 
-const inList = (list, f) => list.some((p) => (p.endsWith("/") ? f.startsWith(p) : f === p));
-const DOCS = /\.md$|^docs\/|^LICENSE$|^\.github\/ISSUE_TEMPLATE\/|^\.github\/pull_request_template\.md$/;
+// "x/" is a folder, and also a link of that name.
+const inList = (list, f) => list.some((p) => (p.endsWith("/") ? f.startsWith(p) || f === p.slice(0, -1) : f === p));
+// What an agent reads as instructions is no ordinary document, wherever it sits; nor is a page's script or its built file.
+const PROMPT = /(?:^|\/)(?:claude|gemini|agents?|codex|skill|copilot-instructions)(?:\.\w+)?\.md$|(?:^|\/)\.(?:cursor|windsurf|clinerules|github\/(?:instructions|prompts))|(?:^|\/)prompts?(?:\/|\.\w+$)/i;
+const DOCS = /^[^/]+\.md$|(?:^|\/)(?:README|CHANGELOG)\.md$|^docs\/.*\.(?:md|txt|png|jpe?g|gif|webp|svg|pdf|mmd)$|^LICENSE$|^\.github\/ISSUE_TEMPLATE\/|^\.github\/pull_request_template\.md$/;
+// High in any project, whatever its own lists say: packages at any depth, and what else decides what CI runs.
+const LOCK = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|uv\.lock|poetry\.lock|Pipfile\.lock|Cargo\.lock|go\.sum)$/;
+const PACKAGES = /(?:^|\/)(?:package\.json|\.npmrc|\.yarnrc\.yml|pyproject\.toml|requirements[\w.-]*\.(?:txt|in)|Pipfile|Cargo\.toml|go\.mod|\.gitmodules|(?:Docker|Container)file[\w.-]*)$/;
+const RUNS = /^\.github\/(?:workflows|actions)(?:\/|$)|(?:^|\/)action\.ya?ml$|^\.github\/dependabot\.ya?ml$|(?:^|\/)\.gitattributes$/;
 // A name from the repository, shown as data.
 const code = (s) => { const t = [...s.replace(/[`\p{C}\u2028\u2029]/gu, "?")]; return `\`${t.slice(0, 120).join("")}${t.length > 120 ? "…" : ""}\``; };
 const some = (list) => list.slice(0, 10).map(code).join(", ") + (list.length > 10 ? ` and ${list.length - 10} more` : "");
 
 // ── The pull request's text ─────────────────────────────────────────────────────────────────────────────
-// Its lines, without comments and code blocks: what a reader of the page takes as said.
+// Its lines, without comments and code blocks: what a reader of the page takes as said. A table row reads as "label: value".
 export function said(body) {
   let fence = "";
-  return String(body ?? "").replace(/<!--[\s\S]*?(?:-->|$)/g, "").split(/\r?\n/).filter((l) => {
+  return String(body ?? "").replace(/`[^`\n]*`/g, (c) => c.replace(/<!--|-->/g, "")).replace(/<!--[\s\S]*?(?:-->|$)/g, "").split(/\r?\n/).map((l) => l.slice(0, 2000)).filter((l) => {
     const f = /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1];
     if (fence) { if (f && f[0] === fence[0] && f.length >= fence.length) fence = ""; return false; }
     if (f) { fence = f; return false; }
     return true;
-  });
+  }).map((l) => (/^\s*\|.*\|\s*$/.test(l) ? l.trim().slice(1, -1).trim().replace(/\s*\|\s*/, ": ") : l));
 }
-// The text after "<label>:" in a list of lines, bold or not, in a list or not.
-const field = (lines, label) => {
-  const want = new RegExp(`^[\\s>*_+-]*${label}[*_]*:[*_\\s]*(.*)$`, "i");
-  return lines.map((l) => want.exec(l)?.[1].trim()).filter(Boolean).join(" ");
-};
+// What follows "<label>:", bold or not, in a list or not, one entry for each such line. With nothing after it, the lines
+// below it count, up to an empty line, a heading or the next label; in a list, only the ones set further in.
+const MARKS = "[\\s>*_+-]*(?:\\d+[.)]\\s+)?[*_`]*", LABEL = new RegExp(`^${MARKS}(?:depth|findings?|verdict|size|urgent|risk|review\\w*|commits?|testing)\\b[^:]{0,30}:`, "i");
+const indent = (l) => /^\s*/.exec(l)[0].length, item = (l) => /^\s*(?:[-*+]|\d+[.)])\s/.test(l);
+function fields(lines, label) {
+  const want = new RegExp(`^${MARKS}(?:${label})[*_\`]*\\s*:[*_\\s]*(.*)$`, "i"), out = [];
+  lines.forEach((l, i) => {
+    const v = want.exec(l)?.[1].trim();
+    if (v === undefined) return;
+    if (v) { out.push(v); return; }
+    let j = i + 1;
+    while (j < lines.length && !lines[j].trim() && !item(l)) j++;
+    for (; j < lines.length && lines[j].trim() && !/^ {0,3}#/.test(lines[j]) && !LABEL.test(lines[j]) && (!item(l) || indent(lines[j]) > indent(l)); j++) out.push(lines[j].replace(new RegExp(`^${MARKS}`), "").trim());
+  });
+  return out;
+}
+const field = (lines, label) => fields(lines, label).join(" ");
 // The lines under the "Code review" heading, up to the next heading of its level or above.
 function reviewSection(lines) {
-  const at = lines.findIndex((l) => /^ {0,3}#{1,6}[ \t]+code review[ \t#]*$/i.test(l));
+  const at = lines.findIndex((l) => /^ {0,3}#{1,6}[ \t]+[^\p{L}]{0,10}code review\b/iu.test(l));
   if (at < 0) return null;
   const level = /#+/.exec(lines[at])[0].length, rest = lines.slice(at + 1);
   const end = rest.findIndex((l) => { const h = /^ {0,3}(#{1,6})[ \t]/.exec(l); return h && h[1].length <= level; });
   return end < 0 ? rest : rest.slice(0, end);
 }
-const NUMBERS = { none: 0, no: 0, one: 1, two: 2, three: 3, four: 4 };
+// How many reviewers one entry names: a number, or names. A name starts with a capital or an @; what follows in brackets, or in
+// small letters, says what they looked for. "Not yet" and the like name nobody.
+const NUMBERS = { one: 1, two: 2, three: 3, four: 4 };
+const NOBODY = /^\W*(?:$|(?:no|none|nobody|not|n\/?a|tbd|tba|todo|pending|waiting|awaiting|to|still|later|soon|ask(?:ed|ing)?|will|needs?|same as|me|myself|self|author|the author)\b)/i;
+const LOOKED_FOR = /^(?:correctness|security|performance|accessibility|tests?|design|architecture|docs?|code|access|data|quality|independent|separate|fresh|both|session|round|also|then|the|he|she|they|it)\b/i;
 export function reviewers(text) {
-  const n = /^(\d{1,2}|none|no|one|two|three|four)\b/i.exec(text)?.[1].toLowerCase();
+  const t = text.replace(/\([^()]*\)|\[([^\]]*)\]\([^()]*\)/g, (_, link) => link ?? " ").replace(/(?:^|\s)\d+[.)]\s+/g, " ").replace(/[*_`]/g, "").trim();
+  if (NOBODY.test(t)) return 0;
+  const n = /^(\d{1,2}|one|two|three|four)\b/i.exec(t)?.[1].toLowerCase();
   if (n !== undefined) return NUMBERS[n] ?? Number(n);
-  return new Set(text.split(/[,;]|\band\b/i).map((x) => x.trim().toLowerCase()).filter((x) => /[\p{L}\p{N}]/u.test(x))).size;
+  const at = new Set(t.toLowerCase().match(/(?<![\w.])@[\w-]+/g)).size;
+  const names = t.split(/[,;&+/]|\band\b/i).map((x) => x.trim()).filter((x) => /^[\p{Lu}\p{Lo}]/u.test(x) && !LOOKED_FOR.test(x));
+  return Math.max(at, new Set(names.map((x) => x.toLowerCase())).size, 1);
 }
+// Two lines for the same agent are two reviews; the same line twice is one.
+const reviewersIn = (section) => [...new Set(fields(section, "reviewers?(?:\\s*\\d+)?|reviewed by"))].reduce((n, t) => n + reviewers(t), 0);
 
 // ── What changed ────────────────────────────────────────────────────────────────────────────────────────
 // Git in the checkout, with no shell. The pull request's own text never reaches an argument.
-const seen = new Map();
+const told = new Map();
 export function repository(root) {
-  const run = (...args) => execFileSync("git", ["-c", "core.quotePath=false", ...args], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, timeout: 30000, stdio: ["ignore", "pipe", "ignore"] });
-  const ok = (...args) => { try { run(...args); return true; } catch (e) { if (e.status === 1) return false; throw e; } };
-  const show = (ref, f) => {
-    const key = `${ref}:${f}`, fixed = /^[0-9a-f]{40,64}$/.test(ref);   // a whole commit ID always names the same text
-    if (fixed && seen.has(key)) return seen.get(key);
-    let t = null;
-    try { t = run("show", key); } catch (e) { if (e.status !== 128) throw e; }
-    if (fixed) seen.set(key, t);
-    return t;
+  // Once told, git's attributes come from the base: a pull request's own could hide its lines, or call a conflict clean.
+  const from = [], ask = (args) => execFileSync("git", ["-c", "core.quotePath=false", ...from, ...args], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, timeout: 30000, stdio: ["ignore", "pipe", "ignore"] });
+  // What git says about whole commit IDs never changes, so it's asked once.
+  const run = (...args) => {
+    if (!args.some((a) => /[0-9a-f]{40}/.test(a)) || args.some((a) => /HEAD/.test(a))) return ask(args);
+    const key = JSON.stringify([from, args]);
+    if (!told.has(key)) told.set(key, ask(args));
+    return told.get(key);
   };
+  const ok = (...args) => { try { run(...args); return true; } catch (e) { if (e.status === 1) return false; throw e; } };
+  const show = (ref, f) => { try { return run("show", `${ref}:${f}`); } catch (e) { if (e.status === 128) return null; throw e; } };
   const list = (text) => text.split("\n").filter(Boolean);
   // Both sides of a move count: --no-renames. [{ status, file }]
   const changes = (a, b) => { const p = run("diff", "--name-status", "--no-renames", "-z", a, b).split("\0"); const out = []; for (let i = 0; i + 1 < p.length; i += 2) out.push({ status: p[i], file: p[i + 1] }); return out; };
-  return { run, ok, show, list, changes };
+  return { run, ok, show, list, changes, attributes: (ref) => { from[0] = `--attr-source=${ref}`; } };
 }
 
 // The tests a file holds, by name, in the two languages the playbook's stacks use.
 const testFile = (f) => /(^|\/)test_[^/]+\.py$|(^|\/)[^/]+[._-]test\.\w+$/.test(f);
-const testNames = (text) => [...(text ?? "").matchAll(/^\s*(?:(?:test|it|describe)(?:\.\w+)?\(\s*(["'`])(.+?)\1|(?:async\s+)?def\s+(test_\w+))/gm)].map((m) => m[2] ?? m[3]);
+const testNames = (text) => [...(text ?? "").matchAll(/^[ \t]*(?:(?:test|it|describe)(?:\.\w+)?\(\s*(["'`])(.+?)\1|(?:async\s+)?def\s+(test_\w+))/gm)].map((m) => m[2] ?? m[3]);
+// The names that are there fewer times than before, over all the changed files, so a moved test isn't gone. A file with no
+// name to read counts by its own.
 function removedTests(git, base, head, changed) {
-  const files = changed.filter((c) => testFile(c.file)), now = new Set(files.flatMap((c) => (c.status === "D" ? [] : testNames(git.show(head, c.file)))));
-  const out = [];
+  const files = changed.filter((c) => testFile(c.file)), left = new Map(), out = [];
+  for (const c of files) if (c.status !== "D") for (const n of testNames(git.show(head, c.file))) left.set(n, (left.get(n) ?? 0) + 1);
   for (const { status, file } of files.filter((c) => c.status !== "A")) {
-    const gone = testNames(git.show(base, file)).filter((n) => !now.has(n));
-    if (status === "D" && (gone.length || !testNames(git.show(base, file)).length)) out.push(file); else out.push(...gone);
+    const had = testNames(git.show(base, file)), gone = had.filter((n) => { const k = left.get(n) ?? 0; if (k) left.set(n, k - 1); return !k; });
+    if (status === "D" && (gone.length || !had.length)) out.push(file); else out.push(...gone);
   }
   return [...new Set(out)];
+}
+// Does a line give a reason for this name? It holds the whole name and one more word. A name that is one plain word has to be
+// quoted, or be what the line starts with, before a colon or a dash.
+function explained(lines, name) {
+  const plain = /^[\p{L}\p{N}]+$/u.test(name);
+  return lines.some((l) => {
+    for (let i = l.indexOf(name); i >= 0; i = l.indexOf(name, i + 1)) {
+      const before = l.slice(0, i), after = l.slice(i + name.length);
+      if (/[\p{L}\p{N}]$/u.test(before) || /^[\p{L}\p{N}]/u.test(after) || !/[\p{L}\p{N}]{2,}/u.test(before + after)) continue;
+      if (!plain || (/["'`*]$/.test(before) && /^["'`*]/.test(after)) || (/^[\s>*+-]*$/.test(before) && /^\s*[:–—-]/.test(after))) return true;
+    }
+    return false;
+  });
 }
 
 // Is merge commit m nothing but main taken in, with no hand-made change?
@@ -104,44 +149,60 @@ function cleanMerge(git, m, base) {
   try { tree = git.run("merge-tree", "--write-tree", ...parents).split("\n")[0]; } catch (e) { if (e.status === 1) return false; throw e; }
   return tree === git.run("rev-parse", `${m}^{tree}`).trim();
 }
-// What came after the reviewed commit that a review must see: the first such commit, or null.
+// What came after the reviewed commit that a review must see: one such commit, or null.
 function newer(git, reviewed, head, base, ordinary) {
-  for (const c of git.list(git.run("rev-list", head, `^${reviewed}`, `^${base}`))) {
-    if (git.run("rev-list", "--parents", "-n", "1", c).trim().split(" ").length > 2) { if (!cleanMerge(git, c, base)) return c; } else if (!git.changes(`${c}^`, c).every((x) => ordinary(x.file))) return c;
+  const range = [head, `^${reviewed}`, `^${base}`];
+  for (const l of git.list(git.run("rev-list", "--parents", "--merges", ...range))) if (!cleanMerge(git, l.split(" ")[0], base)) return l.split(" ")[0];
+  for (const part of git.run("log", "--no-merges", "--no-renames", "--name-only", "-z", "--format=%x01%H", ...range).split("\x01").slice(1)) {
+    const [c, ...names] = part.split("\0");
+    if (!names.map((f) => f.replace(/^\n/, "")).filter(Boolean).every(ordinary)) return c;
   }
   return null;
 }
 
 // Does this pull request do exactly what undoing pull request n does? The pull request is found on main by its number in the
-// commit's first line, as the site writes it for a merge or a squash.
+// commit's first line, as the site writes it for a merge or a squash. null: it isn't found, so nothing was compared.
 function undoes(git, n, base, result) {
   const at = git.list(git.run("log", "--first-parent", "--format=%H %s", base)).find((l) => new RegExp(`^\\w+ (?:Merge pull request #${n} from |.*\\(#${n}\\)$)`).test(l));
-  if (!at) return false;
+  if (!at) return null;
   const c = at.split(" ")[0];
   try { return git.run("merge-tree", "--write-tree", `--merge-base=${c}`, base, `${c}^1`).split("\n")[0] === git.run("rev-parse", `${result}^{tree}`).trim(); } catch (e) { if (e.status === 1 || e.status === 128) return false; throw e; }
 }
 
 // ── The dependency bot's own update ─────────────────────────────────────────────────────────────────────
-const PIN = /^(\s*(?:- )?uses:\s*[\w./-]+@)[0-9a-f]{40}\s+#\s*v?[\w.+-]+\s*$/;
-const DEP_LINE = /^\s*(?:["'][\w.@/[\]-]+\s*(?:[=<>~!^]=?|@)[^"']*["'],?|["']?[\w.@/[\]-]+["']?\s*(?:==|[~<>!]=|[:=])\s*["'^~]*[\d][^"']*["']?,?)\s*(?:\\\s*)?$/;
-const masked = (l) => l.replace(/\d[\w.+*-]*/g, "#");
-function onlyVersions(git, base, result, f, rules) {
-  if (f === BILL || inList(rules.locks, f)) return true;
-  const lines = git.run("diff", "--no-renames", "-U0", base, result, "--", f).split("\n").filter((l) => /^[+-](?!\+\+ |-- )/.test(l) && !/^[+-]\s*--hash=sha256:[0-9a-f]{64}\s*\\?$/.test(l));
-  const out = lines.filter((l) => l[0] === "-").map((l) => l.slice(1)), into = lines.filter((l) => l[0] === "+").map((l) => l.slice(1));
-  if (out.length !== into.length) return false;
-  if (f.startsWith(".github/workflows/")) return out.every((l, i) => PIN.test(l) && PIN.test(into[i]) && PIN.exec(l)[1] === PIN.exec(into[i])[1]);
-  return inList(rules.dependencies, f) && out.every((l, i) => DEP_LINE.test(l) && DEP_LINE.test(into[i]) && masked(l) === masked(into[i]));
+const PIN = /^(\s*(?:- )?uses:\s*["']?[\w./-]+@)[0-9a-f]{40}["']?\s+#.*$/;
+// A line of a dependency file with its versions masked: a number right after a comparison, an "@", or the start of a value.
+const masked = (l) => l.replace(/((?:==|~=|>=|<=|!=|[<>^~=@])\s*v?|:\s*"[\^~<>=\s]*v?)\d[\w.+*!-]*/g, "$1#");
+const hosts = (text) => new Set(text.match(/\b[a-z][a-z\d+.-]*:\/\/[^\s/"'?#]+/gi) ?? []);
+// Why this file's change is more than versions, or null.
+function moreThanVersions(git, base, result, f, rules) {
+  if (f === BILL) return null;
+  const diff = git.run("diff", "--no-renames", "--text", "-U0", base, result, "--", f).split("\n");
+  const lines = diff.slice(diff.findIndex((l) => l.startsWith("@@"))).filter((l) => /^[+-]/.test(l)), of = (sign) => lines.filter((l) => l[0] === sign).map((l) => l.slice(1));
+  if (!lines.length || diff.some((l) => /^(?:old|new) mode /.test(l))) return "its lines can't be compared";
+  if (LOCK.test(f) || inList(rules.locks, f)) {
+    const known = hosts(git.show(base, f) ?? "");
+    return [...hosts(of("+").join("\n"))].every((h) => known.has(h)) ? null : "it takes a package from a new address";
+  }
+  // In a requirements file, comments and hashes follow from the versions.
+  const plain = (l) => /\.(?:txt|in)$/.test(f) && /^\s*(?:#.*|--hash=sha256:[0-9a-f]{64}\s*\\?)?$/.test(l), tail = (l) => l.replace(/\s*\\$/, "");
+  const out = of("-").filter((l) => !plain(l)).map(tail), into = of("+").filter((l) => !plain(l)).map(tail);
+  if (out.length !== into.length) return "it adds or removes a line, such as a package";
+  const same = f.startsWith(".github/workflows/") ? (a, b) => PIN.test(a) && PIN.test(b) && PIN.exec(a)[1] === PIN.exec(b)[1] : (a, b) => masked(a) === masked(b);
+  if (!f.startsWith(".github/workflows/") && !PACKAGES.test(f) && !inList(rules.dependencies, f)) return "it isn't a dependency file";
+  return out.every((l, i) => same(l, into[i])) ? null : "it changes more than versions";
 }
 // Why this isn't an update the bot made by itself, or null when it is.
 function notTheBots({ git, root, base, head, result, changed, rules, commits, bill }) {
-  const odd = changed.filter((c) => c.status !== "M" || !onlyVersions(git, base, result, c.file, rules)).map((c) => c.file);
-  if (odd.length) return `it changes more than versions, action pins and the bill of materials: ${some(odd)}`;
+  for (const c of changed) {
+    const why = c.status === "M" ? moreThanVersions(git, base, result, c.file, rules) : "it adds or removes a file";
+    if (why) return `${code(c.file)}: ${why}`;
+  }
   const mine = git.list(git.run("rev-list", head, `^${base}`)), told = new Map(commits.map((c) => [c.sha, c]));
   if (commits.length >= 100) return "it has too many commits to check";
   for (const sha of mine) {
     const c = told.get(sha);
-    if (c?.author?.id === BOT && c.committer?.id === SITE && c.commit?.verification?.verified === true) continue;
+    if (c?.author?.id === BOT && c.committer?.id === SITE && c.commit?.verification?.verified === true && !/^co-authored-by:(?!.*dependabot\[bot\])/im.test(c.commit.message ?? "")) continue;
     const merge = git.run("rev-list", "--parents", "-n", "1", sha).trim().split(" ").length > 2;
     if (merge ? cleanMerge(git, sha, base) : git.changes(`${sha}^`, sha).every((x) => x.file === BILL)) continue;
     return `commit ${code(sha.slice(0, 12))} isn't the bot's own signed commit, a clean merge from main, or only the regenerated bill of materials`;
@@ -161,23 +222,28 @@ export function readRules(git, base, result) {
   if (git.show(base, SCRIPT) === null) own.push(SCRIPT);
   const rules = JSON.parse(from(RULES_FILE) ?? "null");
   for (const k of ["dependencies", "locks", "migrations", "access", "interfaces", "generated"]) if (!Array.isArray(rules?.[k]) || !rules[k].every((x) => typeof x === "string" && x)) throw new Error(`${RULES_FILE} has no list "${k}"`);
-  const guards = git.show(base, "scripts/playbook-guards.mjs") ?? git.show(base, "scripts/playbook_guards.py") ?? "";
+  const guard = ["scripts/playbook-guards.mjs", "scripts/playbook_guards.py"].find((f) => (git.show(base, f) ?? git.show(result, f)) !== null), guards = guard ? from(guard) : "";
   const control = [...(/CONTROL_FILES = \[([\s\S]*?)\n\]/.exec(guards)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   if (!control.length) throw new Error("the list of control files can't be read");
-  const owner = JSON.parse(git.show(base, ".playbook.json") ?? "{}").values?.OWNER ?? null;
-  return { rules: { ...rules, control }, owner, own };
+  const record = JSON.parse(git.show(base, ".playbook.json") ?? "{}");
+  // "tests/" is a control file so the owner is asked, but a project's own test is no reason for a second reviewer. The playbook's are.
+  const ours = Object.keys(record.files ?? {}).filter((f) => f.startsWith("tests/") && record.files[f].mode === "sync");
+  return { rules: { ...rules, control, deep: [...control.filter((f) => f !== "tests/"), ...ours] }, owner: record.values?.OWNER ?? null, own };
 }
 
 // Everything the summary says. pr: { number, title, body, author: { login, id }, draft }; commits: the pull request's, from the
 // code host, only for the bot's. base, head, result: main's tip, the pull request's last commit, and the merge of the two.
 export function assess({ root, git = repository(root), base, head, result, pr, commits = null, bill = billMatches }) {
+  git.attributes(base);
   const { rules, owner, own } = readRules(git, base, result);
   const changed = git.changes(base, result), files = changed.map((c) => c.file);
-  const kinds = [["control files", rules.control], ["workflows", [".github/workflows/"]], ["migrations", rules.migrations], ["dependency files", [...rules.dependencies, ...rules.locks]], ["access", rules.access], ["interfaces", rules.interfaces]];
-  const high = kinds.map(([name, list]) => [name, files.filter((f) => inList(list, f))]).filter(([, hit]) => hit.length);
-  const serious = (f) => kinds.some(([, list]) => inList(list, f)), ordinary = (f) => DOCS.test(f) && !serious(f);
+  const is = (list, more) => (f) => inList(list, f) || Boolean(more?.test(f));
+  const kinds = [["control files", is(rules.deep)], ["what CI runs", is([], RUNS)], ["migrations", is(rules.migrations)], ["dependency files", is([...rules.dependencies, ...rules.locks], new RegExp(`${LOCK.source}|${PACKAGES.source}`))], ["access", is(rules.access)], ["interfaces", is(rules.interfaces)], ["an agent's instructions", is([], PROMPT)]];
+  const high = kinds.map(([name, hit]) => [name, files.filter(hit)]).filter(([, hit]) => hit.length);
+  const ordinary = (f) => DOCS.test(f) && !inList(rules.control, f) && !kinds.some(([, hit]) => hit(f));
   const notes = [], warnings = [], add = [];
   if (own.length) notes.push(`Main has no copy of ${some(own)}, so this pull request's own was used: it's checked by rules it brings itself.`);
+  if (files.includes(WORKFLOW)) notes.push(`It changes ${code(WORKFLOW)}, which writes this summary: read that change yourself.`);
   if (owner && pr.author.login.toLowerCase() === owner.toLowerCase()) notes.push("The author's account is the owner's, so nobody but the author has approved this.");
   const done = (line, more = []) => ({ line, add, notes: [...more, ...notes], warnings });
 
@@ -192,34 +258,36 @@ export function assess({ root, git = repository(root), base, head, result, pr, c
   }
 
   const lines = said(pr.body), section = reviewSection(lines), text = lines.join("\n");
-  const size = git.run("diff", "--numstat", "--no-renames", "-z", base, result).split("\0").filter(Boolean).map((l) => l.split("\t")).filter(([, , f]) => !inList([...rules.locks, ...rules.generated, BILL], f)).reduce((n, [a, d]) => n + (Number(a) || 0) + (Number(d) || 0), 0);
+  // Moved files count only where they changed, and the playbook's own copies not at all.
+  const size = git.run("diff", "--numstat", "-M", "-z", base, result).split("\0").map((l) => /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(l)).filter((m) => m && !LOCK.test(m[3]) && !inList([...rules.locks, ...rules.generated, BILL, ".playbook/base/"], m[3])).reduce((n, [, a, d]) => n + (Number(a) || 0) + (Number(d) || 0), 0);
   if (size > SIZE && !/[\p{L}\p{N}]/u.test(field(lines, "size"))) warnings.push(`It changes ${size} lines, over ${SIZE} (lock and generated files left out). Split it, or add a line "Size: why it can't be smaller".`);
 
   if (!/\b(?:REQ-\d{3,}|ADR-\d{3,}|R-\d+)\b/.test(`${pr.title ?? ""}\n${text}`)) add.push("Name what it serves: a requirement (REQ-…), a decision (ADR-…) or a risk (R-…).");
-  if (!section) add.push('Add a "Code review" section, with the lines "Reviewed commit:" and "Reviewers:".');
+  if (!section) add.push('Add a "Code review" section, with the lines "Reviewed commit:" and "Reviewer 1:".');
   else {
-    const named = [...field(section, "reviewed commits?").matchAll(/\b[0-9a-f]{7,64}\b/gi)].map((m) => m[0].toLowerCase());
+    const named = [...new Set(field(section, "reviewed commits?|commits? reviewed").toLowerCase().match(/\b[0-9a-f]{7,64}\b/g))].slice(0, 20);
     const mine = git.list(git.run("rev-list", head, `^${base}`)), found = named.flatMap((n) => { const hit = mine.filter((c) => c.startsWith(n)); return hit.length === 1 ? hit : []; });
-    const later = found.map((c) => newer(git, c, head, base, ordinary));
+    const later = [...new Set(found)].map((c) => newer(git, c, head, base, ordinary));
     if (!named.length) add.push('In "Code review", add a line "Reviewed commit:" with the commit the reviewer read.');
     else if (!found.length) add.push("The reviewed commit isn't one of this pull request's commits. Name one that is.");
     else if (!later.includes(null)) add.push(`Commit ${code(later.at(-1).slice(0, 12))} came after the review and changes more than ordinary docs. Have it reviewed, and name the commit that was read.`);
-    const n = reviewers(field(section, "reviewers?")), need = high.length ? 2 : 1;
-    if (n < need) add.push(need === 2 ? 'High depth needs two reviewers. In "Code review", add a line "Reviewers:" that names both.' : 'In "Code review", add a line "Reviewers:" that says who reviewed it.');
+    const n = reviewersIn(section), need = high.length ? 2 : 1;
+    if (n < need) add.push(need === 2 ? 'High depth needs two reviewers. In "Code review", name each on a line of their own, "Reviewer 1:" and "Reviewer 2:", with what they looked for.' : 'In "Code review", add a line "Reviewer 1:" that names who reviewed it.');
   }
-  const removed = removedTests(git, base, result, changed).filter((t) => !lines.some((l) => { const i = l.indexOf(t); return i >= 0 && (l.slice(0, i) + l.slice(i + t.length)).match(/[\p{L}\p{N}]{2,}/gu)?.length >= 3; }));
-  if (removed.length) add.push(`Say why each removed test is gone, one line each, with its name: ${some(removed)}.`);
+  const removed = removedTests(git, base, result, changed).filter((t) => !explained(lines, t));
+  if (removed.length) add.push(`Say why each removed or renamed test is gone, one line each, with its name in quotes: ${some(removed)}.`);
   if (!add.length) return done("Review recorded", ["What the pull request says about its review is the author's claim. This check compares it with what changed; it doesn't prove that the review happened."]);
 
   // Urgent: only when the record isn't complete.
-  const back = [...`${pr.title ?? ""}\n${text}`.matchAll(/\brevert(?:s|ing|ed)?\s+(?:pull request\s+)?(?:[\w.-]+\/[\w.-]+)?#(\d{1,9})\b/gi)].map((m) => m[1]);
-  const undone = [...new Set(back)].slice(0, 5).find((n) => undoes(git, n, base, result));
-  const incident = /\bincident\b[^\n]*?((?:[A-Z][A-Z0-9]{1,9}-|#)\d{1,9})\b/i.exec(field(lines, "urgent"))?.[1];
+  const back = [pr.title ?? "", ...lines].map((l) => /^[\s>*_+-]*(?:this\s+)?reverts?\s+(?:pull request\s+)?(?:[\w.-]+\/[\w.-]+)?#(\d{1,9})\b/i.exec(l)?.[1]).filter(Boolean);
+  const tried = [...new Set(back)].slice(0, 5).map((n) => [n, undoes(git, n, base, result)]), undone = tried.find(([, r]) => r)?.[0];
+  const urgent = fields(lines, "urgent").filter((u) => !/^\W*(?:no|not|none|n\/?a)\b/i.test(u)).join(" "), incident = /^\W*(?:an? |the )?incident\b[^\p{L}\p{N}#]*((?:[A-Z][A-Z0-9]{1,9}-|#)?\d{1,9})\b/iu.exec(urgent)?.[1];
   const owed = "Its review is owed within five working days of the merge, and only a review of the merged commit, recorded here, closes it. Open a tracker item for it.";
   if (undone) return done("Review owed", [`It undoes pull request #${undone}, and matches it exactly.`, owed]);
   if (incident) return done("Review owed", [`The author claims it's an urgent fix for incident ${code(incident)}. Nothing here checks that.`, owed]);
-  if (back.length) add.push("It says it's a revert, but it doesn't match undoing the pull request it names. Record its review, or for an urgent fix add a line \"Urgent: incident\" with the incident's number.");
-  else if (field(lines, "urgent")) add.push('It says it\'s urgent, but names no incident. Write "Urgent: incident" and its number, such as #12.');
+  if (tried.some(([, r]) => r === false)) add.push("It says it's a revert, but it doesn't match undoing the pull request it names. Record its review, or for an urgent fix add a line \"Urgent: incident\" with the incident's number.");
+  else if (tried.length) add.push("It says it's a revert, but main has no merge or squash with that pull request's number, so nothing could be compared (a rebase merge leaves no number). Record its review, or for an urgent fix add a line \"Urgent: incident\" with the incident's number.");
+  else if (urgent) add.push('It says it\'s urgent, but names no incident. Write "Urgent: incident" and its number, such as #12.');
   return done("Review missing");
 }
 

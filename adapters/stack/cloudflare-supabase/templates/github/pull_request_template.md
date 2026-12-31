@@ -31,8 +31,9 @@ Tick what applies, and explain any "yes" below. Most changes need none of these.
 <!-- N findings: blocking / should fix / minor. Each fixed with a test (name it), or left as it is with a reason. -->
 
 - Reviewed commit:
-- Reviewers:
-<!-- One reviewer, or two for control files, workflows, migrations, dependencies, access and interfaces: name each and what they looked for. Add when they apply: "Size: why it can't be smaller" (over 400 lines), a line with the reason for each removed test, "Urgent: incident #12" for a fix that can't wait for its review. -->
+- Reviewer 1:
+- Reviewer 2:
+<!-- Name each and what they looked for. Two for control files, workflows, migrations, dependencies, access, interfaces and an agent's instructions; one for the rest. Add when they apply: "Size: why it can't be smaller" (over 400 lines), a line with the reason for each removed or renamed test, its name in quotes, "Urgent: incident #12" for a fix that can't wait for its review. -->
 
 ## Testing
 
