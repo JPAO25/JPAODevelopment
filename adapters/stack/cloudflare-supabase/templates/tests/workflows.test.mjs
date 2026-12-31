@@ -230,7 +230,7 @@ test("guard:workflows: the required job runs the guards no check script can drop
 // dated-guard and backup check, and its issue step always runs.
 const minutes = (body) => Number(/timeout-minutes:\s*(\d+)/.exec(body)?.[1] ?? NaN);
 export function healthProblems(yaml) {
-  const job = jobs(noComments(yaml)).check ?? "", limit = minutes(job.split(/^\s*steps:\s*$/m)[0]), out = [];
+  const job = jobs(noComments(yaml)).health ?? "", limit = minutes(job.split(/^\s*steps:\s*$/m)[0]), out = [];
   const st = steps(job.split(/^\s*steps:\s*$/m)[1] ?? "");
   if (!(limit > 0)) out.push("the Health job has no timeout-minutes");
   for (const s of st.filter((s) => /\brun:/.test(s))) if (!(minutes(s) < limit)) out.push(`a step has no time limit below the job's ${limit} minutes: ${s.trim().split("\n")[0]}`);
@@ -262,7 +262,7 @@ export function dumpProblemsIn(yaml) {
 }
 
 test("guard:workflows: the fail-loud and dump checkers catch what they should", () => {
-  const h = (job, issueIf = "if: always()", cmd = "timeout 1 node scripts/ops-check.mjs --health; echo timed out after 1") => `jobs:\n  check:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: ${cmd}\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create\n`;
+  const h = (job, issueIf = "if: always()", cmd = "timeout 1 node scripts/ops-check.mjs --health; echo timed out after 1") => `jobs:\n  health:\n    timeout-minutes: 10\n    steps:\n      - name: c\n        timeout-minutes: ${job}\n        run: ${cmd}\n      - name: i\n        ${issueIf}\n        timeout-minutes: 2\n        run: gh issue create\n`;
   assert.deepEqual(healthProblems(h(4)), []);
   assert.ok(healthProblems(h(4, "if: always()", "node scripts/ops-check.mjs --health")).length, "a check without its own timeout");
   assert.equal(healthProblems(h(10)).length, 1, "a step limit equal to the job's");
