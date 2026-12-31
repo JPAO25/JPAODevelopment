@@ -87,7 +87,7 @@ export const renderFrom = (pb, f, values) => {
 
 // The base copy of a sync file: what the repo adopted, kept so an upgrade can be merged three ways.
 const basePath = (repo, dest) => join(repo, ".playbook", "base", dest);
-export function saveBase(repo, dest, text) { const p = basePath(repo, dest); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); }
+export function saveBase(repo, dest, text) { const p = basePath(repo, dest); stayInside(repo, p); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); }
 
 // Three-way merge of the repo's file with the new template, from the base copy: { text, clean }, or null without one.
 export function merge3(repo, dest, next) {
@@ -132,12 +132,11 @@ export function drift(repo, pb = null) {
   return { manifest, rows };
 }
 
-// Where writing path would really land: false if a link on the way leaves the repository, or points nowhere.
-function insideRepo(repo, path) {
-  for (let p = path; ; p = dirname(p)) {
-    if (existsSync(p)) return (realpathSync(p) + sep).startsWith(realpathSync(repo) + sep);
-    if (lstatSync(p, { throwIfNoEntry: false })) return false;
-  }
+// Never write through a link that leaves the repository, or that points nowhere.
+function stayInside(repo, path) {
+  let p = path;
+  while (!existsSync(p) && !lstatSync(p, { throwIfNoEntry: false })) p = dirname(p);
+  if (!existsSync(p) || !(realpathSync(p) + sep).startsWith(realpathSync(repo) + sep)) throw new Error(`a link leaves the repository: ${path}`);
 }
 
 function write(repo, manifest) { writeFileSync(join(repo, ".playbook.json"), JSON.stringify(manifest, null, 2) + "\n"); }
@@ -152,13 +151,15 @@ export function apply(repo, pb) {
     if (["upgrade", "new", "missing", "merges cleanly"].includes(r.status)) {
       const body = r.status === "merges cleanly" ? merge3(repo, r.dest, text).text : text;
       // An agent's own limits can stop it writing its settings file: name the file, take the rest, and leave it pending.
-      const bp = basePath(repo, r.dest), was = existsSync(bp) ? readFileSync(bp, "utf8") : null;
+      const bp = basePath(repo, r.dest);
+      let was;   // the base copy before this write: undefined until it's been read, null if there was none
       try {
-        if (!insideRepo(repo, p)) throw new Error("a link there leaves the repository");
+        stayInside(repo, p);
+        was = existsSync(bp) ? readFileSync(bp, "utf8") : null;
         if (f.mode === "sync") saveBase(repo, r.dest, text);
         mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body);
       } catch (e) {
-        try { if (was === null) rmSync(bp, { force: true }); else writeFileSync(bp, was); } catch { /* the base folder is what can't be written */ }
+        try { if (was === null) rmSync(bp, { force: true }); else if (was !== undefined) writeFileSync(bp, was); } catch { /* the base folder is what can't be written */ }
         refused.push({ dest: r.dest, why: e.code ?? e.message }); continue;
       }
     } else if (r.status !== "same as upgrade") continue;
@@ -188,6 +189,7 @@ export function mergeInto(repo, pb, dest) {
   if (!f) throw new Error(`${dest} isn't in playbook ${pb.version}`);
   const m = merge3(repo, dest, renderFrom(pb, f, valuesOf(manifest)));
   if (!m) throw new Error(`no base copy for ${dest} (.playbook/base/): compare it with the playbook's templates/${f.src} by hand`);
+  stayInside(repo, join(repo, dest));
   writeFileSync(join(repo, dest), m.text);
   return m.clean;
 }
@@ -198,6 +200,7 @@ export function seed(repo, pb, dest) {
   if (!f) throw new Error(`${dest} isn't a seed file in playbook ${pb.version} for the ${manifest.profile ?? "standard"} profile`);
   if (existsSync(p)) throw new Error(`${dest} exists: it's the project's own`);
   const text = renderFrom(pb, f, valuesOf(manifest));
+  stayInside(repo, p);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, text);
   manifest.files[dest] = { src: f.src, mode: f.mode, base: sha(text) };

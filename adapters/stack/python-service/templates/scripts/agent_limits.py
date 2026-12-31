@@ -22,16 +22,18 @@ APPLY = "run node scripts/playbook-drift.mjs --playbook <dir> --apply: it writes
 
 # One wrong type and the tool can drop the whole settings file, limits and all, so the keys that matter are checked.
 TYPES = {
-    "permissions": "object", "permissions.deny": "strings", "permissions.ask": "strings", "permissions.allow": "strings", "permissions.additionalDirectories": "strings", "permissions.defaultMode": "string",
+    "permissions": "object", "permissions.deny": "strings", "permissions.ask": "strings", "permissions.allow": "strings", "permissions.additionalDirectories": "strings", "permissions.defaultMode": "mode",
     "sandbox": "object", "sandbox.enabled": "boolean", "sandbox.failIfUnavailable": "boolean", "sandbox.allowUnsandboxedCommands": "boolean", "sandbox.autoAllowBashIfSandboxed": "boolean", "sandbox.excludedCommands": "strings",
-    "sandbox.credentials": "object", "sandbox.credentials.files": "objects", "sandbox.credentials.envVars": "objects",
+    "sandbox.credentials": "object", "sandbox.credentials.files": "hidden", "sandbox.credentials.envVars": "hidden",
     "sandbox.network": "object", "sandbox.network.allowedDomains": "strings", "sandbox.network.deniedDomains": "strings", "sandbox.network.allowUnixSockets": "strings", "sandbox.network.allowAllUnixSockets": "boolean", "sandbox.network.allowLocalBinding": "boolean",
     "sandbox.filesystem": "object", "sandbox.filesystem.allowWrite": "strings", "sandbox.filesystem.denyWrite": "strings", "sandbox.filesystem.allowRead": "strings", "sandbox.filesystem.denyRead": "strings",
-    "hooks": "object", "env": "object", "enabledPlugins": "object", "cleanupPeriodDays": "number",
+    "hooks": "object", "env": "object", "enabledPlugins": "object", "cleanupPeriodDays": "number", "model": "string",
 }
+MODES = ["acceptEdits", "auto", "bypassPermissions", "default", "dontAsk", "manual", "plan"]
 KINDS = {
     "object": ("an object", lambda v: isinstance(v, dict)),
-    "objects": ("a list of objects", lambda v: isinstance(v, list) and all(isinstance(x, dict) for x in v)),
+    "hidden": ("a list of objects, each with a mode of deny or mask", lambda v: isinstance(v, list) and all(isinstance(x, dict) and x.get("mode") in ("deny", "mask") for x in v)),
+    "mode": (f"one of {', '.join(MODES)}", lambda v: v in MODES),
     "strings": ("a list of strings", lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v)),
     "string": ("a string", lambda v: isinstance(v, str)),
     "boolean": ("true or false", lambda v: isinstance(v, bool)),
@@ -137,7 +139,7 @@ def _lines(text, path):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        if path.endswith(".toml") and line.startswith("["):
+        if path.endswith(".toml") and re.match(r"""\[\[?[\w."' -]+\]\]?\s*(#.*)?$""", line):
             table = line
         out.append(f"{line} (under {table})" if table and table != line else line)
     return out
@@ -163,19 +165,23 @@ def _linked(root, path):
 
 def other_files(root, compared=()):
     """Every other agent settings file in the repository, wherever it is: skills, agents, hooks, a second tool's, a subfolder's."""
-    r = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True)
-    every = r.stdout.decode("utf-8", "replace").split("\0") if r.returncode == 0 else []  # not a repository yet: none
+    try:
+        every = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout.decode("utf-8", "replace").split("\0")
+    except (OSError, subprocess.CalledProcessError):
+        return []  # not a repository yet
     return sorted(f for f in every if (re.search(r"(^|/)\.(claude|codex)(/|$)", f, re.I) or re.search(r"/\.mcp\.json$", f, re.I))
                   and not f.startswith(".playbook/") and f not in compared)
 
 
 def _answers(text):
-    m = re.match(r"\ufeff?---\r?\n(.*?)\r?\n---", text, re.S)
-    return bool(m) and "PermissionRequest" in m.group(1)
+    m = re.match(r"\ufeff?---[ \t]*\r?\n(.*?)\r?\n---", text, re.S)
+    return bool(m) and bool(re.search(r"""(^|[\n{,])\s*["']?PermissionRequest["']?\s*:""", m.group(1)))
 
 
-def _sha(text):
-    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8", "replace")).hexdigest()
+def _matches(text, base):
+    """Is text what base (a sha256 in the project's record) was taken from? Either kind of line ending will do."""
+    lf = text.replace("\r\n", "\n")
+    return any(hashlib.sha256(t.encode("utf-8", "replace")).hexdigest() == base for t in (lf, lf.replace("\n", "\r\n")))
 
 
 def limit_problems(root, record):
@@ -195,13 +201,16 @@ def limit_problems(root, record):
             problems.append(f"{link} is a link, and the owner's review doesn't cover what it points to: put the file itself there")
         elif absent:
             problems.extend(f"{p} is missing: {APPLY}" for p in absent)
-        elif _sha(_read(root, copy)) != _dict(_dict(record.get("files")).get(copy)).get("base"):
+        elif not _matches(_read(root, copy), _dict(_dict(record.get("files")).get(copy)).get("base")):
             problems.append(f"{copy} isn't the copy the playbook shipped, so nothing can be compared with it: delete it and {APPLY}")
         else:
             check = claude_problems if ai == "claude" else codex_problems
             problems.extend(check(path, _read(root, path), _read(root, copy)))
-    for f in other_files(root):
-        if f.endswith(".md") and os.path.exists(os.path.join(root, f)) and _answers(_read(root, f)):
+    others = other_files(root, SHIPPED[ai])
+    for link in dict.fromkeys(filter(None, (_linked(root, f) for f in others))):
+        problems.append(f"{link} is a link, and the owner's review doesn't cover what it points to: put the files themselves there")
+    for f in others:
+        if f.endswith(".md") and not _linked(root, f) and os.path.exists(os.path.join(root, f)) and _answers(_read(root, f)):
             problems.append(f"{f}: remove the PermissionRequest hook: such a hook can answer a permission prompt in the owner's place")
     if _linked(root, ".mcp.json"):
         problems.append(".mcp.json is a link, and the owner's review doesn't cover what it points to: put the file itself there")
@@ -257,9 +266,11 @@ def servers(text):
         if runs:
             how.append(_code(runs))
         if isinstance(s.get("url"), str):
-            how.append(_code(re.sub(r"(?s)[?#].*$", "", re.sub(r"^([\w+.-]+://)[^/@]*@", r"\1", s["url"]))))
+            how.append(_code(re.sub(r"(?s)[?#].*$", "", re.sub(r"^([\w+.-]+://)[^/]*@", r"\1", s["url"]))))
         if "headersHelper" in s:
             how.append(f"runs {_code(_show(s['headersHelper']))} for its headers")
+        if _dict(s.get("env")):
+            how.append(f"sets {_code(', '.join(sorted(s['env'])))}")
         out.append(f"server {_code(k)}: {', '.join(how) or 'nothing it runs is named'}")
     return out
 
@@ -280,10 +291,10 @@ def limits_summary(root, record):
                 out.append(f"`{path}`: the file or the playbook's copy of it is missing.")
                 continue
             own, shipped = _read(root, path), _read(root, copy)
-            if ai == "claude":
-                diff = ["can't be read"] if _parse(own) is None else differences(_parse(own), _dict(_parse(shipped)))
-            else:
-                diff = codex_differences(path, own, shipped)
+            try:
+                diff = codex_differences(path, own, shipped) if ai == "codex" else ["can't be read"] if _parse(own) is None else differences(_parse(own), _dict(_parse(shipped)))
+            except RecursionError:
+                diff = ["can't be read"]
             out += [f"`{path}`: {d}" for d in diff] or [f"`{path}`: the same as the playbook's."]
             if diff and ai == "claude":
                 out.append(f"`{path}`: the types of added settings aren't all checked, and one wrong type can switch off the whole file: `claude doctor` says so.")

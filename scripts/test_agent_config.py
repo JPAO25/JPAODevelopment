@@ -201,7 +201,7 @@ class AgentConfig(unittest.TestCase):
                 os.makedirs(outside, exist_ok=True)
                 os.symlink(target, os.path.join(self.p, ".claude"))
                 r = self.drift(stack, "--apply")
-                self.assertIn("Couldn't write .claude/settings.json (a link there leaves the repository)", r.stderr)
+                self.assertIn("Couldn't write .claude/settings.json (a link leaves the repository", r.stderr)
                 self.assertEqual((os.listdir(outside), os.path.exists(os.path.join(self.tmp, "nowhere"))), ([], False))
                 self.assertFalse(os.path.exists(os.path.join(self.p, ".playbook/base/.claude/settings.json")))
                 os.remove(os.path.join(self.p, ".claude"))

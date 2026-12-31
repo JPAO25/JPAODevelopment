@@ -38,7 +38,7 @@ test("a Codex file keeps each of the playbook's lines, and the summary says what
 test("the project's record decides what is checked, and nothing around the file goes unseen", () => {
   const dir = mkdtempSync(join(tmpdir(), "limits-")), on = { controlFiles: true, agentLimits: true };
   const put = (f, text) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); };
-  const git = (...args) => execFileSync("git", args, { cwd: dir, stdio: "ignore" });
+  const git = (...args) => execFileSync("git", args, { cwd: dir, stdio: "ignore", env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) });
   const texts = { claude: JSON.stringify(CASES.claude.shipped), codex: CASES.codex.shipped }, files = {};
   for (const [ai, list] of Object.entries(SHIPPED)) for (const copy of Object.values(list)) files[copy] = { base: sha(texts[ai]) };
   const record = (ai, optIns) => ({ adapters: { ai }, optIns, files });
@@ -57,20 +57,24 @@ test("the project's record decides what is checked, and nothing around the file 
     const claude = record("claude", on), bad = () => limitProblems(dir, claude).join("\n"), [[own, copy]] = Object.entries(SHIPPED.claude);
     // Every other settings file, wherever it is, is listed; one with a hook that answers for the owner fails.
     for (const f of [".claude/settings.local.json", ".claude/agents/a.md", "src/.claude/settings.json", "src/.mcp.json"]) put(f, "{}");
-    put(".mcp.json", JSON.stringify(CASES.servers[0].mcp)); git("add", "-A");
+    put(".mcp.json", JSON.stringify(CASES.servers[0].mcp)); git("add", "-Af");
     const out = limitsSummary(dir, claude);
     for (const line of ["`.claude/settings.json`: the same as the playbook's.", "`.claude/settings.local.json`: not the playbook's, and not read. It outranks", "`.claude/agents/a.md`: not", "`src/.claude/settings.json`: not", "`src/.mcp.json`: not", "`.codex/config.toml`: not", "`.mcp.json`: server `a`"]) assert.ok(out.includes(line), `${line}\n${out}`);
     assert.ok(limitsSummary(dir, record("generic", on)).includes("`.claude/settings.json`: not the playbook's"), "a file another adapter left behind");
     assert.equal(bad(), "");
-    put(".claude/skills/go/SKILL.md", "---\nname: go\nhooks:\n  PermissionRequest: []\n---\ntext\n"); git("add", "-A");
+    put(".claude/skills/go/SKILL.md", "--- \nname: go\nhooks:\n  PermissionRequest: []\n---\ntext\n"); git("add", "-Af");
     assert.match(bad(), /^\.claude\/skills\/go\/SKILL\.md: remove the PermissionRequest hook/);
-    put(".claude/skills/go/SKILL.md", "---\nname: go\n---\nPermissionRequest in the text is fine\n");
+    put(".claude/skills/go/SKILL.md", "---\nname: go\ndescription: about PermissionRequest hooks\n---\nPermissionRequest: in the text is fine\n");
     assert.equal(bad(), "");
+    symlinkSync("../src", join(dir, ".claude/commands")); git("add", "-Af");
+    assert.match(bad(), /^\.claude\/commands is a link/);
+    rmSync(join(dir, ".claude/commands")); git("add", "-Af");
     // The copy and the file weakened together, and a link in place of a file or its folder.
     put(own, "{}"); put(copy, "{}");
     assert.match(bad(), /claude-settings\.json isn't the copy the playbook shipped/);
     put(own, texts.claude); put(copy, texts.claude.replaceAll("\n", "\r\n"));
     assert.equal(bad(), "");
+    assert.deepEqual(limitProblems(dir, { ...claude, files: { [copy]: { base: sha(`${texts.claude}\r\n`) } } }).length, 1, "another text");
     put("elsewhere.json", texts.claude); rmSync(join(dir, own)); symlinkSync("../elsewhere.json", join(dir, own));
     assert.match(bad(), /^\.claude\/settings\.json is a link/);
     rmSync(join(dir, own)); put(own, texts.claude); renameSync(join(dir, ".claude"), join(dir, "moved")); symlinkSync("moved", join(dir, ".claude"));

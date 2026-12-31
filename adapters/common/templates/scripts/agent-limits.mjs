@@ -21,14 +21,15 @@ const APPLY = "run node scripts/playbook-drift.mjs --playbook <dir> --apply: it 
 
 // One wrong type and the tool can drop the whole settings file, limits and all, so the keys that matter are checked.
 const TYPES = {
-  permissions: "object", "permissions.deny": "strings", "permissions.ask": "strings", "permissions.allow": "strings", "permissions.additionalDirectories": "strings", "permissions.defaultMode": "string",
+  permissions: "object", "permissions.deny": "strings", "permissions.ask": "strings", "permissions.allow": "strings", "permissions.additionalDirectories": "strings", "permissions.defaultMode": "mode",
   sandbox: "object", "sandbox.enabled": "boolean", "sandbox.failIfUnavailable": "boolean", "sandbox.allowUnsandboxedCommands": "boolean", "sandbox.autoAllowBashIfSandboxed": "boolean", "sandbox.excludedCommands": "strings",
-  "sandbox.credentials": "object", "sandbox.credentials.files": "objects", "sandbox.credentials.envVars": "objects",
+  "sandbox.credentials": "object", "sandbox.credentials.files": "hidden", "sandbox.credentials.envVars": "hidden",
   "sandbox.network": "object", "sandbox.network.allowedDomains": "strings", "sandbox.network.deniedDomains": "strings", "sandbox.network.allowUnixSockets": "strings", "sandbox.network.allowAllUnixSockets": "boolean", "sandbox.network.allowLocalBinding": "boolean",
   "sandbox.filesystem": "object", "sandbox.filesystem.allowWrite": "strings", "sandbox.filesystem.denyWrite": "strings", "sandbox.filesystem.allowRead": "strings", "sandbox.filesystem.denyRead": "strings",
-  hooks: "object", env: "object", enabledPlugins: "object", cleanupPeriodDays: "number",
+  hooks: "object", env: "object", enabledPlugins: "object", cleanupPeriodDays: "number", model: "string",
 };
-const KINDS = { object: "an object", objects: "a list of objects", strings: "a list of strings", string: "a string", boolean: "true or false", number: "a number" };
+const MODES = ["acceptEdits", "auto", "bypassPermissions", "default", "dontAsk", "manual", "plan"];
+const KINDS = { object: "an object", hidden: "a list of objects, each with a mode of deny or mask", mode: `one of ${MODES.join(", ")}`, strings: "a list of strings", string: "a string", boolean: "true or false", number: "a number" };
 
 const known = (ai) => typeof ai === "string" && Object.hasOwn(SHIPPED, ai);
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -37,7 +38,7 @@ const parse = (text) => { try { const v = JSON.parse(text); return isObject(v) ?
 const sorted = (v) => Array.isArray(v) ? v.map(sorted) : isObject(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v;
 const show = (v) => JSON.stringify(sorted(v));
 const own_ = (o, k) => isObject(o) && Object.hasOwn(o, k) ? o[k] : undefined;
-const isKind = (v, kind) => kind === "object" ? isObject(v) : kind === "objects" ? Array.isArray(v) && v.every(isObject) : kind === "strings" ? Array.isArray(v) && v.every((x) => typeof x === "string") : typeof v === kind;
+const isKind = (v, kind) => kind === "object" ? isObject(v) : kind === "mode" ? MODES.includes(v) : kind === "hidden" ? Array.isArray(v) && v.every((x) => isObject(x) && ["deny", "mask"].includes(x.mode)) : kind === "strings" ? Array.isArray(v) && v.every((x) => typeof x === "string") : typeof v === kind;
 export const wrongTypes = (own) => Object.entries(TYPES).filter(([path, kind]) => { const v = path.split(".").reduce(own_, own); return v !== undefined && !isKind(v, kind); }).map(([path, kind]) => `${path} isn't ${KINDS[kind]}`);
 
 // What the shipped Claude config has that this one lacks, as JSON to merge in: deny and ask rules, the sandbox's on/off
@@ -79,7 +80,7 @@ export function claudeProblems(path, text, shippedText) {
 const lines = (text, path) => {
   let table = "";
   return text.replace(/^\ufeff/, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => {
-    if (path.endsWith(".toml") && l.startsWith("[")) table = l;
+    if (path.endsWith(".toml") && /^\[\[?[\w."' -]+\]\]?\s*(#.*)?$/.test(l)) table = l;
     return table && table !== l ? `${l} (under ${table})` : l;
   });
 };
@@ -96,8 +97,9 @@ export function otherFiles(root, compared = []) {
   try { all = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 }).split("\0"); } catch { return []; }   // not a repository yet
   return all.filter((f) => (/(^|\/)\.(claude|codex)(\/|$)/i.test(f) || /\/\.mcp\.json$/i.test(f)) && !f.startsWith(".playbook/") && !compared.includes(f)).sort();
 }
-const answers = (text) => /PermissionRequest/.test(/^\ufeff?---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "");
-const shaOf = (text) => createHash("sha256").update(text.replaceAll("\r\n", "\n")).digest("hex");
+const answers = (text) => /(^|[\n{,])\s*["']?PermissionRequest["']?\s*:/.test(/^\ufeff?---[ \t]*\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "");
+// Is text what base (a sha256 in the project's record) was taken from? Either kind of line ending will do.
+const matches = (text, base) => { const lf = text.replaceAll("\r\n", "\n"); return [lf, lf.replaceAll("\n", "\r\n")].some((t) => createHash("sha256").update(t).digest("hex") === base); };
 
 // Everything guard:agent-limits fails on, for a project whose record has agentLimits on.
 export function limitProblems(root, record) {
@@ -110,10 +112,12 @@ export function limitProblems(root, record) {
     const link = linked(root, path) ?? linked(root, copy);
     if (link) problems.push(`${link} is a link, and the owner's review doesn't cover what it points to: put the file itself there`);
     else if (absent.length) problems.push(...absent.map((p) => `${p} is missing: ${APPLY}`));
-    else if (shaOf(read(copy)) !== record.files?.[copy]?.base) problems.push(`${copy} isn't the copy the playbook shipped, so nothing can be compared with it: delete it and ${APPLY}`);
+    else if (!matches(read(copy), record.files?.[copy]?.base)) problems.push(`${copy} isn't the copy the playbook shipped, so nothing can be compared with it: delete it and ${APPLY}`);
     else problems.push(...(ai === "claude" ? claudeProblems : codexProblems)(path, read(path), read(copy)));
   }
-  for (const f of otherFiles(root)) if (f.endsWith(".md") && existsSync(join(root, f)) && answers(read(f))) problems.push(`${f}: remove the PermissionRequest hook: such a hook can answer a permission prompt in the owner's place`);
+  const others = otherFiles(root, Object.keys(SHIPPED[ai]));
+  for (const l of new Set(others.map((f) => linked(root, f)).filter(Boolean))) problems.push(`${l} is a link, and the owner's review doesn't cover what it points to: put the files themselves there`);
+  for (const f of others) if (f.endsWith(".md") && !linked(root, f) && existsSync(join(root, f)) && answers(read(f))) problems.push(`${f}: remove the PermissionRequest hook: such a hook can answer a permission prompt in the owner's place`);
   if (linked(root, ".mcp.json")) problems.push(".mcp.json is a link, and the owner's review doesn't cover what it points to: put the file itself there");
   else if (existsSync(join(root, ".mcp.json")) && !isObject(parse(read(".mcp.json"))?.mcpServers)) problems.push(".mcp.json: has no mcpServers object that can be read, so its servers can't be listed: fix it");
   return problems;
@@ -151,7 +155,7 @@ export function servers(text) {
   return Object.keys(all).sort().map((k) => {
     const s = isObject(all[k]) ? all[k] : {};
     const runs = [s.command, ...(Array.isArray(s.args) ? s.args : [])].filter((x) => typeof x === "string").join(" ");
-    const how = [runs && code(runs), typeof s.url === "string" && code(s.url.replace(/^([\w+.-]+:\/\/)[^/@]*@/, "$1").replace(/[?#].*$/s, "")), s.headersHelper !== undefined && `runs ${code(show(s.headersHelper))} for its headers`].filter(Boolean);
+    const how = [runs && code(runs), typeof s.url === "string" && code(s.url.replace(/^([\w+.-]+:\/\/)[^/]*@/, "$1").replace(/[?#].*$/s, "")), s.headersHelper !== undefined && `runs ${code(show(s.headersHelper))} for its headers`, isObject(s.env) && Object.keys(s.env).length && `sets ${code(Object.keys(s.env).sort().join(", "))}`].filter(Boolean);
     return `server ${code(k)}: ${how.join(", ") || "nothing it runs is named"}`;
   });
 }
@@ -165,7 +169,8 @@ export function limitsSummary(root, record) {
   else for (const [path, copy] of Object.entries(SHIPPED[ai])) {
     if (!existsSync(at(path)) || !existsSync(at(copy))) { out.push(`\`${path}\`: the file or the playbook's copy of it is missing.`); continue; }
     const own = read(path), shipped = read(copy);
-    const diff = ai === "claude" ? (parse(own) ? differences(parse(own), parse(shipped)) : ["can't be read"]) : codexDifferences(path, own, shipped);
+    let diff;
+    try { diff = ai === "claude" ? differences(parse(own), parse(shipped)) : codexDifferences(path, own, shipped); } catch { diff = ["can't be read"]; }   // not an object, or nested too deep
     out.push(...(diff.length ? diff.map((d) => `\`${path}\`: ${d}`) : [`\`${path}\`: the same as the playbook's.`]));
     if (diff.length && ai === "claude") out.push(`\`${path}\`: the types of added settings aren't all checked, and one wrong type can switch off the whole file: \`claude doctor\` says so.`);
   }
