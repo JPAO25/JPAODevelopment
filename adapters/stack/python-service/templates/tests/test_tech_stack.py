@@ -26,13 +26,13 @@ def hidden_rows(page):
             out.append(f'{at}: a comment starts on its own line, and "<!--" isn\'t written anywhere else')
         elif end < 0:
             out.append(f"{at}: a comment never closes, which hides the rest of the page")
-        elif "|" in page[i:end]:
+        elif re.search(r"(?:^|\n)[ \t]*\|", page[i + 4:end]):
             out.append(f"{at}: a comment holds a table row. Delete the row instead")
         i = page.find("<!--", i + 4)
     for n, l in enumerate(lines):
         if re.match(r"\s*\|\s*Package\s*\|", l):
             for j in range(n + 1, len(lines)):
-                if not lines[j].strip():
+                if not lines[j].strip(" \t"):
                     break
                 if not lines[j].strip().startswith("|"):
                     out.append(f"{PAGE}:{j + 1}: a line in the table doesn't start with |. Start it so, or leave an empty line after the table")
@@ -116,9 +116,10 @@ class TechStack(unittest.TestCase):
                           (f"<!--\n{head}{row()}", "never closes"),
                           (f"<!-- {head}{row()} -->", "holds a table row"),
                           (head + row() + bad[2:], "doesn't start with |"),
+                          (head + row() + "\u00a0\n" + bad, "doesn't start with |"),
                           (f"{head}{row()}\n{head}{bad}", "Ring is")):
             self.assertIn(why, "".join(of(body)[0][:1]), body)
-        self.assertEqual(of(f"<!-- One row per package. -->\n\n{head}{row()}".replace("\n", "\r\n")), ([], []))
+        self.assertEqual(of(f"<!-- Ring: Adopt | Trial | Hold. -->\n\n{head}{row()}".replace("\n", "\r\n")), ([], []))
 
     def test_guard_tech_stack_every_technology_has_a_ring_a_review_date_and_an_exit_cost(self):
         p = os.path.join(ROOT, ".playbook.json")

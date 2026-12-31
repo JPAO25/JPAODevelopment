@@ -100,6 +100,8 @@ test("the overview names every layer, outside its diagrams", () => {
   one(project({}, {}, "The Core. <!-- <!-- a --> <!-- the Page"), /doesn't name the layer "Page"/, "named only in a comment");
   one(project({}, {}, "The Core.\n\n```mermaid\nflowchart LR\n a[Page]\n"), /doesn't name the layer "Page"/, "a diagram that never closes");
   one(project({}, {}, "The Core.\n\n> ```mermaid\n> flowchart LR\n> a[Page]\n> ```\n"), /doesn't name the layer "Page"/, "a diagram in a quote");
+  one(project({}, {}, "The Core.\n\n- ```mermaid\n  flowchart LR\n  a[Page]\n  ```\n"), /doesn't name the layer "Page"/, "a diagram in a list");
+  assert.deepEqual(project({}, {}, "1. ```sh\n   run\n   ```\n\nThe Core and the Page.").problems, [], "text after a list's code block");
   one(project({ "docs/architecture/overview.md": null }), /overview\.md is missing/, "no overview");
 });
 

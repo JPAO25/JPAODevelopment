@@ -90,6 +90,8 @@ class Layers(unittest.TestCase):
         self.one(project(overview="The Rules.\n\n```mermaid\nflowchart LR\n a[Web]\n```\n"), 'doesn\'t name the layer "Web"')
         self.one(project(overview="The Rules.\n\n```mermaid\nflowchart LR\n a[Web]\n"), 'doesn\'t name the layer "Web"', "never closes")
         self.one(project(overview="The Rules.\n\n> ```mermaid\n> flowchart LR\n> a[Web]\n> ```\n"), 'doesn\'t name the layer "Web"', "in a quote")
+        self.one(project(overview="The Rules.\n\n- ```mermaid\n  flowchart LR\n  a[Web]\n  ```\n"), 'doesn\'t name the layer "Web"', "in a list")
+        self.assertEqual(project(overview="1. ```sh\n   run\n   ```\n\nThe Rules and the Web layer.")[0], [], "text after a list's code block")
         self.one(project(overview="The Rules. <!-- <!-- a --> <!-- the Web"), 'doesn\'t name the layer "Web"')
         self.one(project({"docs/architecture/overview.md": None}), r"overview\.md is missing")
 

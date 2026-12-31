@@ -279,5 +279,5 @@ def overview_problems(config, page):
     diagram that never closes runs to the end of the page."""
     if page is None:
         return [f"{OVERVIEW} is missing: it names every layer in {CONFIG}"]
-    text = re.sub(r"<!--.*?(?:-->|\Z)", "", re.sub(r"^[\s>]*(`{3,}|~{3,}).*?(?:^[\s>]*\1.*?$|\Z)", "", page, flags=re.S | re.M), flags=re.S)
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", re.sub(r"^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*(`{3,}|~{3,}).*?(?:^[ \t>]*\1[`~]*[ \t]*\r?$|\Z)", "", page, flags=re.S | re.M), flags=re.S)
     return [f'{OVERVIEW} doesn\'t name the layer "{x["name"]}" ({CONFIG})' for x in config["layers"] if not re.search(r"(?<![\w-])" + re.escape(x["name"]) + r"(?![\w-])", text)]

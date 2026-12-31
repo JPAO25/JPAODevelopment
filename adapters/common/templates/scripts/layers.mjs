@@ -223,6 +223,6 @@ const withoutComments = (page) => page.split("<!--").map((part, i) => (i === 0 ?
 // that never closes runs to the end of the page.
 export function overviewProblems(config, page) {
   if (page === null) return [`${OVERVIEW} is missing: it names every layer in ${CONFIG}`];
-  const text = withoutComments(page.replace(/^[\s>]*(`{3,}|~{3,})[\s\S]*?(?:^[\s>]*\1.*$|(?![\s\S]))/gm, ""));
+  const text = withoutComments(page.replace(/^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*(`{3,}|~{3,})[\s\S]*?(?:^[ \t>]*\1[`~]*[ \t]*\r?$|(?![\s\S]))/gm, ""));
   return config.layers.filter((l) => !new RegExp(`(?<![\\w-])${l.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(text)).map((l) => `${OVERVIEW} doesn't name the layer "${l.name}" (${CONFIG})`);
 }

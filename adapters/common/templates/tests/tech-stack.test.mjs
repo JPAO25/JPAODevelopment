@@ -19,9 +19,9 @@ function hiddenRows(page) {
     const end = page.indexOf("-->", i + 4), at = `${PAGE}:${page.slice(0, i).split("\n").length}`;
     if (page.slice(page.lastIndexOf("\n", i - 1) + 1, i).trim()) out.push(`${at}: a comment starts on its own line, and "<!--" isn't written anywhere else`);
     else if (end < 0) out.push(`${at}: a comment never closes, which hides the rest of the page`);
-    else if (page.slice(i, end).includes("|")) out.push(`${at}: a comment holds a table row. Delete the row instead`);
+    else if (/(?:^|\n)[ \t]*\|/.test(page.slice(i + 4, end))) out.push(`${at}: a comment holds a table row. Delete the row instead`);
   }
-  for (const [i, l] of lines.entries()) if (start.test(l)) for (let j = i + 1; j < lines.length && lines[j].trim(); j++) if (!lines[j].trim().startsWith("|")) out.push(`${PAGE}:${j + 1}: a line in the table doesn't start with |. Start it so, or leave an empty line after the table`);
+  for (const [i, l] of lines.entries()) if (start.test(l)) for (let j = i + 1; j < lines.length && /[^ \t]/.test(lines[j]); j++) if (!lines[j].trim().startsWith("|")) out.push(`${PAGE}:${j + 1}: a line in the table doesn't start with |. Start it so, or leave an empty line after the table`);
   return out;
 }
 // Every table whose first column is Package: { problems, warnings }.
@@ -76,8 +76,9 @@ test("the tech-stack checker catches an empty table, a missing cell, an unknown 
   assert.match(of(`<!--\n${head}${row()}`).problems[0], /never closes/);
   assert.match(of(`<!-- ${head}${row()} -->`).problems[0], /holds a table row/, "a table only a comment holds");
   assert.match(of(head + row() + bad.slice(2)).problems[0], /doesn't start with \|/, "a row without its first |");
+  assert.match(of(head + row() + "\u00a0\n" + bad).problems[0], /doesn't start with \|/, "a line that only looks empty");
   assert.match(of(`${head}${row()}\n${head}${bad}`).problems[0], /Ring is/, "a second table");
-  assert.deepEqual(of(`<!-- One row per package. -->\n\n${head}${row()}`.replaceAll("\n", "\r\n")), { problems: [], warnings: [] }, "an ordinary comment, and Windows line ends");
+  assert.deepEqual(of(`<!-- Ring: Adopt | Trial | Hold. -->\n\n${head}${row()}`.replaceAll("\n", "\r\n")), { problems: [], warnings: [] }, "an ordinary comment, and Windows line ends");
   assert.match(old.warnings[0], /passed/);
 });
 
