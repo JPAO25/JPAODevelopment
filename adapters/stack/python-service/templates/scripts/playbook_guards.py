@@ -115,7 +115,7 @@ def opt_in_problems(record, today=None, required=None, retired=None, needs=None)
         if _live(record, k, today):
             warnings.append(f"optIns.{k} isn't set: its guard is off while its exception lasts")
         else:
-            problems.append(f'''optIns.{k} isn't set, and every guard is on from playbook v4.0.0. Set it to {HOW[k]}. Not ready? Add to exceptions: {{ "id": "EX-…", "rule": "optIns.{k}", "owner": …, "reason": …, "expires": a date within {OPT_IN_EXCEPTION_DAYS} days }}''')
+            problems.append(f'''optIns.{k} isn't set, and every project sets it from playbook v4.0.0. Set it to {HOW[k]}. Not ready? Add to exceptions: {{ "id": "EX-…", "rule": "optIns.{k}", "owner": …, "reason": …, "expires": a date within {OPT_IN_EXCEPTION_DAYS} days }}''')
     return problems, warnings
 
 

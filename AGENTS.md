@@ -46,7 +46,7 @@ Release when a body of related work is done, not after every pull request. A rel
 
 **The release pull request** (one, small, after the work has merged):
 1. Pick the bump from the biggest change under `## Unreleased`: **major** if any item asks projects to change something by hand, **minor** for new templates, guards, runbooks or skills, **patch** for wording.
-2. Bump every `VERSION` file, and the `version` in every `skills/*/skill.json`, `profiles/*.json`, `workflows/*.json` and `index.json`, to the same number.
+2. Bump every `VERSION` file, and the `version` in every `skills/*/skill.json`, `profiles/*.json`, `workflows/*.json` and `index.json`, to the same number. Then record the engine's results again, since they hold the version (`engine/README.md`, "At a release").
 3. Turn `## Unreleased` into `## vX.Y.Z` with one opening line, merge its "After upgrading" items into one list in the order a project should do them, and leave an empty `## Unreleased` above it.
 4. Run `./scripts/selftest.sh`, then upgrade a project scaffolded from the last released version (`--apply`, set or excuse each opt-in its check names, then the check passes) and say so in the pull request.
 5. Before a major release, every skill has been reviewed; before any release, no row in `skills/register.json` is past its date (the check lists them).

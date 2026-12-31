@@ -1,6 +1,6 @@
 # ADR-0004: Make the architecture checkable, compare platform settings with what's declared, and compute the measures
 
-**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 2 rounds; part 1 (rules 1 to 6) built in #79, parts 2 and 3 to come
+**Status:** Accepted (approved by the owner 2026-12-30). Reviewed in 2 rounds. All three parts built in #79, #81 and #85 (see the [delivery record](delivery-record.md)); not yet checked by hand ([checklist G](verify-by-hand.md#g-adr-0004-platform-settings-on-the-real-code-host))
 **Date:** 2026-12-30
 **Deciders:** the owner. Written with Claude.
 **Builds on:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md), rules 1, 3, 11, 12, 14 and 15, and its 2026-12-30 amendment (the architecture reviewer ships early)

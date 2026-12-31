@@ -20,6 +20,13 @@ grep -q "^## v$a\$" skills/project-playbook/CHANGELOG.md || { echo "CHANGELOG.md
 heads="$(grep -E '^## ' skills/project-playbook/CHANGELOG.md | head -2 | tr '\n' '|')"
 [ "$heads" = "## Unreleased|## v$a|" ] || { echo "CHANGELOG.md must start with '## Unreleased' then '## v$a' (found: $heads)"; exit 1; }
 grep -q "playbook v$a\|v$a" skills/project-playbook/SKILL.md || { echo "project-playbook SKILL.md doesn't name v$a"; exit 1; }
+# The engine's recorded results hold the version too, and Check and Release compare them with the built program.
+python3 - <<'PYR'
+import json, sys
+want = open("skills/project-playbook/VERSION").read().strip()
+got = sorted({v[1]["version"] for v in json.load(open("engine/tests/reference.json")).values() if isinstance(v, list) and len(v) == 2 and isinstance(v[1], dict) and "version" in v[1]})
+if got != [want]: sys.exit(f"engine/tests/reference.json was recorded at {', '.join(got) or 'no version'}, not {want}: record it again (engine/README.md, \"At a release\")")
+PYR
 echo "✓ guard:versions version $a"
 
 # 2. Every skill has a SKILL.md with a name that matches its folder, and a description.
@@ -284,7 +291,7 @@ import glob
 required = re.findall(r'"(\w+)"', re.search(r"REQUIRED = \[(.*?)\]", open(glob.glob("scripts/playbook[-_]guards.*")[0]).read(), re.S).group(1))
 want = [k for k in json.load(open(sys.argv[1]))["optIns"] if k in required]; log = open(sys.argv[2]).read(); p = ".playbook.json"; r = json.load(open(p))
 unset = [k for k in want if k not in r.get("optIns", {})]
-named = set(re.findall(r"optIns\.(\w+) isn't set, and every guard is on", log))
+named = set(re.findall(r"optIns\.(\w+) isn't set, and every project sets it", log))
 if named != set(unset): sys.exit(f"the check named {sorted(named)}, not {sorted(unset)}")
 failed = re.search(r"^# fail (\d+)", log, re.M) or re.search(r"^FAILED \(failures=(\d+)(?!.*errors=)", log, re.M)
 if not failed or failed.group(1) != "1": sys.exit("something besides guard:opt-in failed after the upgrade")

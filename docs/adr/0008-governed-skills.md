@@ -1,6 +1,6 @@
 # ADR-0008: Skills are reviewed, benchmarked and registered
 
-**Status:** Proposed. Merging the pull request that adds it is the owner's approval
+**Status:** Implemented (2026-12-30). Accepted by the owner the same day, by merging #67. Built the same day in #67 to #70 ([delivery record](delivery-record.md)). Nothing is left to build or to check by hand. Each skill's next review date is in `skills/register.json`
 **Date:** 2026-12-30
 **Deciders:** the owner. Written with Claude.
 **Amends:** [ADR-0001](0001-sdlc-practices-from-five-role-review.md), option D ("new skills for each gap", rejected for now) and security baseline rule 21 (the edition it names)
@@ -39,3 +39,15 @@ The assessment found 128 problems in 19 skills. Fourteen front matters weren't v
 - High depth means two reviewers for migrations, workflow edits and new dependencies. It costs model time on exactly the changes that hurt most.
 - The register relies on honesty: the check can see that a review was recorded, not that it happened. The owner's merge is the gate.
 - The first benchmark shows clearer triggers and no measurable gain in review quality from code-review on the one case it ran. If more cases say the same, skill-review should shorten it.
+
+## 5. Requirements
+
+| Rule (§2) | Requirement | Acceptance criteria | Notes |
+|---|---|---|---|
+| 1 | [REQ-012](../requirements/REQ-012-governed-skills.md) | AC-1, AC-7 | code-review, and the first assessment's fixes |
+| 2 | REQ-012 | AC-2 | skill-review |
+| 3 | REQ-012 | AC-3 | The register |
+| 4 | REQ-012 | AC-4 | When a review is due |
+| 5 | REQ-012 | AC-8 | No model in the required check |
+| 6 | REQ-012 | AC-5 | The hand-check status |
+| 7 | REQ-012 | AC-6 | The baseline's edition |

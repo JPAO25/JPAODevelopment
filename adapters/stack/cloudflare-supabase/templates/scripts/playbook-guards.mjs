@@ -82,7 +82,7 @@ export function optInProblems(record, today = new Date().toISOString().slice(0, 
   }
   for (const k of required) if (!(k in optIns)) {
     if (live(k)) warnings.push(`optIns.${k} isn't set: its guard is off while its exception lasts`);
-    else problems.push(`optIns.${k} isn't set, and every guard is on from playbook v4.0.0. Set it to ${HOW[k]}. Not ready? Add to exceptions: { "id": "EX-…", "rule": "optIns.${k}", "owner": …, "reason": …, "expires": a date within ${OPT_IN_EXCEPTION_DAYS} days }`);
+    else problems.push(`optIns.${k} isn't set, and every project sets it from playbook v4.0.0. Set it to ${HOW[k]}. Not ready? Add to exceptions: { "id": "EX-…", "rule": "optIns.${k}", "owner": …, "reason": …, "expires": a date within ${OPT_IN_EXCEPTION_DAYS} days }`);
   }
   return { problems, warnings };
 }

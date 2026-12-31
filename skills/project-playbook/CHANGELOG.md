@@ -4,15 +4,15 @@ One section per playbook version. Each says what changed and what a project must
 
 ## Unreleased
 
+## v4.0.0
+
+Any project can now get the playbook with one command, `jpao init`. Every skill has been reviewed, with two new ones and a way to keep reviewing them. Production access is the owner's alone to approve, every time, and really off afterwards. New guards cover what an agent may do, how the code is put together, and the code host's settings.
+
+Major, because projects have steps to do by hand: installing the new skills, separating production access, setting up the required guards (or recording an exception for now), and, on agent-bot, a protected `production` environment.
+
 - **How a pull request was reviewed is shown next to it (ADR-0002 rule 5).** With the new `prRecord` opt-in, a workflow of its own compares the pull request's text with what it changes and writes one line: "Review recorded", "Review missing" with what to add, "Review owed" for an urgent fix, or "Not checked". It never blocks a merge.
   - **`guard:pr-record`**: control files, workflows, migrations, dependency files, access, interfaces and agents' instructions need two reviewers, whatever the text says. A review counts for the commit it read. A removed test needs a reason, and over 400 changed lines it asks why. Dependabot's own updates are recognised by their signatures. The rules and the script come from `main`, and the text is never printed.
   - **The pull request template** has the lines "Reviewed commit:", "Reviewer 1:" and "Reviewer 2:".
-  - **After upgrading** with `playbook-drift.mjs --apply`, nothing is required, and only the new lines in the pull request template change. To turn it on, now or later in v4.x:
-    1. Give `/config/pr-record.json` and `/scripts/pr-record.mjs` a line with your login in `.github/CODEOWNERS`.
-    2. Set `"prRecord": true` in `.playbook.json`'s `optIns`, and run `--apply` again. The workflow, its script and its settings arrive now.
-    3. Add a row for `pr-record.yml` to `docs/architecture/ci-cd.md`, and run the check. The record's tests need Git 2.41 or later on your computer.
-    4. In `config/pr-record.json`, list the paths of yours that decide who may do what, and any prompt outside a `prompts/` folder (`access`), and your public interfaces.
-    5. Don't make "Pull request record" a required check: it only reports.
 - **The code host's settings are declared and compared, and delivery is measured from the record (ADR-0004 rules 11 to 14).** Two new guards. The comparison is off everywhere until a project has done its setup, new scaffolds included; the measures' tests need no key.
   - **`guard:platform-drift`** (`optIns.platformDrift`): `config/platform.json` declares the rulesets "Protect main", "Protect release tags" and, on cloudflare-supabase, "Protect production". Each pull request's check compares them with the host's, read-only. A difference fails, and so does "couldn't read". In a public repository the output says only that they differ.
   - **What a token can't see is checked by hand:** who may bypass a ruleset, workflow permissions, environments, who can write. The file's `byHand` list holds each one's date. Over 92 days old, it warns in the check and fails in Health and at Release. **status-report** lists it.
@@ -21,26 +21,12 @@ One section per playbook version. Each says what changed and what a project must
   - **Only the newest playbook release is supported.** **status-report** says when a project has been behind for more than 90 days.
   - **When tagging a Release failed,** the runbook and the **release** skill now tag the Release's own merge commit. The tip of `production` may be a later data push.
   - **A wrong claim is gone:** the workflows pin the runtime. No stack ever shipped a `.node-version` file.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. Nothing in this item is required now. The next major release requires `platformDrift`.
-    2. **To turn it on,** follow the last setup step in the stack's `skills/new-project.md`, "Turn on the comparison of these settings". Start the file with `node scripts/playbook-drift.mjs --playbook <dir> --seed config/platform.json`. Older setup steps didn't restrict deleting `main`: add that to "Protect main". Give `.github/CODEOWNERS` a line for `config/platform.json` and for each new script (`scripts/measures.mjs` too, on cloudflare-supabase).
-    3. On cloudflare-supabase, make the label once with `gh label create incident`, and the owner puts it on each past incident's issue: one without it isn't counted. Then run `git fetch origin --tags && GH_TOKEN=$(gh auth token) node scripts/measures.mjs`.
-
 - **The documented contract is true, and the code is scanned (ADR-0004 rules 7 to 10).** Two more guards, both off in an upgraded project until it sets their keys. New scaffolds start with them on.
   - **`guard:contract-examples`** (`optIns.contractExamples`; cloudflare-supabase and python-service): every documented request body, success and error in `docs/api/openapi.json` has an example, and every example fits its own schema. agent-bot serves no public endpoint, so it has no such guard.
   - **`guard:static-analysis`** (`optIns.staticAnalysis`): Check runs a pinned analyzer, Semgrep, with 19 rules of the playbook's own. A finding fails. So does a file it couldn't read, or a suppression with no reason; the pull request's summary names every new suppression. It runs in CI before anything that loads the project's own code, the playbook's direct guards included: Check's order changed for that. It installs only exact, hashed, prebuilt packages at least 14 days old, and the scan itself contacts nobody. It adds about a minute to a run. The owner approved the supplier for this use only: `docs/research/2026-12-30-semgrep-supplier-assessment.md` in the playbook's repository.
   - **A standard for events and webhooks**, `core/engineering/events-and-webhooks.md`: delivery, event IDs and versions, signatures, changing secrets, and the hostile cases to test. **code-review** and **security-assessment** load it, and **independent-review** points to it.
   - **A map of the secure development practices** in NIST's framework, `core/security/ssdf-map.md`: which rule here covers each, and what isn't covered.
   - **New projects get a `SECURITY.md`** that says how to report a hole in private. On cloudflare-supabase, the smoke test checks the live site's security headers.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. If you edited `.github/workflows/ci.yml`, merge the new version: the new order (the age step, the three code scan steps, then the direct guards) and each `!cancelled()` are the parts that matter. Then regenerate the SBOM (`node scripts/sbom.mjs`; python-service: `python3 scripts/sbom.py`), which lists the workflow's new action.
-    2. Nothing else in this item is required. The next steps turn the two guards on, now or before the next major release (`<dir>` is the playbook's folder for your stack).
-    3. **The examples** (not agent-bot; needs `openApi`). Run the check with `"contractExamples": true` in `.playbook.json`'s `optIns`. It names each missing or wrong example. Write them in `docs/api/openapi.json`, with no real personal data.
-    4. **The scan** (needs `dependencyGuard`). Add a row for Semgrep to `docs/architecture/tech-stack.md`, and the risk of its packages to `docs/security/risk-register.md`, under your next free ID; the templates in `<dir>` show both (R-03 there). The guard compares `ci.yml` with the playbook's: a job-wide `env`, `defaults` or `container` of your own moves to the step that needs it, and no other job in any workflow may be called `check` (Health's job is now `health`). Set `"staticAnalysis": true`. To see its findings before you push, run `node scripts/static-analysis.mjs --scan` (python-service: `python3 scripts/static_analysis.py --scan`) with Python 3.12. Fix each, or keep the line with a reason: `docs/architecture/ci-cd.md` shows how.
-    5. **The owner's review.** Give `.github/CODEOWNERS` a line for each new script, and for `tools/sast/`. The check names any missing.
-    6. Optional: `node scripts/playbook-drift.mjs --playbook <dir> --seed SECURITY.md`, then switch on private vulnerability reporting in the repository's settings.
-    7. Optional, cloudflare-supabase: your own `scripts/smoke.mjs` isn't changed by an upgrade. Add `import { missingHeaders } from "./site-headers.mjs";` at the top. After each page opens, with `r` its response, add `const missing = missingHeaders(await r.allHeaders()); if (missing.length) await fail(`${path}: missing or weakened header: ${missing.join("; ")}`);`. For an admin page, pass `{ admin: true }` too.
-
 - **The architecture is declared and checked (ADR-0004 rules 1 to 6).** Two new guards, both off in an upgraded project until it sets their keys. New scaffolds start with them on.
   - **`guard:layers`** (`optIns.layers`): `config/architecture.json` lists the parts of the code, what each may import, and the names it may not use. Every code file belongs to exactly one part. A forbidden import or name fails with its line, and `docs/architecture/overview.md` must name every part. It doesn't read scripts inside HTML or component files. It keeps honest code tidy; it isn't a security boundary.
   - **`guard:tech-stack`** (`optIns.techStack`): `docs/architecture/tech-stack.md` now covers platforms and runtimes too, and each row says its ring (Adopt, Trial or Hold), its review date and its exit cost.
@@ -48,50 +34,21 @@ One section per playbook version. Each says what changed and what a project must
   - **Quality is ranked.** The charter template asks for three to five qualities in order, and a requirement can hold a scenario with a number (`QAS-01`). The new standard is `core/process/quality-attributes.md`. The architecture reviewer judges a design against that order.
   - **A docs-only pull request runs every guard that reads the docs**, the interface document's included. Before, it ran two.
   - **Both guards arrive off**, and the next major release requires them. A project can roll its upgrade back: `core/process/playbook-versions.md` has the steps, and the self-test runs them on every stack.
-  - **After upgrading** with `playbook-drift.mjs --apply`, nothing is required. To turn the two guards on, now or before the next major release (`<dir>` is the playbook's folder for your stack):
-    1. **The declared parts.** Run `node scripts/playbook-drift.mjs --playbook <dir> --seed config/architecture.json` and change the parts to match your code. Name each one in `docs/architecture/overview.md`.
-    2. **The technologies.** Add the columns Ring, Review by and Exit cost to `docs/architecture/tech-stack.md`, and a row for each platform and runtime. The template in `<dir>` shows them. No such page yet: start it with `--seed docs/architecture/tech-stack.md`.
-    3. **The owner's review.** Give `.github/CODEOWNERS` a line for `config/architecture.json`, the layers script and the review dates script. The check names any missing.
-    4. Set `"layers": true` and `"techStack": true` in `.playbook.json`'s `optIns`, and run the check.
 - **Standards for features that call a model, expiring release toggles and property tests (ADR-0002 rules 4, 6, 7 and 8).**
   - **New standard: `core/engineering/ai-features.md`.** Eight points a pull request answers when a feature calls an AI model: a versioned model and prompt, an evaluation set with hostile inputs, untrusted input and output, no secrets in a prompt, least access, a person's yes, caps, and a kill switch. `guard:secrets` now also finds AI suppliers' keys in the known `sk-…` and `hf_…` formats, not every supplier's.
   - **Release toggles expire.** With the new `flags` opt-in, `guard:dated` reads `docs/flags.md`: it warns from 14 days before a toggle's date, then Health and Release fail and name the toggle and its owner. On stacks with neither, it only warns. The file is a control file, so the owner approves a new date. The template is `docs/templates/flags.md`.
   - **The risk register's reader is stricter.** A row, or a second table, written without its leading `|`, a table in a quote or in HTML, or a section whose end can't be told (an unclosed comment, a code block in a list) now fails instead of being skipped. Your code host shows such a row, so a Critical could stand in the register without stopping a Release.
   - **Code review** asks for a refactor in its own pull request, treats a feature that calls a model as high risk, and asks for property tests on a parser of untrusted input. No project gets a mutation tool or a new dependency.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. If `guard:secrets` now names a key, revoke that key at its supplier first, then remove it from the repository.
-    2. If the check or a Release now says a row of the register has no leading `|`, add it, and leave a blank line between the table and any text. If it names HTML, a code block or a comment in the register's section, move that out of the section.
-    3. If you use release toggles: copy `docs/templates/flags.md` to `docs/flags.md`, list it in `docs/README.md`, fill it in, give `/docs/flags.md` a line with your login in `.github/CODEOWNERS`, and set `"flags": true` in `.playbook.json`'s `optIns`. It isn't required in v4.x.
-    4. If you already have a `docs/flags.md` of your own, nothing reads it until you set the key. Its table then needs a `## Toggles` heading and the columns Toggle, Owner and Expires.
 - **The agent's own settings now hold limits (ADR-0002 rules 2 and 3).** A project gets settings for the platform whose agents work in it, chosen with the scaffold's new `--ai claude|codex|generic` (default `claude`). With Claude Code, an agent can't read `.env` files or private keys or change its own settings; it asks before a deploy, a database push, starting a release or using a connection named `production`; and its shell commands run in a sandbox that reaches the hosts the check needs and hides the usual sign-ins. With Codex, it asks before the same commands and works without a network. These catch mistakes; they aren't a security boundary. `adapters/ai/<platform>/README.md` says where they apply, where they don't, and how to make an unattended run refuse instead of wait.
   - **`guard:agent-limits`** fails when the settings lose a limit, and prints what to add. The check's summary lists every way a project's settings differ from the playbook's, every other agent settings file in the repository, and every connection in `.mcp.json`. The settings, `.mcp.json` and `AGENTS.md` are control files, so the owner reviews a change to them.
   - **The upgrade script** also offers the AI adapter's files, but only once the project asks for them. It keeps a settings file you already have. It names a file it couldn't write and goes on.
-  - **After upgrading** with `playbook-drift.mjs --apply`. Nothing changes for your agents until you do this. `agentLimits` isn't required in v4.x, so take it when you're ready:
-    1. In `.playbook.json`, check that `adapters.ai` names the platform you use (`claude`, `codex` or `generic`), and that `controlFiles` is on.
-    2. Add the lines for `.claude/`, `.codex/`, `.mcp.json`, `AGENTS.md` and the guard's script to `.github/CODEOWNERS`, with your own login. The check names any that is missing.
-    3. **Before the settings arrive, prepare each computer** ("Set up each computer" on the Claude page). On Linux, install `bubblewrap` and `socat` first: Claude Code won't start in the project without them. For Codex, trust the project.
-    4. Set `"agentLimits": true` in `optIns` and run `--apply` again. The settings arrive now. If the output says a file couldn't be written, an agent isn't allowed to change its own limits: run `--apply` yourself, in your own terminal.
-    5. Run the check. If you had your own settings file, it prints what to add. Paste that in yourself: the agent may not edit that file.
-    6. Try the probe on the platform's page in a new session. `gh` and other tools that need a hidden sign-in stop working inside the sandbox; the page also says how to turn the sandbox off on one computer.
-
 - **A pull request's check can no longer shrink by accident.** `scripts/check-scope.sh` piped the list of changed files into a search that stops at its first match. Now and then the writer then failed, and the script read that as "only documentation changed": the required check went green without running the code's tests. The longer the list, the likelier. The script no longer uses a pipe, and anything but a clean "no match" runs everything. The playbook's own Check had the same fault.
-  - **After upgrading:** nothing by hand. The pull request's base decides which script runs, so the fix works from the pull request after the upgrade. If a past pull request changed code and its Check summary shows only the docs guards, run Check by hand on `main` (Actions → Check → Run workflow).
-
 - **Production is switched on for one job, and really off afterwards (ADR-0002 rule 1).** The **release**, **apply-migration** and **production-incident** skills now start with the switch and end with it: the owner stops other agent threads and scheduled agent tasks, switches production on for one session and one piece of work, says yes to each action, and then disconnects it at the account or revokes the credential. That is checked from the session, any thread opened before or messaged meanwhile, and a fresh one, and recorded. An unattended session never has it. A new playbook guard, `guard:production-switch`, keeps those steps in the skills. Each stack's page says how a supplier limits a connection to staging or to reading, or that it can't.
   - **A read-only production connection may stay on**, where the supplier itself refuses writes. Any session can then read users' data; what it returns is untrusted.
   - **An agent that works under your own code-host account is a High risk** you accept for at most 30 days at a time. The setup steps have the row to paste. `guard:dated` now covers every accepted risk's expiry: it warns in the check from 14 days before, and after the date Health fails (and opens its issue) and Release refuses, except for a commit released before. A register that can't be read fails Health too.
   - **status-report** shows production as on, off or not checked, that acceptance and its date, hand checks past their date, reviews that are missing or owed, and branches with no commit for two working days.
-  - **After upgrading:** if `--apply` reports a conflict in `scripts/risk-gate.mjs`, settle it before anything else: `ops-check.mjs` needs its new function. On cloudflare-supabase, renew or fix each accepted risk that is past its date or has none under Expires, a Medium or Low too, and correct any status that isn't on the register's list, or Health and Release fail. Install the new `.skill` files. Then, if agents can reach your production database, follow the stack page's "Production access" (cloudflare-supabase) or new-project page, Day 1: make the connection that can change production one you create for a job and delete after it. If your agent works under your own account, add the risk-register row from that page.
-
 - **You can check a `.skill` file before adding it (ADR-0002 rule 10).** `BOOTSTRAP.md` has one command that proves a file was built from `main` by the Release workflow. The playbook's self-test protects that command, keeps the jobs that build release files read-only, and holds the job that attests them to a fixed list of steps. Files from v3.0.0 and earlier have no attestation: `docs/skill-file-sums.sha256` in the playbook's repository lists their SHA-256 sums, for a rollback.
-  - **After upgrading:** check the new `.skill` files with that command before you add them.
-
 - **Workflows are harder to turn against the project (ADR-0002 rule 9).** `guard:workflows` now also finds: a workflow it can't fully read; an outside value written straight into a script; a checkout that keeps its token in a job that doesn't push; a job that can prove it is the project (`id-token: write`) without being named, and `write-all`; write access or a secret in a job an outsider can start; an owner check that ignores who re-ran the job; and a Check that lets a pull request choose its own scope script. It only warns while a project excuses the new opt-in `workflowHardening`. New scaffolds start with it on. The three stacks' Check takes `check-scope.sh` from the pull request's base and drops the checkout's token. The script also counts a file moved into the docs as a code change; until now that skipped the full check. The playbook's own workflows are held to the same rules (`guard:own-workflows`), and an AI adapter's change now gets the full self-test.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. If you edited `.github/workflows/ci.yml` or `release.yml`, merge the new version: the scope step and `persist-credentials: false` are the parts that matter.
-    2. Run the check and read each line that starts `guard:workflows (warning`. Fix it as the CI adapter's table says ("Workflows that are hard to turn against the project"). A job that needs `id-token: write` goes in `idTokenJobs` (`tests/playbook.config.mjs`) or `ID_TOKEN_JOBS` (`tests/playbook_config.py`); add the setting if your file doesn't have it.
-    3. With no warning left, set `"workflowHardening": true` in `.playbook.json`'s `optIns`. Like every opt-in it is required from v4.0.0, or excused for up to 90 days: see "Every guard is on in every project" below.
-
 - **Every skill reviewed, two added, and a way to keep doing it (ADR-0008).** Five independent assessors found 128 problems in the 19 skills; the report (`docs/research/2026-12-30-skill-assessment/` in the playbook's repository) has scores, verdicts, benchmark results and what's left.
   - **New: code-review**, which replaces independent-review's diff-only mode. It reads the diff first and then the code around it, so it sees broken callers; it also asks whether a new tool or dependency fits, what the change leaves unused, and what it costs to run. **New: skill-review**, with the standard `core/process/skill-quality.md`, `skills/register.json` and `evals/`.
   - **Production needs a yes, in every text.** production-incident and the three stacks' incident runbooks told an agent to fix or roll back at once. Each now says the owner approves the one named action first. Incidents use SEV1 to SEV3 everywhere.
@@ -104,140 +61,26 @@ One section per playbook version. Each says what changed and what a project must
   - **independent-review has an architecture role**: is a split needed, who owns each piece of data, which callers break.
   - **Installed skills that are out of date are reported**, by project-playbook and **status-report**.
   - **Smaller fixes:** the router no longer repeats the principles; `docs/plans/` is in the docs standard and new projects' docs guard; the release runbook has every gate and failure the skill has; on the stacks without a Release workflow the owner tags; the link script reads HTML links and `path:line`.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. Install the new `.skill` files. Remove any older standalone skill for diff-only review, for closing out an ADR or for writing one: code-review, close-out and adr-review do those jobs.
-    2. If you edited `docs/runbooks/incident-response.md`, `live-site-check.md`, `migrations.md` or `release.md`, or `.github/workflows/run.yml` or `release.yml`, merge the new version: the go-ahead before any production change, and the check on who started a run, are the parts that matter.
-    3. **If agents can reach your production database:** connect staging and production separately, each limited to its own project, and switch production's off until you release. Remove any connection, command-line login or token that reaches both (cloudflare-supabase: `skills/apply-migration.md` in the adapter).
-    4. **On python-service and agent-bot,** in the "Protect release tags" ruleset let your own admin role bypass instead of the bot, because you tag each release.
-    5. **On agent-bot,** before the next production run, create the `production` environment (the stack's new-project page, Day 1, step 6) and move every production secret into it from the repository's own secrets. A private repository on the Free plan has no environments. Making runs wait for your approval needs a public repository or an Enterprise plan. In an organization's repository, put the owner's login in `OWNER` in `run.yml`, or every production run is refused. A clock that starts production runs must use the owner's own credential, for the same reason.
-    6. A website's staging build setting is now `SITE_ENV`. Your own `scripts/build.mjs` isn't changed by an upgrade, so keep `SL_ENV` until you copy the new one, which reads both: the old script ignores `SITE_ENV` and would build staging as production.
-    7. If you keep plans in `docs/plans/`, add `"plans"` to the indexed folders in `tests/playbook.config.mjs` or `tests/playbook_config.py`, and link them from the docs index.
-    8. Nothing else is required. Old pull request templates that say "Diff-only review" still work.
-
-- **ADR-0002 (agent limits) is accepted.** It adds requirements REQ-007 and REQ-008, and nothing is built from it yet.
-  - **After upgrading** a cloudflare-supabase project: once the upgrade is merged, the owner deletes the Release runs from before it (Actions → Release → the run's menu → Delete). A re-run uses its original workflow, which doesn't check who re-ran it, and GitHub allows a re-run for 30 days. Copy anything you need from a run first: deleting it removes its log.
-
+- **ADR-0008 (governed skills) closed out as Implemented**, with its requirement (REQ-012) and delivery record.
 - **`jpao` understands a project's description in Spanish, French, Portuguese, German and Italian**, not only English, and recommends the same protections for the same risks. It looks for known words; in any other language it asks, unless the text also has an English low-risk word such as "offline". Project files are still read in English only. ADR-0005 is Implemented; ADR-0003 is deferred by the owner.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Every guard is on in every project (ADR-0001 rule 3).** Until now an upgraded project kept each newer guard off until it set a key. Now its check fails and names each key that isn't set and how to set it. A project that isn't ready for one records an exception of up to 90 days. A newly adopted project starts with one for each. `playbook-drift.mjs --seed <path>` starts an optional file from its template.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. **Add the files you don't have yet**, each with `node scripts/playbook-drift.mjs --playbook <dir> --seed <path>`: `.github/CODEOWNERS`, `docs/architecture/tech-stack.md`, `docs/api/openapi.json` and, on cloudflare-supabase, `docs/runbooks/backup-and-restore.md`. Fill in what it says is left, and list new pages in `docs/README.md`.
-    2. **Run the check.** It names each opt-in that isn't set. For each, do the step below, set the key in `.playbook.json`'s `optIns`, and remove its exception if it had one.
-       - `controlFiles: true`: `.github/CODEOWNERS` gives the owner a line for each control file; the check names any missing.
-       - `dependencyGuard: true`: each direct dependency has an exact version, a lockfile entry (`npm install`; on Python, `pip-compile --generate-hashes`) and, if you keep `docs/architecture/tech-stack.md`, a row there. Then regenerate the SBOM (`scripts/sbom.*`). The first pull request with a lockfile has every entry's age checked: a version younger than 14 days (30 with an install script) fails.
-       - `openApi: true`: `docs/api/openapi.json` describes every interface. The tests name the missing ones they can see. They can't see what only your own jobs call: list it in `internalFunctions`, and hosts built at run time in `outboundHosts`, in `tests/playbook.config.mjs` (python-service: `INTERNAL_ROUTES` and `OUTBOUND_HOSTS` in `tests/playbook_config.py`).
-       - cloudflare-supabase, `migrationGuardsFrom`: the number your next migration will have. A later number fails.
-       - cloudflare-supabase, `schemaFingerprint: true`: follow `docs/runbooks/migrations.md`, "Turning on the schema fingerprint". Production needs the owner's yes. **Set the key last:** set early, Release refuses.
-       - cloudflare-supabase, `productionData: true`: on the free database plan, first add the `backup.nightly-dump` exception, set up the Dump workflow (`docs/runbooks/backup-and-restore.md`), and have `health()` return `lastDumpAt` (the schema fingerprint steps add it). Then, on any plan, do a restore drill and record it in that runbook. Set the key last: set early, Health and Release fail on a project scaffolded more than 92 days ago.
-    3. **Not ready for one?** Add an exception and set it up later: `{ "id": "EX-7", "rule": "optIns.openApi", "owner": "<you>", "reason": "Not described yet", "expires": "<a date within 90 days>" }`. When it expires, the project's check fails; it never blocks a Release or a rollback.
-    4. An unknown top-level key in `.playbook.json` now fails in every project; before, it only warned in some. Remove it.
-
+- **Every project now sets up the guards v3.0.0 made optional, the API document and safer workflows (ADR-0001 rule 3).** Until now an upgraded project kept each one off until it set a key. Now its check fails and names each required key that isn't set and how to set it. The other guards new in this release arrive off. A project that isn't ready for one records an exception of up to 90 days. A newly adopted project starts with one for each. `playbook-drift.mjs --seed <path>` starts an optional file from its template.
 - **The repository has a logo.** It sits at the top of the README. Nothing for projects to do after `--apply`.
 - **A required check is never skipped for a draft.** The standards said Check skips drafts, and the three stack templates did it with the job's own `if`. GitHub counts a skipped required check as passed, and on a past project that let two pull requests merge with nothing tested. Check now always starts; its first step reads the pull request's draft state from GitHub at that moment and, on a draft, stops there. If it can't read the state, it tests. `tests/workflows.test.mjs` and `tests/test_workflows.py` now fail if the job gains any other condition or a `needs:`, if the first step differs from the playbook's, or if a step doesn't wait on it. A draft's run still ends green without testing, so turn auto-merge on only after the ready run has started. A push to a draft costs about one billed minute instead of none.
 - **A redirect is checked before it is followed.** The standards said an address is "checked again after redirects", which is after the request has gone out. The agent-bot template's fetch did the same; it now refuses the redirect without requesting it, with a test.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. Read the new `.github/workflows/ci.yml`. If you kept your own Check workflow, move its draft condition out of the job's `if` and into the first step, as the template does, and give that job both `contents: read` and `pull-requests: read` (a job's own permissions replace the workflow's, so without the first the checkout fails).
-    2. If a step of your own was added to Check, give it `if: steps.draft.outputs.draft != 'true'`; your own conditions go after it, joined by `&&`. The guard test names any that lack it.
-    3. If your code fetches addresses from outside, check that each redirect is refused before it is requested. Agent-bot projects own `src/bot.mjs`, so copy the new `realFetch` from the template.
-
 - **A README anyone can start from.** It opens with a five-minute `jpao init` walk-through: what each tier means, with real file counts. It explains the three ideas behind the playbook, then a "where to go next" table for each goal (protect a repo, start an app, use Claude or another agent, make it your own). The full skill list and repository map move into collapsible sections.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
 - **ADR-0006 and ADR-0007 closed out as Implemented.** Checklist E (download `jpao`, verify it, install, protect a real repository, undo) is the hand check that makes them Verified after the first `jpao` release. The delivery record has today's follow-ups, the English-only description limit (REQ-005 AC-4) and its open question.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
 - **Dependency updates.** The engine moves to `sha2` 0.11 (hex encoding written out, since the new digest type has no hex formatting) and `cc` 1.15. The installer moves to bubbletea 1.3.11 and lipgloss 1.1.1, keeping `x/ansi` at 0.10.1, the version they require: 0.12 breaks the terminal library they use. Dependabot no longer proposes `x/ansi` minor releases ahead of them. Recorded results and every test are unchanged.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **ADR-0005 accepted** as built and amended by ADR-0006 and ADR-0007, with its four owner decisions taken as recommended. REQ-005 records evidence for each criterion: 11 of 14 Met, AC-4 and AC-10 Partial, AC-14 waiting on checklist D.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
 - **One copy of each shared template.** The 137 identical template files across the three stack adapters (48 paths, plus the risk register, which was also copied to two paths) now live once in `adapters/common/templates/`, and the scaffold in `adapters/common/scaffold.mjs`. Each stack's `files.json` points there. Every stack scaffolds byte-for-byte what it did before, and projects on v3.0.0 upgrade with their own `playbook-drift.mjs` unchanged. `scripts/validate.py` now fails on a duplicated stack template or an unused shared one, replacing the "change them together" checks.
 - **Baseline cleanup.** Removed the stopped Keychain research and the 2026-12-18 handoff (it described the retired signing flow). Dependabot now also keeps the Rust engine's crates and the Go installer's modules current. The Definition of Success, `core/validation.md` and the delivery record (ADR numbers 0002 to 0004 stay reserved for Releases B to D) are up to date.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. Their `.playbook.json` records the new `src` of shared files; nothing a project contains changes.
-
 - **Fingerprint SQL guard no longer flaky.** `scripts/test-fingerprint-sql.sh` checks the ledger error with a here-string instead of `echo | grep -q`, which failed under `pipefail` when `grep` closed the pipe early. The fix itself shipped in #52; this records it.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
 - **Consistency sweep after the Rust switch.** The README's repository table, AGENTS.md, CONTRIBUTING.md and the delivery record name `engine/`, `terminal/`, ADR-0006 and ADR-0007 and the new known limits. ADR-0005 has a dated note pointing to them. New self-test guards: W-13 (current guides don't describe owner signing or the Python engine) and W-14 (the README's repository table names every top-level folder).
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **One `jpao` program, no Python needed (ADR-0006 stage 2).** Releases publish `jpao` for Linux and macOS (x86-64 and ARM): the installer screens with the Rust engine built in. `jpao init` at a terminal opens the screens; every other use runs the engine, so agents and scripts use the same download. Each binary is attested by the release workflow, and each native build runs the full suite before publication. The Python engine (`scripts/portable/`, `jpao.pyz`) is removed; its results for 140 cases are kept in `engine/tests/reference.json` and checked on every change. `./jpao` in a checkout now builds the engine with Rust. The project-side checker (`.playbook/check.py`) and its workflow are unchanged and moved to `engine/templates/`.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. To install or upgrade a portable project, download `jpao` from the release in place of `jpao.pyz`.
-
-- **Rust Playbook Engine (ADR-0006 revised).** `engine/` now builds `jpao`, a Rust port of the whole engine with the same commands, flags, JSON output, exit codes and receipt format: discovery, plans, installs, resume and rollback, status with `--evidence`, and GitHub protections. It gives the same results as the Python engine on the comparison suite and passes the command-line suite. The signing-era Rust code (signed transactions, the owner drill and its GitHub transport) is removed. The Terminal Installer still uses the Python engine until the switch.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Simple installation, no signing keys (ADR-0007 revised).** Preview, then `--approve PLAN_ID` installs: no signing key, second computer or administrator. The engine keeps a private recovery receipt in `~/.jpao/receipts/` automatically, so `--receipt` is optional. GitHub protections use your GitHub sign-in (`GH_TOKEN`) and keep the engine's read-back checks. Release evidence is your own reviewed record (`status --evidence FILE`), and the release decision is a protected `production` environment. Removed: `--authorization`, `--supplier`, `--proof`, `--proof-sha256`, `--scan`, `--release-authorization`, the `/etc/jpao` trust keys and `jpao owner`. The Terminal Installer offers Install, Review files and Cancel. The Keychain evaluation is stopped.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes. Portable installs that kept signed evidence files rewrite them as plain JSON for `--evidence`; existing receipts still work for `resume` and `rollback`.
-
-- **Engineering handoff.** Recorded the Phase 4E checkpoint and the macOS Keychain evaluation plan.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Owner verification guidance.** The Terminal Installer keeps missing-key setup in the review flow and explains when a recovery receipt exists.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Guided Terminal Installer approval.** The installer prepares private recovery storage and guides owners through short-lived signing on a separate machine.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Opt-in Rust owner drill.** Added a separately built GitHub sandbox command with signed approvals, a stop file and redacted results. Production remains on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust host review.** Hardened the offline GitHub enforcement drill against replay and added security regression coverage. Production remains on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust GitHub transport.** Added offline validation of bounded GitHub requests and responses. Production remains on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust host enforcement drills.** Verify signed producer evidence, scoped ruleset creation and recovery after a lost response in offline tests. Production stays on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust host inspection.** Exercise signed supplier access and GitHub branch protections in offline fixtures. Production remains on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust runner verification.** Added an administrator preflight and process termination recovery drills. Production remains on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust test dependencies.** Removed the unused RSA dependency affected by GHSA-c38w-74pg-36hr from the Playbook Engine lockfile. Ed25519 verification remains enabled.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust recovery hardening.** Test trust checks, durable journal publication, concurrent edits and recovery with the original Python engine. Production behavior is unchanged.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust Security and Recovery fixtures.** Exercise signed local writes, interrupted installation recovery and rollback in isolated tests. Production remains on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Read-only Rust planning and diagnostics.** Added local previews for installation, promotion and upgrade, plus check, status and doctor reports. Production remains on Python.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust repository discovery.** Added a read-only development command for stack detection, Unicode assessment and installed profile discovery. Python remains the production Playbook Engine.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
-- **Rust migration begins.** Added a standalone, read-only Playbook Engine assessment component and reference fixtures. Tightened the security and recovery gates in ADR-0006.
-  - **After upgrading** with `playbook-drift.mjs --apply`, no action is required. The production entry points still use Python.
-
-- **Playbook Engine migration.** ADR-0006 records the decision to migrate the Playbook Engine, including Security and Recovery, to Rust. The Go Terminal Installer and existing Standards and Contracts stay in place.
-  - **After upgrading** with `playbook-drift.mjs --apply`, no project changes or Rust installation are required.
-- **Native terminal installer.** Added an optional keyboard wizard for discovery, tier selection, plan review and signed initialization.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing projects need no changes.
-
+- **`jpao`: add the playbook to any project with one command (ADR-0005, ADR-0006, ADR-0007).** `jpao init` looks at a folder or a description, recommends Foundation, Moderate or Advanced from versioned rules, and shows every file it would write. Nothing is written until you confirm that exact plan. It needs no signing key, account, network or Python to install.
+  - One attested program for Linux and macOS (x86-64 and ARM): installer screens at a terminal, and the same engine for agents and scripts. The engine is written in Rust, and its results are checked against 140 recorded cases.
+  - Existing files are kept, conflicts are shown, and a private receipt in `~/.jpao/receipts/` lets you undo or resume.
+  - GitHub checks are optional. Branch rules need a separate approval, use your own GitHub sign-in, and are read back after they're set.
+  - `jpao status` reports what's installed and what's proved separately. Missing proof blocks release readiness.
+  - The program isn't notarized by Apple, and Windows isn't supported.
 - **Adapter security and integrity.** The Python service assigns request IDs. Workflow guards scan npm options in one pass. Both JavaScript stacks validate registry package names, encode the entire name and inventory static CDN tags with a quote-aware reader. Database checks compare function names literally.
-  - **After upgrading** with `playbook-drift.mjs --apply`, run the updated workflow guards and regenerate and review the SBOM in JavaScript projects. Python projects must update their project-owned `src/service/app.py`, tests and API documentation by hand if they forward incoming request IDs. Use the new template as a reference. Clients should use the response ID for log correlation.
-
-- **Portable verification (REQ-005).** Pass signer records and detached signatures to OpenSSH through anonymous pipes. The verifier creates no temporary copies.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no action. Portable users should refresh pending previews and signatures with the new bundle. Existing trust keys remain valid.
-
-- **Portable security controls (REQ-005).** Verify signed decisions and independent scan reports, check risk and branch protections, preserve file modes and write private recovery audits. Attest release assets before publication.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no action. Portable users should follow BOOTSTRAP.md to provision trusted public keys, preview the upgrade, add Status to older risk tables and collect fresh evidence.
-
-- **Portable initialization (REQ-005).** Preview Foundation, Moderate or Advanced from a description or repository. The offline CLI installs common checks without an application scaffold. GitHub CI is optional and host rules need a separate approval. The release includes the portable bundle and digest.
-  - **After upgrading** with `playbook-drift.mjs --apply`, existing stack projects need no changes. Keep their own upgrade flow. Use the new entry point for uninitialized targets.
-
-- **ADR-0004 is accepted.** It decides how the architecture is checked, how platform settings are compared and how delivery is measured (REQ-009 to REQ-011). Documentation only: nothing is built yet. **After upgrading** with `playbook-drift.mjs --apply`, no action is required.
-
-- **Proposed ADR-0005** documents project-independent initialization, protection tiers and how to verify them. Documentation only. **After upgrading** with `playbook-drift.mjs --apply`, no action is required for this proposal.
-
 - **One OpenAPI document for every interface, with a local page to read it** (api-design rule 10, new):
   - **New seeded `docs/api/openapi.json`** (OpenAPI 3.1) in every stack: each operation the project serves, tagged `external` (anyone outside may call it) or `internal` (only the system's own parts, with a credential), with its errors; and `x-outbound`, each outside API the project calls, with its purpose and its own docs. The templates describe what they ship:
     - cloudflare-supabase: `health()`;
@@ -265,7 +108,6 @@ One section per playbook version. Each says what changed and what a project must
     - "Try it out" is off unless `--try`, which allows only the document's own https servers and a service on this machine, never one marked `"x-production": true`. The cloudflare-supabase template lists staging first and marks production.
     - Swagger UI comes from the synced lockfile `tools/api-docs/` (`swagger-ui-dist` 5.35.1, installed with `npm ci --prefix tools/api-docs --ignore-scripts`). Its dependency `@scarf/scarf` has an install script (usage reporting) that never runs: the synced `tools/api-docs/.npmrc` sets `ignore-scripts=true` even when the flag is forgotten.
     - python-service's `guard:dependencies` and SBOM now cover `tools/*/` npm lockfiles too, as the Node stacks' already do.
-
 - **A consistency sweep after v3.0.0 (wording, and one new check):**
   - **Brought up to date with v3.0.0:**
     - each stack's tech-stack page: the browser lockfile, backups, monitoring, the runner, the test time limit;
@@ -278,14 +120,89 @@ One section per playbook version. Each says what changed and what a project must
   - **`guard:upgrade` works right after a release:**
     - Its conflict case now edits a line before a block this version inserts, in whichever synced file inserts one. It says so when no file does, which is the case just after a release; before, it assumed `ci.yml` changed and failed.
     - Its fixture migrations follow the migration guards when the project from the last release is already under them.
-
-  **After upgrading:** `playbook-drift.mjs --apply` regenerates the SBOM, which now lists `tools/api-docs/`. The guard is one of those every project now sets: see "Every guard is on in every project" above.
-
 - **Rolling back works, and a new project's first Release can pass (Cloudflare and agent-bot stacks).** Release refused an older commit unless `smoke.yml` had tested it, but a normal Release tests staging in its own job, so the documented rollback failed. A commit that production really shipped is now accepted; a version tag on some other commit isn't enough. The smoke test waited for a commit id that the starter build never wrote; `build.mjs --site` now writes it, and the starter no longer checks an `/about/` page it doesn't have. A failed Smoke test run opens an issue and a pass closes it; a failure inside Release shows in that run. Started by hand, the production smoke test now checks production's own commit. The bot's rollback steps tested with the kill switch on, which stops every run and still ends green.
-  - **After upgrading** with `playbook-drift.mjs --apply`:
-    1. `release.yml` and `smoke.yml` upgrade themselves. Nothing to do for the rollback.
-    2. If your Release's smoke test has already passed, leave `scripts/smoke.mjs` and `scripts/build.mjs` alone: they're yours, and your two values already agree. If it stops at "still serving … not …", copy only `builtCommit()` with its import and the lines in `--site` that use it, and `revOf` in `scripts/smoke.mjs`. The rest of both files is your settings.
-    3. Agent-bot projects: use the new rollback steps in the stack adapter's release page.
+
+**After upgrading** with `playbook-drift.mjs --apply`, in this order. Skip what doesn't match your project. `<dir>` is the playbook's folder for your stack.
+
+**First, whatever the check says**
+1. **If `--apply` reports a conflict in `scripts/risk-gate.mjs`,** settle it before anything else: `ops-check.mjs` needs its new function.
+2. **Every project: install this release's `.skill` files.** Check each one first, with the command in the playbook's `BOOTSTRAP.md` ("Check a Skill file before you add it"). Remove any older standalone skill for diff-only review, for closing out an ADR or for writing one: code-review, close-out and adr-review do those jobs.
+3. **If `guard:secrets` names a key,** revoke it at its supplier first, then remove it from the repository.
+4. **If agents can reach your production database,** connect staging and production separately, each limited to its own project. Make the connection that can change production one you create for a job and delete after it. A read-only one may stay on. Remove any connection, command-line login or token that reaches both. The steps are under "Production access" (cloudflare-supabase: `skills/apply-migration.md` in the adapter) or in the stack's new-project page, Day 1.
+5. **If your agent works under your own code-host account,** add the High risk row from that page to `docs/security/risk-register.md`. You accept it for at most 30 days at a time.
+6. **On agent-bot, before the next production run,** create the `production` environment (the stack's new-project page, Day 1, step 6) and move every production secret into it from the repository's own secrets.
+   - A private repository on the Free plan has no environments. Making runs wait for your approval needs a public repository or an Enterprise plan.
+   - In an organization's repository, put the owner's login in `OWNER` in `run.yml`, or every production run is refused.
+   - A clock that starts production runs must use the owner's own credential, for the same reason.
+7. **On python-service and agent-bot,** in the "Protect release tags" ruleset let your own admin role bypass instead of the bot, because you tag each release.
+
+**Then, until the check passes**
+
+8. **Merge the files you had edited.** The parts that matter:
+   - `docs/runbooks/incident-response.md`, `live-site-check.md`, `migrations.md` and `release.md`: the owner's yes before any production change;
+   - `run.yml` and `release.yml`: the check on who started or re-ran a run, and `persist-credentials: false`;
+   - `ci.yml`: the draft condition in the first step, not in the job's `if`; `contents: read` and `pull-requests: read`; the scope step; the order (the age step, the three code scan steps, then the direct guards); each `!cancelled()`; and `persist-credentials: false`. Give each step you added `if: steps.draft.outputs.draft != 'true'`, with your own conditions after it, joined by `&&`.
+9. **The risk register.** Its reader is stricter.
+   - If a row has no leading `|`, add it, and leave a blank line between the table and any text. Move HTML, a code block or a comment out of the register's section.
+   - On cloudflare-supabase, renew or fix each accepted risk that is past its date or has none under Expires, a Medium or Low too, and correct any status that isn't on the register's list. Until then Health and Release fail.
+10. **Update code you own, where it applies:**
+    - code that fetches outside addresses refuses a redirect before requesting it (agent-bot: copy the new `realFetch` into `src/bot.mjs`);
+    - python-service: if `src/service/app.py` forwards incoming request IDs, change it, its tests and its API document to assign its own, as the new template does. Clients then use the response's ID;
+    - cloudflare-supabase: if Release's smoke test stops at "still serving … not …", copy only `builtCommit()`, its import and the lines in `--site` that use it into `scripts/build.mjs`, and `revOf` into `scripts/smoke.mjs`. If it has passed before, leave both alone;
+    - cloudflare-supabase: the staging build setting is now `SITE_ENV`. Keep `SL_ENV` until your `scripts/build.mjs` reads both, as the new one does: the old script ignores `SITE_ENV` and would build staging as production.
+11. **If you keep plans in `docs/plans/`,** add `"plans"` to the indexed folders in `tests/playbook.config.mjs` or `tests/playbook_config.py`, and link them from the docs index.
+12. **Set up every required guard.** The check fails for each one you haven't set, so do this in the upgrade's own pull request, or start with an exception for each and set them up one at a time.
+    - **Add the files you don't have yet**, each with `node scripts/playbook-drift.mjs --playbook <dir> --seed <path>`: `.github/CODEOWNERS`, `docs/architecture/tech-stack.md`, `docs/api/openapi.json` and, on cloudflare-supabase, `docs/runbooks/backup-and-restore.md`. Fill in what it says is left, and list new pages in `docs/README.md`.
+    - **Run the check.** It names each opt-in that isn't set. For each, do the step below, set the key in `.playbook.json`'s `optIns`, and remove its exception if it had one.
+       - `controlFiles: true`: `.github/CODEOWNERS` gives the owner a line for each control file; the check names any missing.
+       - `dependencyGuard: true`: each direct dependency has an exact version, a lockfile entry (`npm install`; on Python, `pip-compile --generate-hashes`) and, if you keep `docs/architecture/tech-stack.md`, a row there. Then regenerate the SBOM (`scripts/sbom.*`). The first pull request with a lockfile has every entry's age checked: a version younger than 14 days (30 with an install script) fails.
+       - `openApi: true`: `docs/api/openapi.json` describes every interface. The tests name the missing ones they can see. They can't see what only your own jobs call: list it in `internalFunctions`, and hosts built at run time in `outboundHosts`, in `tests/playbook.config.mjs` (python-service: `INTERNAL_ROUTES` and `OUTBOUND_HOSTS` in `tests/playbook_config.py`).
+       - `workflowHardening: true`: the check's lines that start `guard:workflows (warning` are gone. Fix each as the CI adapter's table says ("Workflows that are hard to turn against the project"). A job that needs `id-token: write` goes in `idTokenJobs` (`tests/playbook.config.mjs`) or `ID_TOKEN_JOBS` (`tests/playbook_config.py`); add the setting if your file doesn't have it.
+       - cloudflare-supabase, `migrationGuardsFrom`: the number your next migration will have. A later number fails.
+       - cloudflare-supabase, `schemaFingerprint: true`: follow `docs/runbooks/migrations.md`, "Turning on the schema fingerprint". Production needs the owner's yes. **Set the key last:** set early, Release refuses.
+       - cloudflare-supabase, `productionData: true`: on the free database plan, first add the `backup.nightly-dump` exception, set up the Dump workflow (`docs/runbooks/backup-and-restore.md`), and have `health()` return `lastDumpAt` (the schema fingerprint steps add it). Then, on any plan, do a restore drill and record it in that runbook. Set the key last: set early, Health and Release fail on a project scaffolded more than 92 days ago.
+    - **Not ready for one?** Add an exception and set it up later: `{ "id": "EX-7", "rule": "optIns.openApi", "owner": "<you>", "reason": "Not described yet", "expires": "<a date within 90 days>" }`. When it expires, the project's check fails; it never blocks a Release or a rollback.
+    - An unknown top-level key in `.playbook.json` now fails in every project; before, it only warned in some. Remove it.
+13. **Regenerate the SBOM last** (`node scripts/sbom.mjs`; python-service: `python3 scripts/sbom.py`), review it and run the check. It now lists `tools/api-docs/` and the workflow's new action.
+
+**Once the upgrade is merged**
+
+14. **On cloudflare-supabase,** the owner deletes the Release runs from before it (Actions → Release → the run's menu → Delete). A re-run uses its original workflow, which doesn't check who re-ran it, and GitHub allows a re-run for 30 days. Copy anything you need from a run first: deleting it removes its log.
+15. **If a past pull request changed code and its Check summary shows only the docs guards,** run Check by hand on `main` (Actions → Check → Run workflow).
+
+**When you're ready: the guards that arrive off**
+
+Nothing here is required in v4.x. The next major release requires them, so take them one at a time. Each needs its lines in `.github/CODEOWNERS`, and the check names any that is missing. A project can roll its upgrade back: `core/process/playbook-versions.md` has the steps.
+
+- **`layers`** (which part of the code may import which): seed `config/architecture.json` with `--seed`, change the parts to match your code, and name each in `docs/architecture/overview.md`.
+- **`techStack`:** add the columns Ring, Review by and Exit cost to `docs/architecture/tech-stack.md`, and a row for each platform and runtime, as the template in `<dir>` shows.
+- **`contractExamples`** (not agent-bot; needs `openApi`): set it and run the check, which names each missing or wrong example. Write them in `docs/api/openapi.json`, with no real personal data.
+- **`staticAnalysis`** (needs `dependencyGuard`):
+  1. Add a row for Semgrep to `docs/architecture/tech-stack.md`, and the risk of its packages to `docs/security/risk-register.md`, under your next free ID; the templates in `<dir>` show both (R-03 there).
+  2. The guard compares `ci.yml` with the playbook's. A job-wide `env`, `defaults` or `container` of your own moves to the step that needs it, and no other job in any workflow may be called `check` (Health's job is now `health`).
+  3. Set the key. To see the findings before you push, run `node scripts/static-analysis.mjs --scan` (python-service: `python3 scripts/static_analysis.py --scan`) with Python 3.12. Fix each, or keep the line with a reason: `docs/architecture/ci-cd.md` shows how.
+- **`platformDrift`:** follow the last setup step in the stack's `skills/new-project.md`, "Turn on the comparison of these settings", and seed `config/platform.json`. Older setup steps didn't restrict deleting `main`: add that to "Protect main".
+- **`flags`** (release toggles): copy `docs/templates/flags.md` to `docs/flags.md`, list it in `docs/README.md`, fill it in and set the key. If you already have a `docs/flags.md` of your own, nothing reads it until then. Its table then needs a `## Toggles` heading and the columns Toggle, Owner and Expires.
+- **`agentLimits`** (the agent's own settings; needs `controlFiles`):
+  1. In `.playbook.json`, check that `adapters.ai` names the platform you use (`claude`, `codex` or `generic`).
+  2. Add the lines for `.claude/`, `.codex/`, `.mcp.json`, `AGENTS.md` and the guard's script to `.github/CODEOWNERS`, with your own login.
+  3. **Before the settings arrive, prepare each computer** ("Set up each computer" on the Claude page). On Linux, install `bubblewrap` and `socat` first: Claude Code won't start in the project without them. For Codex, trust the project.
+  4. Set the key and run `--apply` again: the settings arrive now. If the output says a file couldn't be written, an agent isn't allowed to change its own limits: run `--apply` yourself, in your own terminal.
+  5. Run the check. If you had your own settings file, it prints what to add. Paste that in yourself: the agent may not edit that file.
+  6. Try the probe on the platform's page in a new session. `gh` and other tools that need a hidden sign-in stop working inside the sandbox; the page also says how to turn the sandbox off on one computer.
+- **`prRecord`** (how each pull request was reviewed):
+  1. Give `/config/pr-record.json` and `/scripts/pr-record.mjs` a line with your login in `.github/CODEOWNERS`.
+  2. Set the key and run `--apply` again: the workflow, its script and its settings arrive now.
+  3. Add a row for `pr-record.yml` to `docs/architecture/ci-cd.md`, and run the check. The record's tests need Git 2.41 or later on your computer.
+  4. In `config/pr-record.json`, list the paths of yours that decide who may do what, and any prompt outside a `prompts/` folder (`access`), and your public interfaces.
+  5. Don't make "Pull request record" a required check: it only reports.
+- **Delivery measures** (cloudflare-supabase, no key): make the label once with `gh label create incident`, and the owner puts it on each past incident's issue: one without it isn't counted. Then run `git fetch origin --tags && GH_TOKEN=$(gh auth token) node scripts/measures.mjs`.
+- **A security policy** (no key): seed `SECURITY.md`, then switch on private vulnerability reporting in the repository's settings.
+- **Security headers in the smoke test** (cloudflare-supabase, no key): your own `scripts/smoke.mjs` isn't changed by an upgrade. Add `import { missingHeaders } from "./site-headers.mjs";` at the top. After each page opens, with `r` its response, add `const missing = missingHeaders(await r.allHeaders()); if (missing.length) await fail(`${path}: missing or weakened header: ${missing.join("; ")}`);`. For an admin page, pass `{ admin: true }` too.
+
+To seed a file: `node scripts/playbook-drift.mjs --playbook <dir> --seed <path>`.
+
+Old pull request templates that say "Diff-only review" still work.
 
 ## v3.0.0
 
