@@ -250,7 +250,13 @@ FOLDER = r"(?<![\w-])sast(?![\w-])"
 def install_problems(yaml):
     """Any other install from the scan's folder, in any workflow: a step that names it, works in it or moves into it."""
     text = re.sub(r"hashFiles\([^)]*\)", "", re.sub(r"\\\r?\n\s*", " ", yaml))
-    every = re.search(r"(?m)^ *defaults:(?:\s*\n(?: +.*\n)*? +| *\{.*)working-directory:.*" + FOLDER, text)
+    under, every = -1, False   # a default folder reaches every step: "defaults:" and the deeper lines under it
+    for l in text.split("\n"):
+        if not l.strip():
+            continue
+        deep = len(l) - len(l.lstrip())
+        under = deep if re.match(r" *defaults:", l) else -1 if deep <= under else under
+        every = every or (under >= 0 and "working-directory:" in l and re.search(FOLDER, l) is not None)
     return [f"an install from tools/sast needs --require-hashes and --only-binary :all: {l.strip()}" for s in re.split(r"\n(?=\s*- )", text) if every or re.search(FOLDER, s) for l in s.split("\n")
             if re.search(r"\bpip3?\b.*\b(install|download|wheel)\b", l) and not ("--require-hashes" in l and re.search(r"--only-binary[ =]:all:", l))]
 

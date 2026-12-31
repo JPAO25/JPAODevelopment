@@ -3,7 +3,7 @@ type Row = { id: string; title: string };
 const run = (input: string): unknown => eval(input); // bad: js-eval
 const go = (dir: string): void => { execSync(`ls ${dir}`); }; // bad: js-shell
 const agent: Agent = new Agent({ keepAlive: true, rejectUnauthorized: false }); // bad: js-tls-off
-const secret: string = String(Math.random()); // bad: js-weak-random
+const nonce: string = String(Math.random()); // bad: js-weak-random
 const h: string = createHash("sha1").digest("hex"); // bad: js-weak-hash
 const ip: string | null = req.headers.get("x-forwarded-for"); // bad: js-forwarded-for
 const rows = await db.query<Row>(`select * from t where id = ${id}`); // bad: js-sql-text

@@ -155,7 +155,15 @@ export function nameProblems(file, yaml) {
 // Any other install from the scan's folder, in any workflow: a step that names it, works in it or moves into it.
 const FOLDER = /(?<![\w-])sast(?![\w-])/;
 export function installProblems(yaml) {
-  const text = yaml.replace(/\\\r?\n\s*/g, " ").replace(/hashFiles\([^)]*\)/g, ""), every = /^ *defaults:(?:\s*\n(?: +.*\n)*? +| *\{.*)working-directory:.*(?<![\w-])sast(?![\w-])/m.test(text);
+  const text = yaml.replace(/\\\r?\n\s*/g, " ").replace(/hashFiles\([^)]*\)/g, "");
+  // A default folder reaches every step: "defaults:" and the deeper lines under it.
+  let under = -1, every = false;
+  for (const l of text.split("\n")) {
+    const deep = l.search(/\S/), at = /^ *defaults:/.test(l);
+    if (deep < 0) continue;
+    if (at) under = deep; else if (deep <= under) under = -1;
+    if (under >= 0 && l.includes("working-directory:") && FOLDER.test(l)) every = true;
+  }
   return text.split(/\n(?=\s*- )/).filter((s) => every || FOLDER.test(s)).flatMap((s) => s.split("\n"))
     .filter((l) => /\bpip3?\b.*\b(install|download|wheel)\b/.test(l) && !(l.includes("--require-hashes") && /--only-binary[ =]:all:/.test(l)))
     .map((l) => `an install from tools/sast needs --require-hashes and --only-binary :all: ${l.trim()}`);

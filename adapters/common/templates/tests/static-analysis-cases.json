@@ -1133,7 +1133,8 @@
     "pip install --require-hashes -r requirements.txt",
     "cat tools/sast/requirements.txt",
     "- run: pip install --require-hashes -r requirements.txt\n- with:\n    key: ${{ hashFiles('tools/sast/requirements.txt') }}",
-    "- run: cat tools/sast/requirements.txt\n- run: pip install -r requirements.txt"
+    "- run: cat tools/sast/requirements.txt\n- run: pip install -r requirements.txt",
+    "defaults:\n  run:\n    shell: bash\njobs:\n  a:\n    steps:\n      - run: ls\n        working-directory: tools/sast\n      - run: pip3 install -r requirements.txt"
    ],
    "bad": [
     "pip install --require-hashes -r tools/sast/requirements.txt",
@@ -1145,7 +1146,8 @@
     "defaults:\n  run:\n    working-directory: tools/sast\njobs:\n  a:\n    steps:\n      - run: pip3 install --require-hashes -r requirements.txt",
     "- run: cd tools && pip install --require-hashes -r sast/requirements.txt",
     "- working-directory: tools\n  run: pip install -r sast/requirements.txt",
-    "- run: pip wheel --require-hashes -r tools/sast/requirements.txt"
+    "- run: pip wheel --require-hashes -r tools/sast/requirements.txt",
+    "defaults: { run: { working-directory: tools/sast } }\njobs:\n  a:\n    steps:\n      - run: pip3 install -r requirements.txt"
    ]
   },
   "good": [
